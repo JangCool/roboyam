@@ -370,7 +370,7 @@ export default {
         confirmTail: '언제든 승인제로 되돌릴 수 있어요.',
         requestsLabel: '회원 개설 신청 받기',
         requestsOn: '켜짐 — 회원이 공개 사이트에서 소모임 개설을 신청할 수 있어요.',
-        requestsOff: '꺼짐 — 공개 사이트의 개설 신청이 막히고 안내만 보여요. 소모임은 운영자가 직접 만들어요.',
+        requestsOff: '꺼짐 — 공개 사이트의 [만들기]를 누르면 신청 폼 대신 안내가 보여요. 소모임은 운영자가 직접 만들어요.',
         requestsNote: '켜고 끄는 것과 상관없이 승인을 기다리는 신청은 그대로 처리할 수 있고, 운영자는 언제든 소모임을 직접 만들 수 있어요.',
         createLink: '소모임 목록에서 만들기',
         closedMessageLabel: '공개 사이트에 보일 안내',
@@ -380,7 +380,7 @@ export default {
         pausedRulesNote: '신청을 받지 않는 동안 아래 규칙은 쓰이지 않아요. 다시 켜면 그대로 적용돼요.',
         previewClosedTitle: '회원 · 개설 신청이 막혀 있어요',
         closeConfirmTitle: '회원 개설 신청을 끌까요?',
-        closeConfirmBody: '공개 사이트의 소모임 만들기 화면과 만들기 단추가 막히고 안내 문구만 보여요.',
+        closeConfirmBody: '공개 사이트의 [만들기] 단추는 그대로 두고, 눌러 들어간 만들기 화면에 신청 폼 대신 안내 문구가 보여요.',
         closeConfirmOk: '신청 받지 않기',
     },
 

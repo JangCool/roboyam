@@ -369,7 +369,7 @@ export default {
         confirmTail: 'You can switch back to approval any time.',
         requestsLabel: 'Accept member requests',
         requestsOn: 'On — members can request a new club on the public site.',
-        requestsOff: 'Off — requests on the public site are blocked and only a notice is shown. Operators create clubs directly.',
+        requestsOff: 'Off — the Create button on the public site opens a notice instead of the request form. Operators create clubs directly.',
         requestsNote: 'Either way, pending requests can still be handled, and operators can always create a club directly.',
         createLink: 'Create from the club list',
         closedMessageLabel: 'Notice on the public site',
@@ -379,7 +379,7 @@ export default {
         pausedRulesNote: 'The rules below are not used while requests are off. They apply again when you turn requests back on.',
         previewClosedTitle: 'Members · requests are closed',
         closeConfirmTitle: 'Stop accepting member requests?',
-        closeConfirmBody: 'The club creation page and buttons on the public site are blocked and only the notice is shown.',
+        closeConfirmBody: 'The Create button on the public site stays, but the creation page shows the notice instead of the request form.',
         closeConfirmOk: 'Stop requests',
     },
 
