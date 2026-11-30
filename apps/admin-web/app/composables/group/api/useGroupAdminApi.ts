@@ -1,4 +1,13 @@
-import type { GroupDetail, GroupListPage, GroupListQuery, GroupOpenRequestList } from '~/composables/group/api/useGroupAdminApi.types';
+import type {
+    GroupAdminCreateRequest,
+    GroupAdminCreateResult,
+    GroupDetail,
+    GroupImageUpload,
+    GroupLeaderCandidateList,
+    GroupListPage,
+    GroupListQuery,
+    GroupOpenRequestList,
+} from '~/composables/group/api/useGroupAdminApi.types';
 
 /**
  * 소모임 개설 승인·소모임 관리 API — 서버 주소 문자열(`/api/admin/groups…`)이 있는 **유일한 곳**이다. 상태는 없다.
@@ -13,6 +22,12 @@ import type { GroupDetail, GroupListPage, GroupListQuery, GroupOpenRequestList }
  *   - `POST /api/admin/groups/{id}/deactivate` `{ reason }`(1~200자 필수, 모임장에게 전달) → 204. `409 GROUP_ALREADY_INACTIVE` · `400 fields.reason`
  *   - `POST /api/admin/groups/{id}/reactivate` `{ memo }`(0~200자, 운영자만 봄) → 204. `409 GROUP_NOT_INACTIVE` · `400 fields.memo`
  * 응답 `Cache-Control: no-store`. 운영 로그(감사): `GROUP_APPROVE`·`GROUP_REJECT`·`GROUP_DEACTIVATE`·`GROUP_REACTIVATE`.
+ *
+ * 운영자 직접 개설(아이로빗 추가 2026-11-30, V275 — 서버 `GroupAdminCreateService`) — 권한 `group.manage`:
+ *   - `GET  /api/admin/groups/leader-candidates?q=` → `GroupLeaderCandidateList`(닉네임 일부·이메일 전체·회원 ID, 2자 이상, 탈퇴 제외, 최대 20명 — 이메일은 가린 값). `400 fields.q`
+ *   - `POST /api/admin/groups/images`(multipart `file`) → `201 GroupImageUpload`. `400 fields.file`
+ *   - `POST /api/admin/groups` `GroupAdminCreateRequest` → `201 { id }` — 승인 없이 바로 열린다(모임장 = `leaderId`, 첫 멤버). 회원 개설 규칙·`group.create` 는 보지 않는다.
+ *     `400 VALIDATION fields.<칸>`(leaderId — 없음·탈퇴·정지·이메일 미인증·홍보 전용 / name·description·boardId·capacity·imageFileId) · `409 GROUP_NAME_TAKEN`. 운영 로그 `GROUP_CREATE`.
  */
 const PATH = {
     requests: '/api/admin/groups/requests',
@@ -22,6 +37,8 @@ const PATH = {
     group: (id: string) => `/api/admin/groups/${encodeURIComponent(id)}`,
     deactivate: (id: string) => `/api/admin/groups/${encodeURIComponent(id)}/deactivate`,
     reactivate: (id: string) => `/api/admin/groups/${encodeURIComponent(id)}/reactivate`,
+    leaderCandidates: '/api/admin/groups/leader-candidates',
+    images: '/api/admin/groups/images',
 };
 
 export function useGroupAdminApi() {
@@ -56,5 +73,20 @@ export function useGroupAdminApi() {
         /** 다시 열기(204) — 메모는 선택 0~200자이고 운영자만 본다 */
         reactivate: (id: string, memo: string): Promise<void> =>
             client.post<void>(PATH.reactivate(id), { memo }),
+
+        /** 모임장 후보 찾기 — 세울 수 없는 회원은 `blocked` 와 함께 온다 */
+        leaderCandidates: (q: string, signal?: AbortSignal): Promise<GroupLeaderCandidateList> =>
+            client.get<GroupLeaderCandidateList>(PATH.leaderCandidates, { query: { q }, signal }),
+
+        /** 대표 이미지 올리기(201) — 돌아온 `fileId` 를 만들기 본문의 `imageFileId` 로 */
+        uploadImage: (file: File): Promise<GroupImageUpload> => {
+            const form = new FormData();
+            form.append('file', file);
+            return client.post<GroupImageUpload>(PATH.images, form);
+        },
+
+        /** 운영자 직접 개설(201) — 승인 없이 바로 열린다 */
+        create: (body: GroupAdminCreateRequest): Promise<GroupAdminCreateResult> =>
+            client.post<GroupAdminCreateResult>(PATH.groups, body),
     };
 }

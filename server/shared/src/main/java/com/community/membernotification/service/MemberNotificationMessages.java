@@ -460,7 +460,7 @@ public class MemberNotificationMessages {
                     // 메모 한 줄(V168) — 메모가 있으면 「· 메모: …」, 없으면 빈 글자(기본 본문 끝의 공백은 렌더러가 자른다). 메모는 번들 인자가 아니라 뒤에 붙인다
                     .variable("statusNote", facts.note() == null || facts.note().isBlank() ? ""
                             : messages.get(new MessageRef("member.notification.POST_STATUS_CHANGED.notePrefix"), locale) + " " + facts.note());
-            case GROUP_APPROVED, GROUP_JOIN_APPROVED, GROUP_KICKED, GROUP_DISSOLVED, GROUP_LEADER_TRANSFERRED, GROUP_REACTIVATED ->
+            case GROUP_APPROVED, GROUP_JOIN_APPROVED, GROUP_KICKED, GROUP_DISSOLVED, GROUP_LEADER_TRANSFERRED, GROUP_REACTIVATED, GROUP_CREATED_BY_OPERATOR ->
                     builder.variable("groupName", nz(facts.snapshot()));
             case GROUP_REJECTED, GROUP_JOIN_REJECTED, GROUP_DEACTIVATED -> builder.variable("groupName", nz(facts.snapshot())).variable("reason", nz(facts.note()));
             case GROUP_JOIN_REQUEST -> builder.variable("groupName", nz(facts.snapshot())).variable("actorName", nz(facts.actorName()));

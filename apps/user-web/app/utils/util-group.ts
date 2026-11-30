@@ -755,6 +755,8 @@ export default class UtilGroup {
             ...(typeof r.capacityMin === 'number' ? { capacityMin: r.capacityMin } : {}),
             ...(typeof r.capacityMax === 'number' ? { capacityMax: r.capacityMax } : {}),
             visibilityChoice: r.visibilityChoice === true,
+            requestsOpen: r.requestsOpen !== false,
+            closedMessage: typeof r.closedMessage === 'string' && r.closedMessage.trim() ? r.closedMessage.trim() : null,
             me,
         };
     }

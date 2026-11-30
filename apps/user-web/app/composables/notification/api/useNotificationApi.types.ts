@@ -23,9 +23,9 @@ export type MemberNotificationType = 'COMMENT' | 'REPLY' | 'POINTS_REVOKED' | 'P
     /** 정지 중 포인트 상점 환불 신청의 결과 — 수락(돌려준 포인트) · 거절(본문 = 사유). `link` `/me/items`(커머스 1-2 「정지 중 환불 신청」) */
     | 'POINT_SHOP_REFUND_APPROVED'
     | 'POINT_SHOP_REFUND_REJECTED'
-    /** 소모임(community api-groups 7절 — 서버가 `title`·`body`·`link` 를 준다): 개설 승인·반려 · 가입 신청 받음(모임장) · 가입 승인·거절 · 강퇴 · 해산 · 모임장 넘겨받음 · 운영 비활성화·다시 열림 */
+    /** 소모임(community api-groups 7절 — 서버가 `title`·`body`·`link` 를 준다): 개설 승인·반려 · 가입 신청 받음(모임장) · 가입 승인·거절 · 강퇴 · 해산 · 모임장 넘겨받음 · 운영 비활성화·다시 열림 · 운영자가 만들고 모임장으로 지정(V275) */
     | 'GROUP_APPROVED' | 'GROUP_REJECTED' | 'GROUP_JOIN_REQUEST' | 'GROUP_JOIN_APPROVED' | 'GROUP_JOIN_REJECTED'
-    | 'GROUP_KICKED' | 'GROUP_DISSOLVED' | 'GROUP_LEADER_TRANSFERRED' | 'GROUP_DEACTIVATED' | 'GROUP_REACTIVATED'
+    | 'GROUP_KICKED' | 'GROUP_DISSOLVED' | 'GROUP_LEADER_TRANSFERRED' | 'GROUP_DEACTIVATED' | 'GROUP_REACTIVATED' | 'GROUP_CREATED_BY_OPERATOR'
     /** 소모임 글(api-groups 8절): 모임장·`UNPUBLISH` 매니저가 내 공개 글을 비공개로 되돌림 — 끌 수 없다, `link` 는 글 상세, `post` 에 글 */
     | 'GROUP_POST_UNPUBLISHED'
     /**

@@ -6,7 +6,7 @@
     <div class="content-card">
         <header class="flex items-center gap-2">
             <h1 class="min-w-0 flex-1 text-lg font-bold leading-tight">{{ t('group.myTitle') }}</h1>
-            <Button v-if="user" as="router-link" :to="UtilGroup.NEW_PATH" :label="t('group.create')" size="small" class="shrink-0 whitespace-nowrap" data-testid="group-my-create" />
+            <Button v-if="user && requestsOpen" as="router-link" :to="UtilGroup.NEW_PATH" :label="t('group.create')" size="small" class="shrink-0 whitespace-nowrap" data-testid="group-my-create" />
         </header>
 
         <div v-if="!loaded" class="mt-4 space-y-3" role="status" :aria-label="t('common.loading')">
@@ -139,6 +139,8 @@ const route = useRoute();
 const uid = useId();
 const time = useDisplayTime();
 const { user, loaded } = useAuth();
+/** 운영자가 회원 개설 신청을 껐으면 [만들기] 단추를 숨긴다 */
+const { open: requestsOpen } = useGroupRequestsOpen();
 const { status, data, errorMessage, cancelling, load, cancelRequest, stop } = useMyGroups();
 const { confirm } = useConfirmDialog();
 

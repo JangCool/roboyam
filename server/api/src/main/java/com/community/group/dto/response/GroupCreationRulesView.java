@@ -13,9 +13,12 @@ import java.time.Instant;
  * @param capacityMin      정원 범위(운영 한도)
  * @param visibilityChoice 공개 범위를 고를 수 있나(공개 범위 기능 — 5단계, 꺼져 있으면 신청의 visibility 는 무시된다)
  * @param dissolvePenaltyDays 해산 패널티 일수(0 = 끔 — 개설부터 1년 이상 유지한 소모임은 면제, V96) — 만들기 화면 안내용
+ * @param requestsOpen     회원 개설 신청을 받나(V275 운영자 설정 — false 면 만들기 화면이 안내만, 신청은 403 GROUP_REQUESTS_CLOSED). 비회원에게도 온다
+ * @param closedMessage    막혔을 때 운영자 안내(없으면 null — 화면 기본 문구)
  */
 public record GroupCreationRulesView(String creationMode, String minGrade, String minGradeLabel, int maxPerOwner, Me me, int capacityMin, int capacityMax,
-                                     boolean visibilityChoice, int dissolvePenaltyDays) {
+                                     boolean visibilityChoice, int dissolvePenaltyDays, boolean requestsOpen,
+                                     String closedMessage) {
 
     /**
      * 개설 규칙만 본다 — 이메일 인증·정지는 신청할 때 403 으로 막힌다.

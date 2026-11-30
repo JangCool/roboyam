@@ -42,10 +42,19 @@ export interface GroupCreationRuleValues {
     maxPerOwner: number;
     /** 해산 패널티(일) — 모임장이 스스로 해산하면 이 기간 동안 개설 신청을 못 한다. 0 = 끔, 개설부터 1년 이상 유지된 소모임은 면제(아이로빗 V96) */
     dissolvePenaltyDays: number;
+    /**
+     * 회원 개설 신청 받기(아이로빗 추가 2026-11-30, 기본 켜짐). 끄면 공개 사이트 `/groups/new` 와 `POST /api/groups` 가 막힌다(`403 GROUP_REQUESTS_CLOSED`).
+     * 이미 들어온 승인 대기 신청은 그대로 승인·반려할 수 있고, 운영자 직접 개설(`/groups` 「소모임 만들기」)은 늘 된다. 개설 방식·등급·상한·패널티는 켤 때 다시 쓰려고 그대로 둔다.
+     */
+    memberRequestsEnabled: boolean;
+    /** 막혔을 때 공개 사이트에 보일 안내(0~200자, 비우면 기본 문구) — 예: 「개설을 원하면 운영 문의 게시판에 남겨 주세요」 */
+    closedMessage: string;
 }
 
 export interface GroupCreationRuleResponse extends GroupRuleResponseBase<GroupCreationRuleValues> {
     limits: {
+        /** 안내 문구 최대 글자 수(200) */
+        closedMessageMax?: number;
         creationModes: GroupRuleOption<GroupCreationMode>[];
         /** 등급(서열 순) — 등급 설정의 등급들 */
         grades: GroupRuleOption[];

@@ -125,6 +125,9 @@ export default {
     // ── Create ────────────────────────────────────────────
     createLoginTitle: 'Login required',
     createLoginText: 'Log in to create a club. You can browse clubs and public posts without logging in.',
+    requestsClosedTitle: 'Club requests are closed for now',
+    requestsClosedText: 'If you need a club, please contact the team. They will review it and create it for you.',
+    requestsClosedMine: 'My clubs',
     noCategoryTitle: 'No categories to choose yet',
     noCategoryText: 'A club needs a category. You can create one once categories are ready.',
     categoriesError: 'Couldn’t load categories',

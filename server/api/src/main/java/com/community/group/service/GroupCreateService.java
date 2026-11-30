@@ -19,6 +19,7 @@ import com.community.group.exception.GroupLimitReachedException;
 import com.community.group.exception.GroupNameTakenException;
 import com.community.group.exception.GroupNotFoundException;
 import com.community.group.exception.GroupRateLimitedException;
+import com.community.group.exception.GroupRequestsClosedException;
 import com.community.group.repository.master.GroupMemberRepository;
 import com.community.group.repository.master.GroupRepository;
 import com.community.group.repository.master.GroupRepositoryQDSL;
@@ -97,6 +98,12 @@ public class GroupCreateService {
             throw new GroupCreateNotPermittedException();
         }
 
+        GroupRuleValues.Creation rules = settings.creation();
+        // 운영자가 회원 개설 신청을 껐다(V275) — 쓰기 자격·권한 다음, 칸 검사 앞(무엇을 써도 막힌다). 운영자 직접 개설은 관리자 앱에서 따로
+        if (!rules.memberRequestsEnabled()) {
+            throw new GroupRequestsClosedException();
+        }
+
         GroupViews.Context ctx = views.context();
         GroupRuleValues.Policy policy = settings.policy();
         String rawImage = request == null || request.imageFileId() == null || request.imageFileId().isBlank() ? null : request.imageFileId().strip();
@@ -104,7 +111,6 @@ public class GroupCreateService {
         FileEntity image = imageId == null ? null : images.claimable(me, imageId);
         Input input = validate(request, ctx, policy, rawImage != null && image == null);
 
-        GroupRuleValues.Creation rules = settings.creation();
         Integer required = ctx.boards().gradeLevel(rules.minGrade());
         if (required != null && actor.gradeLevel() < required) {
             throw new GroupGradeTooLowException(rules.minGrade(), ctx.boards().gradeLabel(rules.minGrade()));

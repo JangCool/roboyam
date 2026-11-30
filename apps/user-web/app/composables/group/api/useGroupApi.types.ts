@@ -483,6 +483,13 @@ export interface GroupCreationRules {
     /** 공개 범위를 고를 수 있나(공개 범위 기능) — true 일 때만 만들기 화면에 라디오가 있다 */
     visibilityChoice?: boolean;
     /**
+     * 회원 개설 신청을 받나(운영자 설정 「회원 개설 신청 받기」, 아이로빗 추가 2026-11-30) — false 면 만들기 화면이 안내만 보이고 만들기 단추를 숨긴다.
+     * 신청은 `403 GROUP_REQUESTS_CLOSED`. 칸이 없는 서버면 받는 것으로 본다.
+     */
+    requestsOpen?: boolean;
+    /** 막혔을 때 보일 운영자 안내(없으면 null — 화면 기본 문구) */
+    closedMessage?: string | null;
+    /**
      * 로그인했을 때만 — 개설 신청과 같은 차례로 본다.
      * `reason`: 서버 `creationBlocked` 차례로 쓰기 자격 `EMAIL_NOT_VERIFIED` → `ACCOUNT_RESTRICTED`(정지·탈퇴 진행) → `BUSINESS_ACCOUNT_RESTRICTED`(홍보 전용) → `NOT_PERMITTED`(회원 역할에 `group.create` 권한 없음 — 아이로빗 추가) → `GRADE_TOO_LOW` → `LIMIT_REACHED`
      *   → `DISSOLVE_PENALTY`(스스로 해산한 소모임의 패널티 기간 — `penaltyUntil` 까지)
