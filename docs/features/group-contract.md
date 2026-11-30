@@ -122,8 +122,8 @@
 - **작업 자리**: 작업 트리 `.claude/worktrees/group-admin-create`, 브랜치 `claude/group-admin-create`(develop `7f51a2c4` 에서). 마이그레이션 shared `V275__group_operator_create.sql`(develop 의 마지막 V274 다음 — 합칠 때 develop 번호를 다시 본다).
 - **화면**:
   - admin-web `/groups` 머리 [소모임 만들기](`group.manage`) → `GroupCreateDialog`: 모임장(회원 찾기) · 이름 2~20 · 소개 1~500 · 대표 이미지(선택) · 분류 → 게시판(켜진 게시판이 둘 이상일 때만) · 가입 방식 · 공개 범위(공개 범위 기능이 켜졌을 때만, 기본 비공개) · 정원(운영 한도 범위) · 오프라인. 동의 칸 없음. 만들면 토스트 + 목록 새로 받기 + 그 소모임 서랍.
-  - admin-web `/group-settings` 「개설 규칙」 맨 위 「회원 개설 신청 받기」 스위치(기본 켜짐) + 꺼졌을 때 「공개 사이트에 보일 안내」(0~200자, 비우면 기본 문구). 끄는 저장은 확인 창(승인 대기 N건은 그대로 처리). 꺼진 동안 아래 규칙은 흐리게 두고 값은 그대로. 미리보기는 안내 한 줄. 변경 이력 칸 이름 `group.historyField.memberRequestsEnabled|closedMessage`.
-  - user-web `/groups/new`: `requestsOpen === false` 면 비회원·회원 모두 폼 대신 안내(운영자 문구 → 없으면 기본). 신청 중 `403 GROUP_REQUESTS_CLOSED` 를 받으면 규칙을 다시 받아 안내로 바뀐다. `/groups`·`/groups/me` 의 [만들기] 단추는 숨긴다(`useGroupRequestsOpen` — 규칙을 못 받으면 둔다).
+  - admin-web `/group-settings` 「개설 규칙」 맨 위 「회원 개설 신청 받기」 스위치(기본 켜짐) + 꺼졌을 때 「공개 사이트에 보일 안내」(0~200자, 비우면 기본 문구). 끄는 저장은 확인 창(승인 대기 N건은 그대로 처리, [만들기] 단추는 그대로). 꺼진 동안 아래 규칙은 흐리게 두고 값은 그대로. 미리보기는 안내 한 줄. 변경 이력 칸 이름 `group.historyField.memberRequestsEnabled|closedMessage`.
+  - user-web `/groups/new`: `requestsOpen === false` 면 비회원·회원 모두 폼 대신 안내(운영자 문구 → 없으면 기본). 신청 중 `403 GROUP_REQUESTS_CLOSED` 를 받으면 규칙을 다시 받아 안내로 바뀐다. `/groups`·`/groups/me` 의 [만들기] 단추는 **신청 받기와 상관없이 늘 보인다**(세션 정리 결정 2026-11-30 사용자 「공개 소모임 만들기 조건 상관없이 소모임 만들기는 무조건 있어야지」 — 처음 배포 946cb278 은 숨겼다). 누르면 만들기 화면이 안내를 보인다.
 - **API**(정본은 admin-web `useGroupAdminApi.ts`·`useGroupSettingsApi.ts`, user-web `useGroupApi.ts` 머리말):
   - `GET /api/admin/groups/leader-candidates?q=`(`group.manage`) — 닉네임 일부·이메일 전체·회원 ID, 2자 미만 `400 fields.q`, 탈퇴 제외, 닉네임 순 20명. 줄 `{memberId, nickname, email(가림), grade, ledCount, blocked}`. 검색은 게시판 스텝 후보와 같은 쿼리(`BoardStaffQueries.candidates`).
   - `POST /api/admin/groups/images`(multipart `file`, `group.manage`) → `201 {fileId, url, width, height}` — 회원 쪽과 같은 `PostImageProcessor`, 장부 `GROUP_IMAGE` PENDING · `uploaded_by` = 운영자. 붙일 수 있는 것은 그 운영자가 올린 PENDING 파일뿐(`GroupImages.claimableByOperator`). 운영자 속도 한도 없음.
