@@ -77,11 +77,23 @@ const EXCLUDE = [
 const EXCLUDE_PREFIX = ['flyway_schema_history', 'spring_session', 'admin_spring_session', 'batch_', 'worker_heartbeats', 'analytics_', 'operator_mfa', 'operator_trusted',
     'operator_preferences', 'operator_dashboards', 'operator_notification', 'operator_invitation', 'operator_cert', 'admin_', 'notification_send_', 'mail_outbox',
     // AI 기자 뉴스 출처·수집 항목(shared V228) — 출처는 V229 가 설치 시각 ID 로 넣고(팩에 담으면 같은 출처가 겹친다), 항목은 빌드 관리자 서버의 수집 배치가 받은 7일짜리 바깥 기사다
-    'ai_news_'];
+    'ai_news_',
+    // 캐시 노드 상태 — 서버마다 뜨면서 스스로 보고하는 줄(빌드 서버의 node_id 라 새 설치에 쓸모없다). 2026-11-30 부터 담지 않는다(전에는 담겨 갱신 검사의 행 수가 흔들렸다)
+    'cache_node_states'];
+/** 담지 않는 표인가(EXCLUDE · EXCLUDE_PREFIX) — 갱신 검사도 이 표는 세지 않는다(지난 팩에 들어 있어도) */
+const isSkipped = (name) => EXCLUDE.includes(name) || EXCLUDE_PREFIX.some((p) => name.startsWith(p));
 /**
- * 일부 행만 담는 표(표 이름 → SQL 조건) — 지금은 없다. 운영자 역할(roles·role_permissions)은 2026-11-24 부터 구조 스냅숏이 넣는다(위 EXCLUDE).
+ * 일부 행만 담는 표(표 이름 → SQL 조건). 운영자 역할(roles·role_permissions)은 2026-11-24 부터 구조 스냅숏이 넣는다(위 EXCLUDE).
+ * AI 연애상담소 상담사 3계정(shared V274)은 설치 서버(CounselPresetInstaller)가 데모 복원 **뒤에** 넣는다 — 팩에 담으면 그 단계가 건너뛰어지고 「구조만」 설치와 달라진다.
+ * 그래서 상담사 회원·프로필·AI 회원 행·모델 이력은 빼고 센다·내보낸다(2026-11-30). 상담사가 다른 표에 남긴 행은 없다(갱신 검사의 행 수로 확인).
  */
-const ROW_FILTER = {};
+const COUNSELOR_USERS = `(SELECT user_id FROM ai_member_profiles WHERE counselor)`;
+const ROW_FILTER = {
+    users: `id NOT IN ${COUNSELOR_USERS}`,
+    profiles: `user_id NOT IN ${COUNSELOR_USERS}`,
+    ai_member_profiles: `NOT counselor`,
+    ai_member_model_history: `ai_member_id NOT IN (SELECT id FROM ai_member_profiles WHERE counselor)`,
+};
 /** 구조 표 중 데모 로더가 바꿔도 되는 것(바뀌면 경고만) */
 const STRUCTURE_TABLES = EXCLUDE.slice(EXCLUDE.indexOf('grades'));
 
@@ -228,9 +240,9 @@ async function refresh() {
     const builtAt = new Date(Date.parse(oldManifest.builtAt) + Number(deltaMs)).toISOString();
     // 복원한 행 수 = 저장소 팩의 표별 행 수인가(한 번에 센다) — 다르면 jar 에 든 팩이 저장소 팩과 다르다(팩을 바꾼 뒤 jar 를 다시 만들지 않음)
     // 구조 표는 빼고 센다 — 설치 서버(DemoDataInstaller)는 팩의 구조 표를 넣지 않는다(예전 팩의 운영자 역할은 구조 스냅숏이 넣는다)
-    const restored = json(`SELECT json_object_agg(t, n) FROM (VALUES ${Object.keys(oldManifest.counts).filter((t) => !STRUCTURE_TABLES.includes(t))
+    const restored = json(`SELECT json_object_agg(t, n) FROM (VALUES ${Object.keys(oldManifest.counts).filter((t) => !STRUCTURE_TABLES.includes(t) && !isSkipped(t))
         .map((t) => `(${lit(t)}, (SELECT count(*) FROM ${ident(t)} WHERE ${FULL_TABLES.includes(t) ? 'true' : `(xmin::text::bigint) >= ${xid}`}${ROW_FILTER[t] ? ` AND ${ROW_FILTER[t]}` : ''}))`).join(', ')}) v(t, n)`);
-    const mismatch = Object.entries(oldManifest.counts).filter(([t, n]) => !STRUCTURE_TABLES.includes(t) && restored[t] !== n);
+    const mismatch = Object.entries(oldManifest.counts).filter(([t, n]) => !STRUCTURE_TABLES.includes(t) && !isSkipped(t) && restored[t] !== n);
     if (mismatch.length) {
         throw new Error(`복원한 행 수가 저장소 팩과 다르다 — ${mismatch.slice(0, 8).map(([t, n]) => `${t} ${restored[t]}≠${n}`).join(', ')}. 빌드 api jar 에 든 팩이 저장소 팩(seed/demo-pack/)과 다르다 — 팩을 바꾼 뒤 jar 를 다시 만든다`);
     }
@@ -324,7 +336,7 @@ function exportPack() {
             'columns', (SELECT json_agg(json_build_object('name', a.attname, 'type', format_type(a.atttypid, a.atttypmod), 'generated', a.attgenerated <> '', 'notnull', a.attnotnull) ORDER BY a.attnum)
                         FROM pg_attribute a WHERE a.attrelid = t.oid AND a.attnum > 0 AND NOT a.attisdropped))) FROM t`);
     const byName = new Map(tables.map((t) => [t.name, t]));
-    const skipped = (name) => EXCLUDE.includes(name) || EXCLUDE_PREFIX.some((p) => name.startsWith(p));
+    const skipped = isSkipped;
 
     let hash = null;
     if (!KEEP_PASSWORDS) {

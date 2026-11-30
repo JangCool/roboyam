@@ -1,24 +1,25 @@
 {
   "format": 1,
   "preset": "IROBIT",
-  "builtAt": "2026-11-23T07:58:17.045Z",
+  "builtAt": "2026-11-30T06:09:17.045Z",
   "source": {
-    "sharedVersion": "262",
+    "sharedVersion": "275",
     "database": "irobit_demo_build"
   },
   "operatorIds": [
-    "118259091389714432"
+    "120768370487234560"
   ],
   "dataKey": "1:Nkfi1vUhkXnb6dM1b8wzSxEbPhDjKWCqih4IwYR9o34=",
   "data": "data.json.gz",
-  "dataSha256": "3d6a321459eb618cb4c90a74d66dc45667072b24c25e5365106202e4fc1ca8ad",
+  "dataSha256": "815ea9097b958c7964b1b8f4fb8646498c8cd51f01d838fe0b78333c8f422857",
   "patches": [
     "0001-member-titles-featured-posts.sql",
     "0002-trials-purchase-sources.mjs",
     "0003-trial-review-prefix.sql",
     "0004-ai-reporter.sql",
     "0005-operator-roles.sql",
-    "0006-operator-roles-permission-split.sql"
+    "0006-operator-roles-permission-split.sql",
+    "0007-board-split-ai-robot-it.sql"
   ],
   "counts": {
     "users": 53,
@@ -40,7 +41,6 @@
     "business_nts_checks": 1,
     "business_nts_daily_counts": 1,
     "business_services": 2,
-    "cache_node_states": 33,
     "cache_refresh_logs": 273,
     "cache_settings": 12,
     "comment_likes": 3520,
@@ -100,8 +100,6 @@
     "reward_events": 2,
     "reward_event_tiers": 3,
     "reward_event_lines": 3,
-    "roles": 38,
-    "role_permissions": 386,
     "shipping_policies": 1,
     "site_popups": 1,
     "title_applications": 3,

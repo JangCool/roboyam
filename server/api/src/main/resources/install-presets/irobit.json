@@ -14,16 +14,17 @@
   "boards": [
     {
       "slug": "ai",
-      "name": "AI·로봇·테크",
-      "nameEn": "AI · Robots · Tech",
+      "name": "AI",
+      "nameEn": "AI",
       "kind": "GENERAL",
       "sortOrder": 10,
-      "description": "인공지능과 최신 기술 소식, 활용법을 나누는 공간",
+      "description": "생성형 AI부터 AI 도구·코딩까지, AI 이야기",
       "layout": "LIST",
       "viewToggle": false,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": "BLUE",
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "생성형AI·LLM",
@@ -40,43 +41,170 @@
           "sortOrder": 20
         },
         {
-          "name": "개발·코딩",
-          "nameEn": "개발·코딩",
+          "name": "AI 그림·영상",
+          "nameEn": "AI 그림·영상",
           "common": false,
           "staffOnly": false,
           "sortOrder": 30
         },
         {
-          "name": "IT기기·하드웨어",
-          "nameEn": "IT기기·하드웨어",
+          "name": "개발·코딩",
+          "nameEn": "개발·코딩",
           "common": false,
           "staffOnly": false,
           "sortOrder": 40
+        },
+        {
+          "name": "기타",
+          "nameEn": "기타",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 50
+        }
+      ]
+    },
+    {
+      "slug": "robot",
+      "name": "로봇",
+      "nameEn": "Robots",
+      "kind": "GENERAL",
+      "sortOrder": 20,
+      "description": "휴머노이드부터 로봇 대회·직접 만들기까지, 로봇 이야기",
+      "layout": "LIST",
+      "viewToggle": true,
+      "investmentNotice": false,
+      "staffOnlyWrite": false,
+      "color": "PURPLE",
+      "commonPrefixes": [
+        "NOTICE"
+      ],
+      "prefixes": [
+        {
+          "name": "공지",
+          "nameEn": "Notice",
+          "common": true,
+          "staffOnly": true,
+          "sortOrder": 10
         },
         {
           "name": "휴머노이드",
           "nameEn": "휴머노이드",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 50
+          "sortOrder": 20
         },
         {
           "name": "산업·물류 로봇",
           "nameEn": "산업·물류 로봇",
           "common": false,
           "staffOnly": false,
+          "sortOrder": 30
+        },
+        {
+          "name": "로봇 대회",
+          "nameEn": "로봇 대회",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 40
+        },
+        {
+          "name": "로봇 제작·DIY",
+          "nameEn": "로봇 제작·DIY",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 50
+        },
+        {
+          "name": "부품·키트",
+          "nameEn": "부품·키트",
+          "common": false,
+          "staffOnly": false,
           "sortOrder": 60
         },
         {
-          "name": "가정·서비스 로봇",
-          "nameEn": "가정·서비스 로봇",
+          "name": "교육·행사",
+          "nameEn": "교육·행사",
           "common": false,
           "staffOnly": false,
           "sortOrder": 70
         },
         {
-          "name": "로봇 제작·DIY",
-          "nameEn": "로봇 제작·DIY",
+          "name": "기타",
+          "nameEn": "기타",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 80
+        }
+      ]
+    },
+    {
+      "slug": "it",
+      "name": "IT·하드웨어",
+      "nameEn": "IT · Hardware",
+      "kind": "GENERAL",
+      "sortOrder": 30,
+      "description": "스마트폰·노트북부터 PC 조립까지, 디지털 기기 이야기",
+      "layout": "LIST",
+      "viewToggle": true,
+      "investmentNotice": false,
+      "staffOnlyWrite": false,
+      "color": "SLATE",
+      "commonPrefixes": [
+        "NOTICE"
+      ],
+      "prefixes": [
+        {
+          "name": "공지",
+          "nameEn": "Notice",
+          "common": true,
+          "staffOnly": true,
+          "sortOrder": 10
+        },
+        {
+          "name": "스마트폰",
+          "nameEn": "스마트폰",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 20
+        },
+        {
+          "name": "노트북·PC",
+          "nameEn": "노트북·PC",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 30
+        },
+        {
+          "name": "태블릿·웨어러블",
+          "nameEn": "태블릿·웨어러블",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 40
+        },
+        {
+          "name": "PC 부품·조립",
+          "nameEn": "PC 부품·조립",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 50
+        },
+        {
+          "name": "주변기기",
+          "nameEn": "주변기기",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        },
+        {
+          "name": "앱·소프트웨어",
+          "nameEn": "앱·소프트웨어",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 70
+        },
+        {
+          "name": "구매 상담",
+          "nameEn": "구매 상담",
           "common": false,
           "staffOnly": false,
           "sortOrder": 80
@@ -91,17 +219,120 @@
       ]
     },
     {
+      "slug": "appliance",
+      "name": "스마트 가전",
+      "nameEn": "Smart Appliances",
+      "kind": "GENERAL",
+      "sortOrder": 40,
+      "description": "로봇청소기부터 펫 로봇까지, 우리 집 똑똑한 가전 이야기",
+      "layout": "LIST",
+      "viewToggle": true,
+      "investmentNotice": false,
+      "staffOnlyWrite": false,
+      "color": "TEAL",
+      "commonPrefixes": [
+        "NOTICE"
+      ],
+      "prefixes": [
+        {
+          "name": "공지",
+          "nameEn": "Notice",
+          "common": true,
+          "staffOnly": true,
+          "sortOrder": 10
+        },
+        {
+          "name": "로봇청소기",
+          "nameEn": "로봇청소기",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 20
+        },
+        {
+          "name": "물걸레·창문",
+          "nameEn": "물걸레·창문",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 30
+        },
+        {
+          "name": "잔디·수영장",
+          "nameEn": "잔디·수영장",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 40
+        },
+        {
+          "name": "펫 로봇",
+          "nameEn": "펫 로봇",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 50
+        },
+        {
+          "name": "장난감·교육",
+          "nameEn": "장난감·교육",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        },
+        {
+          "name": "돌봄 로봇",
+          "nameEn": "돌봄 로봇",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 70
+        },
+        {
+          "name": "AI 가전",
+          "nameEn": "AI 가전",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 80
+        },
+        {
+          "name": "스마트홈 연동",
+          "nameEn": "스마트홈 연동",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 90
+        },
+        {
+          "name": "고장·AS",
+          "nameEn": "고장·AS",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 100
+        },
+        {
+          "name": "구매 상담",
+          "nameEn": "구매 상담",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 110
+        },
+        {
+          "name": "기타",
+          "nameEn": "기타",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 120
+        }
+      ]
+    },
+    {
       "slug": "stock",
       "name": "산업·주식",
       "nameEn": "Industry & Stocks",
       "kind": "GENERAL",
-      "sortOrder": 30,
+      "sortOrder": 50,
       "description": "산업 동향과 주식·투자 정보를 나누는 공간",
       "layout": "LIST",
       "viewToggle": false,
       "investmentNotice": true,
       "staffOnlyWrite": false,
       "color": "GREEN",
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "국내주식",
@@ -139,11 +370,18 @@
           "sortOrder": 50
         },
         {
+          "name": "AI·로봇 종목",
+          "nameEn": "AI·로봇 종목",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 60
+          "sortOrder": 70
         }
       ]
     },
@@ -152,13 +390,14 @@
       "name": "게임",
       "nameEn": "Games",
       "kind": "GENERAL",
-      "sortOrder": 40,
+      "sortOrder": 60,
       "description": "게임 소식과 플레이 경험을 나누는 공간",
       "layout": "LIST",
       "viewToggle": false,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": "PURPLE",
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "PC·온라인",
@@ -202,13 +441,14 @@
       "name": "스포츠",
       "nameEn": "Sports",
       "kind": "GENERAL",
-      "sortOrder": 50,
+      "sortOrder": 70,
       "description": "스포츠 경기와 선수 이야기를 나누는 공간",
       "layout": "LIST",
       "viewToggle": false,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": "ORANGE",
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "축구",
@@ -246,11 +486,18 @@
           "sortOrder": 50
         },
         {
+          "name": "로봇 스포츠",
+          "nameEn": "로봇 스포츠",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 60
+          "sortOrder": 70
         }
       ]
     },
@@ -259,13 +506,14 @@
       "name": "영상·짤",
       "nameEn": "Videos & Memes",
       "kind": "GENERAL",
-      "sortOrder": 60,
+      "sortOrder": 80,
       "description": "재미있고 유익한 영상과 짤을 나누는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "유머·움짤",
@@ -365,13 +613,14 @@
       "name": "자유게시판",
       "nameEn": "Free board",
       "kind": "GENERAL",
-      "sortOrder": 70,
+      "sortOrder": 90,
       "description": "주제 없이 자유롭게 이야기를 나누는 공간",
       "layout": "LIST",
       "viewToggle": false,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "일상 이야기",
@@ -422,13 +671,14 @@
       "name": "전방/후방",
       "nameEn": "Front/Back",
       "kind": "GENERAL",
-      "sortOrder": 70,
+      "sortOrder": 100,
       "description": "주변을 살펴야 하는 짤·영상·썰을 나누는 게시판이에요. 공공장소에서는 주의해서 열어 주세요.",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "짤",
@@ -479,13 +729,16 @@
       "name": "공지",
       "nameEn": "Notice",
       "kind": "GENERAL",
-      "sortOrder": 80,
+      "sortOrder": 110,
       "description": null,
       "layout": "LIST",
       "viewToggle": false,
       "investmentNotice": false,
       "staffOnlyWrite": true,
       "color": null,
+      "commonPrefixes": [
+        "NOTICE"
+      ],
       "prefixes": [
         {
           "name": "공지",
@@ -515,7 +768,7 @@
       "name": "AI·테크 소모임",
       "nameEn": "AI & Tech clubs",
       "kind": "GROUP",
-      "sortOrder": 90,
+      "sortOrder": 120,
       "description": null,
       "layout": "LIST",
       "viewToggle": false,
@@ -523,6 +776,11 @@
       "staffOnlyWrite": false,
       "color": "BLUE",
       "groupCategoryName": "AI·테크",
+      "commonPrefixes": [
+        "QUESTION",
+        "REVIEW",
+        "CHAT"
+      ],
       "prefixes": [
         {
           "name": "질문",
@@ -573,7 +831,7 @@
       "name": "로봇 소모임",
       "nameEn": "Robot clubs",
       "kind": "GROUP",
-      "sortOrder": 100,
+      "sortOrder": 130,
       "description": null,
       "layout": "LIST",
       "viewToggle": false,
@@ -581,6 +839,11 @@
       "staffOnlyWrite": false,
       "color": "PURPLE",
       "groupCategoryName": "로봇",
+      "commonPrefixes": [
+        "QUESTION",
+        "REVIEW",
+        "CHAT"
+      ],
       "prefixes": [
         {
           "name": "질문",
@@ -631,7 +894,7 @@
       "name": "산업·주식 소모임",
       "nameEn": "Industry & Stocks clubs",
       "kind": "GROUP",
-      "sortOrder": 110,
+      "sortOrder": 140,
       "description": null,
       "layout": "LIST",
       "viewToggle": false,
@@ -639,6 +902,11 @@
       "staffOnlyWrite": false,
       "color": "GREEN",
       "groupCategoryName": "산업·주식",
+      "commonPrefixes": [
+        "QUESTION",
+        "REVIEW",
+        "CHAT"
+      ],
       "prefixes": [
         {
           "name": "질문",
@@ -689,7 +957,7 @@
       "name": "게임 소모임",
       "nameEn": "Game clubs",
       "kind": "GROUP",
-      "sortOrder": 120,
+      "sortOrder": 150,
       "description": null,
       "layout": "LIST",
       "viewToggle": false,
@@ -697,6 +965,11 @@
       "staffOnlyWrite": false,
       "color": "AMBER",
       "groupCategoryName": "게임",
+      "commonPrefixes": [
+        "QUESTION",
+        "REVIEW",
+        "CHAT"
+      ],
       "prefixes": [
         {
           "name": "질문",
@@ -747,7 +1020,7 @@
       "name": "스포츠 소모임",
       "nameEn": "Sports clubs",
       "kind": "GROUP",
-      "sortOrder": 130,
+      "sortOrder": 160,
       "description": null,
       "layout": "LIST",
       "viewToggle": false,
@@ -755,6 +1028,11 @@
       "staffOnlyWrite": false,
       "color": "TEAL",
       "groupCategoryName": "스포츠",
+      "commonPrefixes": [
+        "QUESTION",
+        "REVIEW",
+        "CHAT"
+      ],
       "prefixes": [
         {
           "name": "질문",
@@ -805,13 +1083,14 @@
       "name": "유머게시판",
       "nameEn": "유머게시판",
       "kind": "GENERAL",
-      "sortOrder": 140,
+      "sortOrder": 170,
       "description": "웃긴 글과 짤로 함께 웃는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "웃긴 글",
@@ -862,13 +1141,14 @@
       "name": "핫딜",
       "nameEn": "Hot deals",
       "kind": "DEAL",
-      "sortOrder": 150,
+      "sortOrder": 180,
       "description": null,
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "로봇",
@@ -905,7 +1185,7 @@
       "name": "시사",
       "nameEn": "시사",
       "kind": "GENERAL",
-      "sortOrder": 160,
+      "sortOrder": 190,
       "description": "세상의 주요 이슈와 사회적 관심사를 나누는 공간",
       "layout": "LIST",
       "viewToggle": true,
@@ -913,6 +1193,7 @@
       "staffOnlyWrite": false,
       "debateEnabled": true,
       "color": "BROWN",
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "정치·정부·국회",
@@ -950,11 +1231,18 @@
           "sortOrder": 50
         },
         {
+          "name": "AI·기술 정책",
+          "nameEn": "AI·기술 정책",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 60
+          "sortOrder": 70
         }
       ]
     },
@@ -963,13 +1251,14 @@
       "name": "생활",
       "nameEn": "생활",
       "kind": "GENERAL",
-      "sortOrder": 170,
+      "sortOrder": 200,
       "description": "일상 속 경험과 유용한 정보를 공유하는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "일상·자유 이야기",
@@ -1020,13 +1309,14 @@
       "name": "연예·방송·OTT",
       "nameEn": "연예·방송·OTT",
       "kind": "GENERAL",
-      "sortOrder": 180,
+      "sortOrder": 210,
       "description": "드라마·예능부터 영화·OTT까지 즐겁게 이야기하는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "드라마",
@@ -1064,11 +1354,18 @@
           "sortOrder": 50
         },
         {
+          "name": "AI 콘텐츠",
+          "nameEn": "AI 콘텐츠",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 60
+          "sortOrder": 70
         }
       ]
     },
@@ -1077,13 +1374,14 @@
       "name": "자동차",
       "nameEn": "자동차",
       "kind": "GENERAL",
-      "sortOrder": 190,
+      "sortOrder": 220,
       "description": "차를 좋아하는 사람들이 정보와 경험을 나누는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "신차 소식",
@@ -1134,13 +1432,14 @@
       "name": "반려동물",
       "nameEn": "반려동물",
       "kind": "GENERAL",
-      "sortOrder": 200,
+      "sortOrder": 230,
       "description": "반려동물과 함께하는 일상을 나누는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "강아지",
@@ -1191,55 +1490,63 @@
       "name": "연애·결혼",
       "nameEn": "연애·결혼",
       "kind": "GENERAL",
-      "sortOrder": 210,
+      "sortOrder": 240,
       "description": "설레는 이야기부터 진지한 고민까지 나누는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": "PINK",
+      "commonPrefixes": [],
       "prefixes": [
+        {
+          "name": "AI 상담소",
+          "nameEn": "AI 상담소",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 10
+        },
         {
           "name": "연애 고민",
           "nameEn": "연애 고민",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 10
+          "sortOrder": 20
         },
         {
           "name": "썸·소개팅",
           "nameEn": "썸·소개팅",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 20
+          "sortOrder": 30
         },
         {
           "name": "결혼 준비",
           "nameEn": "결혼 준비",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 30
+          "sortOrder": 40
         },
         {
           "name": "부부·가족",
           "nameEn": "부부·가족",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 40
+          "sortOrder": 50
         },
         {
           "name": "이별·재회",
           "nameEn": "이별·재회",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 50
+          "sortOrder": 60
         },
         {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 60
+          "sortOrder": 70
         }
       ]
     },
@@ -1248,13 +1555,14 @@
       "name": "직장·취업",
       "nameEn": "직장·취업",
       "kind": "GENERAL",
-      "sortOrder": 220,
+      "sortOrder": 250,
       "description": "일과 커리어에 대한 경험과 고민을 나누는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": "TEAL",
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "직장생활",
@@ -1292,11 +1600,18 @@
           "sortOrder": 50
         },
         {
+          "name": "AI와 일",
+          "nameEn": "AI와 일",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 60
+          "sortOrder": 70
         }
       ]
     },
@@ -1305,13 +1620,14 @@
       "name": "애니·웹툰",
       "nameEn": "애니·웹툰",
       "kind": "GENERAL",
-      "sortOrder": 230,
+      "sortOrder": 260,
       "description": "애니메이션과 웹툰·만화를 함께 즐기는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "애니",
@@ -1369,13 +1685,14 @@
       "name": "팁과강좌",
       "nameEn": "팁과강좌",
       "kind": "GENERAL",
-      "sortOrder": 240,
+      "sortOrder": 270,
       "description": "알아 두면 쓸모 있는 사용법과 노하우를 나누는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "PC·모바일",
@@ -1427,11 +1744,18 @@
           "sortOrder": 70
         },
         {
+          "name": "스마트 가전",
+          "nameEn": "스마트 가전",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 80
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 80
+          "sortOrder": 90
         }
       ]
     },
@@ -1440,13 +1764,14 @@
       "name": "사용기",
       "nameEn": "사용기",
       "kind": "GENERAL",
-      "sortOrder": 250,
+      "sortOrder": 280,
       "description": "직접 써 보고 느낀 솔직한 후기를 나누는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "전자기기",
@@ -1512,11 +1837,18 @@
           "sortOrder": 90
         },
         {
+          "name": "스마트 가전",
+          "nameEn": "스마트 가전",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 100
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 100
+          "sortOrder": 110
         }
       ]
     },
@@ -1525,13 +1857,14 @@
       "name": "회원장터",
       "nameEn": "회원장터",
       "kind": "GENERAL",
-      "sortOrder": 260,
+      "sortOrder": 290,
       "description": "회원끼리 사고팔고 나누는 공간 — 가격을 꼭 적고, 거래가 끝나면 말머리를 거래완료로 바꿔 주세요",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "판매",
@@ -1575,13 +1908,14 @@
       "name": "익명게시판",
       "nameEn": "Anonymous",
       "kind": "GENERAL",
-      "sortOrder": 290,
+      "sortOrder": 320,
       "description": "닉네임 없이 털어놓는 곳 · 운영자도 작성자를 볼 수 없어요",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": "EMERALD",
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "고민",
@@ -1611,13 +1945,14 @@
       "name": "뉴스",
       "nameEn": "News",
       "kind": "GENERAL",
-      "sortOrder": 300,
+      "sortOrder": 330,
       "description": "AI·로봇·IT·산업 소식을 모아 보는 게시판",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
       "color": null,
+      "commonPrefixes": [],
       "prefixes": [
         {
           "name": "AI",
