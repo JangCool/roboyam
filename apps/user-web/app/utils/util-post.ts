@@ -51,8 +51,6 @@ export default class UtilPost {
     static readonly COMMENT_VIDEO_MAX = 1;
     /** 기타 신고 사유 설명 최대 길이(가정) */
     static readonly REPORT_DETAIL_MAX = 300;
-    /** 자리 표시 체크("로봇이 아닙니다")가 내는 토큰 — Turnstile 위젯이 붙으면 그 토큰으로 바뀐다. 비밀키가 설정된 서버는 이 값을 `fields['guest.captchaToken']` 으로 거절한다 */
-    static readonly PLACEHOLDER_CAPTCHA_TOKEN = 'placeholder-captcha';
 
     /**
      * 글 보기 주소 — 목록 문맥 쿼리(쪽·거르기, post-detail-board-list-contract)가 있으면 함께 싣는다

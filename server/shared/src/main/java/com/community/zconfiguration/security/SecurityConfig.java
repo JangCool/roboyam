@@ -122,6 +122,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/jjals").permitAll()
                         // 공개 공휴일(달력 표시 — 공휴일만, 회사 휴무일은 보내지 않는다) — 비회원도 읽는다(공개 사이트 서버(api)에만 있는 주소)
                         .requestMatchers(HttpMethod.GET, "/api/holidays").permitAll()
+                        // 비회원 글·댓글의 자동입력 방지 문제(guest-captcha-contract) — 비회원이 받는다(공개 사이트 서버(api)에만 있는 주소)
+                        .requestMatchers(HttpMethod.GET, "/api/captcha/challenge").permitAll()
                         // 소모임(docs/features/group-contract.md 1단계) — 목록·분류·개설 규칙 안내·상세는 비회원도 읽는다(보는 사람에 따라 칸이 달라진다). 멤버 탭·쓰기는 로그인 필요
                         .requestMatchers(HttpMethod.GET, "/api/groups", "/api/groups/categories", "/api/groups/creation-rules", "/api/groups/*").permitAll()
                         // 소모임 글(2단계) — 글 탭(비회원은 공개로 전환된 글만)·소모임 게시판 정보는 비회원도 읽는다. 글쓰기·공개 전환·봤어요는 로그인 필요

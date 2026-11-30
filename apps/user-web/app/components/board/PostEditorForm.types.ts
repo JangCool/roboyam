@@ -14,8 +14,8 @@ export interface PostFormValues {
     /** 비회원 글쓰기에서만 쓴다 */
     guestName: string;
     guestPassword: string;
-    /** 자동입력 방지(목업 체크) */
-    captcha: boolean;
+    /** 자동입력 방지 토큰(`guest.captchaToken`) — `BoardGuestFields` 가 풀어서 올려 준다. 확인 전·꺼짐은 빈 문자열 */
+    captchaToken: string;
 }
 
 /** 게시판 칸 대신 고정으로 보일 자리 — 소모임 글쓰기의 「소모임: 이름」(게시판은 소모임이 정한다) */
@@ -31,4 +31,4 @@ export interface PostBoardOption {
 }
 
 /** 빈 폼 — 쓰는 곳은 `{ ...EMPTY_POST_FORM }` 로 복사해 쓴다 */
-export const EMPTY_POST_FORM: Readonly<PostFormValues> = { prefixId: null, title: '', content: '', contentFormat: 'TEXT', adult: false, secret: false, guestName: '', guestPassword: '', captcha: false };
+export const EMPTY_POST_FORM: Readonly<PostFormValues> = { prefixId: null, title: '', content: '', contentFormat: 'TEXT', adult: false, secret: false, guestName: '', guestPassword: '', captchaToken: '' };

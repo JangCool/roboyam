@@ -58,8 +58,11 @@ export default {
     guestPassword: 'Password',
     guestPasswordHelp: 'Used to edit or delete. It can’t be recovered.',
     guestPasswordDescription: 'Enter the password you set when posting.',
-    captchaLabel: 'I’m not a robot',
-    captchaRequired: 'Confirm you’re not a robot.',
+    captchaChecking: 'Checking you’re not a bot…',
+    captchaVerified: 'Bot check passed',
+    captchaFailed: 'Bot check failed.',
+    captchaRetry: 'Retry',
+    captchaRequired: 'Wait for the bot check to finish.',
 
     report: 'Report',
     reportPostTitle: 'Report post',

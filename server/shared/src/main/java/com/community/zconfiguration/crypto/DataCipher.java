@@ -10,10 +10,12 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.crypto.Cipher;
+import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
@@ -94,6 +96,25 @@ public class DataCipher {
     /** 지금 키의 버전(설정돼 있지 않으면 0) */
     public int activeVersion() {
         return activeVersion;
+    }
+
+    /**
+     * 지금 데이터 키에서 다른 용도의 키를 파생한다 — HMAC-SHA256(지금 키, {@code label}). 새 환경 변수 없이 서버 여러 대가 같은 값을 얻는다
+     * (예: 자동입력 방지 문제 서명 {@code "irobit-captcha-v1"}). 데이터 키 자체는 밖으로 내보내지 않는다. 키를 교체하면 파생 키도 바뀐다.
+     *
+     * @return 32바이트 파생 키. 데이터 키가 없으면 비어 있다
+     */
+    public Optional<byte[]> deriveKey(String label) {
+        if (!isConfigured()) {
+            return Optional.empty();
+        }
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(keys.get(activeVersion).getEncoded(), "HmacSHA256"));
+            return Optional.of(mac.doFinal(label.getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("키 파생에 실패했습니다.", e); // 모든 JVM 이 갖는 알고리즘이다
+        }
     }
 
     /**

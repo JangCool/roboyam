@@ -66,8 +66,11 @@ export default {
     guestPassword: '비밀번호',
     guestPasswordHelp: '글을 고치거나 지울 때 써요. 잊으면 찾을 수 없어요.',
     guestPasswordDescription: '글을 쓸 때 정한 비밀번호를 입력해 주세요.',
-    captchaLabel: '로봇이 아닙니다',
-    captchaRequired: '자동입력 방지를 확인해 주세요.',
+    captchaChecking: '자동입력 방지 확인 중…',
+    captchaVerified: '자동입력 방지 확인됨',
+    captchaFailed: '자동입력 방지 확인에 실패했어요.',
+    captchaRetry: '다시 확인',
+    captchaRequired: '자동입력 방지 확인을 기다려 주세요.',
 
     // 신고
     report: '신고',
