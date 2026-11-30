@@ -33,13 +33,24 @@
                 <CheckListPopover v-model="columns" align="right" white class="ml-auto" :items="columnItems" :button-label="t('member.columnPick')" icon="pi pi-sliders-h" :title="t('member.columnTitle')" :description="t('member.columnDesc')" :reset-label="t('member.columnReset')" @reset="columns = UtilMember.defaultColumns()" />
             </div>
 
+            <!-- 고른 회원 일괄 처리 줄 -->
+            <MemberBulkBar
+                v-if="canBulk && checked.length"
+                :count="checked.length"
+                :max="MEMBER_BULK_MAX"
+                :can-sanction="can('sanction.manage') || can('sanction.ban')"
+                :can-withdraw="can('member.withdraw')"
+                @sanction="openBulkSanction"
+                @withdraw="openBulkWithdraw"
+                @clear="checked = []"
+            />
+
             <div class="min-w-0 overflow-hidden rounded-xl border border-(--line) bg-(--p-content-background)">
                 <DataTable
                     :value="rows"
                     data-key="memberNo"
-                    :selection="drawerOpen ? selectedRow : null"
-                    selection-mode="single"
-                    :meta-key-selection="false"
+                    v-model:selection="checked"
+                    :row-class="rowClass"
                     @row-click="onRowClick"
                     lazy
                     paginator
@@ -69,6 +80,8 @@
                         <EmptyState v-else icon="pi pi-users" :title="t('member.empty')" :description="t('member.emptyHint')" />
                     </template>
 
+                    <!-- 여러 명 고르기(일괄 처리 권한이 있을 때만) — 머리 칸은 이 쪽 전체. 다른 쪽으로 가도 고른 회원은 남는다 -->
+                    <Column v-if="canBulk" selection-mode="multiple" header-style="width: 3rem" body-style="width: 3rem" />
                     <Column v-for="col in visibleColumns" :key="col.key" :field="col.sort" :sortable="!!col.sort" :header="t(col.labelKey)" :style="`min-width: ${widthOf(col.key)}`">
                         <template #body="{ data }">
                             <template v-if="col.key === 'memberNo'">
@@ -318,6 +331,11 @@
             :field-error="revealFieldError"
             @submit="submitReveal"
         />
+
+        <!-- 여러 회원 한 번에 — 제재·정지 / 강제 탈퇴 / 결과 -->
+        <MemberBulkSanctionDialog v-model:visible="bulkSanctionOpen" :count="checked.length" :plan="bulkPlan" :planning="bulkPlanning" :busy="bulkBusy" :can-ban="can('sanction.ban')" :error="bulkError" @mode="loadBulkPlan" @submit="submitBulkSanction" />
+        <MemberBulkWithdrawDialog v-model:visible="bulkWithdrawOpen" :count="checked.length" :names="checked.map((r) => r.nickname)" :busy="bulkBusy" :error="bulkError" @submit="submitBulkWithdraw" />
+        <MemberBulkResultDialog v-model:visible="bulkResultOpen" :title="bulkResultTitle" :result="bulkResult" />
     </div>
 </template>
 
@@ -339,6 +357,7 @@ import type { AdminTitle, TitleGrantRequest, TitleGrantRow } from '~/composables
 import type { MemberTitlesView } from '~/components/member/MemberDetailContent.types';
 import UtilTitle from '~/utils/util-title';
 import type { OperatorMemberCreateSubmit } from '~/composables/operator/useOperatorMemberCreate.types';
+import { MEMBER_BULK_MAX, type MemberBulkResult, type MemberBulkSanctionMode, type MemberBulkSanctionPlan, type MemberBulkSanctionRequest, type MemberBulkWithdrawRequest } from '~/composables/member/api/useMemberBulkApi.types';
 
 // 등급 목록 — 앱 전체가 한 번 읽어 공유한다(`useGradeAppearance`). 표의 뱃지·필터 옵션·조건 칩이 이것을 본다
 const gradeState = useGradeAppearance();
@@ -399,10 +418,97 @@ const sortText = computed(() => {
 const { detail, loading: detailLoading, error: detailError, open: openDetail, retry: retryDetail } = useMemberDetail();
 const drawerOpen = ref(false);
 const selectedRow = ref<MemberRow | null>(null);
+/** 서랍을 연 줄은 표에서 눈에 띄게 */
+function rowClass(row: MemberRow): string {
+    return drawerOpen.value && selectedRow.value?.memberNo === row.memberNo ? 'bg-primary-50! dark:bg-primary-950!' : '';
+}
+
+// ── 여러 회원 한 번에(아이로빗 추가 2026-11-30 — member-bulk-actions-contract) — 고른 줄(쪽을 넘겨도 남는다), 새로 검색하면 비운다
+const canBulk = computed(() => can('sanction.manage') || can('sanction.ban') || can('member.withdraw'));
+const checked = ref<MemberRow[]>([]);
+const bulkApi = useMemberBulkApi();
+const bulkBusy = ref(false);
+const bulkError = ref('');
+const bulkSanctionOpen = ref(false);
+const bulkWithdrawOpen = ref(false);
+const bulkResultOpen = ref(false);
+const bulkResult = ref<MemberBulkResult | null>(null);
+const bulkResultTitle = ref('');
+const bulkPlan = ref<MemberBulkSanctionPlan | null>(null);
+const bulkPlanning = ref(false);
+let bulkPlanSeq = 0;
+
+function openBulkSanction(): void {
+    bulkError.value = '';
+    bulkPlan.value = null;
+    bulkSanctionOpen.value = true;
+}
+
+function openBulkWithdraw(): void {
+    bulkError.value = '';
+    bulkWithdrawOpen.value = true;
+}
+
+/** 방식이 바뀔 때마다 회원별 미리보기를 다시 받는다(늦게 온 앞 응답은 버린다) */
+async function loadBulkPlan(mode: MemberBulkSanctionMode): Promise<void> {
+    const mine = ++bulkPlanSeq;
+    bulkPlanning.value = true;
+    try {
+        const plan = await bulkApi.sanctionPlan(checked.value.map((r) => r.memberNo), mode);
+        if (mine === bulkPlanSeq) bulkPlan.value = plan;
+    } catch (e) {
+        if (mine === bulkPlanSeq) bulkError.value = errorOf(e).message;
+    } finally {
+        if (mine === bulkPlanSeq) bulkPlanning.value = false;
+    }
+}
+
+function showBulkResult(title: string, result: MemberBulkResult): void {
+    bulkResult.value = result;
+    bulkResultTitle.value = title;
+    bulkResultOpen.value = true;
+    checked.value = [];
+    void reload();
+}
+
+async function submitBulkSanction(body: Omit<MemberBulkSanctionRequest, 'memberNos'>): Promise<void> {
+    if (bulkBusy.value) return;
+    bulkBusy.value = true;
+    bulkError.value = '';
+    try {
+        const result = await bulkApi.sanction({ ...body, memberNos: checked.value.map((r) => r.memberNo) });
+        bulkSanctionOpen.value = false;
+        showBulkResult(t('member.bulk.sanctionResultTitle'), result);
+    } catch (e) {
+        bulkError.value = errorOf(e).message;
+    } finally {
+        bulkBusy.value = false;
+    }
+}
+
+async function submitBulkWithdraw(body: Omit<MemberBulkWithdrawRequest, 'memberNos'>): Promise<void> {
+    if (bulkBusy.value) return;
+    bulkBusy.value = true;
+    bulkError.value = '';
+    try {
+        const result = await bulkApi.withdraw({ ...body, memberNos: checked.value.map((r) => r.memberNo) });
+        bulkWithdrawOpen.value = false;
+        showBulkResult(t('member.bulk.withdrawResultTitle'), result);
+    } catch (e) {
+        bulkError.value = errorOf(e).message;
+    } finally {
+        bulkBusy.value = false;
+    }
+}
+
+// 새로 검색하면 고른 회원을 비운다(다른 조건의 회원이 섞이지 않게)
+watch(appliedQuery, () => (checked.value = []));
 /** 눌렀던 행 요소 — 서랍을 닫을 때 초점을 돌려줄 곳 */
 let triggerRow: HTMLElement | null = null;
 
 function onRowClick(e: { originalEvent: Event; data: MemberRow }) {
+    // 고르기 칸(체크 상자)을 누른 것은 서랍을 열지 않는다
+    if ((e.originalEvent.target as HTMLElement | null)?.closest('input, .p-checkbox')) return;
     const row = (e.originalEvent.target as HTMLElement | null)?.closest('tr');
     if (row) triggerRow = row as HTMLElement;
     selectedRow.value = e.data;
