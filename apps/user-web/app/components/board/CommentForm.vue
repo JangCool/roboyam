@@ -45,12 +45,13 @@
             v-if="guestMode"
             v-model:name="guestName"
             v-model:password="guestPassword"
-            v-model:captcha="captcha"
+            v-model:captcha-token="captchaToken"
             :rules="board.guestRules"
             :name-error="nameError"
             :password-error="passwordError"
             :captcha-error="captchaError"
             :hide-name="anonymousGuest"
+            :submitting="submitting"
             compact
         />
 
@@ -182,7 +183,8 @@ onMounted(() => {
 /** 비밀번호는 이 폼의 메모리에만 — 부르는 쪽이 성공 뒤 `key` 를 바꿔 폼을 새로 만든다 */
 const guestName = ref('');
 const guestPassword = ref('');
-const captcha = ref(false);
+/** 자동입력 방지 토큰 — `BoardGuestFields` 가 풀어서 올려 준다(확인 전은 빈 문자열). 제출 응답 뒤 새 토큰으로 바뀐다 */
+const captchaToken = ref('');
 const tried = ref(false);
 
 /** 보이는 글자 수(에디터는 태그를 뗀 글자 — 서버 기준) */
@@ -192,7 +194,7 @@ const contentProblem = computed(() => UtilPost.commentProblem(content.value, for
 const anonymousGuest = computed(() => props.guestMode && props.board.authorMode === 'ANONYMOUS');
 const nameProblem = computed(() => (props.guestMode && !anonymousGuest.value ? UtilPost.guestNameProblem(guestName.value, props.board.guestRules) : null));
 const passwordProblem = computed(() => (props.guestMode ? UtilPost.guestPasswordProblem(guestPassword.value, props.board.guestRules) : null));
-const captchaMissing = computed(() => props.guestMode && props.board.guestRules.captchaRequired && !captcha.value);
+const captchaMissing = computed(() => props.guestMode && props.board.guestRules.captchaRequired && !captchaToken.value);
 
 /** 이모티콘 토큰이 한 본문 한도(20개)를 넘었다 — 판정은 서버(`400 VALIDATION`), 화면은 미리 막는다 */
 /** 본문 로보티콘 — 저장 직전 서버 검사와 같은 규칙(개수 21개부터 · 가지지 않은 팩)으로 미리 막는다(`useEmoticonBodyCheck` → `UtilEmoticonRule.check`) */
@@ -231,7 +233,7 @@ function submit(): void {
         // 에디터 HTML 은 그대로 보낸다(서버가 정화한다), 평문은 앞뒤 공백을 뗀다
         content: format === 'HTML' ? content.value : content.value.trim(),
         contentFormat: format,
-        guest: props.guestMode ? { name: guestName.value.trim(), password: guestPassword.value, captchaToken: captcha.value ? UtilPost.PLACEHOLDER_CAPTCHA_TOKEN : '' } : null,
+        guest: props.guestMode ? { name: guestName.value.trim(), password: guestPassword.value, captchaToken: props.board.guestRules.captchaRequired ? captchaToken.value : '' } : null,
     });
 }
 </script>

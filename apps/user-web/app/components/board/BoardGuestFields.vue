@@ -30,26 +30,48 @@
                 @update:model-value="$emit('update:password', String($event ?? ''))"
             />
         </div>
-        <!-- 자동입력 방지 자리 표시 — "로봇이 아닙니다" 체크. Cloudflare Turnstile 위젯(사이트 키를 공개 정보로 받는다)은 후속. 서버에 비밀키가 있으면 이 토큰은 거절되고 그 문구가 아래(captchaError = fields.guest.captchaToken)에 보인다 -->
+        <!-- 자동입력 방지 — 작업 증명(ALTCHA v1) 자동 확인, 누를 것 없음(guest-captcha-contract). 확인 중 → 확인됨 · 실패면 [다시 확인]. 서버 거절 문구는 아래(captchaError = fields.guest.captchaToken) -->
         <div v-if="rules.captchaRequired">
-            <label class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-surface px-3 py-2 text-sm" :class="captchaError ? 'border-red-500' : ''">
-                <Checkbox :model-value="captcha" binary :input-id="captchaId" :invalid="Boolean(captchaError)" @update:model-value="$emit('update:captcha', Boolean($event))" />
-                <span>{{ t('post.captchaLabel') }}</span>
-                <i class="pi pi-shield text-muted-color" aria-hidden="true" />
-            </label>
+            <div class="inline-flex min-h-10 items-center gap-2 rounded-md border border-surface px-3 py-1.5 text-sm" :class="captchaError ? 'border-red-500' : ''" data-testid="guest-captcha">
+                <span role="status" aria-live="polite" class="inline-flex items-center gap-2">
+                    <template v-if="status === 'verified'">
+                        <!-- 방패 + 체크 -->
+                        <span class="inline-grid place-items-center text-green-600 dark:text-green-400" aria-hidden="true">
+                            <i class="pi pi-shield [grid-area:1/1]" />
+                            <i class="pi pi-check [grid-area:1/1] text-[0.45em] font-bold" />
+                        </span>
+                        <span>{{ t('post.captchaVerified') }}</span>
+                    </template>
+                    <template v-else-if="status === 'failed'">
+                        <i class="pi pi-exclamation-triangle text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                        <span>{{ t('post.captchaFailed') }}</span>
+                    </template>
+                    <template v-else>
+                        <i class="pi pi-spin pi-spinner text-muted-color" aria-hidden="true" />
+                        <span>{{ t('post.captchaChecking') }}</span>
+                    </template>
+                </span>
+                <Button v-if="status === 'failed'" type="button" :label="t('post.captchaRetry')" icon="pi pi-refresh" size="small" variant="text" @click="refresh()" />
+            </div>
             <p v-if="captchaError" role="alert" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ captchaError }}</p>
+            <!-- 함정 칸 — 사람에게는 보이지 않고(화면 밖·보조기기 숨김·탭 이동 없음) 칸을 다 채우는 봇만 채운다. 값은 토큰의 `hp`(서버가 비어 있지 않으면 거절) -->
+            <div class="pointer-events-none absolute -left-[10000px] h-px w-px overflow-hidden" aria-hidden="true">
+                <input v-model="honeypot" type="text" name="website" tabindex="-1" autocomplete="off" />
+            </div>
         </div>
     </fieldset>
 </template>
 
 <script setup lang="ts">
 import type { BoardGuestRules } from '~/composables/board/api/useBoardApi.types';
+import UtilCaptcha from '~/utils/util-captcha';
 
 interface Props {
     rules: BoardGuestRules;
     name: string;
     password: string;
-    captcha: boolean;
+    /** 자동입력 방지 토큰(`guest.captchaToken`) — 이 칸이 만들어 올려 준다. 확인 전·꺼짐은 빈 문자열 */
+    captchaToken: string;
     nameError?: string;
     passwordError?: string;
     captchaError?: string;
@@ -57,6 +79,8 @@ interface Props {
     compact?: boolean;
     /** 이름 칸을 숨긴다(익명 게시판의 비회원 댓글 — 비밀번호·자동입력 방지만) */
     hideName?: boolean;
+    /** 이 칸의 값을 실은 요청이 가는 중 — 끝나면(성공·실패 모두) 토큰은 쓴 것이라 새 문제를 받는다 */
+    submitting?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -65,14 +89,35 @@ const props = withDefaults(defineProps<Props>(), {
     captchaError: '',
     compact: false,
     hideName: false,
+    submitting: false,
 });
 
-defineEmits<{
+const emit = defineEmits<{
     'update:name': [value: string];
     'update:password': [value: string];
-    'update:captcha': [value: boolean];
+    'update:captchaToken': [value: string];
 }>();
 
 const { t } = useI18n();
-const captchaId = useId();
+
+/** 자동입력 방지 — 게시판이 요구할 때만 문제를 받아 푼다(`useGuestCaptcha`) */
+const { status, solution, refresh } = useGuestCaptcha(() => props.rules.captchaRequired);
+/** 함정 칸 값 — 사람은 늘 빈 문자열 */
+const honeypot = ref('');
+const token = computed(() => (props.rules.captchaRequired && solution.value ? UtilCaptcha.token({ ...solution.value, hp: honeypot.value }) : ''));
+// 토큰을 부르는 쪽 값으로 올린다(확인됨·새 문제·함정 칸이 바뀔 때)
+watch(
+    token,
+    (value) => {
+        if (value !== props.captchaToken) emit('update:captchaToken', value);
+    },
+    { immediate: true },
+);
+// 한 번 쓰면 끝 — 제출 응답을 받으면(성공·실패 모두) 새 문제를 받아 다시 푼다(guest-captcha-contract 「화면 규칙」)
+watch(
+    () => props.submitting,
+    (now, before) => {
+        if (before && !now) void refresh();
+    },
+);
 </script>

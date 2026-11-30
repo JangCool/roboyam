@@ -40,7 +40,7 @@
 ~~에디터·이미지 올리기~~(→ 「에디터 화면」), 임시저장, 투표, 스크랩, 차단·메모, 수정 이력, 실제 캡차, 성인 인증, 스텝·매니저 처리 화면, 포인트 지급, 알림 발송, 조회수 중복 판정 저장(`post_views`).
 
 ## 추가 결정 (2026-10-22, 사용자 "권장대로")
-1. **자동입력 방지**: 서버에 검증기 인터페이스(`CaptchaVerifier`)를 두고 **Cloudflare Turnstile** 구현을 기본으로 한다(무료·개인정보 수집이 적고 사용자 퍼즐 없음). 비밀키가 설정되지 않은 환경(local·설치 직후)은 「검증 안 함」 구현으로 동작하고 기동 로그에 경고를 남긴다 — 그때 비회원 글은 작성 속도·하루 한도·링크 0개·금지어로만 막힌다. 화면은 지금 자리 표시 체크를 두고, 사이트 키를 공개 정보로 받으면 Turnstile 위젯으로 바꾼다(후속).
+1. **자동입력 방지**: 서버에 검증기 인터페이스(`CaptchaVerifier`)를 두고 **Cloudflare Turnstile** 구현을 기본으로 한다(무료·개인정보 수집이 적고 사용자 퍼즐 없음). 비밀키가 설정되지 않은 환경(local·설치 직후)은 「검증 안 함」 구현으로 동작하고 기동 로그에 경고를 남긴다 — 그때 비회원 글은 작성 속도·하루 한도·링크 0개·금지어로만 막힌다. 화면은 지금 자리 표시 체크를 두고, 사이트 키를 공개 정보로 받으면 Turnstile 위젯으로 바꾼다(후속). → **2026-11-30 바뀜**: 기본은 자체 작업 증명(POW)이다 — 정본 `guest-captcha-contract.md`.
 2. **공개 표시 기본값**은 별도 경로 없이 **`GET /api/site/info` 에 `boardDisplay{dateDisplay, newPostHours}` 를 더한다**(이미 캐시·ETag 가 있고 앱 시작 때 한 번 읽는다). `GET /api/site/board-display` 후보는 쓰지 않는다.
 3. **캐시**: 지금은 목록·상세 응답 캐시를 두지 않는다(색인으로 충분, community 도 관측 후 첫 쪽 캐시를 더했다). 게시판 정보·유효 정책은 서버 메모리 사본(짧은 TTL, 관리자 저장 시 무효화)으로 읽는다.
 
@@ -56,7 +56,7 @@
 - 새 오류: `429 PASSWORD_ATTEMPTS_EXCEEDED`(가정: 같은 IP·같은 글/댓글 10분 5회 — DB `guest_password_attempts`(V47, 열쇠는 sha256(IP|대상)), 오래된 줄은 `board-post-upkeep` 이 정리) · `404 COMMENT_NOT_FOUND` · `403 COMMENT_HIDDEN` · `429 COMMENT_DAILY_LIMIT` · `PUT` 숨긴 글 `403 POST_HIDDEN` · 추천·신고는 정지 `403 ACCOUNT_RESTRICTED`·권한 없음 `403 BOARD_RESTRICTED` · 신고 `403 REPORT_DISABLED`·`404 REPORT_TARGET_NOT_FOUND`·`400 CANNOT_REPORT_OWN`·`403 REPORT_BLOCKED`·`429 REPORT_TOO_FAST`·`429 REPORT_DAILY_LIMIT`(한국시간 0시). 답글 대상(`replyToId`) 오류도 `fields.parentId`.
 - 비회원 IP 표시: IPv6 는 앞 두 묶음(`2001:db8:*:*`). 비회원 댓글 공개 지연은 **같은 IP 의 비회원에게는 바로 보인다**(목업의 「이 브라우저」 가정). 쓰기 응답의 새 댓글은 늘 `VISIBLE`.
 - 글·댓글 하루 한도 = 최근 24시간(목업과 같음, 지운 글 포함). 같은 글 반복은 지우지 않은 글만 본다. 금지어 가림(MASK)은 같은 길이의 `*`. 숨김 까닭이 무엇이든 목록 `hiddenReason` 은 `REPORTED`.
-- 자동입력 방지: 비밀키(`TURNSTILE_SECRET_KEY`)가 없으면 토큰이 비어 있지만 않으면 통과(기동 WARN). 비밀키가 있으면 목업 토큰은 `fields.guest.captchaToken` 으로 거절된다.
+- 자동입력 방지: 비밀키(`TURNSTILE_SECRET_KEY`)가 없으면 토큰이 비어 있지만 않으면 통과(기동 WARN). 비밀키가 있으면 목업 토큰은 `fields.guest.captchaToken` 으로 거절된다. (→ 2026-11-30 부터 기본은 POW — `guest-captcha-contract.md`. 위 동작은 `irobit.captcha.provider: TURNSTILE` 일 때만.)
 - 자동 숨김: 불법촬영물 1건 즉시(끌 수 없음) · 권리침해는 임시조치 기간 숨김 후 **자동으로 다시 보임**(가정) · 기준 숨김은 신고 당시 최소 등급 이상인 서로 다른 회원 수. 「운영자 작성물·공지 제외」 = 고정 공지 + 그 게시판 매니저·스텝이 쓴 것. 관리자 알림 `REPORT_RECEIVED` 를 예약에서 풀어 발행한다(PER_CASE 면 대상의 첫 신고만, 링크 없음).
 - 예약 삭제: 시각이 지나면 읽을 때 지운 글로 거르고, 배치가 하루 한 번 `deleted_at` 을 확정한다(관리자 글 수는 그때까지 예약 글을 센다).
 **미확정(추가)**: ~~slug `writable` 충돌~~ → 예약어에 더함. ~~비밀번호 시도 제한이 서버 메모리~~ → DB 로 옮김(2026-10-22). 고정 공지를 거는 기능은 후속. ~~운영자 신고 처리·작성자/신고자 알림~~ → `report-admin-contract.md`(2026-10-24 — 신고는 대상별 사건으로 묶고, 자동 숨김 셈은 열린 사건의 신고만, 작성자 알림은 정책 `notifyAuthorOnAction`).

@@ -551,8 +551,8 @@ export interface GuestCredentials {
     name: string;
     password: string;
     /**
-     * 자동입력 방지 결과 — 지금 화면은 "로봇이 아닙니다" 체크의 자리 표시 값을 보낸다. 서버에 Turnstile 비밀키가 없으면 비어 있지만 않으면 통과하고,
-     * 있으면 `400 VALIDATION fields['guest.captchaToken']` 으로 거절된다(Turnstile 위젯은 후속)
+     * 자동입력 방지 결과 — 작업 증명 토큰 base64(JSON `{ algorithm, challenge, number, salt, signature, hp }`)(`UtilCaptcha.token`, guest-captcha-contract).
+     * 게시판이 요구하지 않으면 빈 문자열. 한 번만 쓴다 — 거절은 `400 VALIDATION fields['guest.captchaToken']`
      */
     captchaToken: string;
 }

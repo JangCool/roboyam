@@ -638,7 +638,7 @@ async function submit(): Promise<void> {
             content: form.value.contentFormat === 'HTML' ? form.value.content : form.value.content.trim(),
             contentFormat: form.value.contentFormat,
             adult: b.allowAdult && form.value.adult,
-            guest: b.viewer.guest ? { name: form.value.guestName.trim(), password: form.value.guestPassword, captchaToken: form.value.captcha ? UtilPost.PLACEHOLDER_CAPTCHA_TOKEN : '' } : null,
+            guest: b.viewer.guest ? { name: form.value.guestName.trim(), password: form.value.guestPassword, captchaToken: b.guestRules.captchaRequired ? form.value.captchaToken : '' } : null,
             debate: debateShown.value ? UtilDebate.openBody(debate.value) : null,
             poll: pollShown.value ? UtilPoll.inputOf(poll.value) : null,
             // 비밀글(운영 게시판 `secretMode`) — 글쓴이가 고름 · 모든 글 비밀 · 없음이면 칸을 뺀다(비회원도 같다 — 비회원 비밀글은 글 비밀번호로 연다)

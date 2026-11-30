@@ -178,13 +178,14 @@
             :rules="board.guestRules"
             :name="modelValue.guestName"
             :password="modelValue.guestPassword"
-            :captcha="modelValue.captcha"
+            :captcha-token="modelValue.captchaToken"
             :name-error="guestNameError"
             :password-error="guestPasswordError"
             :captcha-error="captchaError"
+            :submitting="submitting"
             @update:name="patch({ guestName: $event })"
             @update:password="patch({ guestPassword: $event })"
-            @update:captcha="patch({ captcha: $event })"
+            @update:captcha-token="patch({ captchaToken: $event })"
         />
 
         </div>
@@ -368,7 +369,7 @@ const titleProblem = computed(() => UtilPost.titleProblem(props.modelValue.title
 const contentProblem = computed(() => UtilPost.contentProblem(props.modelValue.content, props.modelValue.contentFormat));
 const nameProblem = computed(() => (props.guestMode ? UtilPost.guestNameProblem(props.modelValue.guestName, props.board.guestRules) : null));
 const passwordProblem = computed(() => (props.guestMode ? UtilPost.guestPasswordProblem(props.modelValue.guestPassword, props.board.guestRules) : null));
-const captchaMissing = computed(() => props.guestMode && props.board.guestRules.captchaRequired && !props.modelValue.captcha);
+const captchaMissing = computed(() => props.guestMode && props.board.guestRules.captchaRequired && !props.modelValue.captchaToken);
 
 const titleError = computed(() => props.fieldErrors.title || (tried.value ? UtilPostMessages.title(t, titleProblem.value) : ''));
 /** 이모티콘 토큰이 한 본문 한도(20개)를 넘었다 — 판정은 서버(`400 VALIDATION`), 화면은 미리 막는다 */

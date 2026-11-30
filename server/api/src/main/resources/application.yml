@@ -64,9 +64,14 @@ irobit:
     test-endpoints:
       enabled: ${IROBIT_SOCIAL_TEST_ENDPOINTS_ENABLED:false}
       base-url: ${IROBIT_SOCIAL_TEST_ENDPOINTS_BASE_URL:}
-  # 비회원 글·댓글의 자동입력 방지(docs/features/board-public-contract.md 추가 결정 1). 비밀키가 비어 있으면 검증하지 않고 기동 로그에 경고한다(CaptchaConfig)
+  # 비회원 글·댓글의 자동입력 방지(docs/features/guest-captcha-contract.md). 어떤 방식인지 기동 로그(INFO)에 남는다(CaptchaConfig)
   captcha:
-    turnstile-secret: ${TURNSTILE_SECRET_KEY:}
+    provider: ${IROBIT_CAPTCHA_PROVIDER:POW}   # POW(자체 작업 증명, 기본) · TURNSTILE(명시했을 때만 — 비밀키 필요) · NONE(검증 안 함, 시험용)
+    turnstile-secret: ${TURNSTILE_SECRET_KEY:}  # provider TURNSTILE 일 때만 쓴다
+    pow:
+      max-number: 100000   # 문제의 수 범위 [0, max-number] — 휴대폰 1~2초 목표
+      ttl: 10m             # 문제 유효 시간(salt 의 expires). 서명 키는 데이터 키(IROBIT_DATA_KEY)에서 파생한다
+      min-solve: 3s        # 문제를 받고 이보다 빨리 제출하면 거절(봇)
   # 글 본문 이미지 올리기(POST /api/images — board-public-contract.md 「에디터·이미지」). 저장소 위치는 공유 설정 irobit.storage(관리자 앱과 같은 폴더)
   post-image:
     max-bytes: 10485760         # 한 장 10MB(multipart 한도와 같다 — 넘으면 413 FILE_TOO_LARGE)
