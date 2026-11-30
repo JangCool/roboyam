@@ -110,6 +110,12 @@ public class GroupEntity {
         this.lastActivityAt = now;
     }
 
+    /** 운영자 직접 개설(V275) — {@link #request} 로 연 행에 만든 운영자를 처리자로 남긴다(상세의 처리 운영자 칸) */
+    public void markOpenedByOperator(long operatorId, Instant now) {
+        this.reviewedBy = operatorId;
+        this.reviewedAt = now;
+    }
+
     /** 운영자 반려(사유는 신청자에게 그대로 간다) */
     public void reject(long operatorId, String reason, Instant now) {
         this.status = GroupStatus.REJECTED;

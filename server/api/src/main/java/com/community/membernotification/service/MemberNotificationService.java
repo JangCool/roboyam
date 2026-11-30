@@ -387,7 +387,7 @@ public class MemberNotificationService {
                 link = "/me/items";
             }
             case GROUP_APPROVED, GROUP_REJECTED, GROUP_JOIN_REQUEST, GROUP_JOIN_APPROVED, GROUP_JOIN_REJECTED, GROUP_KICKED, GROUP_DISSOLVED, GROUP_LEADER_TRANSFERRED,
-                 GROUP_DEACTIVATED, GROUP_REACTIVATED -> {
+                 GROUP_DEACTIVATED, GROUP_REACTIVATED, GROUP_CREATED_BY_OPERATOR -> {
                 // 소모임 — 소모임 이름(알릴 때 이름) · 사유. 가는 곳: 승인·가입 승인·모임장 넘김·비활성·다시 열림 → 그 소모임, 반려·거절 → 내 소모임,
                 // 가입 신청 → 가입 신청 관리, 강퇴·해산 → 소모임 목록(community api-groups.md 7절)
                 String groupId = payload.get("groupId") instanceof String g && !g.isBlank() ? g : null;

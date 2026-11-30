@@ -58,6 +58,14 @@ public class GroupImages {
         return holder != null && holder.getStatus() == GroupStatus.REJECTED && Objects.equals(holder.getCreatorId(), userId) ? file : null;
     }
 
+    /** 운영자가 직접 개설에 붙일 수 있는 대표 이미지(V275 — 관리자 앱에서 그 운영자가 올린 PENDING 파일) — 쓰기 잠금으로 읽는다. 아니면 null */
+    public FileEntity claimableByOperator(long operatorId, long fileId) {
+        return files.findWithLockById(fileId)
+                .filter(f -> f.getPurpose() == FilePurpose.GROUP_IMAGE && f.getStatus() == FileStatus.PENDING && f.getUploadedByUser() == null
+                        && Objects.equals(f.getUploadedBy(), operatorId))
+                .orElse(null);
+    }
+
     /**
      * 소모임에 붙인다({@link #claimable} 로 받은 파일). 반려된 신청이 쥐고 있던 파일이면 그 행에서 먼저 떼고 내보낸다(고유 색인이 새 행의 INSERT 와 겹치지 않게).
      * 이 소모임이 쥐고 있던 다른 파일은 부르는 쪽이 먼저 {@link #detach} 한다.

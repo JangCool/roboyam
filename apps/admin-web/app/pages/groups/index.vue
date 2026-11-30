@@ -14,6 +14,7 @@
         <PageTitle :title="t('group.listTitle')" :subtitle="t('group.listSubtitle')">
             <template #actions>
                 <Button :label="t('group.refresh')" icon="pi pi-refresh" size="small" severity="secondary" variant="outlined" :loading="refreshing" :disabled="loading" @click="refresh" />
+                <Button v-if="canWrite" :label="t('group.create.open')" icon="pi pi-plus" size="small" @click="openCreate" />
             </template>
         </PageTitle>
 
@@ -188,13 +189,38 @@
             :error="dialogError"
             @submit="reactivate"
         />
+
+        <!-- 운영자 직접 개설 — 승인 없이 바로 열린다 -->
+        <GroupCreateDialog
+            v-if="canWrite"
+            v-model:visible="createOpen"
+            :categories="creator.categories.value"
+            :capacity="creator.capacity.value"
+            :visibility-choice="creator.visibilityChoice.value"
+            :preparing="creator.preparing.value"
+            :prepare-error="creator.prepareError.value"
+            :candidates="creator.candidates.value"
+            :searching="creator.searching.value"
+            :search-error="creator.searchError.value"
+            :image="creator.image.value"
+            :uploading="creator.uploading.value"
+            :image-error="creator.imageError.value"
+            :busy="creator.busy.value"
+            :error="creator.error.value"
+            :field-errors="creator.fieldErrors.value"
+            @retry="creator.open"
+            @search="creator.search"
+            @upload="creator.upload"
+            @clear-image="creator.clearImage"
+            @submit="onCreate"
+        />
     </div>
 </template>
 
 <script setup lang="ts">
 import type { DataTableRowClickEvent } from 'primevue/datatable';
 import type { ApiError } from '~/composables/common/useApiClient';
-import type { GroupDetail, GroupListPage, GroupRow, GroupVisibilityFilter } from '~/composables/group/api/useGroupAdminApi.types';
+import type { GroupAdminCreateRequest, GroupDetail, GroupListPage, GroupRow, GroupVisibilityFilter } from '~/composables/group/api/useGroupAdminApi.types';
 import UtilGroup, { type GroupBadgeKey, type GroupListFilters } from '~/utils/util-group';
 import UtilGroupMessages from '~/utils/util-group-messages';
 
@@ -467,4 +493,24 @@ async function act(kind: 'deactivate' | 'reactivate', text: string): Promise<voi
 
 const deactivate = (reason: string) => act('deactivate', reason);
 const reactivate = (memo: string) => act('reactivate', memo);
+
+/* ── 운영자 직접 개설 ── */
+
+const creator = useGroupAdminCreate();
+const createOpen = ref(false);
+
+function openCreate(): void {
+    if (!canWrite.value) return;
+    createOpen.value = true;
+    void creator.open();
+}
+
+async function onCreate(body: GroupAdminCreateRequest): Promise<void> {
+    const id = await creator.submit(body);
+    if (!id) return;
+    createOpen.value = false;
+    toast.success(t('group.create.done', { name: body.name }), 5000);
+    void load(true);
+    setGroupQuery(id);
+}
 </script>

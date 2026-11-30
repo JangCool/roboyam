@@ -24,7 +24,7 @@
                 data-testid="group-search-toggle"
                 @click="toggleSearch"
             />
-            <Button type="button" :label="t('group.create')" size="small" class="shrink-0 whitespace-nowrap" data-testid="group-create" @click="onCreate" />
+            <Button v-if="requestsOpen" type="button" :label="t('group.create')" size="small" class="shrink-0 whitespace-nowrap" data-testid="group-create" @click="onCreate" />
             </template>
         </PageTitleHead>
 
@@ -227,7 +227,7 @@
                             <Button v-if="emptyKind === 'mine'" as="router-link" :to="to({ category: '', sort: 'popular', q: '' })" :label="t('group.browse')" />
                             <template v-else>
                                 <Button v-if="emptyKind === 'filtered'" as="router-link" :to="to({ category: '', sort: 'popular', q: '' })" :label="t('group.resetFilter')" severity="secondary" variant="outlined" data-testid="group-reset-filter" />
-                                <Button type="button" :label="t('group.createTitle')" data-testid="group-empty-create" @click="onCreate" />
+                                <Button v-if="requestsOpen" type="button" :label="t('group.createTitle')" data-testid="group-empty-create" @click="onCreate" />
                             </template>
                         </EmptyState>
 
@@ -276,6 +276,8 @@ const route = useRoute();
 const api = useGroupApi();
 const { user, loaded } = useAuth();
 const { prompt } = useLoginPrompt();
+/** 운영자가 회원 개설 신청을 껐으면 [만들기] 단추를 숨긴다 */
+const { open: requestsOpen } = useGroupRequestsOpen();
 const searchId = useId();
 
 /* ── 분류 ── */

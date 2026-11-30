@@ -116,6 +116,7 @@ import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
  *   상세 `permissions.canChangeVisibility`·`canDecidePublishRequests`, `pendingPublishRequestCount`(처리자만, 아니면 null), `visibilityInfo`(모임장만),
  *   개설 규칙 `visibilityChoice`, 글 상세 `group`(`PostGroupInfo` 11-7 칸 — `usePostApi.types.ts`), 댓글 목록 `membersOnlyCount`·가린 댓글 `hiddenBy: MEMBERS_ONLY`(아이로빗 자리 — `useCommentApi.types.ts`).
  * - `POST /api/groups` 본문 `visibility?`(생략 = 비공개, 기능이 꺼진 서버는 무시, 두 값이 아니면 `400 fields.visibility`).
+ * - 회원 개설 신청 끄기(V275): `GET /api/groups/creation-rules` 의 `requestsOpen`(false = 운영자가 껐다, 비회원에게도)·`closedMessage`(운영자 안내 | null). 꺼진 동안 `POST /api/groups` 는 쓰기 자격·`group.create` 다음 `403 GROUP_REQUESTS_CLOSED`.
  * - `GET /api/groups/{id}/visibility-preview?to=PUBLIC|PRIVATE` → `GroupVisibilityPreview`(모임장만 — `403 GROUP_LEADER_ONLY`).
  * - `PUT /api/groups/{id}/visibility` 본문 `{ visibility, acknowledged }` → `GroupVisibilityChangeResult`. 비공개→공개는 `acknowledged: true` 필수(`400 fields.acknowledged`)·
  *   마지막 변경 7일 뒤부터(`409 GROUP_VISIBILITY_COOLDOWN` + `retryAfterSeconds`)·기능이 꺼져 있으면 `403 GROUP_VISIBILITY_DISABLED`. 공개→비공개는 언제든. 멤버 전원에게 알림 `GROUP_VISIBILITY_CHANGED`.
@@ -199,7 +200,7 @@ export function useGroupApi() {
         /** 내 소모임 — 가입한 모임·승인 대기·내 개설 신청(로그인 필요) */
         mine: (signal?: AbortSignal) => client.get<MyGroupsResponse>(PATH.mine, { signal }),
 
-        /** 개설 규칙 안내 — 로그인하면 `me` 가 붙는다 */
+        /** 개설 규칙 안내 — 로그인하면 `me` 가 붙는다. `requestsOpen: false` 면 회원 개설 신청을 받지 않는다(운영자 설정, 비회원에게도 온다) */
         creationRules: (signal?: AbortSignal) => client.get<GroupCreationRules>(PATH.creationRules, { signal }),
 
         // ── 개설 신청 ──

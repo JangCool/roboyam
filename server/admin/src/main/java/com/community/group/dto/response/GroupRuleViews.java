@@ -22,14 +22,19 @@ public final class GroupRuleViews {
 
     // ── 개설 규칙 ──
 
-    public record CreationLimits(List<Option> creationModes, List<Option> grades, Range maxPerOwner, Range dissolvePenaltyDays) {
+    /** @param closedMessageMax 막혔을 때 안내 최대 글자(V275) */
+    public record CreationLimits(List<Option> creationModes, List<Option> grades, Range maxPerOwner, Range dissolvePenaltyDays, int closedMessageMax) {
     }
 
     /** @param dissolvePenaltyDays 해산 패널티 일수(0 = 끔 — 1년 이상 유지된 소모임은 면제, V96) */
-    public record CreationValues(String creationMode, String minGrade, int maxPerOwner, int dissolvePenaltyDays) {
+    /**
+     * @param memberRequestsEnabled 회원 개설 신청 받기(V275 — 화면의 칸 차례가 이 순서라 맨 앞)
+     * @param closedMessage         막혔을 때 공개 안내(빈 글자 = 기본 문구)
+     */
+    public record CreationValues(boolean memberRequestsEnabled, String closedMessage, String creationMode, String minGrade, int maxPerOwner, int dissolvePenaltyDays) {
 
         public static CreationValues of(GroupRuleValues.Creation v) {
-            return new CreationValues(v.creationMode().name(), v.minGrade(), v.maxPerOwner(), v.dissolvePenaltyDays());
+            return new CreationValues(v.memberRequestsEnabled(), v.closedMessage(), v.creationMode().name(), v.minGrade(), v.maxPerOwner(), v.dissolvePenaltyDays());
         }
     }
 

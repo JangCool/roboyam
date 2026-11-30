@@ -229,3 +229,56 @@ export interface GroupDeactivateRequest {
 export interface GroupReactivateRequest {
     memo: string;
 }
+
+// ── 운영자 직접 개설(아이로빗 추가 — 2026-11-30, V275) ─────────────
+
+/**
+ * 모임장 후보 한 명 — `GET /api/admin/groups/leader-candidates?q=` (닉네임 일부·이메일 전체·회원 ID, 2자 이상, 탈퇴 제외, 닉네임 순 최대 20명).
+ * 운영자 개설은 회원 개설 규칙(등급·1인 상한·해산 패널티·`group.create`)을 보지 않는다 — `ledCount` 는 참고로만 보인다.
+ * `blocked` 는 모임장으로 세울 수 없는 회원 — 소모임 쓰기 자격과 같은 차례(정지·활성 아님 → 이메일 미인증 → 홍보 전용). 목록에는 보이고 고를 수 없다.
+ */
+export interface GroupLeaderCandidate {
+    memberId: string;
+    nickname: string;
+    /** 가린 이메일(없으면 null) */
+    email: string | null;
+    grade: GroupPerson['grade'];
+    /** 지금 모임장인 소모임 수(열림·비활성·승인 대기) — 참고 */
+    ledCount: number;
+    /** 고를 수 없는 까닭 — RESTRICTED(정지·활성 아님) · EMAIL_UNVERIFIED(이메일 미인증) · BUSINESS(사업자 홍보 전용). 고를 수 있으면 null */
+    blocked: 'RESTRICTED' | 'EMAIL_UNVERIFIED' | 'BUSINESS' | null;
+}
+
+export interface GroupLeaderCandidateList {
+    items: GroupLeaderCandidate[];
+}
+
+/** 대표 이미지 올리기 `POST /api/admin/groups/images`(multipart `file`) → 201 — 회원 쪽 `POST /api/groups/images` 와 같은 규칙(JPEG·PNG·WebP·GIF, 10MB) */
+export interface GroupImageUpload {
+    fileId: string;
+    url: string;
+    width: number;
+    height: number;
+}
+
+/**
+ * `POST /api/admin/groups` — 운영자가 바로 여는 소모임. 칸은 회원 개설 신청과 같고 모임장(`leaderId`)이 더해진다.
+ * 동의 칸(규칙·오프라인·투자 고지)은 없다 — 운영자가 만든다.
+ */
+export interface GroupAdminCreateRequest {
+    leaderId: string;
+    name: string;
+    description: string;
+    /** 소모임 게시판 ID(분류는 게시판이 정한다) */
+    boardId: string;
+    joinType: GroupJoinType;
+    visibility: GroupVisibility;
+    capacity: number;
+    offline: boolean;
+    imageFileId: string | null;
+}
+
+/** `201` — 열린 소모임 ID(목록에서 그 서랍을 연다) */
+export interface GroupAdminCreateResult {
+    id: string;
+}

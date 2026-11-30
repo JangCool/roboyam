@@ -79,6 +79,7 @@ public enum MemberEvent {
     GROUP_LEADER_TRANSFERRED(NotificationArea.CLUB, MemberNotificationType.GROUP_LEADER_TRANSFERRED, MemberEventLockReason.ACCOUNT, null),
     GROUP_DEACTIVATED(NotificationArea.CLUB, MemberNotificationType.GROUP_DEACTIVATED, MemberEventLockReason.ACTION, null),
     GROUP_REACTIVATED(NotificationArea.CLUB, MemberNotificationType.GROUP_REACTIVATED, MemberEventLockReason.ACTION, null),
+    GROUP_CREATED_BY_OPERATOR(NotificationArea.CLUB, MemberNotificationType.GROUP_CREATED_BY_OPERATOR, MemberEventLockReason.ACTION, null),
     /** 모임장·되돌리기를 맡은 매니저가 내 공개 소모임 글을 비공개로 되돌렸다(V91 — 소모임 2단계) — 처리 알림 */
     GROUP_POST_UNPUBLISHED(NotificationArea.CLUB, MemberNotificationType.GROUP_POST_UNPUBLISHED, MemberEventLockReason.ACTION, null),
 

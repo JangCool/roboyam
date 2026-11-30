@@ -8,8 +8,13 @@ public final class GroupRuleValues {
     private GroupRuleValues() {
     }
 
-    /** 개설 규칙 — {@code dissolvePenaltyDays} 해산 패널티 일수(0 = 끔, V96) */
-    public record Creation(GroupCreationMode creationMode, String minGrade, int maxPerOwner, int dissolvePenaltyDays) {
+    /**
+     * 개설 규칙 — {@code dissolvePenaltyDays} 해산 패널티 일수(0 = 끔, V96).
+     * {@code memberRequestsEnabled} 회원 개설 신청 받기(V275 — 끄면 공개 개설 신청이 403 GROUP_REQUESTS_CLOSED, 운영자 직접 개설은 늘 된다) ·
+     * {@code closedMessage} 막혔을 때 공개 사이트 안내(빈 글자 = 화면 기본 문구, 0~200자).
+     */
+    public record Creation(GroupCreationMode creationMode, String minGrade, int maxPerOwner, int dissolvePenaltyDays, boolean memberRequestsEnabled,
+                           String closedMessage) {
     }
 
     /** 매니저(3단계가 읽는다) */

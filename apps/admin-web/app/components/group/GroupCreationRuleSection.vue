@@ -20,8 +20,57 @@
         <div v-else class="flex flex-col gap-5">
             <p class="m-0 text-xs leading-relaxed text-muted-color">{{ t('group.creation.lead') }}</p>
 
-            <!-- ① 개설 방식 -->
+            <!-- ⓪ 회원 개설 신청 받기(아이로빗 추가) — 끄면 공개 사이트 개설 신청이 막히고, 운영자가 소모임 목록에서 직접 만든다 -->
             <div class="flex flex-col gap-2">
+                <div class="flex items-baseline justify-between gap-2">
+                    <label :for="`${uid}-requests`" class="text-sm font-medium">
+                        {{ t('group.creation.requestsLabel') }}
+                        <small class="ml-1 text-xs font-normal text-muted-color">{{ saved.defaults.memberRequestsEnabled ? t('group.defaultOn') : t('group.defaultOff') }}</small>
+                    </label>
+                    <span class="flex items-center gap-2">
+                        <GroupTag v-if="s.changedFields.value.includes('memberRequestsEnabled')" :value="t('group.ruleChanged')" severity="warn" />
+                        <Button v-if="editable && s.differs('memberRequestsEnabled')" type="button" :label="t('group.ruleResetDefault')" size="small" variant="link" class="p-0! text-xs" @click="s.resetField('memberRequestsEnabled')" />
+                    </span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <ToggleSwitch :model-value="requestsOn" :input-id="`${uid}-requests`" :disabled="!editable" :aria-describedby="`${uid}-requests-state`" @update:model-value="(value: boolean) => s.set('memberRequestsEnabled', value)" />
+                    <span :id="`${uid}-requests-state`" class="text-[13px] leading-relaxed">{{ requestsOn ? t('group.creation.requestsOn') : t('group.creation.requestsOff') }}</span>
+                </div>
+                <p class="m-0 text-xs text-muted-color">
+                    {{ t('group.creation.requestsNote') }}
+                    <NuxtLink :to="UtilGroup.LIST_PATH" class="font-medium text-primary hover:underline">{{ t('group.creation.createLink') }} ›</NuxtLink>
+                </p>
+
+                <!-- 꺼져 있을 때 공개 사이트에 보일 안내 — 비우면 기본 문구 -->
+                <div v-if="!requestsOn" class="flex flex-col gap-1.5 rounded-lg border border-(--line) bg-surface-50 px-3 py-2.5 dark:bg-surface-800">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <label :for="`${uid}-closed-message`" class="text-[13px] font-medium">{{ t('group.creation.closedMessageLabel') }}</label>
+                        <span class="flex items-center gap-2">
+                            <GroupTag v-if="s.changedFields.value.includes('closedMessage')" :value="t('group.ruleChanged')" severity="warn" />
+                            <small class="text-xs tabular-nums text-muted-color">{{ t('group.creation.counter', { n: closedMessageText.length, max: closedMessageMax }) }}</small>
+                        </span>
+                    </div>
+                    <Textarea
+                        :id="`${uid}-closed-message`"
+                        :model-value="closedMessageText"
+                        rows="2"
+                        auto-resize
+                        :maxlength="closedMessageMax"
+                        :readonly="!editable"
+                        :placeholder="t('group.creation.closedMessageDefault')"
+                        :invalid="Boolean(s.serverError('closedMessage'))"
+                        fluid
+                        @update:model-value="(v: string | undefined) => s.set('closedMessage', v ?? '')"
+                    />
+                    <p v-if="s.serverError('closedMessage')" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ s.serverError('closedMessage') }}</p>
+                    <p v-else class="m-0 text-xs text-muted-color">{{ t('group.creation.closedMessageHelp') }}</p>
+                </div>
+            </div>
+
+            <p v-if="!requestsOn" class="m-0 -mb-2 text-xs font-medium text-muted-color">{{ t('group.creation.pausedRulesNote') }}</p>
+
+            <!-- ① 개설 방식 -->
+            <div class="flex flex-col gap-2" :class="pausedClass">
                 <div class="flex items-baseline justify-between gap-2">
                     <span :id="`${uid}-mode`" class="text-sm font-medium">{{ t('group.creation.modeLabel') }}</span>
                     <span class="flex items-center gap-2">
@@ -53,7 +102,7 @@
             </div>
 
             <!-- ② 개설할 수 있는 등급 -->
-            <div class="flex flex-col gap-1.5">
+            <div class="flex flex-col gap-1.5" :class="pausedClass">
                 <div class="flex items-baseline justify-between gap-2">
                     <span :id="`${uid}-grade`" class="text-sm font-medium">
                         {{ t('group.creation.gradeLabel') }}
@@ -71,6 +120,7 @@
 
             <!-- ③ 한 사람이 모임장일 수 있는 소모임 -->
             <GroupRuleField
+                :class="pausedClass"
                 :label="t('group.creation.maxLabel')"
                 :hint="UtilGroupMessages.range(t, saved.limits.maxPerOwner.min, saved.limits.maxPerOwner.max, 'items', saved.defaults.maxPerOwner)"
                 :help="t('group.creation.maxNote')"
@@ -89,6 +139,7 @@
             <!-- ③-2 해산 패널티(V96) — 모임장이 스스로 해산하면 이 일수 동안 개설 신청을 못 한다. 0 = 끔, 1년 이상 유지한 소모임은 면제. 서버가 범위를 안 주면(옛 서버) 칸을 그리지 않는다 -->
             <GroupRuleField
                 v-if="saved.limits.dissolvePenaltyDays"
+                :class="pausedClass"
                 :label="t('group.creation.penaltyLabel')"
                 :hint="UtilGroupMessages.range(t, saved.limits.dissolvePenaltyDays.min, saved.limits.dissolvePenaltyDays.max, 'day', saved.defaults.dissolvePenaltyDays)"
                 :help="t('group.creation.penaltyNote')"
@@ -156,6 +207,13 @@ const saved = s.saved;
 const form = s.form;
 
 const editable = computed(() => props.canEdit && !s.saving.value);
+
+/** 회원 개설 신청 받기 — 칸이 없는 서버면 켜진 것으로 본다 */
+const requestsOn = computed(() => form.value.memberRequestsEnabled !== false);
+const closedMessageText = computed(() => String(form.value.closedMessage ?? ''));
+const closedMessageMax = computed(() => saved.value?.limits.closedMessageMax ?? 200);
+/** 신청을 받지 않는 동안 아래 규칙은 쓰이지 않는다 — 값은 켤 때 다시 쓰려고 그대로 두고 흐리게만 */
+const pausedClass = computed(() => (requestsOn.value ? '' : 'opacity-60'));
 const pill = computed(() => (saved.value ? UtilGroupMessages.pill(t, saved.value.fromDefaults, s.changeCount.value, s.errorCount.value) : ''));
 
 onMounted(() => void s.load());
@@ -183,6 +241,8 @@ const penaltyError = computed(() => {
 const preview = computed(() => {
     const res = saved.value;
     if (!res) return [];
+    // 신청을 받지 않으면 회원이 보는 것은 안내 한 줄뿐이다
+    if (!requestsOn.value) return [{ key: 'closed', title: t('group.creation.previewClosedTitle'), text: closedMessageText.value.trim() || t('group.creation.closedMessageDefault') }];
     const grades = res.limits.grades;
     const index = grades.findIndex((g) => g.value === form.value.minGrade);
     const lowest = index <= 0;
@@ -202,8 +262,18 @@ const preview = computed(() => {
 async function save(): Promise<void> {
     const res = saved.value;
     if (!res) return;
+    // 신청 받기를 끄는 저장은 한 번 더 묻는다(대기 중인 신청은 그대로 처리할 수 있다)
+    if (res.values.memberRequestsEnabled !== false && !requestsOn.value) {
+        const ok = await confirm({
+            title: t('group.creation.closeConfirmTitle'),
+            message: [t('group.creation.closeConfirmBody'), res.pendingRequestCount > 0 ? t('group.creation.confirmPending', { n: res.pendingRequestCount }) : t('group.creation.confirmPendingNone')].join(' '),
+            confirmLabel: t('group.creation.closeConfirmOk'),
+            cancelLabel: t('common.cancel'),
+        });
+        if (!ok) return;
+    }
     // 승인제 → 자유 개설은 한 번 더 묻는다(대기 중인 신청은 그대로 남는다)
-    if (res.values.creationMode === 'APPROVAL' && form.value.creationMode === 'OPEN') {
+    if (requestsOn.value && res.values.creationMode === 'APPROVAL' && form.value.creationMode === 'OPEN') {
         const index = res.limits.grades.findIndex((g) => g.value === form.value.minGrade);
         const ok = await confirm({
             title: t('group.creation.confirmTitle'),

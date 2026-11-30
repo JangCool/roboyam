@@ -343,7 +343,8 @@ public class GroupQueryService {
             }
         }
         return new GroupCreationRulesView(rules.creationMode().name(), rules.minGrade(), minLabel, rules.maxPerOwner(), me, policy.capacityMin(),
-                policy.capacityMax(), settings.visibility().visibilityEnabled(), rules.dissolvePenaltyDays());
+                policy.capacityMax(), settings.visibility().visibilityEnabled(), rules.dissolvePenaltyDays(), rules.memberRequestsEnabled(),
+                rules.closedMessage() == null || rules.closedMessage().isBlank() ? null : rules.closedMessage());
     }
 
     /**

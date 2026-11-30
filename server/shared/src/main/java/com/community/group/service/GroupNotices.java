@@ -24,6 +24,11 @@ public class GroupNotices {
         publisher.group(MemberNotificationType.GROUP_APPROVED, g.getLeaderId(), g.getId(), g.getName(), null, null, groupPath(g));
     }
 
+    /** 운영자 직접 개설 → 모임장으로 정해진 회원(V275) */
+    public void createdByOperator(GroupEntity g) {
+        publisher.group(MemberNotificationType.GROUP_CREATED_BY_OPERATOR, g.getLeaderId(), g.getId(), g.getName(), null, null, groupPath(g));
+    }
+
     /** 개설 반려 → 신청자(사유) */
     public void rejected(GroupEntity g, String reason) {
         publisher.group(MemberNotificationType.GROUP_REJECTED, g.getLeaderId(), g.getId(), g.getName(), reason, null, "/groups/me");

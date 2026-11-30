@@ -6,6 +6,7 @@
         비회원은 로그인 안내, 이메일 인증 전·정지·홍보 전용·등급 미달·상한 도달·해산 패널티(`me.reason` — 서버 개설 신청과 같은 차례, 패널티는 `penaltyUntil`, 신청은 `403 GROUP_DISSOLVE_PENALTY`)는 폼은 두고 단추만 끈다.
         공개 범위(5단계): 개설 규칙의 `visibilityChoice` 가 true 일 때만 「공개 범위」 라디오(비공개 소모임 기본 · 공개 소모임). 공개를 고르면 안내 띠(승인제 일반 회원이면 「운영팀이 공개 범위도 함께 확인해요」).
           고를 수 없는 서버에는 본문에 `visibility` 를 싣지 않는다. 승인 대기 화면에 신청한 공개 범위 한 줄.
+        회원 개설 신청 끄기(아이로빗 추가 2026-11-30): 규칙의 `requestsOpen` 이 false 면 비회원·회원 모두 폼 대신 안내(운영자 `closedMessage`, 없으면 기본 문구). 신청은 `403 GROUP_REQUESTS_CLOSED`.
         대표 이미지(선택, 아이로빗 추가): 고르면 바로 올리고(`POST /api/groups/images`) 신청 본문에 `imageFileId`. 올리는 중에는 신청 단추를 끈다. 반려된 신청을 다시 낼 때 신청의 이미지를 되살린다.
     -->
     <div class="content-card">
@@ -17,6 +18,15 @@
         <div v-if="view === 'loading'" class="space-y-4" role="status" :aria-label="t('common.loading')" data-testid="group-create-loading">
             <div v-for="n in 4" :key="n" class="h-11 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />
         </div>
+
+        <!-- 운영자가 회원 개설 신청을 껐다 — 운영자 안내(없으면 기본 문구). 이미 낸 신청은 내 소모임에서 본다 -->
+        <StatusPanel v-else-if="view === 'closed'" icon="pi pi-pause-circle" :title="t('group.requestsClosedTitle')" data-testid="group-create-closed">
+            <span class="whitespace-pre-line">{{ rules?.closedMessage || t('group.requestsClosedText') }}</span>
+            <template #actions>
+                <Button as="router-link" :to="UtilGroup.LIST_PATH" :label="t('group.browse')" fluid size="large" />
+                <Button v-if="user" as="router-link" :to="UtilGroup.MY_PATH" :label="t('group.requestsClosedMine')" variant="outlined" severity="secondary" fluid />
+            </template>
+        </StatusPanel>
 
         <StatusPanel v-else-if="view === 'login'" icon="pi pi-lock" :title="t('group.createLoginTitle')" data-testid="group-create-login">
             {{ t('group.createLoginText') }}
@@ -267,27 +277,31 @@ const { user, loaded } = useAuth();
 const { items: categories, status: categoriesStatus, errorMessage: categoriesError, reload: reloadCategories } = useGroupCategories();
 void reloadCategories();
 
-/* ── 개설 규칙 — 로그인한 뒤 받는다(못 받으면 안내만 빠진다) ── */
+/* ── 개설 규칙 — 비회원도 받는다(신청을 받는지 알아야 해서). 로그인하면 `me` 가 붙는다. 못 받으면 안내만 빠지고 폼은 연다 ── */
 const rules = ref<GroupCreationRules | null>(null);
+/** 규칙을 한 번이라도 받아 봤다(성공·실패) — 그 전에는 폼 대신 불러오는 중(신청을 안 받는데 폼이 잠깐 보이지 않게) */
+const rulesTried = ref(false);
 let rulesSeq = 0;
 async function reloadRules(): Promise<void> {
-    if (!user.value) return;
     const mine = ++rulesSeq;
     try {
         const res = UtilGroup.normalizeRules(await api.creationRules());
         if (mine === rulesSeq) rules.value = res;
     } catch {
         // 이미 받은 값은 지우지 않는다
+    } finally {
+        if (mine === rulesSeq) rulesTried.value = true;
     }
 }
 watch(
     () => [loaded.value, user.value?.id] as const,
-    ([ready, id]) => {
-        if (ready && id) void reloadRules();
-        else rules.value = null;
+    ([ready]) => {
+        if (ready) void reloadRules();
     },
     { immediate: true },
 );
+/** 운영자가 회원 개설 신청을 껐다 — 폼 대신 안내만(비회원에게도) */
+const requestsClosed = computed(() => rules.value?.requestsOpen === false);
 
 /* ── 폼 ── */
 const form = reactive<GroupCreateForm>(UtilGroup.emptyCreateForm());
@@ -397,10 +411,11 @@ const offlineOptions = computed<GroupOption[]>(() => [
 ]);
 
 /* ── 화면 ── */
-type View = 'loading' | 'login' | 'error' | 'no-category' | 'form' | 'pending';
+type View = 'loading' | 'closed' | 'login' | 'error' | 'no-category' | 'form' | 'pending';
 const view = computed<View>(() => {
     if (pending.value) return 'pending';
-    if (!loaded.value) return 'loading';
+    if (!loaded.value || !rulesTried.value) return 'loading';
+    if (requestsClosed.value) return 'closed';
     if (!user.value) return 'login';
     if (categoriesStatus.value === 'error') return 'error';
     if (categories.value === null) return 'loading';
@@ -491,6 +506,11 @@ async function onSubmit() {
         pendingHeading.value?.focus({ preventScroll: true });
     } catch (e) {
         if (UtilGroup.isSessionLost(e)) return;
+        // 쓰는 사이 운영자가 신청을 껐다 — 규칙을 다시 받으면 안내 화면으로 바뀐다
+        if (UtilGroup.isCode(e, 'GROUP_REQUESTS_CLOSED')) {
+            await reloadRules();
+            if (requestsClosed.value) return;
+        }
         if (UtilGroup.isCode(e, 'GROUP_NAME_TAKEN') && e instanceof ApiError) {
             serverErrors.value = { name: e.message };
             return focusField('name');

@@ -116,3 +116,24 @@
   - 떼기(바꾸기·지우기·신청 취소·모임장 해산·탈퇴 해산) = 파일을 PENDING 으로 되돌림(`FileEntity.release`) → 「올리다 만 파일 정리」(file-orphan-cleanup)가 지운다. 반려된 신청·비활성 소모임은 이미지를 그대로 둔다. 코드 한 곳: shared `GroupImages`.
   - 읽기: 목록·검색·`trending`·내 소모임 joined/applications·프로필 소모임·홈 `GROUPS` 가젯 줄 `imageUrl|null`(줄들의 파일을 한 번에 읽는다), 상세 `image{fileId,url}|null`(비활성 응답에도), 내 개설 신청 `requests[].image`.
   - 표: shared `V154__group_image.sql` — `groups.image_file_id → files ON DELETE SET NULL` + 고유 부분 색인 `ux_groups_image_file`(한 파일 = 한 행), `ck_files_purpose` 에 `GROUP_IMAGE`. 개설 신청은 같은 `groups` 행(PENDING)이라 표는 하나.
+
+## 운영자 직접 개설 · 회원 개설 신청 끄기 (2026-11-30 — 화면 확정 · 서버 구현 · 실제 API 연결)
+- **의도**: 사용자 「운영자가 소모임 개설도 만들 수 있어야지, 공개 신청 막고 관리자가 직접 신청 받아서 만들 수도 있잖아」. 운영자가 관리자 앱에서 승인 단계 없이 소모임을 바로 열고, 필요하면 공개 사이트의 회원 개설 신청을 끈다.
+- **작업 자리**: 작업 트리 `.claude/worktrees/group-admin-create`, 브랜치 `claude/group-admin-create`(develop `7f51a2c4` 에서). 마이그레이션 shared `V275__group_operator_create.sql`(develop 의 마지막 V274 다음 — 합칠 때 develop 번호를 다시 본다).
+- **화면**:
+  - admin-web `/groups` 머리 [소모임 만들기](`group.manage`) → `GroupCreateDialog`: 모임장(회원 찾기) · 이름 2~20 · 소개 1~500 · 대표 이미지(선택) · 분류 → 게시판(켜진 게시판이 둘 이상일 때만) · 가입 방식 · 공개 범위(공개 범위 기능이 켜졌을 때만, 기본 비공개) · 정원(운영 한도 범위) · 오프라인. 동의 칸 없음. 만들면 토스트 + 목록 새로 받기 + 그 소모임 서랍.
+  - admin-web `/group-settings` 「개설 규칙」 맨 위 「회원 개설 신청 받기」 스위치(기본 켜짐) + 꺼졌을 때 「공개 사이트에 보일 안내」(0~200자, 비우면 기본 문구). 끄는 저장은 확인 창(승인 대기 N건은 그대로 처리). 꺼진 동안 아래 규칙은 흐리게 두고 값은 그대로. 미리보기는 안내 한 줄. 변경 이력 칸 이름 `group.historyField.memberRequestsEnabled|closedMessage`.
+  - user-web `/groups/new`: `requestsOpen === false` 면 비회원·회원 모두 폼 대신 안내(운영자 문구 → 없으면 기본). 신청 중 `403 GROUP_REQUESTS_CLOSED` 를 받으면 규칙을 다시 받아 안내로 바뀐다. `/groups`·`/groups/me` 의 [만들기] 단추는 숨긴다(`useGroupRequestsOpen` — 규칙을 못 받으면 둔다).
+- **API**(정본은 admin-web `useGroupAdminApi.ts`·`useGroupSettingsApi.ts`, user-web `useGroupApi.ts` 머리말):
+  - `GET /api/admin/groups/leader-candidates?q=`(`group.manage`) — 닉네임 일부·이메일 전체·회원 ID, 2자 미만 `400 fields.q`, 탈퇴 제외, 닉네임 순 20명. 줄 `{memberId, nickname, email(가림), grade, ledCount, blocked}`. 검색은 게시판 스텝 후보와 같은 쿼리(`BoardStaffQueries.candidates`).
+  - `POST /api/admin/groups/images`(multipart `file`, `group.manage`) → `201 {fileId, url, width, height}` — 회원 쪽과 같은 `PostImageProcessor`, 장부 `GROUP_IMAGE` PENDING · `uploaded_by` = 운영자. 붙일 수 있는 것은 그 운영자가 올린 PENDING 파일뿐(`GroupImages.claimableByOperator`). 운영자 속도 한도 없음.
+  - `POST /api/admin/groups {leaderId, name, description, boardId, joinType, visibility, capacity, offline, imageFileId}` → `201 {id}`(`group.manage`). 칸 오류 `400 fields.<칸>` · 같은 이름 `409 GROUP_NAME_TAKEN`. 행은 `GroupEntity.request(open=true)` + `reviewed_by` = 만든 운영자, `creator_id` = 모임장. 투자 고지 게시판이면 `stock_agreed` 를 켠다. 서버 `GroupAdminCreateService`.
+  - `GET·PUT /api/admin/group-settings/creation-rules` 값에 `memberRequestsEnabled`·`closedMessage`(PUT 에서 칸이 빠지면 지금 값 그대로), `limits.closedMessageMax` = 200. 표 `group_settings.member_requests_enabled`(NULL = 켜짐)·`closed_message`(NULL = 기본 문구).
+  - `GET /api/groups/creation-rules` 에 `requestsOpen`·`closedMessage`. `POST /api/groups` 는 쓰기 자격 → `group.create` → **`403 GROUP_REQUESTS_CLOSED`** → 칸 검사 차례(반려 신청 다시 내기도 막힌다).
+- **결정(2026-11-30 사용자 「확정, 서버 진행」 — 목업 가정 그대로)**:
+  1. 운영자 개설에는 회원 개설 규칙(개설 방식·최소 등급·1인 상한·해산 패널티·하루 신청 한도·신청 받기 스위치)과 회원 권한 `group.create` 를 적용하지 않는다. 후보의 「모임장 N곳」은 참고만.
+  2. 모임장 자격 = 탈퇴하지 않은 활성 회원 + 소모임 쓰기 자격(이메일 인증 → 정지 → 사업자 홍보 전용 — `GroupAccess.writeBlocked`). 모임장은 관리 일을 해야 해서다. 아니면 `400 fields.leaderId`, 후보 `blocked` = RESTRICTED · EMAIL_UNVERIFIED · BUSINESS.
+  3. 모임장에게 회원 알림 **`GROUP_CREATED_BY_OPERATOR`**(묶음 system, 끌 수 없음, 누르면 그 소모임 — 「운영자가 「{이름}」 소모임을 만들고 모임장으로 지정했어요」).
+  4. 감사 **`GROUP_CREATE`**(대상 GROUP, `name`·`leaderId`·`boardId`, 보관 GENERAL — 다른 소모임 행위와 같다). 스위치·안내 변경은 기존 `GROUP_CREATION_RULE_UPDATE` 와 설정 변경 이력.
+  5. 이름 중복 막기는 회원 개설과 같다(승인 대기·열림·비활성). 공개 메뉴 `GROUPS_NEW` 는 그대로 두고 눌러 가면 안내가 보인다.
+- **알려진 점**: 운영자가 만든 소모임도 `creator_id` = 모임장이라 회원 쪽 「하루 개설 신청 한도」(`createDailyLimit`) 셈에 든다. 회원 알림 종류 CHECK 를 V275 가 다시 만든다 — 다른 브랜치가 알림 종류를 더했으면 합칠 때 합집합으로 다시 맞춘다.

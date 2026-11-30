@@ -510,13 +510,15 @@ public final class AuditActions {
     // ── 소모임(docs/features/group-contract.md 1단계) — 대상 GROUP + 소모임 ID, 설정은 GROUP_SETTINGS + 구획 ──
     /** 개설 승인 — {@code name}·{@code requesterId} */
     public static final String GROUP_APPROVE = "GROUP_APPROVE";
+    /** 운영자 직접 개설(V275 — 승인 없이 바로 열림) — {@code name}·{@code leaderId}·{@code boardId} */
+    public static final String GROUP_CREATE = "GROUP_CREATE";
     /** 개설 반려 — {@code name}·{@code reason}(신청자에게 간 사유) */
     public static final String GROUP_REJECT = "GROUP_REJECT";
     /** 비활성화 — {@code name}·{@code reason}(모임장에게 간 사유) */
     public static final String GROUP_DEACTIVATE = "GROUP_DEACTIVATE";
     /** 다시 열기 — {@code name}·{@code memo}(운영자만 보는 메모, 없으면 빈 글자) */
     public static final String GROUP_REACTIVATE = "GROUP_REACTIVATE";
-    /** 개설 규칙 저장 — 바뀐 칸만 {@code before}/{@code after}(creationMode·minGrade·maxPerOwner) */
+    /** 개설 규칙 저장 — 바뀐 칸만 {@code before}/{@code after}(creationMode·minGrade·maxPerOwner·dissolvePenaltyDays·memberRequestsEnabled·closedMessage) */
     public static final String GROUP_CREATION_RULE_UPDATE = "GROUP_CREATION_RULE_UPDATE";
     /** 매니저 규칙 저장 — 바뀐 칸만 {@code before}/{@code after}(managersEnabled·limitDefault·limitMax) */
     public static final String GROUP_MANAGER_RULE_UPDATE = "GROUP_MANAGER_RULE_UPDATE";

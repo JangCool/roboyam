@@ -126,6 +126,9 @@ export default {
     // ── 만들기 ────────────────────────────────────────────
     createLoginTitle: '로그인이 필요해요',
     createLoginText: '소모임을 만들려면 로그인해 주세요. 목록과 공개된 글은 로그인 없이 볼 수 있어요.',
+    requestsClosedTitle: '지금은 소모임 개설 신청을 받지 않아요',
+    requestsClosedText: '소모임이 필요하면 운영팀에 문의해 주세요. 운영팀이 확인하고 대신 만들어 드려요.',
+    requestsClosedMine: '내 소모임 보기',
     noCategoryTitle: '아직 고를 수 있는 분류가 없어요',
     noCategoryText: '소모임을 만들려면 분류가 있어야 해요. 분류가 준비되면 만들 수 있어요.',
     categoriesError: '분류 목록을 불러오지 못했어요',

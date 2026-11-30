@@ -309,6 +309,7 @@ public final class MessageTargetCatalog {
         out.add(groupEvent(MemberEvent.GROUP_LEADER_TRANSFERRED, null, "/groups/123"));
         out.add(groupEvent(MemberEvent.GROUP_DEACTIVATED, "groupDeactivateReason", "/groups/123"));
         out.add(groupEvent(MemberEvent.GROUP_REACTIVATED, null, "/groups/123"));
+        out.add(groupEvent(MemberEvent.GROUP_CREATED_BY_OPERATOR, null, "/groups/123"));
         // 소모임 글 비공개 되돌림(V91 — group-contract 2단계) — 소모임 이름 · 처리자(「모임장이」·「매니저가」) · 글 제목. 누르면 그 글
         out.add(member(MemberEvent.GROUP_POST_UNPUBLISHED, List.of(MessageVariable.of("groupName", "groupName"), MessageVariable.of("actorRole", "groupActorRole"),
                         MessageVariable.of("postTitle", "groupPostTitle")),

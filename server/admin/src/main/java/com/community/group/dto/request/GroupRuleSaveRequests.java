@@ -10,7 +10,8 @@ public final class GroupRuleSaveRequests {
     }
 
     /** {@code PUT …/creation-rules} */
-    public record Creation(Object creationMode, Object minGrade, Object maxPerOwner, Object dissolvePenaltyDays) {
+    /** {@code memberRequestsEnabled}·{@code closedMessage} 는 V275 — 칸이 빠지면(옛 화면) 지금 값을 그대로 둔다 */
+    public record Creation(Object creationMode, Object minGrade, Object maxPerOwner, Object dissolvePenaltyDays, Object memberRequestsEnabled, Object closedMessage) {
     }
 
     /** {@code PUT …/manager-rules} */

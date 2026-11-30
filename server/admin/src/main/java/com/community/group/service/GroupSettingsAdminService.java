@@ -63,7 +63,7 @@ public class GroupSettingsAdminService {
     static final int HISTORY_MAX_SIZE = 100;
 
     /** 숫자 칸 → 표시 단위 문구 키 조각({@code group.setting.unit.<칸>}) */
-    private static final List<String> BOOLEAN_FIELDS = List.of("managersEnabled", "visibilityEnabled");
+    private static final List<String> BOOLEAN_FIELDS = List.of("managersEnabled", "visibilityEnabled", "memberRequestsEnabled");
 
     private final GroupSettingsRepository settingsRows;
     private final GroupSettingsService settings;
@@ -106,14 +106,14 @@ public class GroupSettingsAdminService {
         List<GroupRuleViews.Option> gradeOptions = grades.findAllOrdered().stream().map(g -> new GroupRuleViews.Option(g.getGradeKey(), g.getLabel())).toList();
         return new GroupRuleViews.Creation(GroupRuleViews.CreationValues.of(settings.creation(row)), GroupRuleViews.CreationValues.of(settings.creationDefaults()),
                 new GroupRuleViews.CreationLimits(modes, gradeOptions, range(GroupSettingsService.MAX_PER_OWNER_MIN, GroupSettingsService.MAX_PER_OWNER_MAX),
-                        range(GroupSettingsService.DISSOLVE_PENALTY_MIN, GroupSettingsService.DISSOLVE_PENALTY_MAX)),
+                        range(GroupSettingsService.DISSOLVE_PENALTY_MIN, GroupSettingsService.DISSOLVE_PENALTY_MAX), GroupSettingsService.CLOSED_MESSAGE_MAX),
                 row == null || row.getCreationUpdatedAt() == null, row == null ? null : row.getCreationUpdatedAt(),
                 people.operatorName(row == null ? null : row.getCreationUpdatedBy()), groups.countByStatus(GroupStatus.PENDING));
     }
 
     @Transactional
     public GroupRuleViews.Creation saveCreation(AdminActor actor, GroupRuleSaveRequests.Creation body) {
-        GroupRuleSaveRequests.Creation r = body == null ? new GroupRuleSaveRequests.Creation(null, null, null, null) : body;
+        GroupRuleSaveRequests.Creation r = body == null ? new GroupRuleSaveRequests.Creation(null, null, null, null, null, null) : body;
         Map<String, MessageRef> invalid = new LinkedHashMap<>();
         GroupCreationMode mode = null;
         if (r.creationMode() instanceof String s) {
@@ -134,14 +134,27 @@ public class GroupSettingsAdminService {
         Integer maxPerOwner = intIn(r.maxPerOwner(), GroupSettingsService.MAX_PER_OWNER_MIN, GroupSettingsService.MAX_PER_OWNER_MAX, "maxPerOwner", invalid);
         Integer penaltyDays = intIn(r.dissolvePenaltyDays(), GroupSettingsService.DISSOLVE_PENALTY_MIN, GroupSettingsService.DISSOLVE_PENALTY_MAX,
                 "dissolvePenaltyDays", invalid);
+        // V275 — 칸이 빠지면(옛 화면) 지금 값 그대로. 안내는 앞뒤 공백을 걷고 0~200자(빈 글자 = 화면 기본 문구)
+        Boolean requestsEnabled = r.memberRequestsEnabled() == null ? null : bool(r.memberRequestsEnabled(), "memberRequestsEnabled", invalid);
+        String closedMessage = null;
+        if (r.closedMessage() != null) {
+            closedMessage = r.closedMessage() instanceof String s ? s.strip() : null;
+            if (closedMessage == null || closedMessage.codePointCount(0, closedMessage.length()) > GroupSettingsService.CLOSED_MESSAGE_MAX) {
+                invalid.put("closedMessage", new MessageRef("group.setting.closedMessage.length", String.valueOf(GroupSettingsService.CLOSED_MESSAGE_MAX)));
+            }
+        }
         if (!invalid.isEmpty()) {
             throw new ValidationException(invalid);
         }
         GroupSettingsEntity row = lockRow();
         boolean fromDefaults = row.getCreationUpdatedAt() == null;
         GroupRuleValues.Creation before = settings.creation(row);
-        GroupRuleValues.Creation after = new GroupRuleValues.Creation(mode, minGrade, maxPerOwner, penaltyDays);
+        boolean enabled = requestsEnabled == null ? before.memberRequestsEnabled() : requestsEnabled;
+        String message = closedMessage == null ? before.closedMessage() : closedMessage;
+        GroupRuleValues.Creation after = new GroupRuleValues.Creation(mode, minGrade, maxPerOwner, penaltyDays, enabled, message);
         List<String[]> changes = new ArrayList<>();
+        diff(changes, "memberRequestsEnabled", before.memberRequestsEnabled(), after.memberRequestsEnabled());
+        diff(changes, "closedMessage", before.closedMessage(), after.closedMessage());
         diff(changes, "creationMode", before.creationMode().name(), after.creationMode().name());
         diff(changes, "minGrade", before.minGrade(), after.minGrade());
         diff(changes, "maxPerOwner", before.maxPerOwner(), after.maxPerOwner());
@@ -151,7 +164,7 @@ public class GroupSettingsAdminService {
         }
         Instant now = now();
         // 패널티 일수를 바꿔도 이미 해산된 소모임의 끝 시각(groups.dissolve_penalty_until)은 그대로다 — 새 해산부터 적용
-        row.saveCreation(mode, minGrade, maxPerOwner, penaltyDays, actor.operatorId(), now);
+        row.saveCreation(mode, minGrade, maxPerOwner, penaltyDays, enabled, message, actor.operatorId(), now);
         settingsRows.flush();
         recordChange(actor, GroupSettingSection.CREATION, AuditActions.GROUP_CREATION_RULE_UPDATE, fromDefaults, changes, now);
         return creation();
@@ -424,6 +437,9 @@ public class GroupSettingsAdminService {
         }
         if (BOOLEAN_FIELDS.contains(field)) {
             return messages.get(new MessageRef("true".equals(value) ? "group.setting.on" : "group.setting.off"));
+        }
+        if ("closedMessage".equals(field)) {
+            return value.isEmpty() ? messages.get(new MessageRef("group.setting.closedMessage.default")) : value; // 운영자가 쓴 안내 그대로
         }
         if ("dissolvePenaltyDays".equals(field) && "0".equals(value)) {
             return messages.get(new MessageRef("group.setting.unit.dissolvePenaltyDays.off")); // 0 = 끔

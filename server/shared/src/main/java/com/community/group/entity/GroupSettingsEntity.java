@@ -27,6 +27,8 @@ public class GroupSettingsEntity {
     private String minGrade;
     private Short maxPerOwner;
     private Short dissolvePenaltyDays;
+    private Boolean memberRequestsEnabled;
+    private String closedMessage;
     private Long creationUpdatedBy;
     private Instant creationUpdatedAt;
 
@@ -60,7 +62,10 @@ public class GroupSettingsEntity {
     protected GroupSettingsEntity() {
     }
 
-    public void saveCreation(GroupCreationMode mode, String minGrade, int maxPerOwner, int dissolvePenaltyDays, long operatorId, Instant now) {
+    public void saveCreation(GroupCreationMode mode, String minGrade, int maxPerOwner, int dissolvePenaltyDays, boolean memberRequestsEnabled, String closedMessage,
+                             long operatorId, Instant now) {
+        this.memberRequestsEnabled = memberRequestsEnabled;
+        this.closedMessage = closedMessage == null || closedMessage.isEmpty() ? null : closedMessage;
         this.creationMode = mode;
         this.minGrade = minGrade;
         this.maxPerOwner = (short) maxPerOwner;
@@ -117,6 +122,16 @@ public class GroupSettingsEntity {
     /** 해산 패널티 일수(V96 — 0 = 끔, null = 설정 파일 값) */
     public Short getDissolvePenaltyDays() {
         return dissolvePenaltyDays;
+    }
+
+    /** 회원 개설 신청 받기(V275) — null = 켜짐(기본) */
+    public Boolean getMemberRequestsEnabled() {
+        return memberRequestsEnabled;
+    }
+
+    /** 막혔을 때의 공개 안내(V275) — null = 화면 기본 문구 */
+    public String getClosedMessage() {
+        return closedMessage;
     }
 
     public Long getCreationUpdatedBy() {
