@@ -42,8 +42,8 @@
     <slot name="after-header" />
 
     <div class="mx-auto flex w-full max-w-[var(--content-max)] flex-1 items-start" :class="side ? 'md:gap-4 md:px-4' : ''" :style="bodyStyle">
-        <!-- 사이드 메뉴(데스크톱, 사이드 위치일 때만) — 흰 카드. 본문 첫 줄과 높이를 맞춘다 -->
-        <AppSideMenu v-if="side" :side="side" :picked-only="sideTabs" card-class="shell-card py-2" class="mt-6" />
+        <!-- 사이드 메뉴(데스크톱, 사이드 위치일 때만) — 흰 카드. 본문 첫 줄과 높이를 맞추고, 아래도 본문처럼 24px 띄운다(메뉴가 길어도 푸터에 붙지 않게, 사용자 2026-12-01) -->
+        <AppSideMenu v-if="side" :side="side" :picked-only="sideTabs" card-class="shell-card py-2" class="my-6" />
         <main id="main-content" class="min-w-0 flex-1 px-4 py-4 md:py-6" :class="side ? 'md:px-0' : ''">
             <slot />
         </main>

@@ -229,6 +229,28 @@ html:is([data-palette='blue'], [data-palette='navy']):not([data-color-scheme='da
 }
 
 /*
+ * 로고 줄의 로그인·가입 단추 — 색상 테마가 로고 줄을 칠하면(라이트) 단추도 그 바 색 기준으로 뒤집는다(`.app-nav` 의 `nav-btn-outline`·`nav-btn-solid` 와 같은 방식, main.css).
+ * 진한 바(파랑·남색)에서 테두리 단추 글자가 기본 회색으로 남아 바탕에 묻히고, 채움 단추가 바와 같은 파랑이라 안 보였다(사용자 2026-12-01). 기본 테마·다크는 로고 줄 색이 없어 PrimeVue 기본 그대로.
+ */
+html[data-palette]:not([data-color-scheme='dark']) .site-topbar .nav-btn-outline {
+    --p-button-outlined-secondary-color: var(--topbar-fg);
+    --p-button-outlined-secondary-border-color: color-mix(in srgb, var(--topbar-fg) 55%, transparent);
+    --p-button-outlined-secondary-hover-background: color-mix(in srgb, var(--topbar-fg) 14%, transparent);
+    --p-button-outlined-secondary-active-background: color-mix(in srgb, var(--topbar-fg) 22%, transparent);
+}
+html[data-palette]:not([data-color-scheme='dark']) .site-topbar .nav-btn-solid {
+    --p-button-primary-background: var(--topbar-fg);
+    --p-button-primary-border-color: var(--topbar-fg);
+    --p-button-primary-color: var(--topbar-bg);
+    --p-button-primary-hover-background: color-mix(in srgb, var(--topbar-fg) 88%, var(--topbar-bg));
+    --p-button-primary-hover-border-color: color-mix(in srgb, var(--topbar-fg) 88%, var(--topbar-bg));
+    --p-button-primary-hover-color: var(--topbar-bg);
+    --p-button-primary-active-background: color-mix(in srgb, var(--topbar-fg) 78%, var(--topbar-bg));
+    --p-button-primary-active-border-color: color-mix(in srgb, var(--topbar-fg) 78%, var(--topbar-bg));
+    --p-button-primary-active-color: var(--topbar-bg);
+}
+
+/*
  * 배경색(보기 설정 「색상」의 배경색 — `html[data-page-bg]`, 사용자 결정 2026-11-06) — 색상 테마의 페이지 바탕을 덮는다. 라이트에서만(다크는 기본 어두운 바탕).
  * 테마 규칙(같은 명시도)보다 뒤에 둬야 이긴다 — 이 블록은 파일 끝에 둔다. 흰색이면 카드와 바탕이 같아지므로 카드에 옅은 테두리를 두른다.
  */

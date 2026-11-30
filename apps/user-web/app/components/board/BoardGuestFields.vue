@@ -1,8 +1,9 @@
 <template>
     <!-- 비회원 작성 칸 — 이름 · 비밀번호(수정·삭제용) · 자동입력 방지. 글쓰기와 댓글이 같이 쓴다. 비밀번호는 부르는 화면의 메모리에만 둔다(forms.md 2-1) -->
-    <fieldset class="m-0 flex flex-col gap-3 border-0 p-0">
+    <!-- 배치(사용자 2026-12-01): PC 는 왼쪽에 이름·비밀번호를 위아래로, 오른쪽에 자동입력 방지(이름 칸과 위를 맞춤). 모바일은 모두 한 줄씩 -->
+    <fieldset class="m-0 grid gap-3 border-0 p-0" :class="rules.captchaRequired ? 'md:grid-cols-2' : ''">
         <legend class="sr-only">{{ t('post.guestLegend') }}</legend>
-        <div class="grid gap-3" :class="hideName ? '' : compact ? 'grid-cols-2' : 'md:grid-cols-2'">
+        <div class="flex flex-col gap-3">
             <!-- 익명 게시판 비회원 댓글은 이름을 받지 않는다(서버가 「익명」으로 저장 — anonymous-board-contract 정책 1-1) -->
             <LabeledField v-if="!hideName" :label="t('post.guestName')" :hint="t('post.lengthHint', { min: rules.nameMin, max: rules.nameMax })" :error="nameError">
                 <template #default="{ id, describedBy, invalid }">
@@ -14,7 +15,6 @@
                         :invalid="invalid"
                         :aria-describedby="describedBy"
                         fluid
-                        :size="compact ? 'small' : undefined"
                         @update:model-value="$emit('update:name', String($event ?? ''))"
                     />
                 </template>
@@ -31,7 +31,8 @@
             />
         </div>
         <!-- 자동입력 방지 — 작업 증명(ALTCHA v1) 자동 확인, 누를 것 없음(guest-captcha-contract). 확인 중 → 확인됨 · 실패면 [다시 확인]. 서버 거절 문구는 아래(captchaError = fields.guest.captchaToken) -->
-        <div v-if="rules.captchaRequired">
+        <!-- `md:pt-[1.625rem]` = 라벨 한 줄(1.25rem) + 라벨 아래 간격(0.375rem) — 이름 입력칸과 위가 맞는다 -->
+        <div v-if="rules.captchaRequired" class="md:pt-[1.625rem]">
             <div class="inline-flex min-h-10 items-center gap-2 rounded-md border border-surface px-3 py-1.5 text-sm" :class="captchaError ? 'border-red-500' : ''" data-testid="guest-captcha">
                 <span role="status" aria-live="polite" class="inline-flex items-center gap-2">
                     <template v-if="status === 'verified'">
@@ -75,7 +76,7 @@ interface Props {
     nameError?: string;
     passwordError?: string;
     captchaError?: string;
-    /** 댓글처럼 좁은 자리 — 두 칸을 늘 한 줄에, 비밀번호 안내를 뺀다 */
+    /** 댓글처럼 좁은 자리 — 비밀번호 안내를 뺀다 */
     compact?: boolean;
     /** 이름 칸을 숨긴다(익명 게시판의 비회원 댓글 — 비밀번호·자동입력 방지만) */
     hideName?: boolean;
