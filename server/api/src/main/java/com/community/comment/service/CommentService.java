@@ -8,6 +8,7 @@ import com.community.board.dto.BoardCatalogSnapshot;
 import com.community.board.dto.BoardSecurityValues;
 import com.community.board.dto.ContentBody;
 import com.community.board.dto.EffectiveBoard;
+import com.community.board.dto.request.GuestCredentials;
 import com.community.board.exception.AlreadyLikedException;
 import com.community.board.exception.BlockedWordException;
 import com.community.board.exception.CannotLikeOwnException;
@@ -518,7 +519,9 @@ public class CommentService {
                     false, null, c.getStance(), HIDDEN_BY_GROUP_LEFT, false, viewer.dislikeEnabled() ? 0 : null, viewer.dislikeEnabled() ? false : null, null, false);
         }
         // 익명 댓글(V184) — 회원 ID·이름·등급·장식·메모·AI 대신 글쓴이 표시·글 안 번호만(anonymous-board-contract 정책 4)
-        PostAuthorView author = c.isAnonymous() ? AuthorViews.anonymous(AnonymousAuthors.commentTag(viewer.post(), c.getAuthorId(), viewer.anonymousNumbers()))
+        // 익명 게시판의 비회원 댓글은 비회원 칸(비밀번호 고치기·지우기)으로, 이름 「익명」·IP 없이
+        PostAuthorView author = c.isAnonymous() && c.isGuest() ? PostAuthorView.anonymousGuest(c.getGuestName())
+                : c.isAnonymous() ? AuthorViews.anonymous(AnonymousAuthors.commentTag(viewer.post(), c.getAuthorId(), viewer.anonymousNumbers()))
                 : authors.ofComment(c.getId(), c.getAuthorId(), c.getGuestName(), c.getAuthorIp(), members, s).withMemo(viewer.lens().memoOf(c.getAuthorId()));
         ReplyToView replyTo = replyTo(c, viewer, byId, members, s);
         return new CommentView(Long.toString(c.getId()), Long.toString(c.getPostId()), c.getParentId() == null ? null : Long.toString(c.getParentId()), replyTo,
@@ -593,11 +596,10 @@ public class CommentService {
         if (!post.isGroupPost()) {
             PostWriteService.requireNotRestricted(actor, b.id()); // 게시판 제재의 쓰기 제한 — 새 댓글·답글(board-sanction-contract 결정 5)
         }
-        // 익명 댓글(V184) — 글이 익명이거나 게시판이 지금 익명이면. 회원만 쓴다(비회원 401 — 게시판을 닉네임으로 되돌린 뒤의 익명 글도)
+        // 익명 댓글(V184) — 글이 익명이거나 게시판이 지금 익명이면. 비회원도 쓴다(2026-11-30 사용자 — anonymous-board-contract 정책 1-1): 이름 칸은 받지 않고
+        // 「익명」으로 저장한다(관리자 화면에도 같은 글자 — 비밀번호·IP 는 다른 비회원 댓글과 같다). 번호는 회원만 받는다(비회원은 같은 사람인지 알 수 없어 번호 없는 「익명」)
         boolean anonymous = !post.isGroupPost() && AnonymousAuthors.anonymousComment(post, b.anonymous());
-        if (anonymous && actor.guest()) {
-            throw new CommonException(ErrorCode.UNAUTHENTICATED);
-        }
+        GuestCredentials guestIn = body.guest();
         BoardSecurityValues sec = s.security();
 
         Map<String, MessageRef> fields = new LinkedHashMap<>();
@@ -623,8 +625,11 @@ public class CommentService {
         ContentBody content = checkContent(b, body.contentFormat(), body.content(), writer(actor, b, s), sec, stance.bodyMax(), fields);
         String guestName = null;
         if (actor.guest()) {
-            ContentRules.checkGuest(body.guest(), sec, fields);
-            guestName = body.guest() == null ? null : ContentRules.normalize(body.guest().name());
+            if (anonymous && guestIn != null) {
+                guestIn = new GuestCredentials(messages.get(new MessageRef("board.anonymous.name")), guestIn.password(), guestIn.captchaToken());
+            }
+            ContentRules.checkGuest(guestIn, sec, fields);
+            guestName = guestIn == null ? null : ContentRules.normalize(guestIn.name());
         }
         EmoticonGuard.countInto(content.content(), "content", fields); // 로보티콘 토큰 20개까지(입력 오류와 함께)
         jjals.countInto(content.content(), JjalGuard.Place.COMMENT, "content", fields); // 짤 토큰 1개까지(my-jjal-contract)
@@ -659,7 +664,9 @@ public class CommentService {
                     stance.stanceName(), now);
             if (anonymous) {
                 comment.markAnonymous();
-                anonymousAuthors.assign(post, authorId); // 글 안 번호 — 글 단위 잠금 아래(처음 다는 회원이면 새 번호, 글쓴이는 번호 없음)
+                if (authorId != null) {
+                    anonymousAuthors.assign(post, authorId); // 글 안 번호 — 글 단위 잠금 아래(처음 다는 회원이면 새 번호, 글쓴이는 번호 없음). 비회원은 번호 없음
+                }
             }
             comments.persist(comment);
             emoticons.recordUse(authorId, content.content()); // 산 팩의 「처음 쓴 시각」 — 저장과 같은 트랜잭션(emoticon-contract S3)

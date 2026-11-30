@@ -47,6 +47,14 @@ public record PostAuthorView(String kind, String memberId, String name, String g
         return new PostAuthorView(ANONYMOUS, null, null, null, null, null, null, null, null, null, null, false, false, null, null, null, new AuthorAnonymousView(number, op), null);
     }
 
+    /**
+     * 익명 게시판의 비회원 댓글(2026-11-30 — anonymous-board-contract 정책 1-1) — 비회원(GUEST)이라 비밀번호로 고치고 지우지만, 이름은 「익명」이고 IP 앞자리는 싣지 않는다(익명이라).
+     * 번호는 없다(같은 비회원인지 알 수 없다). {@code anonymous} 칸도 함께(번호 없음·글쓴이 아님) — 화면이 익명 표시를 같이 쓸 수 있게
+     */
+    public static PostAuthorView anonymousGuest(String name) {
+        return new PostAuthorView("GUEST", null, name, null, null, null, null, null, null, null, null, false, false, null, null, null, new AuthorAnonymousView(null, false), null);
+    }
+
     /** 익명 작성자인가 — 메모·AI·프로필을 덧붙이지 않는다 */
     public boolean anonymousAuthor() {
         return ANONYMOUS.equals(kind);

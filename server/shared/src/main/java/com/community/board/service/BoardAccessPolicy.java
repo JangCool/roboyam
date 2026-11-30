@@ -14,7 +14,7 @@ import com.community.permission.entity.MemberPermission;
  *   <li>(댓글만) 유효 {@code commentMin = OFF} → {@code COMMENTS_OFF}</li>
  *   <li>읽기 전용 잠금(글: POST·POST_COMMENT, 댓글: POST_COMMENT) — 이 게시판의 매니저·스텝은 면제 → {@code WRITE_LOCKED}</li>
  *   <li>최소 자격 {@code STAFF} 인데 이 게시판의 매니저·스텝이 아님 → {@code STAFF_ONLY}</li>
- *   <li>비회원: 최소 자격이 {@code GUEST} 면 통과, 아니면 {@code LOGIN_REQUIRED}</li>
+ *   <li>비회원: 최소 자격이 {@code GUEST} 면 통과, 아니면 {@code LOGIN_REQUIRED}. 익명 게시판은 글만 회원 전용(비회원 글 {@code LOGIN_REQUIRED}), 댓글은 비회원도 받는다</li>
  *   <li>정지·영구 정지 → {@code ACCOUNT_RESTRICTED}</li>
  *   <li>이메일 인증 전(최소 자격이 GUEST 가 아닐 때만 — 비회원도 쓰는 게시판에서 회원만 막지 않는다) → {@code EMAIL_NOT_VERIFIED}</li>
  *   <li>사업자 회원 → {@code BUSINESS_ACCOUNT_RESTRICTED}(일반 게시판 글쓰기 불가)</li>
@@ -46,7 +46,7 @@ public final class BoardAccessPolicy {
      * 더 본다 — 글쓰기 API·{@code /api/boards/writable}·게시판 응답 {@code viewer.writeBlockedReason} 이 같은 판정을 쓴다(폼을 다 채운 뒤에야 403 을 받지 않게).
      */
     public static String writeBlocked(EffectiveBoard board, BoardActor actor, BoardCatalogSnapshot catalog) {
-        String reason = decide(board, actor, catalog, board.writeMin(), board.postLocked(), MemberPermission.POST_WRITE.code());
+        String reason = decide(board, actor, catalog, board.writeMin(), board.postLocked(), MemberPermission.POST_WRITE.code(), false);
         if (reason != null || !BoardFields.KIND_DEAL.equals(board.kind())) {
             return reason;
         }
@@ -100,10 +100,12 @@ public final class BoardAccessPolicy {
         if (BoardFields.OFF.equals(board.commentMin())) {
             return COMMENTS_OFF;
         }
-        return decide(board, actor, catalog, board.commentMin(), board.commentLocked(), MemberPermission.COMMENT_WRITE.code());
+        return decide(board, actor, catalog, board.commentMin(), board.commentLocked(), MemberPermission.COMMENT_WRITE.code(), true);
     }
 
-    private static String decide(EffectiveBoard board, BoardActor actor, BoardCatalogSnapshot catalog, String min, boolean locked, String permission) {
+    /** @param guestInAnonymous 익명 게시판에서도 비회원을 받는가 — 댓글만(비회원 댓글은 이름 없이 「익명」, 2026-11-30 사용자) · 글은 회원만 */
+    private static String decide(EffectiveBoard board, BoardActor actor, BoardCatalogSnapshot catalog, String min, boolean locked, String permission,
+                                 boolean guestInAnonymous) {
         boolean staff = actor.staffOf(board.id());
         if (locked && !staff) {
             return WRITE_LOCKED;
@@ -113,8 +115,8 @@ public final class BoardAccessPolicy {
         }
         boolean guestMin = BoardFields.GUEST.equals(min);
         if (actor.guest()) {
-            // 익명 게시판은 회원만 쓴다 — 비회원은 이름을 적으므로(anonymous-board-contract 정책 1, 비회원 허용 설정이 있어도 401)
-            return guestMin && !board.anonymous() ? null : LOGIN_REQUIRED;
+            // 익명 게시판의 글은 회원만 쓴다(anonymous-board-contract 정책 1, 비회원 허용 설정이 있어도 401). 댓글은 비회원도 — 이름 없이 「익명」(정책 1-1, 2026-11-30)
+            return guestMin && (!board.anonymous() || guestInAnonymous) ? null : LOGIN_REQUIRED;
         }
         if (actor.restricted()) {
             return ACCOUNT_RESTRICTED;

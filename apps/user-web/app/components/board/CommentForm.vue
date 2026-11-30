@@ -50,6 +50,7 @@
             :name-error="nameError"
             :password-error="passwordError"
             :captcha-error="captchaError"
+            :hide-name="anonymousGuest"
             compact
         />
 
@@ -187,7 +188,9 @@ const tried = ref(false);
 /** 보이는 글자 수(에디터는 태그를 뗀 글자 — 서버 기준) */
 const length = computed(() => UtilPost.contentLength(content.value, format));
 const contentProblem = computed(() => UtilPost.commentProblem(content.value, format, props.maxLength));
-const nameProblem = computed(() => (props.guestMode ? UtilPost.guestNameProblem(guestName.value, props.board.guestRules) : null));
+/** 익명 게시판의 비회원 댓글 — 이름 없이(서버가 「익명」으로 저장, anonymous-board-contract 정책 1-1) */
+const anonymousGuest = computed(() => props.guestMode && props.board.authorMode === 'ANONYMOUS');
+const nameProblem = computed(() => (props.guestMode && !anonymousGuest.value ? UtilPost.guestNameProblem(guestName.value, props.board.guestRules) : null));
 const passwordProblem = computed(() => (props.guestMode ? UtilPost.guestPasswordProblem(guestPassword.value, props.board.guestRules) : null));
 const captchaMissing = computed(() => props.guestMode && props.board.guestRules.captchaRequired && !captcha.value);
 
