@@ -85,8 +85,9 @@
                     <AppMenuGroupLabel v-if="group.group" :group="group.group" />
                     <template v-else>{{ localizedName(group.title, group.titleEn) }}</template>
                 </h2>
-                <ul class="m-0 grid list-none grid-cols-3 gap-x-1 p-0">
-                    <li v-for="row in group.items" :key="row.key" class="flex min-w-0 items-center">
+                <!-- 칸 사이 세로 구분선 — ☆ 가 다음 칸 이름에 붙어 한 칸처럼 보이지 않게(사용자 2026-12-01). 줄 끝 칸(3n)은 선 없음 -->
+                <ul class="m-0 grid list-none grid-cols-3 p-0">
+                    <li v-for="row in group.items" :key="row.key" class="my-0.5 flex min-w-0 items-center border-r border-hairline pl-1.5 [&:nth-child(3n)]:border-r-0">
                         <AppMenuLink
                             :node="row.node"
                             :data-active="row.active ? 'true' : undefined"
