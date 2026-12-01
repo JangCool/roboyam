@@ -55,6 +55,44 @@
                 <p v-if="postError" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ postError }}</p>
             </section>
 
+            <!-- 보이는 모습 미리보기 — 직접 꾸미지 않으면 글 제목 · 글의 첫 사진을 그대로 쓴다(사용자 2026-12-02 「필요할 때만 꾸미기」) -->
+            <section v-if="form.post" class="flex flex-col gap-2" :aria-labelledby="`${formId}-preview`">
+                <div class="flex flex-wrap items-baseline gap-2">
+                    <h3 :id="`${formId}-preview`" class="m-0 text-sm font-medium">{{ t('highlight.previewLabel') }}</h3>
+                    <span class="text-xs text-muted-color">{{ customized ? t('highlight.previewCustom') : t('highlight.previewFromPost') }}</span>
+                </div>
+                <div class="flex items-center gap-3 rounded-lg border border-(--line) bg-surface-50 p-2.5 dark:bg-surface-900" data-testid="highlight-preview">
+                    <div class="flex aspect-[16/9] w-32 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-200 text-[11px] text-muted-color dark:bg-surface-700">
+                        <img v-if="form.imageUrl && !broken" :src="form.imageUrl" alt="" class="size-full object-cover" />
+                        <span v-else>{{ t('highlight.previewPostImage') }}</span>
+                    </div>
+                    <div class="flex min-w-0 flex-col gap-1">
+                        <strong class="text-sm leading-snug">{{ form.title.trim() || form.post.title }}</strong>
+                        <span v-if="form.summary.trim()" class="text-xs leading-relaxed text-muted-color">{{ form.summary.trim() }}</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 직접 꾸미기 — 기본은 접힘. 꾸민 값이 있거나(고칠 때) 그 칸에 오류가 있으면 펼친다 -->
+            <section class="flex flex-col rounded-lg border border-(--line) px-3">
+                <button
+                    type="button"
+                    class="flex min-h-11 w-full items-center gap-2 text-left text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                    :aria-expanded="customShown"
+                    :aria-controls="`${formId}-custom`"
+                    data-testid="highlight-custom-toggle"
+                    @click="customOpen = !customShown"
+                >
+                    <i class="pi pi-pencil text-sm" aria-hidden="true" />
+                    <span>{{ t('highlight.customToggle') }}</span>
+                    <span class="text-xs font-normal text-muted-color">{{ t('highlight.customOptional') }}</span>
+                    <Tag v-if="customized" :value="t('highlight.customBadge')" severity="info" class="text-[11px]!" />
+                    <span class="ml-auto flex shrink-0 items-center gap-1 text-xs font-normal text-muted-color">
+                        {{ customShown ? t('highlight.customCollapse') : t('highlight.customExpand') }}
+                        <i class="pi text-[10px]" :class="customShown ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true" />
+                    </span>
+                </button>
+                <div v-show="customShown" :id="`${formId}-custom`" class="flex flex-col gap-5 pb-4 pt-1">
             <LabeledField :label="t('highlight.titleLabel')" :hint="t('highlight.counter', { n: UtilHighlight.length(form.title), max: UtilHighlight.TITLE_MAX })" :help="t('highlight.titleHelp')" :error="fieldError('title')">
                 <template #default="{ id, describedBy, invalid }">
                     <InputText :id="id" v-model="form.title" name="title" fluid :placeholder="form.post?.title ?? ''" :disabled="saving" :invalid="invalid" :aria-describedby="describedBy" />
@@ -85,6 +123,9 @@
                     </div>
                 </div>
                 <p v-if="imageError || fieldError('imageFileId')" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ imageError || fieldError('imageFileId') }}</p>
+            </section>
+                    <Button v-if="customized" type="button" :label="t('highlight.customReset')" icon="pi pi-undo" size="small" severity="secondary" variant="outlined" class="self-start" :disabled="saving || uploading" @click="resetCustom" />
+                </div>
             </section>
 
             <div class="flex flex-col gap-1">
@@ -309,6 +350,19 @@ function removeImage(): void {
 
 onBeforeUnmount(releasePreview);
 
+/* ── 직접 꾸미기(노출 제목·요약·대표 이미지) — 기본 접힘 ── */
+const customOpen = ref(false);
+/** 꾸민 값이 하나라도 있다 — 미리보기 문구·「직접 꾸밈」 표시·되돌리기 단추 */
+const customized = computed(() => !!form.value.title.trim() || !!form.value.summary.trim() || !!form.value.imageFileId);
+/** 세 칸 중 오류가 있으면 접어 두지 않는다(숨은 칸의 오류를 못 보는 일이 없게) */
+const customShown = computed(() => customOpen.value || !!fieldError('title') || !!fieldError('summary') || !!fieldError('imageFileId') || !!imageError.value);
+
+/** 글 그대로 되돌리기 — 세 칸을 비운다(저장 때 글 제목·요약 없음·글의 첫 사진) */
+function resetCustom(): void {
+    removeImage();
+    form.value = { ...form.value, title: '', summary: '' };
+}
+
 /* ── 열 때마다 새로 ── */
 watch(
     () => props.visible,
@@ -324,6 +378,8 @@ watch(
         searchError.value = '';
         imageError.value = '';
         broken.value = false;
+        // 고칠 때 이미 꾸민 값이 있으면 펼쳐서 연다
+        customOpen.value = customized.value;
     },
     { immediate: true },
 );

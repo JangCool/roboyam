@@ -449,6 +449,18 @@ function applyPreview(id: number, url: string, preview: RichLinkPreview | null):
     tr.setMeta(LINK_CARD_META, true);
     e.view.dispatch(tr);
     if (pos !== null) showCardToast(pos);
+    // 출처 칸이 있는 글쓰기면 카드로 바꾼 주소를 출처로도 알린다(사용자 2026-12-02 — 기사 주소만 붙여 넣어도 출처가 자동으로). 이름은 사이트 이름, 없으면 주소의 호스트.
+    // 넣을지·겹치는지는 부모(`UtilPostSource.addFound`)가 정한다 — 출처 줄 자동 등록과 같은 이벤트
+    if (props.pasteSources && !props.disabled) emit('pasteSource', { url: data.url, name: data.site || hostOf(data.url) });
+}
+
+/** 주소의 호스트(`www.` 뗌) — 출처 이름이 없을 때 */
+function hostOf(url: string): string {
+    try {
+        return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+        return '';
+    }
 }
 
 /** 「카드로 바꿨어요 · 링크 글자로 되돌리기」 — 카드 바로 아래, 6초 또는 다음에 글을 고칠 때까지 */
