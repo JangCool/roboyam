@@ -17,15 +17,18 @@
         <!-- 펼친 동안 뒤를 살짝 어둡게 — 누르면 닫힌다 -->
         <div v-if="dialOpen" class="fixed inset-0 z-30 bg-black/20" aria-hidden="true" data-testid="write-float-backdrop" @click="dialOpen = false" />
         <div class="fixed top-1/2 z-30 flex -translate-y-1/2" :style="{ right: `${right}px` }" data-testid="write-float" v-bind="$attrs">
-            <!-- 펼친 항목 — 단추 바로 위에 가운데 맞춰 쌓는 동그란 아이콘 단추(글자 없음, 이름은 툴팁·aria-label — 사용자 2026-12-01) -->
-            <ul v-if="dialOpen" :id="menuId" class="absolute bottom-full left-0 right-0 m-0 mb-3 flex list-none flex-col items-center gap-2.5 p-0" data-testid="write-float-menu">
-                <li v-if="canWrite">
-                    <button v-tooltip.left="t('shell.write')" type="button" :class="itemClass" :aria-label="t('shell.write')" data-testid="write-float-write" @click="write">
+            <!-- 펼친 항목 — 단추 바로 위에 쌓는 동그란 아이콘 단추. 이름은 펼친 동안 늘 왼쪽에 작은 말풍선으로(터치 화면엔 올려 보기가 없어 — 사용자 2026-12-01).
+                 동그라미 가운데가 「+」 단추 가운데와 맞게 ul 의 오른쪽 여백 2px(44px 단추 − 40px 동그라미의 반) -->
+            <ul v-if="dialOpen" :id="menuId" class="absolute bottom-full right-0.5 m-0 mb-3 flex list-none flex-col items-end gap-2.5 p-0" data-testid="write-float-menu">
+                <li v-if="canWrite" class="flex items-center gap-2">
+                    <span :class="labelClass" aria-hidden="true">{{ t('shell.write') }}</span>
+                    <button type="button" :class="itemClass" :aria-label="t('shell.write')" data-testid="write-float-write" @click="write">
                         <i class="pi pi-pencil text-base text-primary" aria-hidden="true" />
                     </button>
                 </li>
-                <li v-if="canEditFavorites">
-                    <button v-tooltip.left="t('menu.favEdit')" type="button" :class="itemClass" :aria-label="t('menu.favEdit')" data-testid="write-float-favorites" @click="editFavorites">
+                <li v-if="canEditFavorites" class="flex items-center gap-2">
+                    <span :class="labelClass" aria-hidden="true">{{ t('menu.favEdit') }}</span>
+                    <button type="button" :class="itemClass" :aria-label="t('menu.favEdit')" data-testid="write-float-favorites" @click="editFavorites">
                         <i class="pi pi-star-fill text-base text-amber-500" aria-hidden="true" />
                     </button>
                 </li>
@@ -109,6 +112,8 @@ const sheetUsed = ref(false);
 
 const itemClass =
     'grid size-10 cursor-pointer place-items-center rounded-full bg-surface-0 shadow-lg focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-800';
+/** 펼친 항목 이름 말풍선 — 툴팁과 같은 모양(진한 바탕·흰 글자)으로 늘 보인다 */
+const labelClass = 'pointer-events-none whitespace-nowrap rounded-md bg-surface-800 px-2 py-1 text-xs font-medium text-white shadow-md dark:bg-surface-700';
 
 function write(): void {
     dialOpen.value = false;
