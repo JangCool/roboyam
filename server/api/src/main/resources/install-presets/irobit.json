@@ -677,7 +677,7 @@
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
-      "color": null,
+      "color": "RED",
       "commonPrefixes": [],
       "prefixes": [
         {
