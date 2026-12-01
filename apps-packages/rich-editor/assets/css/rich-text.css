@@ -653,3 +653,128 @@ html[data-color-scheme='dark'] .rt-img-fail b {
     color: var(--p-text-muted-color);
     font-size: 0.875em;
 }
+
+/* ── 링크 카드(계약 editor-quick-insert) — 글 보기(`a.rt-link-card`, `UtilRichBody.enhance`)와 에디터 안 노드(`div.rt-link-card`)가 같은 모양.
+   데스크톱 가로(왼쪽 사진 132px · 제목 1줄 · 요약 2줄 · 사이트), 모바일 세로(위 사진 · 아래 글). 사진이 없으면 글만 있는 작은 카드(`--text`) ── */
+.rt-link-card {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    width: 100%;
+    max-width: 35rem;
+    margin: 0.75em 0;
+    overflow: hidden;
+    border: 1px solid var(--p-content-border-color);
+    border-radius: 0.625rem;
+    background: var(--p-content-background);
+    color: var(--p-text-color);
+    line-height: 1.5;
+    text-decoration: none;
+}
+
+.rich-text a.rt-link-card {
+    color: var(--p-text-color);
+    text-decoration: none;
+}
+
+a.rt-link-card:hover {
+    border-color: color-mix(in srgb, var(--p-primary-color) 45%, var(--p-content-border-color));
+}
+
+a.rt-link-card:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+}
+
+.rt-link-card-thumb {
+    flex-shrink: 0;
+    width: 132px;
+    min-height: 6.5rem;
+    background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+}
+
+.rt-link-card-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    object-fit: cover;
+}
+
+.rt-link-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0.75rem 0.875rem;
+}
+
+.rt-link-card-title {
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.rt-link-card-desc {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--p-text-muted-color);
+    font-size: 0.8125rem;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.rt-link-card-site {
+    overflow: hidden;
+    color: var(--p-text-muted-color);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 767px) {
+    .rt-link-card {
+        flex-direction: column;
+    }
+
+    .rt-link-card-thumb {
+        width: 100%;
+        min-height: 0;
+        aspect-ratio: 1.91 / 1;
+    }
+
+    .rt-link-card-title {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+}
+
+/* 에디터 안 — 고르면 테두리, 지우기 ✕ 는 카드 오른쪽 위 */
+.rt-figure--card .rt-link-card {
+    margin: 0;
+}
+
+.rt-figure.ProseMirror-selectednode .rt-link-card {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+}
+
+/* 붙여 넣은 주소를 받는 동안 — 주소 글자 옆 「불러오는 중」 */
+.rt-link-pending {
+    opacity: 0.7;
+}
+
+.rt-link-pending-label {
+    margin-left: 0.375rem;
+    color: var(--p-text-muted-color);
+    font-size: 0.75rem;
+    user-select: none;
+}

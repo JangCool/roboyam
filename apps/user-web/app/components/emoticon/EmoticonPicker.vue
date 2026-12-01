@@ -3,8 +3,10 @@
         이모티콘 단추 + 고르기 창 — 댓글 평문 입력(아래 줄)·글/댓글 에디터 도구 모음(`RichEditor` 의 `#tools` 칸)이 같이 쓴다.
         데스크톱은 단추 아래 팝오버, 모바일은 아래에서 올라오는 시트(`AppSheet`). 이모지·이모티콘 모두 하나 넣으면 창을 닫는다(넣은 모습을 바로 보이게).
         넣는 일은 부르는 쪽이 한다(`emoji`·`emoticon`·`jjal` 이벤트) — 입력칸마다 커서 다루는 법이 달라서.
+        에디터 넣기 메뉴(「/」 로보티콘·짤, 「:」 줄의 「전체 ›」)는 노출한 `show(tab, anchor)` 로 같은 창을 연다 — 데스크톱은 커서 자리(`anchor`)에 붙는다(계약 editor-quick-insert).
     -->
     <Button
+        ref="button"
         type="button"
         icon="pi pi-face-smile"
         :label="icon ? undefined : t('emoticon.pickerButton')"
@@ -23,11 +25,11 @@
 
     <Popover v-if="desktop" ref="popover" :pt="{ content: { class: 'p-0!' } }" @show="open = true" @hide="open = false">
         <div class="w-[22rem]" role="dialog" :aria-label="t('emoticon.pickerTitle')">
-            <EmoticonPickerPanel :jjal="jjal" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
+            <EmoticonPickerPanel :jjal="jjal" :initial-tab="initialTab" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
         </div>
     </Popover>
     <AppSheet v-else v-model:visible="open" :title="t('emoticon.pickerTitle')">
-        <EmoticonPickerPanel :jjal="jjal" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
+        <EmoticonPickerPanel :jjal="jjal" :initial-tab="initialTab" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
     </AppSheet>
 </template>
 
@@ -40,7 +42,7 @@ interface Props {
     jjal?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
     icon: false,
     disabled: false,
     jjal: false,
@@ -55,12 +57,35 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const desktop = useIsDesktop();
 const open = ref(false);
-const popover = ref<{ toggle: (event: Event) => void; hide: () => void } | null>(null);
+const popover = ref<{ toggle: (event: Event) => void; show: (event: Event, target?: HTMLElement) => void; hide: () => void } | null>(null);
+const button = ref<{ $el?: HTMLElement } | null>(null);
+/** 처음 열 탭 — 넣기 메뉴 「짤」 만 짤 탭, 그 밖에는 고르기 창의 기본(받은 첫 팩·이모지) */
+const initialTab = ref<'jjal' | null>(null);
 
 function toggle(event: Event): void {
+    initialTab.value = null;
     if (desktop.value) popover.value?.toggle(event);
     else open.value = !open.value;
 }
+
+/**
+ * 에디터 넣기 메뉴가 연다 — 툴바 단추와 같은 창. 데스크톱 팝오버는 `anchor`(커서 자리), 없으면 이 단추에 붙는다.
+ * @param tab - 넣기 메뉴 항목(로보티콘 · 짤)
+ * @param anchor - 팝오버가 붙을 요소
+ */
+function show(tab: 'emoticon' | 'jjal', anchor: HTMLElement | null = null): void {
+    if (props.disabled) return;
+    initialTab.value = tab === 'jjal' ? 'jjal' : null;
+    if (!desktop.value) {
+        open.value = true;
+        return;
+    }
+    const target = anchor ?? button.value?.$el;
+    if (!target) return;
+    popover.value?.show({ currentTarget: target } as unknown as Event, target);
+}
+
+defineExpose({ show });
 
 function close(): void {
     if (desktop.value) popover.value?.hide();

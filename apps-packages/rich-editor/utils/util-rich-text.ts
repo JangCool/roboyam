@@ -5,7 +5,7 @@
  */
 
 /** 줄을 나누는 블록 요소 — 평문으로 바꿀 때 뒤에 빈 줄을 둔다 */
-const BLOCKS = 'p, h1, h2, h3, h4, li, blockquote, pre, div[data-youtube-id], div[data-embed], hr';
+const BLOCKS = 'p, h1, h2, h3, h4, li, blockquote, pre, div[data-youtube-id], div[data-embed], div[data-link-card], hr';
 /** 글자 속 `http(s)://`·`www.` 주소(링크 아닌 글자에 남은 것) */
 const URL_IN_TEXT = /(https?:\/\/[^\s<>"']+|\bwww\.[^\s<>"']+)/gi;
 
@@ -45,7 +45,8 @@ export default class UtilRichText {
     static hasContent(html: string): boolean {
         if (!html) return false;
         if (UtilRichText.plainText(html)) return true;
-        return parse(html).body.querySelector('img[data-image-id], div[data-youtube-id], div[data-embed]') !== null;
+        // 링크 카드만 있는 댓글도 내용이 있다(서버도 저장한다 — 계약 editor-quick-insert)
+        return parse(html).body.querySelector('img[data-image-id], div[data-youtube-id], div[data-embed], div[data-link-card]') !== null;
     }
 
     /**
@@ -72,6 +73,8 @@ export default class UtilRichText {
         if (!html) return '';
         const body = parse(html).body;
         for (const br of Array.from(body.querySelectorAll('br'))) br.replaceWith('\n');
+        // 링크 카드는 주소 한 줄로 남긴다
+        for (const card of Array.from(body.querySelectorAll('div[data-link-card]'))) card.textContent = card.getAttribute('data-url') ?? '';
         for (const block of Array.from(body.querySelectorAll(BLOCKS))) block.after('\n\n');
         return (body.textContent ?? '')
             .replace(/[ \t]+\n/g, '\n')
@@ -89,7 +92,9 @@ export default class UtilRichText {
         const body = parse(html).body;
         const anchors = body.querySelectorAll('a[href]');
         for (const a of Array.from(anchors)) a.remove();
-        return anchors.length + ((body.textContent ?? '').match(URL_IN_TEXT)?.length ?? 0);
+        // 링크 카드 하나도 링크 하나(서버와 같은 셈 — 비회원·새내기 링크 한도)
+        const cards = body.querySelectorAll('div[data-link-card]').length;
+        return anchors.length + cards + ((body.textContent ?? '').match(URL_IN_TEXT)?.length ?? 0);
     }
 
     /**

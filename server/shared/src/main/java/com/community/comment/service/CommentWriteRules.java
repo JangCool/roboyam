@@ -114,7 +114,7 @@ public class CommentWriteRules {
     /**
      * 본문 형식 + 본문 1~{@code max}자(HTML 은 보이는 글자 — 일반 댓글 {@link ContentRules#COMMENT_MAX}, 입장 배지가 붙는 댓글은 토론 의견 한도)
      * + 링크·이미지(댓글은 이미지 불가). 형식이 빠지면 TEXT, 모르는 형식·댓글 에디터 NONE 게시판의 HTML 은
-     * {@code fields.contentFormat}. HTML 은 댓글 허용 목록(간단 + 영상 표식 1개까지)으로 정화한다(이미지 표식은 목록에 없어 사라진다). 영상만 있는 댓글은 글자가 없어도 받는다.
+     * {@code fields.contentFormat}. HTML 은 댓글 허용 목록(간단 + 영상 표식 1개까지)으로 정화한다(이미지 표식은 목록에 없어 사라진다). 영상·링크 카드만 있는 댓글은 글자가 없어도 받는다.
      */
     public static ContentBody checkContent(EffectiveBoard b, String formatText, String raw, ContentRules.Writer writer, BoardSecurityValues sec, int max,
                                            Map<String, MessageRef> fields) {
@@ -129,8 +129,8 @@ public class CommentWriteRules {
         }
         ContentBody content = format == ContentFormat.HTML ? ContentBody.html(raw, RichText.Level.COMMENT) : ContentBody.text(raw);
         int length = ContentRules.length(content.plain());
-        // 영상만 있는 댓글(영상 주소를 붙여 넣은 것)은 보이는 글자가 없어도 받는다
-        if ((length < 1 && content.videos() == 0) || length > max) {
+        // 영상·링크 카드만 있는 댓글(주소를 붙여 넣은 것)은 보이는 글자가 없어도 받는다
+        if ((length < 1 && content.videos() == 0 && content.linkCards() == 0) || length > max) {
             fields.put("content", new MessageRef("board.comment.length", String.format("%,d", max)));
         } else if (content.isHtml() && content.content().length() > ContentRules.COMMENT_HTML_MAX) {
             fields.put("content", new MessageRef("board.comment.html.tooLong"));

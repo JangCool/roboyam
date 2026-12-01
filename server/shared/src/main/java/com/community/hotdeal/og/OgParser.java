@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /**
  * HTML 머리에서 OG 칸만 뽑는다(정규식 — HTML 해석기를 들이지 않는다). {@code og:title}({@code <title>} 로 대신) · {@code og:site_name} · {@code og:image}
- * ({@code og:image:secure_url}·{@code twitter:image} 로 대신). 글자 집합은 응답 헤더 → {@code <meta charset>} → UTF-8. 그림 주소는 페이지 주소 기준 절대 주소(http·https 만).
+ * ({@code og:image:secure_url}·{@code twitter:image} 로 대신) · {@code og:description}({@code twitter:description}·{@code meta name=description} 로 대신 — 링크 미리보기). 글자 집합은 응답 헤더 → {@code <meta charset>} → UTF-8. 그림 주소는 페이지 주소 기준 절대 주소(http·https 만).
  * 뽑은 글자는 화면에 그대로 보이지 않고 미리 채움 값으로만 쓰인다 — 길이를 자르고 제어 문자를 지운다.
  */
 public final class OgParser {
@@ -23,6 +23,8 @@ public final class OgParser {
     private static final Pattern META_CHARSET = Pattern.compile("<meta[^>]+charset\\s*=\\s*[\"']?([a-zA-Z0-9_-]+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern NUMERIC_ENTITY = Pattern.compile("&#(x?)([0-9a-fA-F]{1,6});");
     private static final int TEXT_MAX = 200;
+    /** 요약 한도 — 링크 카드 {@code data-description} 한도와 같다 */
+    private static final int DESCRIPTION_MAX = 300;
     private static final int URL_MAX = 2000;
 
     private OgParser() {
@@ -49,7 +51,8 @@ public final class OgParser {
             title = t.find() ? t.group(1) : null;
         }
         String image = first(og, "og:image:secure_url", "og:image", "og:image:url", "twitter:image");
-        return new OgTags(text(title), text(first(og, "og:site_name")), imageUrl(pageUrl, image));
+        String description = first(og, "og:description", "twitter:description", "description");
+        return new OgTags(text(title), text(first(og, "og:site_name")), imageUrl(pageUrl, image), text(description, DESCRIPTION_MAX));
     }
 
     private static Charset charset(byte[] body, String headerCharset) {
@@ -90,6 +93,10 @@ public final class OgParser {
     }
 
     private static String text(String value) {
+        return text(value, TEXT_MAX);
+    }
+
+    private static String text(String value, int max) {
         if (value == null) {
             return null;
         }
@@ -97,7 +104,7 @@ public final class OgParser {
         if (t.isEmpty()) {
             return null;
         }
-        return t.length() > TEXT_MAX ? t.substring(0, TEXT_MAX) : t;
+        return t.length() > max ? t.substring(0, max) : t;
     }
 
     private static String imageUrl(String pageUrl, String image) {

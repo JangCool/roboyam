@@ -110,6 +110,9 @@
                     :placeholder="contentPlaceholder"
                     :disabled="submitting"
                     :paste-sources="pasteSources"
+                    :link-preview="editorLevel === 'ADVANCED' ? linkPreview : null"
+                    :quick-insert="{ emoticon: true, jjal: jjalAllowed }"
+                    @quick-picker="(tab, anchor) => pickerRef?.show(tab, anchor)"
                     @update:model-value="patch({ content: $event })"
                     @ready="$emit('editorReady', $event)"
                     @paste-source="$emit('pasteSource', $event)"
@@ -117,7 +120,33 @@
                 >
                     <!-- 이모티콘 고르기(이모지 탭 + 짤 탭 + 받은 팩) — 이모티콘·짤은 그림 노드, 저장은 토큰 글자 `:emo-ID:`·`:jjal-ID:`. 짤 탭은 게시판 `postJjalAllowed` 일 때만 -->
                     <template #tools>
-                        <EmoticonPicker icon :jjal="jjalAllowed" :disabled="submitting" @emoji="editorRef?.insertText($event)" @emoticon="editorRef?.insertEmoticon($event)" @jjal="insertJjal" />
+                        <EmoticonPicker ref="pickerRef" icon :jjal="jjalAllowed" :disabled="submitting" @emoji="editorRef?.insertText($event)" @emoticon="editorRef?.insertEmoticon($event)" @jjal="insertJjal" />
+                    </template>
+                    <!-- 「:」 최근 로보티콘 줄 — 고르면 `:` 를 지우고(take) 툴바 고르기와 같은 함수로 넣는다(계약 editor-quick-insert) -->
+                    <template #quickEmoticons="{ take, openAll, mobile }">
+                        <EmoticonQuickBar
+                            :jjal="jjalAllowed"
+                            :mobile="mobile"
+                            @emoji="
+                                (v) => {
+                                    take();
+                                    editorRef?.insertText(v);
+                                }
+                            "
+                            @emoticon="
+                                (id) => {
+                                    take();
+                                    editorRef?.insertEmoticon(id);
+                                }
+                            "
+                            @jjal="
+                                (id) => {
+                                    take();
+                                    insertJjal(id);
+                                }
+                            "
+                            @all="openAll"
+                        />
                     </template>
                 </RichEditor>
                 <Textarea
@@ -202,7 +231,7 @@
 </template>
 
 <script setup lang="ts">
-import type { RichEditorMediaState, RichImageUploader } from '#layers/rich-editor/components/RichEditor.types';
+import type { RichEditorMediaState, RichImageUploader, RichQuickPickerTab } from '#layers/rich-editor/components/RichEditor.types';
 import type { RichPasteSource } from '#layers/rich-editor/utils/util-rich-paste-source';
 import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
 import type { PostBoardOption, PostFixedTarget, PostFormValues } from '~/components/board/PostEditorForm.types';
@@ -327,6 +356,10 @@ const editorLevel = computed(() => UtilBoard.postEditor(props.board));
 const imageOn = computed(() => props.upload !== null && UtilBoard.imageUploadOn(props.board, props.guestMode || props.guestRules || props.board.viewer.guest));
 /** 에디터 — 이모티콘 고르기 창이 커서 자리에 넣는다 */
 const editorRef = ref<{ insertText: (text: string) => void; insertEmoticon: (id: string) => void; insertJjal: (id: string) => void } | null>(null);
+/** 에디터 넣기 메뉴(「/」 로보티콘·짤 · 「:」 전체)가 여는 고르기 창 — 툴바 단추와 같은 창 */
+const pickerRef = ref<{ show: (tab: RichQuickPickerTab, anchor?: HTMLElement | null) => void } | null>(null);
+/** 붙여 넣은 주소의 링크 카드 미리보기 — 고급 수준만(서버 정화가 간단 수준 글의 카드를 버린다). 비회원은 묻지 않고 링크 글자 */
+const linkPreview = useEditorLinkPreview();
 /** 에디터의 이모티콘 그림 찾기(카탈로그) — 고치는 글에 토큰이 있으면 그림으로 보이게 미리 받는다(늦게 오면 에디터가 다시 그린다) */
 const catalog = useEmoticonCatalog();
 const emoticonSource = catalog.editorSource;

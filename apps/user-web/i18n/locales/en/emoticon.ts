@@ -411,6 +411,14 @@ export default {
     pickerOperatorPack: '{name} (operator)',
     operatorTag: 'Operator',
 
+    // Editor ":" recent Robotikon row
+    quickRecent: 'Recent',
+    quickAll: 'All ›',
+    quickAllAria: 'Open the full Robotikon picker',
+    quickRecentEmpty: 'Nothing used yet. Pick a tab.',
+    quickEmpty: 'Nothing to insert.',
+    quickHint: 'Keep typing after ":" to close',
+
     // Body
     inBody: '{count} Robotikon',
     removeFromBody: 'Remove "{name}"',

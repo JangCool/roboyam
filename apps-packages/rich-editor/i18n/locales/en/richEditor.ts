@@ -78,6 +78,29 @@ export default {
     embedFrame: '{name} video',
     mediaCount: '{images} images · {videos} videos',
 
+    // Link card (paste one address → card) · insert menu ("/") · recent Robotikon row (":")
+    linkCardLoading: 'Loading preview…',
+    linkCardRemove: 'Remove link card',
+    linkCardConverted: 'Turned into a card',
+    linkCardRevert: 'Undo to plain link',
+    linkCardNewWindow: 'opens in a new window',
+    quick: {
+        label: 'Insert menu',
+        hint: 'Insert · ↑↓ choose · Enter insert · Esc close',
+        mobileHint: 'Insert — keep typing to filter',
+        filtered: 'Insert · filtered by "{query}"',
+        empty: 'No matching items',
+        emoticon: 'Robotikon',
+        emoticonHint: 'Emoji, GIFs, packs',
+        jjal: 'GIFs',
+        jjalHint: 'My GIFs',
+        image: 'Photo',
+        youtube: 'YouTube',
+        link: 'Link',
+        divider: 'Divider',
+        emoticonBar: 'Recent Robotikon',
+    },
+
     // Insert link
     linkTitle: 'Insert link',
     linkDescription: 'Enter an http:// or https:// address. If you selected text, the link goes on that text.',

@@ -22,7 +22,8 @@ import org.springframework.web.util.HtmlUtils;
  *   <li>가리는 모양은 저장 때 가림({@link ContentRules#mask})과 같다 — 단어마다 차례로, 대소문자 무시(유니코드), 걸린 글자 수만큼 {@code *}.
  *       단어마다 정규식을 미리 만들어 두고, 소문자로 바꾼 글자에 그 단어가 없으면 정규식을 돌리지 않는다(목록 제목 수십 개를 가리는 비용이 작게).</li>
  *   <li>HTML 본문은 태그 밖 글자만 가린다({@link RichText#maskText} — 저장 때와 같은 함수). 태그·속성(링크·이미지 주소, 로보티콘 표식 등)은 건드리지 않는다.
- *       저장된 본문의 이미지는 이미 채운 태그라 대체 텍스트(속성)도 그대로 둔다.</li>
+ *       저장된 본문의 이미지는 이미 채운 태그라 대체 텍스트(속성)도 그대로 둔다. 예외로 링크 카드 표식의 제목·요약·사이트 이름(화면에 글자로 보이는 속성)은
+ *       가린다({@link RichText#maskLinkCards} — 저장 때와 같은 함수, 주소·사진은 그대로).</li>
  * </ul>
  */
 public final class BlockedWordMask {
@@ -106,7 +107,7 @@ public final class BlockedWordMask {
             return safeHtml;
         }
         BlockedWordMask narrowed = hit.size() == words.size() ? this : new BlockedWordMask(List.copyOf(hit));
-        return RichText.maskText(safeHtml, narrowed::text);
+        return RichText.maskLinkCards(RichText.maskText(safeHtml, narrowed::text), narrowed::text);
     }
 
     /** 저장된 본문 — HTML 이면 {@link #html}, 평문이면 {@link #text} */
