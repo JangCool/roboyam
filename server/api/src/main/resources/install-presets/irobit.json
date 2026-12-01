@@ -610,7 +610,7 @@
     },
     {
       "slug": "free",
-      "name": "자유게시판",
+      "name": "자유 게시판",
       "nameEn": "Free board",
       "kind": "GENERAL",
       "sortOrder": 90,
@@ -1961,7 +1961,7 @@
     },
     {
       "slug": "anonymous",
-      "name": "익명게시판",
+      "name": "익명 게시판",
       "nameEn": "Anonymous",
       "kind": "GENERAL",
       "sortOrder": 320,
