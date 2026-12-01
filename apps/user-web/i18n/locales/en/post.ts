@@ -53,6 +53,7 @@ export default {
 
     guestLegend: 'Guest details',
     guestName: 'Name',
+    guestDefaultName: 'Guest',
     lengthHint: '{min}–{max} chars',
     maxHint: 'Up to {max} chars',
     guestPassword: 'Password',

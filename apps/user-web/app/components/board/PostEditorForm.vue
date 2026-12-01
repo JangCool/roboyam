@@ -428,6 +428,12 @@ const contentPlaceholder = computed(() => {
     return rule ? t('post.contentPlaceholderWithRule', { base, rule }) : base;
 });
 
+/** 비회원 이름 — 비어 있으면 기본 「비회원」 또는 이 브라우저에 기억한 이름으로 채우고(화면이 뜬 뒤), 등록할 때 기억한다(`useGuestNameMemory`, 사용자 2026-12-01) */
+const guestNameMemory = useGuestNameMemory();
+onMounted(() => {
+    if (props.guestMode && !props.modelValue.guestName) patch({ guestName: guestNameMemory.initial() });
+});
+
 function submit(): void {
     // 1단계에서 엔터로 제출되면 [다음]과 같게
     if (props.step === 1) return void emit('next');
@@ -435,6 +441,7 @@ function submit(): void {
     tried.value = true;
     if (props.submitting) return;
     if (prefixMissing.value || titleProblem.value || contentProblem.value || emoticonOver.value || nameProblem.value || passwordProblem.value || captchaMissing.value || mediaProblem.value) return;
+    if (props.guestMode) guestNameMemory.remember(props.modelValue.guestName);
     emit('submit');
 }
 </script>

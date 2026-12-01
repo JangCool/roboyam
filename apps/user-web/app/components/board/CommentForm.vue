@@ -180,8 +180,13 @@ function removeJjalToken(index: number): void {
 onMounted(() => {
     if (props.autofocus && format === 'HTML') nextTick(() => editorRef.value?.focus());
 });
-/** 비밀번호는 이 폼의 메모리에만 — 부르는 쪽이 성공 뒤 `key` 를 바꿔 폼을 새로 만든다 */
-const guestName = ref('');
+/** 비밀번호는 이 폼의 메모리에만 — 부르는 쪽이 성공 뒤 `key` 를 바꿔 폼을 새로 만든다.
+ *  이름은 기본 「비회원」, 이 브라우저에 기억한 이름이 있으면 그것(화면이 뜬 뒤 읽는다), 등록할 때 기억(`useGuestNameMemory`) */
+const guestNameMemory = useGuestNameMemory();
+const guestName = ref(guestNameMemory.defaultName.value);
+onMounted(() => {
+    if (props.guestMode) guestName.value = guestNameMemory.initial();
+});
 const guestPassword = ref('');
 /** 자동입력 방지 토큰 — `BoardGuestFields` 가 풀어서 올려 준다(확인 전은 빈 문자열). 제출 응답 뒤 새 토큰으로 바뀐다 */
 const captchaToken = ref('');
@@ -229,6 +234,7 @@ const linkWarning = computed(() =>
 function submit(): void {
     tried.value = true;
     if (props.submitting || contentProblem.value || emoticonOver.value || nameProblem.value || passwordProblem.value || captchaMissing.value) return;
+    if (props.guestMode && !anonymousGuest.value) guestNameMemory.remember(guestName.value);
     emit('submit', {
         // 에디터 HTML 은 그대로 보낸다(서버가 정화한다), 평문은 앞뒤 공백을 뗀다
         content: format === 'HTML' ? content.value : content.value.trim(),

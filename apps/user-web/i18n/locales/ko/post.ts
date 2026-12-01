@@ -61,6 +61,7 @@ export default {
     // 비회원 칸
     guestLegend: '비회원 작성 정보',
     guestName: '이름',
+    guestDefaultName: '비회원',
     lengthHint: '{min}~{max}자',
     maxHint: '{max}자까지',
     guestPassword: '비밀번호',
