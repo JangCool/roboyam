@@ -11,6 +11,5 @@ import java.util.List;
  * @param menuBold    메뉴 막대 글자 기본 굵게(V187) — 끄면 얇고 메뉴 항목의 「굵게」만 굵다
  */
 public record SiteThemeResponse(String theme, String menuPosition, String topItems, List<String> barGroupIds, String menuWidth, String menuOverflow,
-                                String menuGroupStyle, String sideGroupStyle, String menuSize, String mobileMenu, String menuDescription, String stickyMenu,
-                                String mobileHeader, boolean menuBold) {
+                                String sideGroupStyle, String menuSize, String mobileMenu, String stickyMenu, String mobileHeader, boolean menuBold) {
 }

@@ -119,12 +119,6 @@ export interface MenuItemDto extends MenuNodeBase {
     /** 모바일 상단 탭 — `SIDE` 그룹에서만, 그룹당 10개까지 */
     mobileTab: boolean;
     /**
-     * 설명 한 줄(80자까지) — 공개 사이트 상단 메뉴에서 최상위 항목에 들어가면 메뉴 둘째 줄에 보인다. 비우면(`null`) 공개 화면이 기본 설명(인기글·최신글 기본 문구, 게시판 소개)을 쓴다.
-     * 최상위 항목에서만 뜻이 있다(`SIDE` 그룹, 안쪽 줄은 `null` 로 보낸다).
-     * 서버 `menu_nodes.description`(V105) — 앞뒤 공백을 지우고 비면 null.
-     */
-    description: string | null;
-    /**
      * 서버가 본 항목 상태(트리 응답에만 있다, 서버 `MenuItemView.Resolved`) — 화면은 같은 규칙(`UtilMenu.itemStatus`)으로 스스로 계산하고
      * 저장 요청에는 싣지 않는다(`UtilMenu.toDto` 가 다시 만든다). 값은 `UtilMenu` 의 `MenuItemStatus` 와 같다.
      */

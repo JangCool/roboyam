@@ -10,7 +10,7 @@
  *  - 메뉴 모양 5칸(사용자 결정 2026-10-28, 칸마다 기본 `THEME` — 뜻은 `UtilMenuPosition` 의 `MENU_STYLE_VALUES`, `UtilMenuPosition.readSiteStyle`):
  *    `sideGroupStyle`(`COLUMN`·`PICK`) · `menuSize`(`NORMAL`·`COMPACT`) · `mobileMenu`(`PICKED`·`MENU`) ·
  *    `stickyMenu`(`ON`·`OFF`) · `mobileHeader`(`BRAND`·`PLAIN`)
- *  - `menuGroupStyle`·`menuDescription` 은 화면이 더 쓰지 않는다(게시판 즐겨찾기로 둘째 줄이 바뀌어 없앤 설정, 2026-12-01) — 서버가 아직 실어 보내 칸만 남겨 두고 백엔드 단계에서 정리한다
+ *  - 예전 `menuGroupStyle`·`menuDescription` 은 게시판 즐겨찾기로 둘째 줄이 바뀌어 없앴다 — 서버 응답에서도 뺐다(2026-12-01)
  *  - `menuBold` 메뉴 막대 글자 기본 굵게(V187, 켬·끔 — 서버가 테마의 처음 값까지 채워 준다: 다음 테마만 켬). 끄면 얇고 메뉴 항목의 「굵게」만 굵다. 없으면 끔
  */
 export interface ThemeResponse {
@@ -20,11 +20,9 @@ export interface ThemeResponse {
     barGroupIds?: string[];
     menuWidth?: string;
     menuOverflow?: string;
-    menuGroupStyle?: string;
     sideGroupStyle?: string;
     menuSize?: string;
     mobileMenu?: string;
-    menuDescription?: string;
     stickyMenu?: string;
     mobileHeader?: string;
     menuBold?: boolean;

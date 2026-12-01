@@ -146,11 +146,9 @@ public class SiteThemeService {
         out.put("menuWidth", m.menuWidth());
         out.put("menuOverflow", m.menuOverflow());
         SiteThemeMenu.Style s = m.style();
-        out.put("menuGroupStyle", s.menuGroupStyle());
         out.put("sideGroupStyle", s.sideGroupStyle());
         out.put("menuSize", s.menuSize());
         out.put("mobileMenu", s.mobileMenu());
-        out.put("menuDescription", s.menuDescription());
         out.put("stickyMenu", s.stickyMenu());
         out.put("mobileHeader", s.mobileHeader());
         out.put("menuBold", m.menuBold());

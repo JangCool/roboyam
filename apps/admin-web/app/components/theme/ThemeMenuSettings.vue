@@ -5,7 +5,7 @@
           ① 메뉴 배치(`menu-layout`) — 메뉴 위치 · 최상위 항목 위치 · 상단 메뉴 폭 · 메뉴가 넘칠 때 · 기본 즐겨찾기 그룹(메뉴 위치와 상관없이 늘 보인다, 예전 「상단 띠에 둘 그룹」 — 고른 그룹의 게시판이 기본 즐겨찾기 줄에, 나머지는 사이드·모바일 격자에. 공개 메뉴 `main` 의 최상위 그룹 — 메뉴 관리 API, `layout.read` 없으면 안내만).
             공개 사이트 메뉴 위치는 회원 보기 설정 > 이 값 > 테마 기본 순.
           ② 메뉴 모양(`menu-style`) 5칸: 사이드 그룹 · 상단 메뉴 크기 · 모바일 상단 메뉴 · 메뉴 붙이기 · 모바일 상단 바 모양(값 목록 `SITE_MENU_STYLE_VALUES`).
-            「상단 메뉴 그룹 표시」(`menuGroupStyle`)·「메뉴 설명 줄」(`menuDescription`)은 게시판 즐겨찾기로 메뉴 둘째 줄이 바뀌어 화면에서 뺐다(`HIDDEN_STYLE_KEYS`) — 서버 칸은 남아 있어 저장할 때 읽은 값을 그대로 실어 보낸다(백엔드 단계에서 정리)
+            예전 「상단 메뉴 그룹 표시」(`menuGroupStyle`)·「메뉴 설명 줄」(`menuDescription`)은 게시판 즐겨찾기로 메뉴 둘째 줄이 바뀌어 없앴다(서버 칸도 함께 뺐다, 2026-12-01)
             + 메뉴 글자 기본 굵게(`menuBold` 스위치 — 켬·끔, 「테마 기본」 없음, 처음 값은 다음 테마만 켬, V187).
         「테마 기본(…)」의 괄호는 `theme`(편집하는 테마)의 기본값이다. 지금 배치에서 쓰이지 않는 칸은 안내 한 줄.
         한 구획을 저장할 때 다른 구획 칸은 저장된 값 그대로 실어 보내고, 다른 구획에 입력 중이던 값은 그대로 둔다. `theme` 이 바뀌면 그 테마의 값을 다시 읽는다(저장하지 않은 변경 확인은 화면이 `dirty` 이벤트를 받아 먼저 한다).
@@ -128,7 +128,7 @@
             </div>
         </AppGadget>
 
-        <!-- ② 메뉴 모양 — 예전에는 테마에 고정이던 메뉴 동작 7칸. 지금 배치(메뉴 위치 — 테마 기본 포함, 저장 전 입력 기준)에서 쓰이지 않는 칸은 안내 한 줄을 더한다 -->
+        <!-- ② 메뉴 모양 — 예전에는 테마에 고정이던 메뉴 동작 5칸. 지금 배치(메뉴 위치 — 테마 기본 포함, 저장 전 입력 기준)에서 쓰이지 않는 칸은 안내 한 줄을 더한다 -->
         <AppGadget :title="t('site.menuStyleHeading')" anchor="menu-style" :changes="styleChanged ? 1 : 0">
             <div class="flex flex-col gap-4">
                 <p class="m-0 text-xs leading-relaxed text-muted-color">{{ t('site.menuStyleLead') }}</p>
@@ -387,19 +387,15 @@ const styleSaving = ref(false);
 const styleFormError = ref('');
 /** 메뉴 모양 고르기(칸마다 THEME = 테마 기본 따름) */
 const styleInput = ref<SiteMenuStyleSetting>({
-    menuGroupStyle: 'THEME',
     sideGroupStyle: 'THEME',
     menuSize: 'THEME',
     mobileMenu: 'THEME',
-    menuDescription: 'THEME',
     stickyMenu: 'THEME',
     mobileHeader: 'THEME',
 });
 const styleGroupId = useId();
-/** 화면에서 뺀 칸 — 게시판 즐겨찾기로 메뉴 둘째 줄이 바뀌어 없앤 설정(2026-12-01). 서버 칸은 남아 있어 `styleInput` 에는 읽은 값을 그대로 두고 저장 때 실어 보낸다 */
-const HIDDEN_STYLE_KEYS: readonly SiteMenuStyleKey[] = ['menuGroupStyle', 'menuDescription'];
-/** 화면에 보일 칸 차례 */
-const STYLE_KEYS = (Object.keys(SITE_MENU_STYLE_VALUES) as SiteMenuStyleKey[]).filter((key) => !HIDDEN_STYLE_KEYS.includes(key));
+/** 칸 차례 */
+const STYLE_KEYS = Object.keys(SITE_MENU_STYLE_VALUES) as SiteMenuStyleKey[];
 
 /** 메뉴 글자 기본 굵게(켬·끔 — 「테마 기본」 없음) */
 const boldInput = ref(false);

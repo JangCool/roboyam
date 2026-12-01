@@ -21,7 +21,7 @@
 - 테마 「메뉴 모양」에서 **없앰**: 「상단 메뉴 그룹 표시」(`menuGroupStyle`) · 「메뉴 설명 줄」(`menuDescription`). **유지**: 사이드 그룹 · 상단 메뉴 크기 · 모바일 상단 메뉴 · 메뉴 붙이기 · 모바일 상단 바 모양, 메뉴 위치·폭·넘침.
 - 메뉴 관리 항목 대화상자의 「설명」(`description`) 칸 **없앰**(쓰던 곳이 메뉴 설명 줄뿐).
 - 용어: 「상단 띠에 둘 그룹」 → **「기본 즐겨찾기 그룹」**(고른 그룹의 게시판이 기본 즐겨찾기 줄에, 나머지 그룹은 사이드·모바일 격자에) · 모바일 상단 메뉴 값 「메뉴 구조 두 줄」 → **「메뉴 + 즐겨찾기 두 줄」**.
-- 서버 저장 칸(`menuGroupStyle`·`menuDescription`·메뉴 노드 `description`)은 이번 화면 단계에서 그대로 두고 화면만 뺀다 — 칸 정리 마이그레이션은 백엔드 단계.
+- 서버 저장 칸(`menuGroupStyle`·`menuDescription`·메뉴 노드 `description`) 정리는 롤링 배포에 맞춰 두 단계: **1단계**(브랜치 `claude/menu-settings-cleanup`, shared V278) 서버 코드에서 세 칸 읽기·쓰기·검증을 없애고 `site_theme_menus.menu_group_style`·`menu_description` 의 NOT NULL 만 푼다(요청에 키가 남아 와도 무시, 응답에서 키 빠짐) · **2단계**(다음 배포, V279) 세 칸과 `ck_menu_nodes_description` 삭제.
 
 ## 권한·정책
 - 즐겨찾기는 로그인 회원만, 회원별 서버 저장(PC·휴대폰 같은 목록). 대상은 공개 메뉴에 보이는 게시판만 — 꺼지거나 볼 수 없게 된 게시판은 빠져 보인다.
@@ -37,7 +37,7 @@
 - **가입 시 기본 목록**: 회원을 만드는 모든 경로(이메일·소셜)에서 같은 트랜잭션으로 기본 목록을 넣는다.
 - **기본 목록** = 기본 즐겨찾기 그룹(사이트 테마 메뉴 설정 `barGroupIds`, 비었으면 기존 폴백 규칙 = `main` 트리 첫 최상위 그룹)의 BOARD 항목, 메뉴 순서, 회원에게 보이는 것만, 최대 20.
 - 게시판을 지우면 그 게시판 즐겨찾기 행도 지운다(FK cascade).
-- 서버 저장 칸 정리(`menuGroupStyle`·`menuDescription`·메뉴 노드 `description` 컬럼 삭제)는 **이번 배포에서 하지 않는다** — 화면에서만 뺐고 값은 그대로 오간다. 후속.
+- 서버 저장 칸 정리(`menuGroupStyle`·`menuDescription`·메뉴 노드 `description`)는 즐겨찾기 배포에서 하지 않았고 후속 「설정 정리」 1단계(V278 NOT NULL 해제·코드 제거)·2단계(V279 칸 삭제 예정)로 한다 — 위 「설정 정리」.
 
 ## 서버 구현 결과 (2026-12-01)
 - 표(shared V277): `board_favorites`(id · user_id → users CASCADE · board_id → boards CASCADE · sort_order 0=맨 앞 · (user_id, board_id) 유일) + `board_favorite_states`(user_id PK — 행 있음 = 한 번이라도 채움).

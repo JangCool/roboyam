@@ -57,6 +57,7 @@
 - 항목에 `description`(80자까지, 최상위 항목에서만 뜻) — 공개 사이트 상단 메뉴 둘째 줄의 메뉴 설명(운영자 설정 「메뉴 설명 줄」이 켜졌을 때, `useMenuDescription`). 비우면 기본 설명(인기글·최신글 기본 문구, 게시판 소개).
 - 서버(shared V105 `menu_nodes.divider`·`description`): 트리 `GET/PUT /api/admin/menu-sets/{key}/tree`·미리보기의 노드 — 폴더 `divider`, 항목 `divider`·`description`. 공개 `GET /api/menu` — 그룹 `divider`, 항목 `divider`·`description`(없으면 null).
   요청에서 `divider` 가 빠지면 `NONE`, 목록 밖은 `400 fields.<경로>.divider`. `description` 은 앞뒤 공백을 지우고 비면 null, 80자 초과·`<`·`>`·줄바꿈은 `fields.<경로>.description`. 폴더의 `description` 은 버린다. 어느 항목에나 저장되고 「최상위 항목에서만 뜻」은 화면 규칙이다.
+- **항목 `description` 은 없앴다**(게시판 즐겨찾기 「설정 정리」, 2026-12-01): 서버 칸 정리 1단계 — 트리·미리보기·공개 `GET /api/menu` 응답에서 키가 빠지고, 요청에 남아 와도 무시한다(검증 `fields.<경로>.description` 없음). 2단계 V279 에서 `menu_nodes.description`·`ck_menu_nodes_description` 삭제 예정. `divider` 는 그대로다.
   메뉴 설정(배치·모양)은 `site-theme-layout-contract.md`.
 
 ## 폴더 연결 · 사이트 화면 통합 (화면 확정 2026-10-29)

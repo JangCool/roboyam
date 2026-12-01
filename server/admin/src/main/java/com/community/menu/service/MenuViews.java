@@ -48,7 +48,7 @@ public class MenuViews {
             MenuTargetResolver resolver = registry.find(node.targetType()).orElse(null);
             MenuTargetStatus status = resolver == null ? MenuTargetStatus.UNKNOWN_TYPE : resolver.status(node, context);
             out.add(new MenuItemView(id, MenuNode.ITEM, node.label(), node.nameEn(), node.visible(), node.audience(), node.minGrade(), node.targetType(),
-                    node.targetId(), node.targetKey(), node.settings(), node.mobileTab(), node.divider(), node.description(),
+                    node.targetId(), node.targetKey(), node.settings(), node.mobileTab(), node.divider(),
                     new MenuItemView.Resolved(status.name()), node.shortcut(), node.textColor(), node.bold(), node.badge(),
                     node.drawsNameArt() ? MenuNode.NAME_STYLE_LOGO : MenuNode.NAME_STYLE_TEXT, node.drawsNameArt() ? node.nameArt() : null));
         }
@@ -70,7 +70,7 @@ public class MenuViews {
             out.add(new MenuNode(MenuResolveContext.parseId(node.id()), node.kind(), node.label(), node.nameEn(), !Boolean.FALSE.equals(node.visible()),
                     node.audience(), node.minGrade(), Boolean.TRUE.equals(node.collapsible()), Boolean.TRUE.equals(node.collapsed()),
                     Boolean.TRUE.equals(node.autoAdd()), node.targetType(), node.targetId(), node.targetKey(), node.settings(),
-                    Boolean.TRUE.equals(node.mobileTab()), fromRequest(node.children()), node.divider(), node.description(), node.linkClick(),
+                    Boolean.TRUE.equals(node.mobileTab()), fromRequest(node.children()), node.divider(), node.linkClick(),
                     Boolean.TRUE.equals(node.shortcut()), node.textColor(), Boolean.TRUE.equals(node.bold()), node.badge(), node.nameStyle(), node.nameArt()));
         }
         return out;

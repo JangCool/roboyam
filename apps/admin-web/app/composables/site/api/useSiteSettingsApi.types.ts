@@ -119,20 +119,17 @@ export type SiteThemeMenuFields = Pick<SiteThemeResponse, 'menuPosition' | 'topI
 
 /**
  * 메뉴 모양 칸 → 고를 수 있는 값(user-web `UtilMenuPosition` 의 `MENU_STYLE_VALUES` 와 같은 값, 사용자 결정 2026-10-28 — 예전에는 테마 선언에 고정).
- *  - `menuGroupStyle` 상단 메뉴 그룹 표시: `TABS` · `INLINE` — 화면에서 뺐다(게시판 즐겨찾기, 2026-12-01). 서버 칸이라 읽은 값을 그대로 실어 보낸다
  *  - `sideGroupStyle` 섞인 배치의 사이드 그룹: `COLUMN` 사이드에 늘 모두 · `PICK` 첫 줄 탭으로 올려 누른 그룹만 사이드
  *  - `menuSize` 상단 메뉴 크기: `NORMAL` · `COMPACT`
  *  - `mobileMenu` 모바일 상단 메뉴: `PICKED` 메뉴 구성에서 고른 모바일 탭 한 줄 · `MENU` 메뉴 + 즐겨찾기 두 줄
- *  - `menuDescription` 메뉴 설명 줄: `ON` · `OFF` — 화면에서 뺐다(위와 같다)
  *  - `stickyMenu` 메뉴 붙이기: `ON` · `OFF`
  *  - `mobileHeader` 모바일 상단 바 모양: `BRAND` 주 색상 · `PLAIN` 흰 바
+ *  예전 `menuGroupStyle`(상단 메뉴 그룹 표시)·`menuDescription`(메뉴 설명 줄)은 게시판 즐겨찾기로 메뉴 둘째 줄이 바뀌어 없앴다 — 서버 응답·요청에서도 뺐다(2026-12-01).
  */
 export const SITE_MENU_STYLE_VALUES = {
-    menuGroupStyle: ['TABS', 'INLINE'],
     sideGroupStyle: ['COLUMN', 'PICK'],
     menuSize: ['NORMAL', 'COMPACT'],
     mobileMenu: ['PICKED', 'MENU'],
-    menuDescription: ['ON', 'OFF'],
     stickyMenu: ['ON', 'OFF'],
     mobileHeader: ['BRAND', 'PLAIN'],
 } as const;

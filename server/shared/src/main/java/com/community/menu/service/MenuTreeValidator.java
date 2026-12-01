@@ -155,7 +155,6 @@ public class MenuTreeValidator {
                     // 글자 색은 폴더를 만들 때 붙인다 — 자동 추가 하나로 줄이기(keepOnlyAutoAdd)가 폴더를 같은 객체로 찾는다
                     out.add(folder(node, path, depth, fieldErrors, label, nameEn, audience, minGrade, divider, textColor, badge));
                 } else {
-                    fieldErrors.add("description", MenuRules.descriptionProblem(node.description()));
                     // 이름 모양·그림(V258) — 항목만. LOGO 면 그림 필수·모양 검사, TEXT 면 그림을 버린다
                     String nameStyle = node.nameStyle() == null ? MenuNode.NAME_STYLE_TEXT : node.nameStyle();
                     MenuNameArt nameArt = null;
@@ -166,7 +165,7 @@ public class MenuTreeValidator {
                         nameArt = MenuRules.normalizeNameArt(node.nameArt());
                     }
                     out.add(item(node, path, prefix, depth, fieldErrors, label, nameEn, audience, minGrade)
-                            .withExtras(divider, MenuRules.stripToNull(node.description())).withStyle(textColor, node.bold(), badge)
+                            .withDivider(divider).withStyle(textColor, node.bold(), badge)
                             .withNameArt(nameArt == null ? MenuNode.NAME_STYLE_TEXT : MenuNode.NAME_STYLE_LOGO, nameArt));
                 }
             }
@@ -194,7 +193,7 @@ public class MenuTreeValidator {
             MenuNode folder = new MenuNode(node.id(), MenuNode.FOLDER, label, nameEn, node.visible(), audience, minGrade, node.collapsible(),
                     node.collapsible() && node.collapsed(), side && node.autoAdd(), link == null ? null : link.targetType(),
                     link == null ? null : link.targetId(), link == null ? null : link.targetKey(), link == null ? null : link.settings(), false, children,
-                    divider, null, linkClick).withStyle(textColor, node.bold(), badge);
+                    divider, linkClick).withStyle(textColor, node.bold(), badge);
             if (folder.autoAdd()) {
                 autoAddFolders.add(folder);
             }

@@ -2,12 +2,12 @@
     <!--
         공개 사이트 메뉴의 항목 추가·수정 시트. 추가는 ① 연결 종류 고르기(준비 중 유형은 흐린 줄로만) → ② 대상 고르기 + 칸, 수정은 ②에서 시작한다.
         종류는 게시판 · 사이트 화면(목록에서 고르기 `BUILTIN` / 주소 직접 입력 `PATH` — 화면에서만 하나로 합쳤다) · 외부 링크(`UtilMenu.TARGET_KINDS`).
-        수정할 때도 [종류 바꾸기]로 ①에 돌아가 다른 종류를 고를 수 있다 — 대상 칸만 비우고 이름·보이는 대상·탭·구분선·설명은 그대로 둔다(`UtilMenu.retarget`). 같은 종류를 다시 고르면 고친 값 그대로 ②로 돌아간다.
+        수정할 때도 [종류 바꾸기]로 ①에 돌아가 다른 종류를 고를 수 있다 — 대상 칸만 비우고 이름·보이는 대상·탭·구분선은 그대로 둔다(`UtilMenu.retarget`). 같은 종류를 다시 고르면 고친 값 그대로 ②로 돌아간다.
         대상 고르기는 `MenuTargetPicker`(이 그룹에 이미 있는 게시판·앱 화면은 비활성 + 「○○ 폴더에 있음」).
-        칸: 이름(게시판·목록의 사이트 화면은 비우면 대상 이름을 따라간다) · 영문명 · 글자 색·강조(`MenuTextStyleField`) · 넣을 곳(추가만) · 표시 여부 · 보이는 대상 · 모바일 탭(SIDE 그룹만) · 구분선 · 설명.
+        칸: 이름(게시판·목록의 사이트 화면은 비우면 대상 이름을 따라간다) · 영문명 · 글자 색·강조(`MenuTextStyleField`) · 넣을 곳(추가만) · 표시 여부 · 보이는 대상 · 모바일 탭(SIDE 그룹만) · 구분선.
         로그인이 필요한 앱 화면을 고르면 보이는 대상을 「로그인」으로 바꿔 준다(모두·비로그인으로는 저장할 수 없다).
         목록에서 고른 화면을 「주소 직접 입력」으로 바꾸면 이름이 필수가 되므로, 이름이 비었으면 그 화면 이름을 채운다. [적용]은 트리(저장 전)에만 반영한다.
-        바로가기(`shortcut`)는 연결 게시판을 바꿀 수 없다 — 종류 바꾸기·대상 고르기 대신 게시판과 원래 자리만 보이고, 모바일 탭 칸이 없다(이름·영문명·보이기·보이는 대상·구분선·설명은 고친다).
+        바로가기(`shortcut`)는 연결 게시판을 바꿀 수 없다 — 종류 바꾸기·대상 고르기 대신 게시판과 원래 자리만 보이고, 모바일 탭 칸이 없다(이름·영문명·보이기·보이는 대상·구분선은 고친다).
     -->
     <Dialog :visible="visible" modal :draggable="false" :header="header" :style="{ width: 'min(36rem, calc(100vw - 2rem))' }" @update:visible="(v: boolean) => emit('update:visible', v)">
         <!-- ① 연결 종류 -->
@@ -128,8 +128,6 @@
             </div>
 
             <MenuDividerField v-if="side" v-model="form.divider" :top-level="topLevel" />
-
-            <!-- 「설명」 칸은 뺐다 — 쓰던 곳(공개 사이트 메뉴 설명 줄)이 게시판 즐겨찾기로 없어졌다(2026-12-01). 서버 칸이라 `form.description` 은 읽은 값을 그대로 실어 보낸다(백엔드 단계에서 정리) -->
         </form>
 
         <template #footer>
@@ -348,7 +346,6 @@ async function apply() {
             nameEn: value.nameEn.trim(),
             path: value.path.trim(),
             href: value.href.trim(),
-            description: value.description.trim(),
             textColor: UtilMenu.normalizeTextColor(value.textColor),
             badge: value.badge.trim(),
             minGrade: value.audience === 'GRADE_MIN' ? value.minGrade : null,

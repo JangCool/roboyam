@@ -79,21 +79,6 @@ public final class MenuRules {
         return (minInclusive ? value >= min : value > min) && value <= max;
     }
 
-    /** 항목 설명 — 비어도 된다, {@code <}·{@code >}·줄바꿈·제어 문자 금지, 글자 수(코드 포인트) ≤ {@link MenuLimits#DESCRIPTION_MAX} */
-    public static MessageRef descriptionProblem(String value) {
-        String text = value == null ? "" : value.strip();
-        if (text.isEmpty()) {
-            return null;
-        }
-        if (hasForbiddenChars(value)) {
-            return new MessageRef("menu.description.chars");
-        }
-        if (text.codePointCount(0, text.length()) > MenuLimits.DESCRIPTION_MAX) {
-            return new MessageRef("menu.description.length", String.valueOf(MenuLimits.DESCRIPTION_MAX));
-        }
-        return null;
-    }
-
     /**
      * 글자 색 정리(V186) — null·빈 값은 null(기본), 12색 키({@link BoardFields#COLORS})는 그대로, {@code #} + 16진 6자리는 대문자로.
      * 그 밖의 값은 그대로 돌려준다({@link #textColorProblem} 이 거절한다).

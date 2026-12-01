@@ -81,8 +81,6 @@ export interface MenuEditFolder extends MenuEditCommon {
 export interface MenuEditItem extends MenuEditCommon, MenuEditLink {
     kind: 'ITEM';
     mobileTab: boolean;
-    /** 설명 한 줄 — 최상위에서만 뜻이 있다(하위로 옮기면 저장 때 null 로 보낸다). 빈 글자 = 공개 화면 기본 설명 */
-    description: string;
     /** 화면이 모르는 유형의 설정 — 받은 그대로 돌려보낸다 */
     rawSettings: Record<string, unknown> | null;
     /**
@@ -253,8 +251,6 @@ export default class UtilMenu {
         nameEnMax: 40,
         pathMax: 500,
         hrefMax: 2000,
-        /** 항목 설명(MOCK — 서버 한도가 정해지면 맞춘다) */
-        descriptionMax: 80,
         /** 배지 글자(코드포인트) — 서버 `menu_nodes.badge` */
         badgeMax: 4,
     } as const;
@@ -486,7 +482,6 @@ export default class UtilMenu {
                 kind: 'ITEM',
                 ...UtilMenu.linkOf(node.targetType, node.targetId, node.targetKey, node.settings),
                 mobileTab: node.mobileTab,
-                description: node.description ?? '',
                 rawSettings: known ? null : node.settings,
                 shortcut: node.targetType === 'BOARD' && node.shortcut === true,
                 nameStyle: node.nameStyle === 'LOGO' ? 'LOGO' : 'TEXT',
@@ -572,7 +567,6 @@ export default class UtilMenu {
                 kind: 'ITEM',
                 ...target,
                 mobileTab: side && node.mobileTab && !node.shortcut,
-                description: (side && top && node.description.trim()) || null,
                 // 바로가기 표시는 바로가기에만 싣는다(일반 항목의 요청 모양은 그대로)
                 ...(node.shortcut ? { shortcut: true } : {}),
                 // 이름 모양 — 그림은 로고 글꼴 그림일 때만(achu-page-contract)
@@ -609,7 +603,6 @@ export default class UtilMenu {
             divider: 'NONE',
             ...UtilMenu.newLink(type),
             mobileTab: false,
-            description: '',
             rawSettings: null,
             shortcut: false,
             textColor: null,
@@ -630,7 +623,7 @@ export default class UtilMenu {
     }
 
     /**
-     * 연결 유형을 바꾼다 — 대상 칸만 비우고 나머지(이름·보이는 대상·탭·구분선·설명·ID)는 그대로 둔다. 이미 만든 항목의 유형 바꾸기에 쓴다.
+     * 연결 유형을 바꾼다 — 대상 칸만 비우고 나머지(이름·보이는 대상·탭·구분선·ID)는 그대로 둔다. 이미 만든 항목의 유형 바꾸기에 쓴다.
      * @param {T} node - 항목 또는 연결 대상.
      * @param {MenuKnownTargetType} type - 새 유형.
      * @returns {T} 유형을 바꾼 복사본(같은 유형이면 그대로 복사).

@@ -268,7 +268,6 @@ function readNode(raw: unknown, depth: number): MenuNode | null {
             board: readBoardRef(raw.board),
             extra: isRecord(raw.extra) ? raw.extra : null,
             divider: readDivider(raw),
-            description: typeof raw.description === 'string' && raw.description.trim() !== '' ? raw.description.trim() : null,
             textColor: UtilColor.normalize(raw.textColor),
             bold: raw.bold === true,
             badge: readBadge(raw.badge),
