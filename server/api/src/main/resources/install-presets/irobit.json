@@ -1129,8 +1129,8 @@
     },
     {
       "slug": "humor",
-      "name": "유머게시판",
-      "nameEn": "유머게시판",
+      "name": "웃긴 대학원",
+      "nameEn": "웃긴 대학원",
       "kind": "GENERAL",
       "sortOrder": 170,
       "description": "웃긴 글과 짤로 함께 웃는 공간",
@@ -1175,6 +1175,13 @@
           "common": false,
           "staffOnly": false,
           "sortOrder": 50
+        },
+        {
+          "name": "아재개그",
+          "nameEn": "아재개그",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 55
         },
         {
           "name": "기타",
