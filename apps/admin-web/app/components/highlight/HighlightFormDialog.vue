@@ -24,7 +24,7 @@
                     <ContentPostCell :post="form.post">
                         <Tag v-if="form.post.state !== 'PUBLIC'" :value="t('highlight.postNotPublic')" severity="danger" class="text-[11px]!" />
                     </ContentPostCell>
-                    <Button v-if="!item" type="button" :label="t('highlight.changePost')" size="small" severity="secondary" variant="text" :disabled="saving" @click="clearPost" />
+                    <Button v-if="!item" type="button" :label="t('highlight.changePost')" size="small" severity="secondary" variant="text" class="shrink-0 whitespace-nowrap" :disabled="saving" @click="clearPost" />
                 </div>
                 <p v-if="item" class="m-0 text-xs text-muted-color">{{ t('highlight.postFixed') }}</p>
 
@@ -47,7 +47,7 @@
                     <ul v-if="results.length" class="m-0 flex max-h-64 list-none flex-col divide-y divide-(--line) overflow-y-auto rounded-lg border border-(--line) p-0">
                         <li v-for="post in results" :key="post.id" class="flex items-start justify-between gap-3 px-3 py-2">
                             <ContentPostCell :post="post" compact />
-                            <Button type="button" :label="t('highlight.choosePost')" size="small" severity="secondary" variant="outlined" @click="choosePost(post)" />
+                            <Button type="button" :label="t('highlight.choosePost')" size="small" severity="secondary" variant="outlined" class="shrink-0 whitespace-nowrap" @click="choosePost(post)" />
                         </li>
                     </ul>
                 </template>
