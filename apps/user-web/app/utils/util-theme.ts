@@ -83,7 +83,7 @@ const THEMES = {
     /**
      * 아이로빗 테마(사용자 결정 2026-10-28) — 겉모양은 다음식 그대로(같은 슬롯 로더 `daumSlots` · `main.css` 의 다음식 값을 함께 쓴다), 기본 배치와 홈 템플릿(`IrobitHome`)만 다르다:
      * 상단(흰 메뉴 카드 GNB·LNB — 상단 띠 그룹은 기본 폴백 = 첫 최상위 그룹) + 왼쪽 흰 카드 사이드(나머지 그룹), 최상위 항목(홈·인기글 …)은 GNB 맨 앞.
-     * 메뉴 카드의 그룹은 둘째 줄에 「그룹 이름 + 칸」으로 놓는다(`menuStyle.menuGroupStyle: 'INLINE'`) — 첫 줄은 최상위 항목만.
+     * 메뉴 카드 첫 줄은 최상위 항목 + 사이드 그룹 탭, 둘째 줄은 게시판 즐겨찾기 줄(없으면 상단 띠 그룹 = 기본 즐겨찾기 그룹 — 게시판 즐겨찾기 계약).
      * 아이로빗만 색·세부를 바꿀 때는 `main.css` 의 `html[data-theme='irobit']` 자리에 덮어쓴다(메뉴 모양은 테마 이름이 아니라 해석된 설정값 — 루트 `data-mobile-header`·`data-sticky-menu`).
      */
     irobit: {
@@ -93,13 +93,11 @@ const THEMES = {
         // 상단 메뉴 카드는 창 좌우 끝까지(사용자 결정 2026-10-28)
         menuWidth: 'FULL',
         menuOverflow: 'SCROLLBAR',
-        // 메뉴 모양 기본값 — 운영자가 「테마 기본」이면 이 값(그룹은 둘째 줄 「이름 + 칸」 · 사이드 그룹은 탭으로 골라 보기 · 작은 메뉴 카드 · 모바일 메뉴 두 줄 · 메뉴 설명 줄 · 메뉴 붙이기 · 흰 모바일 상단 바)
+        // 메뉴 모양 기본값 — 운영자가 「테마 기본」이면 이 값(사이드 그룹은 탭으로 골라 보기 · 작은 메뉴 카드 · 모바일 메뉴 + 즐겨찾기 두 줄 · 메뉴 붙이기 · 흰 모바일 상단 바)
         menuStyle: {
-            menuGroupStyle: 'INLINE',
             sideGroupStyle: 'PICK',
             menuSize: 'COMPACT',
             mobileMenu: 'MENU',
-            menuDescription: 'ON',
             stickyMenu: 'ON',
             mobileHeader: 'PLAIN',
         },

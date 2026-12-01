@@ -3,6 +3,7 @@ package com.community.sociallogin.service;
 import com.community.auth.dto.AuthUser;
 import com.community.auth.exception.AuthRejoinBlockedException;
 import com.community.auth.service.TermsVersionProvider;
+import com.community.boardfavorite.service.BoardFavoriteDefaults;
 import com.community.social.entity.SocialProvider;
 import com.community.sociallogin.dto.CallbackOutcome;
 import com.community.sociallogin.dto.PendingSignup;
@@ -67,10 +68,13 @@ public class SocialAccountWriter {
     private final RewardFirstComeService firstCome;
     /** 가입 포인트 — 공급자가 확인한 이메일로 가입하면 가입 완료 = 이메일 인증이라 이때 준다(사용자 결정 2026-11-17) */
     private final PointService points;
+    /** 게시판 즐겨찾기 기본 목록 — 가입 트랜잭션 안에서 넣는다(board-favorites-contract) */
+    private final BoardFavoriteDefaults favoriteDefaults;
 
     public SocialAccountWriter(UserRepository users, ProfileRepository profiles, ProfileRepositoryQDSL profileQueries, UserIdentityRepository identities,
                                SnowflakeIdGenerator ids, TermsVersionProvider terms, IdentityWithdrawalRecorder withdrawals, RewardFirstComeService firstCome,
-                               PointService points) {
+                               PointService points, BoardFavoriteDefaults favoriteDefaults) {
+        this.favoriteDefaults = favoriteDefaults;
         this.points = points;
         this.firstCome = firstCome;
         this.users = users;
@@ -184,6 +188,8 @@ public class SocialAccountWriter {
         } catch (DataIntegrityViolationException e) {
             throw conflictOf(e); // 동시에 같은 닉네임·이메일·소셜 계정으로 가입했다
         }
+        // 게시판 즐겨찾기 기본 목록(board-favorites-contract) — 같은 트랜잭션
+        favoriteDefaults.seedNewMember(userId);
         if (pending.email() != null && pending.emailVerified()) {
             // 선착순 보상 이벤트(이메일 인증 = 가입 완료 기준 — event-admin-contract) — 이벤트마다 세이브포인트라 실패해도 가입은 성공한다
             firstCome.onEmailVerified(userId);

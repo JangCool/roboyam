@@ -50,4 +50,6 @@ export default {
     delayAfterMinutes: 'Visible in {n} minutes · Log in to see it now',
     delaySoon: 'Visible soon · Log in to see it now',
     delayNoticeLabel: '{name}’s comment — {notice}',
+    favoriteTitle: 'Log in to add favorites',
+    favoriteDescription: 'Favorite boards gather on the second menu row, on PC and phone alike.',
 };

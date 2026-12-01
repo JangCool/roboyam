@@ -18,15 +18,14 @@
 
       | 칸 | 값(테마 선언 없을 때 = 첫 값) | 아이로빗 기본 | 쓰는 곳 |
       |---|---|---|---|
-      | `menuGroupStyle` 상단 메뉴 그룹 표시 | `TABS` 그룹 이름 탭 → 둘째 줄 · `INLINE` 둘째 줄에 「그룹 이름 + 칸」 | `INLINE` | `DaumMenuBar`(다음식 셸) |
       | `sideGroupStyle` 섞인 배치의 사이드 그룹 | `COLUMN` 늘 모두 · `PICK` 첫 줄 탭으로 골라 누른 그룹만 사이드 | `PICK` | `DaumShell`·`DaumMenuBar`·`AppSideMenu`(`pickedOnly`)·`useSideGroupPick` |
       | `menuSize` 상단 메뉴 크기 | `NORMAL` · `COMPACT` | `COMPACT` | `DaumMenuBar` |
-      | `mobileMenu` 모바일 상단 메뉴 | `PICKED` 고른 모바일 탭 한 줄 · `MENU` 메뉴 구조 두 줄(`AppMobileMenuRows`) | `MENU` | `AppTopTabs` |
-      | `menuDescription` 메뉴 설명 줄 | `OFF` · `ON` 최상위 항목에서 둘째 줄에 설명(`useMenuDescription`) | `ON` | `DaumMenuBar`(`INLINE` 은 주제 줄 대신, `TABS` 는 그룹을 고르기 전까지)·`AppMobileMenuRows` |
+      | `mobileMenu` 모바일 상단 메뉴 | `PICKED` 고른 모바일 탭 한 줄 · `MENU` 메뉴 + 즐겨찾기 두 줄(`AppMobileMenuRows` — 아래 게시판 격자) | `MENU` | `AppTopTabs` |
       | `stickyMenu` 메뉴 붙이기 | `OFF` · `ON` 로고 줄은 사라지고 메뉴 줄이 창 위에 | `ON` | `DaumShell` 데스크톱(사이드 붙는 높이 `--shell-header-h` 를 본문 상자에 103/126px) · 모바일 `html[data-sticky-menu='on']` |
       | `mobileHeader` 모바일 상단 바 모양 | `BRAND` 주 색상 · `PLAIN` 흰 바 + 흰 메뉴 띠, 굵은 탭·검은 밑줄 | `PLAIN` | `html[data-mobile-header='plain']`(`.app-nav` 는 md 미만만 — 네이버식 탭 바도 `.app-nav`) |
 
-      공개 응답 `ThemeResponse` 의 선택 칸 7개(없으면 `THEME`), 관리자 설정 › 테마 › 메뉴 설정 › 「메뉴 모양」(목업 — 테마를 고르고 그 테마의 레이아웃·메뉴 설정을 편집, 메뉴 설정은 테마마다 따로, 사용자 결정 2026-10-28). 개발 미리보기 `?groups=`·`?sidegroups=`·`?menusize=`·`?mobilemenu=`·`?menudesc=`·`?sticky=`·`?mheader=`(값 또는 `theme`).
+      공개 응답 `ThemeResponse` 의 선택 칸 5개(없으면 `THEME`), 관리자 설정 › 테마 › 메뉴 설정 › 「메뉴 모양」(목업 — 테마를 고르고 그 테마의 레이아웃·메뉴 설정을 편집, 메뉴 설정은 테마마다 따로, 사용자 결정 2026-10-28). 개발 미리보기 `?sidegroups=`·`?menusize=`·`?mobilemenu=`·`?sticky=`·`?mheader=`(값 또는 `theme`).
+      예전 `menuGroupStyle`(상단 메뉴 그룹 표시)·`menuDescription`(메뉴 설명 줄)은 없앴다 — 메뉴 둘째 줄이 게시판 즐겨찾기 줄이 됐다(`docs/features/board-favorites-contract.md`, `useBoardFavorites`). 서버 칸은 백엔드 단계에서 정리할 때까지 응답 타입에만 남는다.
     * **메뉴 나누기는 순수 함수 하나**(`UtilMenu.split` — 트리 + 배치 → `logo`·`bar`·`side`). 메뉴 부품(`AppMenuList`·`AppTopMenu`·`DaumMenuBar`·`NaverMenuBar`·`AppLogoLinks`)은 `useMenuItems(scope)` 로 자기 몫만 그린다(`all` 은 햄버거·모바일). 활성 판정은 전체 트리 기준, 로딩·오류 안내는 한 자리(사이드가 있으면 사이드, 없으면 상단)만.
     * 테마는 기본값과 **각 배치에서의 모양**만 정한다(사이드는 공통 `AppSideMenu` 의 `side`·`withBar`, 로고 옆은 공통 `AppLogoLinks`).
 * **게시판 유형(`layout`: `LIST`·`CARD`·`GALLERY`)은 테마가 아니다.** 게시판이 정하는 값이고 유형별 컴포넌트는 하나씩만 둔다. 테마는 그 컴포넌트의 외형을 바꾼다.
@@ -94,9 +93,9 @@ components/themes/<테마>/      # 그 테마만의 슬롯 컴포넌트: NaverSh
 * 모바일은 하단 탭 중심이라 구조(상단 바 `AppHeader`·상단 탭 `AppTopTabs`·하단 탭·드로어)는 테마와 무관하게 공통으로 둔다(데스크톱만 테마별). 겉모양은 역할 변수(`.app-nav` 의 `--nav-bg`·`--nav-fg`)와 고리 클래스(`app-top-tabs`)로 바꾼다 — 상단 바 모양·메뉴 줄·붙이기는 운영자 설정 「메뉴 모양」(`mobileHeader`·`mobileMenu`·`stickyMenu`, 아이로빗 기본 = 흰 상단 바 + 흰 메뉴 두 줄 + 붙이기)이다.
 
 ### 2-5. 새 테마를 추가할 때
-* 지금 테마: `default` · `daum`(다음식) · `naver`(네이버식) · `irobit`(아이로빗 테마) — `utils/util-theme.ts` `THEMES`. 서버 `SiteThemes.IDS` 에도 있어야 운영자가 고를 수 있다(지금 서버에는 `default` 하나 — 관리자 화면은 `irobit` 을 목업으로 덧붙인다). 개발 모드에서만 주소 `?theme=<id>`·`?menu=top|left|right|top-left|top-right|theme`·`?top=logo|menu|theme`·`?bar=<그룹ID,…>|first`·`?width=content|full|theme`·`?overflow=scrollbar|arrows|theme` · 메뉴 모양 `?groups=tabs|inline|theme`·`?sidegroups=column|pick|theme`·`?menusize=normal|compact|theme`·`?mobilemenu=picked|menu|theme`·`?menudesc=on|off|theme`·`?sticky=on|off|theme`·`?mheader=brand|plain|theme`(운영자 값 자리) 로 미리 본다(`useTheme`, 탭에 기억).
-* **아이로빗 테마(`irobit`, 사용자 결정 2026-10-28)** = 다음식 겉모양 + 아이로빗 기본 배치. 기본값 `menuPosition: TOP_RIGHT`(흰 메뉴 카드 GNB·LNB = 첫 최상위 그룹 · 나머지 그룹은 GNB 탭(`sideGroupStyle: PICK`) — 누른 그룹만 오른쪽 사이드) · `topItems: MENU`(홈·인기글 … 이 GNB 맨 앞) · `menuWidth: FULL`(메뉴 카드가 창 좌우 끝까지) ·
-  `menuStyle`(위 「메뉴 모양」 표의 아이로빗 기본 — `menuSize: COMPACT` · `menuGroupStyle: INLINE`(다음식은 `TABS`) · 메뉴 설명 줄 · 붙이기 · 모바일 두 줄·흰 바). 모두 운영자가 칸마다 바꿀 수 있다.
+* 지금 테마: `default` · `daum`(다음식) · `naver`(네이버식) · `irobit`(아이로빗 테마) — `utils/util-theme.ts` `THEMES`. 서버 `SiteThemes.IDS` 에도 있어야 운영자가 고를 수 있다(지금 서버에는 `default` 하나 — 관리자 화면은 `irobit` 을 목업으로 덧붙인다). 개발 모드에서만 주소 `?theme=<id>`·`?menu=top|left|right|top-left|top-right|theme`·`?top=logo|menu|theme`·`?bar=<그룹ID,…>|first`·`?width=content|full|theme`·`?overflow=scrollbar|arrows|theme` · 메뉴 모양 `?sidegroups=column|pick|theme`·`?menusize=normal|compact|theme`·`?mobilemenu=picked|menu|theme`·`?sticky=on|off|theme`·`?mheader=brand|plain|theme`(운영자 값 자리) 로 미리 본다(`useTheme`, 탭에 기억).
+* **아이로빗 테마(`irobit`, 사용자 결정 2026-10-28)** = 다음식 겉모양 + 아이로빗 기본 배치. 기본값 `menuPosition: TOP_RIGHT`(흰 메뉴 카드 GNB · 둘째 줄 즐겨찾기 줄(없으면 첫 최상위 그룹 = 기본 즐겨찾기 그룹) · 나머지 그룹은 GNB 탭(`sideGroupStyle: PICK`) — 누른 그룹만 오른쪽 사이드) · `topItems: MENU`(홈·인기글 … 이 GNB 맨 앞) · `menuWidth: FULL`(메뉴 카드가 창 좌우 끝까지) ·
+  `menuStyle`(위 「메뉴 모양」 표의 아이로빗 기본 — `menuSize: COMPACT` · 붙이기 · 모바일 메뉴 + 즐겨찾기 두 줄·흰 바). 모두 운영자가 칸마다 바꿀 수 있다.
   **다음식 부품을 재사용한다(복사 금지)**: `THEMES.irobit.slots` 가 daum 과 같은 슬롯 로더(`daumSlots` — `DaumShell`·`DaumPostList`)를 가리키고 홈만 `{ ...daumSlots, home: IrobitHome }` 로 덮으며, `main.css` 의 다음식 값은 `html:is([data-theme='daum'], [data-theme='irobit'])` 로 함께 쓴다. 아이로빗만 바꿀 값은 `main.css` 끝의 `html[data-theme='irobit']` 자리에 역할 변수로 덮는다(홈 가젯: 카드 안 여백 · 머리 아이콘 주 색상 칩 · 작은 「더보기」). 메뉴 모양(모바일 상단 바·붙이기)은 테마 이름이 아니라 설정 속성(`data-mobile-header`·`data-sticky-menu`)에 묶는다.
   **아이로빗 홈**(사용자 결정 2026-10-28 — 「로봇과 AI, 쉽게 풀어 함께 이야기해요」, 뉴스 포털처럼 빽빽하지 않게): 목업 기본 배치(24칸) = 본문 넓은 열 17칸(하이라이트 큰 글 1 + 작은 글 3 · 지금 뜨는 글 순위 6 두 열 · 영상·짤 한 줄 4칸 · 방금 올라온 글 두 열 8줄) + 오른쪽 열 7칸(공동구매 · 인기 소모임). 머리는 막대 대신 아이콘 + 제목(색은 주 색상 하나), 게시판 이름 회색, 구분선·NEW 없음. 목업 배치는 `home-gadget-mock.ts` `irobit()`(관리자 편집기 목업 `home-layout-mock.ts` 와 같은 자리).
 * **관리자 미리보기 모드**(사용자 결정 2026-10-28 — 관리자 미리보기는 실제 공개 화면과 똑같아야 한다, 관리자에서 따로 흉내 내 그리지 않는다): 관리자 테마 화면(`/settings/theme`)의 「실제 화면」이 이 앱을 iframe 으로 `/?adminPreview=1` 로 띄운다.

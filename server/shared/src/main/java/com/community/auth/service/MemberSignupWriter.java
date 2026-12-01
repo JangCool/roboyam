@@ -1,5 +1,6 @@
 package com.community.auth.service;
 
+import com.community.boardfavorite.service.BoardFavoriteDefaults;
 import com.community.user.entity.MemberGender;
 import com.community.user.entity.ProfileEntity;
 import com.community.user.entity.UserEntity;
@@ -35,8 +36,12 @@ public class MemberSignupWriter {
     private final ProfileRepository profiles;
     private final ProfileRepositoryQDSL profileQueries;
     private final SnowflakeIdGenerator ids;
+    /** 게시판 즐겨찾기 기본 목록 — 가입 트랜잭션 안에서 넣는다(board-favorites-contract) */
+    private final BoardFavoriteDefaults favoriteDefaults;
 
-    public MemberSignupWriter(UserRepository users, ProfileRepository profiles, ProfileRepositoryQDSL profileQueries, SnowflakeIdGenerator ids) {
+    public MemberSignupWriter(UserRepository users, ProfileRepository profiles, ProfileRepositoryQDSL profileQueries, SnowflakeIdGenerator ids,
+                              BoardFavoriteDefaults favoriteDefaults) {
+        this.favoriteDefaults = favoriteDefaults;
         this.users = users;
         this.profiles = profiles;
         this.profileQueries = profileQueries;
@@ -85,6 +90,8 @@ public class MemberSignupWriter {
         } catch (DataIntegrityViolationException e) {
             throw conflictOf(e); // 동시에 같은 이메일·닉네임으로 가입했다
         }
+        // 게시판 즐겨찾기 기본 목록(board-favorites-contract) — 같은 트랜잭션
+        favoriteDefaults.seedNewMember(userId);
         log.info("이메일·비밀번호 회원을 만들었다 userId={}", userId);
         return userId;
     }

@@ -47,20 +47,17 @@ export type MenuBarScope = 'ALL' | 'NONE' | readonly string[];
 
 /**
  * 메뉴 모양 설정(운영자 값, 사용자 결정 2026-10-28 — 예전에는 테마 선언에 고정) — 칸 이름 → 고를 수 있는 값(첫 값이 테마 선언이 없을 때의 기본).
- *  - `menuGroupStyle` 상단 메뉴 그룹 표시: `TABS` 첫 줄 그룹 이름 탭 → 누르면 둘째 줄 · `INLINE` 첫 줄은 최상위 항목, 둘째 줄에 「그룹 이름 + 칸」(다음식 셸 `DaumMenuBar`)
  *  - `sideGroupStyle` 섞인 배치의 사이드 그룹: `COLUMN` 사이드에 늘 모두 · `PICK` 첫 줄 탭으로 올려 누른 그룹만 사이드(다음식 셸, `useSideGroupPick`)
  *  - `menuSize` 상단 메뉴 크기: `NORMAL` · `COMPACT` 한 단계 작게(다음식 셸 메뉴 카드)
- *  - `mobileMenu` 모바일 상단 메뉴: `PICKED` 운영자가 메뉴 구성에서 고른 모바일 탭 한 줄 · `MENU` 메뉴 구조 두 줄(`AppMobileMenuRows`)
- *  - `menuDescription` 메뉴 설명 줄: `OFF` · `ON` 최상위 항목(인기글·최신글·공지 …)에 있을 때 둘째 줄에 그 메뉴 설명(`useMenuDescription` — `DaumMenuBar`·`AppMobileMenuRows`)
+ *  - `mobileMenu` 모바일 상단 메뉴: `PICKED` 운영자가 메뉴 구성에서 고른 모바일 탭 한 줄 · `MENU` 메뉴 + 즐겨찾기 두 줄(`AppMobileMenuRows`)
+ *  (예전 `menuGroupStyle` 상단 메뉴 그룹 표시 · `menuDescription` 메뉴 설명 줄은 게시판 즐겨찾기로 둘째 줄이 바뀌며 없앴다 — 2026-12-01)
  *  - `stickyMenu` 메뉴 붙이기: `OFF` · `ON` 본문을 내리면 로고 줄은 사라지고 메뉴 줄이 창 위에 붙는다(다음식 셸 데스크톱 · 모바일 상단 탭 — 루트 `data-sticky-menu`)
  *  - `mobileHeader` 모바일 상단 바 모양: `BRAND` 주 색상 채움 · `PLAIN` 흰 바 + 흰 메뉴 띠, 굵은 탭·검은 밑줄(루트 `data-mobile-header`)
  */
 export const MENU_STYLE_VALUES = {
-    menuGroupStyle: ['TABS', 'INLINE'],
     sideGroupStyle: ['COLUMN', 'PICK'],
     menuSize: ['NORMAL', 'COMPACT'],
     mobileMenu: ['PICKED', 'MENU'],
-    menuDescription: ['OFF', 'ON'],
     stickyMenu: ['OFF', 'ON'],
     mobileHeader: ['BRAND', 'PLAIN'],
 } as const;

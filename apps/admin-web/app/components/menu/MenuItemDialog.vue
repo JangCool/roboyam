@@ -129,12 +129,7 @@
 
             <MenuDividerField v-if="side" v-model="form.divider" :top-level="topLevel" />
 
-            <!-- 설명 — 상단 메뉴 둘째 줄(최상위 항목만, 하위에서는 비활성) -->
-            <LabeledField v-if="side" :label="t('menuConfig.field.description')" :hint="t('menuConfig.itemDescCount', { n: form.description.length, max: UtilMenu.LIMITS.descriptionMax })" :help="topLevel ? t('menuConfig.itemDescHelp') : t('menuConfig.itemDescTopOnly')">
-                <template #default="{ id, describedBy }">
-                    <InputText :id="id" v-model="form.description" :maxlength="UtilMenu.LIMITS.descriptionMax" :disabled="!topLevel" :aria-describedby="describedBy" :placeholder="t('menuConfig.itemDescPlaceholder')" autocomplete="off" fluid />
-                </template>
-            </LabeledField>
+            <!-- 「설명」 칸은 뺐다 — 쓰던 곳(공개 사이트 메뉴 설명 줄)이 게시판 즐겨찾기로 없어졌다(2026-12-01). 서버 칸이라 `form.description` 은 읽은 값을 그대로 실어 보낸다(백엔드 단계에서 정리) -->
         </form>
 
         <template #footer>

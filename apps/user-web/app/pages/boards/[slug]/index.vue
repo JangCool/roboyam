@@ -42,6 +42,10 @@
                         <template v-if="!view" #title>
                             <span class="inline-block h-5 w-28 animate-pulse rounded bg-surface-200 align-middle dark:bg-surface-800" :aria-label="t('board.loadingName')" />
                         </template>
+                        <!-- 즐겨찾기 ☆ — 제목 바로 옆(비회원은 로그인 안내). 공개 메뉴에 없는 게시판은 담을 수 없어 두지 않는다 -->
+                        <template v-if="view && favorites.favoritable(slug)" #title-after>
+                            <BoardFavoriteStar :on="favorites.isFavorite(slug)" :name="localizedName(view.name, view.nameEn)" @toggle="favorites.toggle(slug)" />
+                        </template>
                         <template v-if="writeButton !== 'hidden'" #actions>
                             <!-- 핫딜 게시판에서 막힌 글쓰기는 까닭을 툴팁으로(단추는 눌리고 누르면 안내·로그인) -->
                             <Button
@@ -318,6 +322,8 @@ const { bySlug } = useBoards();
 const current = useCurrentBoard();
 const { prompt } = useLoginPrompt();
 const { localizedName } = useLocalizedName();
+/** 게시판 즐겨찾기 — 제목 옆 ☆(메뉴 둘째 줄과 같은 상태, 공개 메뉴에 보이는 게시판만) */
+const favorites = useBoardFavorites();
 const { display, ensureLoaded: ensureDisplay } = useBoardDisplay();
 const recentBoards = useRecentBoards();
 const publicAds = usePublicAds();

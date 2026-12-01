@@ -6,9 +6,11 @@
  *  - `barGroupIds` 섞인 배치에서 상단 띠에 둘 최상위 그룹 ID(기본 빈 목록 = 첫 그룹)
  *  - `menuWidth` 상단 메뉴 폭(`THEME`·`CONTENT`·`FULL`, 기본 `THEME`) — 상단 메뉴가 있는 배치에서만 쓰인다
  *  - `menuOverflow` 가로 메뉴 줄이 넘칠 때의 표시(`THEME`·`SCROLLBAR`·`ARROWS`, 기본 `THEME`)
- *  - 메뉴 모양 7칸(사용자 결정 2026-10-28, 칸마다 기본 `THEME` — 뜻은 `UtilMenuPosition` 의 `MENU_STYLE_VALUES`, `UtilMenuPosition.readSiteStyle`):
- *    `menuGroupStyle`(`TABS`·`INLINE`) · `sideGroupStyle`(`COLUMN`·`PICK`) · `menuSize`(`NORMAL`·`COMPACT`) · `mobileMenu`(`PICKED`·`MENU`) ·
- *    `menuDescription`(`ON`·`OFF`) · `stickyMenu`(`ON`·`OFF`) · `mobileHeader`(`BRAND`·`PLAIN`)
+ *  - `barGroupIds` 는 화면에서 「기본 즐겨찾기 그룹」이기도 하다(게시판 즐겨찾기 계약 — 고른 그룹의 게시판이 비회원·즐겨찾기 없는 회원의 즐겨찾기 줄에)
+ *  - 메뉴 모양 5칸(사용자 결정 2026-10-28, 칸마다 기본 `THEME` — 뜻은 `UtilMenuPosition` 의 `MENU_STYLE_VALUES`, `UtilMenuPosition.readSiteStyle`):
+ *    `sideGroupStyle`(`COLUMN`·`PICK`) · `menuSize`(`NORMAL`·`COMPACT`) · `mobileMenu`(`PICKED`·`MENU`) ·
+ *    `stickyMenu`(`ON`·`OFF`) · `mobileHeader`(`BRAND`·`PLAIN`)
+ *  - `menuGroupStyle`·`menuDescription` 은 화면이 더 쓰지 않는다(게시판 즐겨찾기로 둘째 줄이 바뀌어 없앤 설정, 2026-12-01) — 서버가 아직 실어 보내 칸만 남겨 두고 백엔드 단계에서 정리한다
  *  - `menuBold` 메뉴 막대 글자 기본 굵게(V187, 켬·끔 — 서버가 테마의 처음 값까지 채워 준다: 다음 테마만 켬). 끄면 얇고 메뉴 항목의 「굵게」만 굵다. 없으면 끔
  */
 export interface ThemeResponse {
