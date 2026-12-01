@@ -47,7 +47,8 @@ import type {
  *   바로가기 오류는 `fields["nodes[i]….targetId"]`(원래 자리 없음·최상위·같은 폴더) · `….targetType`(게시판 아님) · `….mobileTab` — 다른 칸 오류와 같이 그 줄 아래에 선다.
  *
  * 서버 연결됨(2026-10-22).
- *   트리 노드의 구분선(`divider` — 빠지면 `NONE`, 목록 밖 `fields.<경로>.divider`)·항목 설명(`description` — 80자·`<` `>` 줄바꿈 금지 `fields.<경로>.description`, 폴더는 서버가 버린다)은 2026-10-29 서버 연결.
+ *   트리 노드의 구분선(`divider` — 빠지면 `NONE`, 목록 밖 `fields.<경로>.divider`)은 2026-10-29 서버 연결.
+ *   트리 항목의 설명(`description`)은 게시판 즐겨찾기로 쓰던 곳(메뉴 둘째 줄 설명)이 없어져 트리 조회·저장·미리보기·공개 `GET /api/menu` 에서 뺐다(2026-12-01). 메뉴 그룹의 `description` 은 그대로다.
  */
 const PATH = {
     sets: '/api/admin/menu-sets',

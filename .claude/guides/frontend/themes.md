@@ -25,7 +25,7 @@
       | `mobileHeader` 모바일 상단 바 모양 | `BRAND` 주 색상 · `PLAIN` 흰 바 + 흰 메뉴 띠, 굵은 탭·검은 밑줄 | `PLAIN` | `html[data-mobile-header='plain']`(`.app-nav` 는 md 미만만 — 네이버식 탭 바도 `.app-nav`) |
 
       공개 응답 `ThemeResponse` 의 선택 칸 5개(없으면 `THEME`), 관리자 설정 › 테마 › 메뉴 설정 › 「메뉴 모양」(목업 — 테마를 고르고 그 테마의 레이아웃·메뉴 설정을 편집, 메뉴 설정은 테마마다 따로, 사용자 결정 2026-10-28). 개발 미리보기 `?sidegroups=`·`?menusize=`·`?mobilemenu=`·`?sticky=`·`?mheader=`(값 또는 `theme`).
-      예전 `menuGroupStyle`(상단 메뉴 그룹 표시)·`menuDescription`(메뉴 설명 줄)은 없앴다 — 메뉴 둘째 줄이 게시판 즐겨찾기 줄이 됐다(`docs/features/board-favorites-contract.md`, `useBoardFavorites`). 서버 칸은 백엔드 단계에서 정리할 때까지 응답 타입에만 남는다.
+      예전 `menuGroupStyle`(상단 메뉴 그룹 표시)·`menuDescription`(메뉴 설명 줄)은 없앴다 — 메뉴 둘째 줄이 게시판 즐겨찾기 줄이 됐다(`docs/features/board-favorites-contract.md`, `useBoardFavorites`). 서버 응답·요청과 화면 타입에서도 뺐다.
     * **메뉴 나누기는 순수 함수 하나**(`UtilMenu.split` — 트리 + 배치 → `logo`·`bar`·`side`). 메뉴 부품(`AppMenuList`·`AppTopMenu`·`DaumMenuBar`·`NaverMenuBar`·`AppLogoLinks`)은 `useMenuItems(scope)` 로 자기 몫만 그린다(`all` 은 햄버거·모바일). 활성 판정은 전체 트리 기준, 로딩·오류 안내는 한 자리(사이드가 있으면 사이드, 없으면 상단)만.
     * 테마는 기본값과 **각 배치에서의 모양**만 정한다(사이드는 공통 `AppSideMenu` 의 `side`·`withBar`, 로고 옆은 공통 `AppLogoLinks`).
 * **게시판 유형(`layout`: `LIST`·`CARD`·`GALLERY`)은 테마가 아니다.** 게시판이 정하는 값이고 유형별 컴포넌트는 하나씩만 둔다. 테마는 그 컴포넌트의 외형을 바꾼다.

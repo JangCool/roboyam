@@ -39,9 +39,6 @@ public final class MenuLimits {
     /** 연결이 있는 폴더의 상단 탭 동작 — 이동하고 하위 메뉴도 열기(기본) · 이동만 */
     public static final List<String> LINK_CLICKS = List.of("NAVIGATE_OPEN", "NAVIGATE");
 
-    /** 항목 설명(메뉴 설명 줄) 글자 수 */
-    public static final int DESCRIPTION_MAX = 80;
-
     /** 메뉴 배지 글자 수(코드 포인트, V186) */
     public static final int BADGE_MAX = 4;
 

@@ -8,7 +8,7 @@ import java.util.List;
  * 값 검사는 서비스가 한다({@code SiteThemeMenus.check} — {@code fields.menuPosition} … {@code fields.menuStyle.<칸>}).
  *
  * @param barGroupIds 상단 띠 그룹 ID(문자열) — 비면 첫 그룹
- * @param menuStyle   메뉴 모양 7칸
+ * @param menuStyle   메뉴 모양 5칸
  * @param menuBold    메뉴 글자 기본 굵게(V187) — 빠지면(null) 지금 값 유지
  */
 public record SiteThemeMenuRequest(String menuPosition, String topItems, List<String> barGroupIds, String menuWidth, String menuOverflow,

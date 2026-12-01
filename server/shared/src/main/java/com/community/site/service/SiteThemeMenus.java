@@ -25,7 +25,7 @@ public final class SiteThemeMenus {
     public static final List<String> WIDTHS = List.of("CONTENT", "FULL");
     public static final List<String> OVERFLOWS = List.of("SCROLLBAR", "ARROWS");
 
-    /** 메뉴 모양 7칸의 허용 값(칸 이름 → 값) — user-web {@code MENU_STYLE_VALUES} */
+    /** 메뉴 모양 5칸의 허용 값(칸 이름 → 값) — user-web {@code MENU_STYLE_VALUES} */
     public static final Map<String, List<String>> STYLE_VALUES = styleValues();
 
     /** 상단 띠 그룹 ID 개수 한도 */
@@ -34,9 +34,9 @@ public final class SiteThemeMenus {
     /** 메뉴 글자 기본 굵게(V187)를 처음부터 켜 둔 테마 — 다음 테마만(마이그레이션 V187 의 UPDATE 와 같은 규칙) */
     public static final Set<String> MENU_BOLD_THEMES = Set.of("daum", "irobit"); // 같은 막대(DaumMenuBar) — 예전부터 굵게 보였다(사용자 2026-11-11)
 
-    private static final SiteThemeMenu.Style INITIAL_STYLE = new SiteThemeMenu.Style(THEME, THEME, THEME, THEME, THEME, THEME, THEME);
+    private static final SiteThemeMenu.Style INITIAL_STYLE = new SiteThemeMenu.Style(THEME, THEME, THEME, THEME, THEME);
 
-    private static final SiteThemeMenu.Style BASE_STYLE = new SiteThemeMenu.Style("TABS", "COLUMN", "NORMAL", "PICKED", "OFF", "OFF", "BRAND");
+    private static final SiteThemeMenu.Style BASE_STYLE = new SiteThemeMenu.Style("COLUMN", "NORMAL", "PICKED", "OFF", "BRAND");
 
     /** 테마 기본값(THEME 없음, 상단 띠 그룹은 늘 빈 목록) */
     private static final Map<String, SiteThemeMenu> DEFAULTS = Map.of(
@@ -44,7 +44,7 @@ public final class SiteThemeMenus {
             "daum", new SiteThemeMenu("TOP", "MENU", List.of(), "CONTENT", "SCROLLBAR", BASE_STYLE, true),
             "naver", new SiteThemeMenu("TOP", "LOGO", List.of(), "CONTENT", "SCROLLBAR", BASE_STYLE, false),
             "irobit", new SiteThemeMenu("TOP_RIGHT", "MENU", List.of(), "FULL", "SCROLLBAR",
-                    new SiteThemeMenu.Style("INLINE", "PICK", "COMPACT", "MENU", "ON", "ON", "PLAIN"), false));
+                    new SiteThemeMenu.Style("PICK", "COMPACT", "MENU", "ON", "PLAIN"), false));
 
     private SiteThemeMenus() {
     }
@@ -80,10 +80,9 @@ public final class SiteThemeMenus {
         List<String> bar = barGroupIds(in.barGroupIds(), fields);
         choice(fields, "menuWidth", in.menuWidth(), WIDTHS);
         choice(fields, "menuOverflow", in.menuOverflow(), OVERFLOWS);
-        SiteThemeMenu.Style style = in.style() == null ? new SiteThemeMenu.Style(null, null, null, null, null, null, null) : in.style();
+        SiteThemeMenu.Style style = in.style() == null ? new SiteThemeMenu.Style(null, null, null, null, null) : in.style();
         // 빠진 칸(null)도 칸 오류로 돌려주려고 null 을 받는 목록을 쓴다(List.of 는 null 에 NPE)
-        List<String> styleValues = java.util.Arrays.asList(style.menuGroupStyle(), style.sideGroupStyle(), style.menuSize(), style.mobileMenu(), style.menuDescription(),
-                style.stickyMenu(), style.mobileHeader());
+        List<String> styleValues = java.util.Arrays.asList(style.sideGroupStyle(), style.menuSize(), style.mobileMenu(), style.stickyMenu(), style.mobileHeader());
         int i = 0;
         for (Map.Entry<String, List<String>> e : STYLE_VALUES.entrySet()) {
             choice(fields, "menuStyle." + e.getKey(), styleValues.get(i++), e.getValue());
@@ -121,11 +120,9 @@ public final class SiteThemeMenus {
 
     private static Map<String, List<String>> styleValues() {
         Map<String, List<String>> values = new LinkedHashMap<>();
-        values.put("menuGroupStyle", List.of("TABS", "INLINE"));
         values.put("sideGroupStyle", List.of("COLUMN", "PICK"));
         values.put("menuSize", List.of("NORMAL", "COMPACT"));
         values.put("mobileMenu", List.of("PICKED", "MENU"));
-        values.put("menuDescription", List.of("ON", "OFF"));
         values.put("stickyMenu", List.of("ON", "OFF"));
         values.put("mobileHeader", List.of("BRAND", "PLAIN"));
         return java.util.Collections.unmodifiableMap(values);

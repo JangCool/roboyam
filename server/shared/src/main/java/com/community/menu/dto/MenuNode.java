@@ -17,7 +17,6 @@ import tools.jackson.databind.JsonNode;
  * @param settings   유형별 설정 — {@code PATH} {@code {path,newTab}} · {@code URL} {@code {href,newTab}} · 모르는 유형은 받은 그대로 · 그 밖에는 null
  * @param children   하위 노드(폴더만, 항목은 빈 목록)
  * @param divider    상단 가로 메뉴 첫 줄에서 이 노드 옆의 세로 구분선 {@code NONE} · {@code BEFORE} · {@code AFTER}(null 은 {@code NONE})
- * @param description 항목의 한 줄 설명(메뉴 설명 줄, {@value MenuLimits#DESCRIPTION_MAX}자까지). 폴더·없음은 null
  * @param linkClick  연결이 있는 폴더의 상단 첫 줄 탭을 누를 때 {@code NAVIGATE_OPEN}(이동하고 하위 메뉴도 열기) · {@code NAVIGATE}(이동만).
  *                   항목·연결 없는 폴더는 null
  * @param shortcut   바로가기 — 같은 그룹의 다른 묶음(폴더)에 진짜 자리가 있는 게시판을 이 묶음에도 보이게 둔 {@code BOARD} 항목(menu-shortcut-contract).
@@ -30,7 +29,7 @@ import tools.jackson.databind.JsonNode;
  */
 public record MenuNode(Long id, String kind, String label, String nameEn, boolean visible, String audience, String minGrade, boolean collapsible,
                        boolean collapsed, boolean autoAdd, String targetType, String targetId, String targetKey, JsonNode settings, boolean mobileTab,
-                       List<MenuNode> children, String divider, String description, String linkClick, boolean shortcut, String textColor, boolean bold,
+                       List<MenuNode> children, String divider, String linkClick, boolean shortcut, String textColor, boolean bold,
                        String badge, String nameStyle, MenuNameArt nameArt) {
 
     public static final String FOLDER = "FOLDER";
@@ -60,39 +59,39 @@ public record MenuNode(Long id, String kind, String label, String nameEn, boolea
     /** 이름 그림이 없는 노드(보통 글자) — 검사({@code MenuTreeValidator})가 요청의 칸을 다시 붙인다 */
     public MenuNode(Long id, String kind, String label, String nameEn, boolean visible, String audience, String minGrade, boolean collapsible,
                     boolean collapsed, boolean autoAdd, String targetType, String targetId, String targetKey, JsonNode settings, boolean mobileTab,
-                    List<MenuNode> children, String divider, String description, String linkClick, boolean shortcut, String textColor, boolean bold,
+                    List<MenuNode> children, String divider, String linkClick, boolean shortcut, String textColor, boolean bold,
                     String badge) {
         this(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey, settings, mobileTab,
-                children, divider, description, linkClick, shortcut, textColor, bold, badge, NAME_STYLE_TEXT, null);
+                children, divider, linkClick, shortcut, textColor, bold, badge, NAME_STYLE_TEXT, null);
     }
 
     /** 글자 색·강조가 없는 노드 — 검사({@code MenuTreeValidator})가 요청의 칸을 다시 붙인다 */
     public MenuNode(Long id, String kind, String label, String nameEn, boolean visible, String audience, String minGrade, boolean collapsible,
                     boolean collapsed, boolean autoAdd, String targetType, String targetId, String targetKey, JsonNode settings, boolean mobileTab,
-                    List<MenuNode> children, String divider, String description, String linkClick, boolean shortcut) {
+                    List<MenuNode> children, String divider, String linkClick, boolean shortcut) {
         this(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey, settings, mobileTab,
-                children, divider, description, linkClick, shortcut, null, false, null);
+                children, divider, linkClick, shortcut, null, false, null);
     }
 
     /** 바로가기가 아닌 노드 */
     public MenuNode(Long id, String kind, String label, String nameEn, boolean visible, String audience, String minGrade, boolean collapsible,
                     boolean collapsed, boolean autoAdd, String targetType, String targetId, String targetKey, JsonNode settings, boolean mobileTab,
-                    List<MenuNode> children, String divider, String description, String linkClick) {
+                    List<MenuNode> children, String divider, String linkClick) {
         this(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey, settings, mobileTab,
-                children, divider, description, linkClick, false);
+                children, divider, linkClick, false);
     }
 
-    /** 구분선·설명·폴더 연결 탭 동작이 없는 노드(설치 프리셋·게시판 자동 추가·대상 정리) — 검사({@code MenuTreeValidator})가 요청의 칸을 다시 붙인다 */
+    /** 구분선·폴더 연결 탭 동작이 없는 노드(설치 프리셋·게시판 자동 추가·대상 정리) — 검사({@code MenuTreeValidator})가 요청의 칸을 다시 붙인다 */
     public MenuNode(Long id, String kind, String label, String nameEn, boolean visible, String audience, String minGrade, boolean collapsible,
                     boolean collapsed, boolean autoAdd, String targetType, String targetId, String targetKey, JsonNode settings, boolean mobileTab,
                     List<MenuNode> children) {
         this(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey, settings, mobileTab,
-                children, DIVIDER_NONE, null, null);
+                children, DIVIDER_NONE, null);
     }
 
-    public MenuNode withExtras(String newDivider, String newDescription) {
+    public MenuNode withDivider(String newDivider) {
         return new MenuNode(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey, settings,
-                mobileTab, children, newDivider, newDescription, linkClick, shortcut, textColor, bold, badge, nameStyle, nameArt);
+                mobileTab, children, newDivider, linkClick, shortcut, textColor, bold, badge, nameStyle, nameArt);
     }
 
     public boolean isFolder() {
@@ -110,34 +109,34 @@ public record MenuNode(Long id, String kind, String label, String nameEn, boolea
 
     public MenuNode withChildren(List<MenuNode> newChildren) {
         return new MenuNode(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey, settings,
-                mobileTab, newChildren, divider, description, linkClick, shortcut, textColor, bold, badge, nameStyle, nameArt);
+                mobileTab, newChildren, divider, linkClick, shortcut, textColor, bold, badge, nameStyle, nameArt);
     }
 
     public MenuNode withAutoAdd(boolean value) {
         return new MenuNode(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, value, targetType, targetId, targetKey, settings,
-                mobileTab, children, divider, description, linkClick, shortcut, textColor, bold, badge, nameStyle, nameArt);
+                mobileTab, children, divider, linkClick, shortcut, textColor, bold, badge, nameStyle, nameArt);
     }
 
     public MenuNode withId(Long newId) {
         return new MenuNode(newId, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey, settings,
-                mobileTab, children, divider, description, linkClick, shortcut, textColor, bold, badge, nameStyle, nameArt);
+                mobileTab, children, divider, linkClick, shortcut, textColor, bold, badge, nameStyle, nameArt);
     }
 
     public MenuNode withShortcut(boolean value) {
         return new MenuNode(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey, settings,
-                mobileTab, children, divider, description, linkClick, value, textColor, bold, badge, nameStyle, nameArt);
+                mobileTab, children, divider, linkClick, value, textColor, bold, badge, nameStyle, nameArt);
     }
 
     /** 글자 색·굵게·배지를 붙인다(정리를 마친 값) */
     public MenuNode withStyle(String newTextColor, boolean newBold, String newBadge) {
         return new MenuNode(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey, settings,
-                mobileTab, children, divider, description, linkClick, shortcut, newTextColor, newBold, newBadge, nameStyle, nameArt);
+                mobileTab, children, divider, linkClick, shortcut, newTextColor, newBold, newBadge, nameStyle, nameArt);
     }
 
     /** 이름 모양·그림을 붙인다(정리를 마친 값 — TEXT 면 그림 null) */
     public MenuNode withNameArt(String newNameStyle, MenuNameArt newNameArt) {
         return new MenuNode(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey, settings,
-                mobileTab, children, divider, description, linkClick, shortcut, textColor, bold, badge, newNameStyle, newNameArt);
+                mobileTab, children, divider, linkClick, shortcut, textColor, bold, badge, newNameStyle, newNameArt);
     }
 
     /** 이름을 그림으로 그리는 항목인가(LOGO 이고 그림이 있음) */

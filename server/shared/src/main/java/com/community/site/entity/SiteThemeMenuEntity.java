@@ -25,11 +25,10 @@ public class SiteThemeMenuEntity {
     private String barGroupIds;
     private String menuWidth;
     private String menuOverflow;
-    private String menuGroupStyle;
+    // menu_group_style·menu_description 칸은 더 읽고 쓰지 않는다(V278 NOT NULL 해제, V279 삭제 예정)
     private String sideGroupStyle;
     private String menuSize;
     private String mobileMenu;
-    private String menuDescription;
     private String stickyMenu;
     private String mobileHeader;
     /** 메뉴 막대 글자 기본 굵게(V187) */
@@ -62,11 +61,9 @@ public class SiteThemeMenuEntity {
         barGroupIds = String.join(",", menu.barGroupIds());
         menuWidth = menu.menuWidth();
         menuOverflow = menu.menuOverflow();
-        menuGroupStyle = menu.style().menuGroupStyle();
         sideGroupStyle = menu.style().sideGroupStyle();
         menuSize = menu.style().menuSize();
         mobileMenu = menu.style().mobileMenu();
-        menuDescription = menu.style().menuDescription();
         stickyMenu = menu.style().stickyMenu();
         mobileHeader = menu.style().mobileHeader();
         menuBold = menu.menuBold();
@@ -77,7 +74,7 @@ public class SiteThemeMenuEntity {
     public SiteThemeMenu toMenu() {
         List<String> bar = barGroupIds == null || barGroupIds.isEmpty() ? List.of() : Arrays.asList(barGroupIds.split(","));
         return new SiteThemeMenu(menuPosition, topItems, bar, menuWidth, menuOverflow,
-                new SiteThemeMenu.Style(menuGroupStyle, sideGroupStyle, menuSize, mobileMenu, menuDescription, stickyMenu, mobileHeader), menuBold);
+                new SiteThemeMenu.Style(sideGroupStyle, menuSize, mobileMenu, stickyMenu, mobileHeader), menuBold);
     }
 
     public String getTheme() {

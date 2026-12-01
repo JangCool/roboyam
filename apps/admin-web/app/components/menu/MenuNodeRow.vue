@@ -59,7 +59,6 @@
                 <Button type="button" icon="pi pi-trash" size="small" severity="danger" variant="text" rounded :aria-label="t('menuConfig.removeNode', { name: name.text })" v-tooltip.top="t('common.delete')" @click="emit('remove')" />
             </div>
         </div>
-        <p v-if="node.kind === 'ITEM' && side && top && node.description" class="m-0 truncate pl-5 text-[11px] text-muted-color" :title="node.description">{{ node.description }}</p>
         <p v-if="status !== 'OK' && statusHint" class="m-0 pl-5 text-[11px] text-amber-700 dark:text-amber-400">{{ statusHint }}</p>
         <ul v-if="errors.length" class="m-0 list-none pl-5" role="alert">
             <li v-for="(message, i) in errors" :key="i" class="text-[11px] text-red-600 dark:text-red-400">{{ message }}</li>

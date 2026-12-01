@@ -219,8 +219,8 @@ public class PublicSiteService implements CacheReloader {
     /** 지금 테마 + 그 테마의 메뉴 설정(운영자 값 — 칸마다 THEME 또는 값, 저장한 적 없으면 모두 THEME · 메뉴 글자 기본 굵게는 테마의 처음 값) */
     private static SiteThemeResponse themeView(String theme, SiteThemeMenu m) {
         SiteThemeMenu.Style s = m.style();
-        return new SiteThemeResponse(theme, m.menuPosition(), m.topItems(), m.barGroupIds(), m.menuWidth(), m.menuOverflow(), s.menuGroupStyle(),
-                s.sideGroupStyle(), s.menuSize(), s.mobileMenu(), s.menuDescription(), s.stickyMenu(), s.mobileHeader(), m.menuBold());
+        return new SiteThemeResponse(theme, m.menuPosition(), m.topItems(), m.barGroupIds(), m.menuWidth(), m.menuOverflow(),
+                s.sideGroupStyle(), s.menuSize(), s.mobileMenu(), s.stickyMenu(), s.mobileHeader(), m.menuBold());
     }
 
     /** 이름은 사이트 이름, 아이콘은 올린 192·512 PNG 또는 기본 SVG 아이콘 — 같은 서버가 서빙하는 주소라 상대 주소 그대로 둔다 */
