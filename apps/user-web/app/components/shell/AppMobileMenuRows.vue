@@ -2,11 +2,12 @@
     <!--
         모바일 메뉴 + 즐겨찾기 두 줄(운영자 설정 「모바일 상단 메뉴」 `MENU` > 테마 기본 — 아이로빗 기본) — 운영자가 고른 「모바일 탭」 대신 데스크톱 메뉴와 같은 구조로 그린다.
           첫 줄: 최상위 항목(인기글·공지 … — 하단 탭에 있는 홈·최신글·커뮤니티·소모임 등은 뺀다, `useBottomTabs`)은 링크, 사이드 몫 그룹(커뮤니티·소모임 …)은 이름 칸 — 데스크톱 첫 줄과 같다. 구분선(`divider`)도 데스크톱처럼 긋는다.
-            그룹 칸은 「누르면 가는 곳」(`group.path`)이 있으면 그곳으로 가는 링크, 없으면 아래 게시판 격자를 펼치고 그 그룹 자리로 내려 보인다(화면 구현 가정).
+            그룹 칸은 「누르면 가는 곳」(`group.path`)이 있으면 그곳으로 가는 링크(간 뒤 그 그룹을 연다), 없으면 그 그룹을 고르는 단추(다시 누르면 닫는다) — 고른 그룹이 아래 격자에 펼쳐진다.
           둘째 줄 = 즐겨찾기 줄(`docs/features/board-favorites-contract.md`): 회원이 담은 게시판(☆, 회원이 정한 차례) — 없으면(비회원·모두 뺀 회원) 기본 즐겨찾기 그룹(사이트 테마 메뉴 설정 `barGroupIds` — 메뉴 위치와 무관, 서버 기본 목록과 같은 규칙)의 게시판. 방금 담은 칸은 맨 앞에서 약 1초 노랗게.
             예전의 「그룹을 누르면 둘째 줄이 그 그룹 칸으로 바뀌기」와 메뉴 설명 줄은 없앴다(게시판 즐겨찾기 계약 「세션 정리 결정」).
-          그 아래 게시판 격자(모바일만): 기본 즐겨찾기 그룹을 뺀 나머지 그룹별 소제목 + 3열 칸(이름·색 점·☆). 즐겨찾기 없는 회원에게만 격자 위에 안내 「☆ 를 누르면 …」.
-          손잡이 줄: 가운데 「게시판 접기 ▲ / 게시판 펼치기 ▼」(이 브라우저에 기억 — 처음은 펼침), 오른쪽 「즐겨찾기 편집」(즐겨찾기가 있을 때만 — 아래 시트 `AppSheet` + `BoardFavoriteEditList`).
+          그 아래 게시판 격자(모바일만): **지금 고른 그룹 하나**(데스크톱 사이드와 같은 `useSideGroupPick` — 누른 그룹, 아니면 지금 화면이 든 그룹·그룹 화면)의 소제목 + 3열 칸(이름·색 점·☆, 사용자 2026-12-01).
+            고른 그룹도 없고 지금 화면이 어느 그룹에도 들지 않으면(홈·인기글·공지 …) 격자와 손잡이 줄을 그리지 않는다 — 즐겨찾기 줄만. 즐겨찾기 없는 회원에게만 격자 위에 안내 「☆ 를 누르면 …」.
+          손잡이 줄(격자가 있을 때만): 가운데 「게시판 접기 ▲ / 게시판 펼치기 ▼」(이 브라우저에 기억 — 처음은 펼침, 그룹 칸을 누르면 펼친다), 오른쪽 「즐겨찾기 편집」(즐겨찾기가 있을 때만 — 아래 시트 `AppSheet` + `BoardFavoriteEditList`).
         두 줄(`nav.app-top-tabs`)만 메뉴 붙이기(`data-sticky-menu`)로 창 위에 붙는다 — 격자·손잡이 줄은 그 옆 형제라 본문과 함께 위로 지나간다.
         상단 띠·사이드 나누기는 데스크톱과 같은 `useMenuItems('bar' | 'side')`(`UtilMenu.split`), 즐겨찾기·격자는 `useBoardFavorites`.
         그룹 이름의 글자 색·굵게·배지는 항목과 같은 `AppMenuItemLabel` — 좁은 탭이라 배지는 작게(`compact`, `AppTopTabs` 와 같다).
@@ -29,23 +30,25 @@
                     >
                         <AppMenuItemLabel :node="tab.row.node" compact />
                     </AppMenuLink>
-                    <!-- 그룹에 「누르면 가는 곳」이 있으면 링크 -->
+                    <!-- 그룹에 「누르면 가는 곳」이 있으면 링크 — 간 뒤에도 그 그룹을 격자에 연다 -->
                     <AppMenuLink
                         v-else-if="tab.group?.path"
                         :node="{ path: tab.group.path, newTab: tab.group.newTab === true, extra: tab.group.extra ?? null }"
                         :data-active="tab.key === underlineKey ? 'true' : undefined"
                         :class="tabClass(tab.key === underlineKey)"
+                        @click="afterNavigate(tab.group, () => openGroup(tab.key))"
                     >
                         <AppMenuItemLabel :node="tab.group" compact />
                     </AppMenuLink>
-                    <!-- 없으면 격자를 펼치고 그 그룹 자리로 -->
+                    <!-- 없으면 고르기 단추 — 격자가 그 그룹으로 바뀌고 펼쳐진다(다시 누르면 닫는다, 데스크톱 사이드 탭과 같다) -->
                     <button
                         v-else
                         type="button"
                         :data-active="tab.key === underlineKey ? 'true' : undefined"
                         :class="tabClass(tab.key === underlineKey)"
                         :aria-controls="gridId"
-                        @click="showGroup(tab.key)"
+                        :aria-expanded="tab.key === sidePick.picked.value"
+                        @click="pickGroup(tab.key)"
                     >
                         <AppMenuItemLabel v-if="tab.group" :node="tab.group" compact />
                         <template v-else>{{ localizedName(tab.title, tab.titleEn) }}</template>
@@ -80,7 +83,7 @@
     <div v-if="showGridArea" v-bind="$attrs" class="border-b border-surface bg-surface-0 text-sm dark:bg-surface-900" data-testid="mobile-board-grid">
         <section v-if="hasGrid" v-show="gridOpen" :id="gridId" :aria-label="t('menu.gridLabel')" class="px-3 pb-1 pt-2">
             <p v-if="fav.showGuide.value" class="m-0 mb-2 rounded-md bg-surface-100 px-3 py-2 text-xs text-muted-color dark:bg-surface-800" data-testid="mobile-favorites-guide">{{ t('menu.favGuide') }}</p>
-            <div v-for="group in gridGroups" :id="`${gridId}-${group.key}`" :key="group.key" class="mb-2 scroll-mt-24">
+            <div v-for="group in gridGroups" :key="group.key" class="mb-2">
                 <h2 class="m-0 px-1 pb-1 pt-1.5 text-xs font-semibold text-muted-color">
                     <AppMenuGroupLabel v-if="group.group" :group="group.group" />
                     <template v-else>{{ localizedName(group.title, group.titleEn) }}</template>
@@ -170,8 +173,10 @@ defineOptions({ inheritAttrs: false });
 const { t } = useI18n();
 // 전체 트리 — 최상위 항목(홈·인기글 …)과 로딩·오류 상태
 const { bar: allBar, state, activeId, reload } = useMenuItems();
-// 사이드 몫 그룹(커뮤니티·소모임 …)과 지금 있는 곳이 든 그룹 — 데스크톱 사이드와 같은 나누기
+// 사이드 몫 그룹(커뮤니티·소모임 …)과 고른 그룹(기본값 = 지금 있는 곳이 든 그룹, 주소가 바뀌면 다시 기본값) — 데스크톱 사이드와 같은 상태. 격자는 고른 그룹 하나만 그린다
 const sidePick = useSideGroupPick();
+/** 연결이 있는 그룹 칸 — 이동한 뒤 그 그룹을 연다 */
+const { afterNavigate } = useAfterMenuNavigate();
 /** 게시판 즐겨찾기 — 둘째 줄·격자·편집(데스크톱 줄·제목 옆 ☆ 와 같은 상태) */
 const fav = useBoardFavorites();
 const { nodes } = useMenu();
@@ -226,19 +231,30 @@ const tabs = computed<FirstTab[]>(() => {
     return [...items, ...groups].sort((a, b) => at(a) - at(b));
 });
 
-/** 첫 줄에서 밑줄을 그을 칸 하나(같은 줄에서 밑줄은 하나만 — 데스크톱과 같다) — 지금 있는 곳이 든 사이드 그룹 → 지금 있는 최상위 항목 */
-const underlineKey = computed<string | null>(() => sidePick.activeKey.value ?? tabs.value.find((tab) => tab.kind === 'item' && tab.row.here)?.key ?? null);
-
-/** 격자 — 기본 즐겨찾기 그룹을 뺀 나머지 그룹마다 소제목 + 모든 칸(하위 그룹은 평평하게 편다, 접힘 무시) */
-const gridGroups = computed<GridGroup[]>(() =>
-    fav.gridGroups.value
-        .filter((section) => keepGroup(section.group))
-        .map((section) => ({ key: section.key, group: section.group, title: section.title ?? '', titleEn: section.titleEn, items: section.blocks.flatMap((block) => block.items) }))
-        .filter((group) => group.items.length > 0),
+/**
+ * 첫 줄에서 밑줄을 그을 칸 하나(같은 줄에서 밑줄은 하나만 — 데스크톱과 같다) — 고른 그룹 → 지금 있는 곳이 든 사이드 그룹 → 지금 있는 최상위 항목.
+ * 예: 홈에서 「커뮤니티」를 누르면 밑줄이 홈에서 커뮤니티로 옮겨 간다.
+ */
+const underlineKey = computed<string | null>(
+    () => sidePick.picked.value ?? sidePick.activeKey.value ?? tabs.value.find((tab) => tab.kind === 'item' && tab.row.here)?.key ?? null,
 );
+
+/**
+ * 격자 — **고른 그룹 하나**의 소제목 + 모든 칸(하위 그룹은 평평하게 편다, 접힘 무시, 사용자 2026-12-01 「커뮤니티를 누르면 커뮤니티 게시판만」).
+ * 고른 그룹은 `useSideGroupPick`(누른 그룹, 아니면 지금 화면이 든 그룹·그룹 화면 — 하단 탭 「커뮤니티」로 커뮤니티 화면에 가도 그 그룹). 기본 즐겨찾기 그룹·하단 탭 그룹은 격자에 없다.
+ * 고른 그룹이 없으면(홈·인기글·공지 …) 빈 목록 — 격자와 손잡이 줄을 그리지 않는다(사용자 결정 2026-12-01).
+ */
+const gridGroups = computed<GridGroup[]>(() => {
+    const picked = sidePick.picked.value;
+    if (!picked) return [];
+    return fav.gridGroups.value
+        .filter((section) => section.key === picked && keepGroup(section.group))
+        .map((section) => ({ key: section.key, group: section.group, title: section.title ?? '', titleEn: section.titleEn, items: section.blocks.flatMap((block) => block.items) }))
+        .filter((group) => group.items.length > 0);
+});
 const hasGrid = computed(() => state.value === 'ready' && gridGroups.value.length > 0);
-/** 격자·손잡이 줄을 그리는가 — 격자가 있거나 편집 단추가 있을 때 */
-const showGridArea = computed(() => visible.value && (hasGrid.value || fav.hasFavorites.value));
+/** 격자·손잡이 줄(접기·즐겨찾기 편집)을 그리는가 — 고른 그룹의 격자가 있을 때만 */
+const showGridArea = computed(() => visible.value && hasGrid.value);
 
 const visible = computed(() => state.value === 'loading' || state.value === 'error' || tabs.value.length > 0 || fav.rowItems.value.length > 0);
 
@@ -259,11 +275,16 @@ function setGridOpen(open: boolean): void {
     }
 }
 
-/** 연결 없는 그룹 칸 — 격자를 펼치고 그 그룹 소제목으로 내려 보인다 */
-async function showGroup(key: string): Promise<void> {
+/** 연결 없는 그룹 칸 — 그 그룹을 고르거나(격자를 펼친다) 다시 누르면 닫는다(데스크톱 사이드 탭과 같은 `pick`) */
+function pickGroup(key: string): void {
+    sidePick.pick(key);
+    if (sidePick.picked.value === key && !gridOpen.value) setGridOpen(true);
+}
+
+/** 연결이 있는 그룹 칸 — 이동한 뒤 그 그룹을 닫지 않고 열고 격자를 펼친다 */
+function openGroup(key: string): void {
+    sidePick.open(key);
     if (!gridOpen.value) setGridOpen(true);
-    await nextTick();
-    document.getElementById(`${gridId}-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /** 즐겨찾기 편집 시트 */
