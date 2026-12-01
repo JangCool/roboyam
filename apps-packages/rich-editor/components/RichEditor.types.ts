@@ -1,5 +1,7 @@
 import type { RichEmoticonResolve } from '#layers/rich-editor/utils/util-rich-emoticon';
+import type { RichLinkPreview } from '#layers/rich-editor/utils/util-rich-link-card';
 import type { RichJjalResolve } from '#layers/rich-editor/utils/util-rich-jjal';
+export type { RichLinkPreview };
 
 /**
  * `RichEditor` 의 계약 타입 — 쓰는 앱(글쓰기·댓글·나중에 관리자 메일 템플릿)이 명시적으로 import 한다(`#layers/rich-editor/components/RichEditor.types`).
@@ -63,4 +65,36 @@ export interface RichEditorMediaState {
     uploading: number;
     /** 올리지 못하고 남아 있는 이미지 수 */
     failed: number;
+}
+
+/**
+ * 링크 미리보기를 받는 함수 — 레이어는 서버를 부르지 않으므로 쓰는 앱이 자기 API 컴포저블로 만들어 넘긴다(user-web `GET /api/link-preview`).
+ * 실패(비로그인·속도 제한·주소 거절·네트워크)는 던지거나 null 을 돌려준다 — 에디터는 어느 쪽이든 링크 글자로 둔다. 주면 링크 카드 노드가 켜진다(계약 editor-quick-insert).
+ */
+export type RichLinkPreviewFetcher = (url: string) => Promise<RichLinkPreview | null>;
+
+/**
+ * 「/」 넣기 메뉴·「:」 최근 로보티콘 줄을 켠다(주면 켜짐). 사진·유튜브·링크·구분선은 에디터가 스스로 안다(올리기 허용·수준).
+ * 로보티콘·짤 항목은 고르기 창이 앱에 있어 앱이 켠다 — 고르면 에디터가 `quickPicker` 이벤트로 앱에 창을 열어 달라고 한다.
+ */
+export interface RichQuickInsert {
+    /** 「로보티콘」 항목 + 「:」 최근 로보티콘 줄(`#quickEmoticons` 칸을 줄 때) */
+    emoticon?: boolean;
+    /** 「짤」 항목(그 자리가 짤을 받을 때 — 게시판 설정) */
+    jjal?: boolean;
+}
+
+/** 넣기 메뉴가 앱에 열어 달라는 고르기 창의 첫 탭 */
+export type RichQuickPickerTab = 'emoticon' | 'jjal';
+
+/** `#quickEmoticons` 칸(「:」 최근 로보티콘 줄)에 주는 값 */
+export interface RichQuickEmoticonSlotProps {
+    /** 여는 글자 `:` 를 지우고 줄을 닫는다 — 바로 뒤에 앱이 `insertText`·`insertEmoticon`·`insertJjal` 로 그 자리에 넣는다 */
+    take: () => void;
+    /** `:` 를 지우고 「전체」 고르기 창을 연다(`quickPicker` 이벤트) */
+    openAll: () => void;
+    /** 지우지 않고 닫는다 */
+    close: () => void;
+    /** 모바일(키보드 위 가로 줄)로 보이는 중 */
+    mobile: boolean;
 }

@@ -143,10 +143,13 @@ interface PickerPack {
 interface Props {
     /** 「짤」 탭을 보인다 — 글 본문은 게시판 `postJjalAllowed`, 댓글은 `commentJjalAllowed`(부르는 쪽이 정한다). 비회원은 늘 없다 */
     jjal?: boolean;
+    /** 처음 열 탭 — 「짤」 이면 짤 탭(넣기 메뉴 「짤」), 없으면 받은 첫 팩·이모지 */
+    initialTab?: 'jjal' | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     jjal: false,
+    initialTab: null,
 });
 
 const emit = defineEmits<{
@@ -212,7 +215,7 @@ const groups = UtilEmoji.groups();
 const recentList = computed(() => recent.recent.value ?? []);
 
 /** 처음 열 때 — 받은 팩이 있으면 첫 팩, 없으면 이모지 */
-const tab = ref<string>(EMOJI);
+const tab = ref<string>(props.initialTab === 'jjal' && jjalShown.value ? JJAL : EMOJI);
 const currentPack = computed(() => packList.value.find((p) => p.id === tab.value) ?? null);
 
 onMounted(() => {
@@ -234,6 +237,7 @@ onMounted(() => {
  */
 function pickEmoticon(item: EmoticonItem): void {
     catalog.remember(item);
+    recent.pushEmoticon(item);
     emit('emoticon', item.id);
 }
 

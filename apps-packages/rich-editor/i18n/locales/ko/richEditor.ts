@@ -78,6 +78,29 @@ export default {
     embedFrame: '{name} 영상',
     mediaCount: '이미지 {images}장 · 유튜브 {videos}개',
 
+    // 링크 카드(주소 하나 붙여넣기 → 카드) · 넣기 메뉴(「/」) · 최근 로보티콘 줄(「:」)
+    linkCardLoading: '미리보기 불러오는 중…',
+    linkCardRemove: '링크 카드 지우기',
+    linkCardConverted: '카드로 바꿨어요',
+    linkCardRevert: '링크 글자로 되돌리기',
+    linkCardNewWindow: '새 창에서 열려요',
+    quick: {
+        label: '넣기 메뉴',
+        hint: '넣기 · ↑↓ 고르기 · Enter 넣기 · Esc 닫기',
+        mobileHint: '넣기 — 이어서 글자를 치면 걸러져요',
+        filtered: '넣기 · 「{query}」 로 거름',
+        empty: '맞는 항목이 없어요',
+        emoticon: '로보티콘',
+        emoticonHint: '이모지·짤·받은 팩',
+        jjal: '짤',
+        jjalHint: '내 짤 보관함',
+        image: '사진',
+        youtube: '유튜브',
+        link: '링크',
+        divider: '구분선',
+        emoticonBar: '최근 로보티콘',
+    },
+
     // 링크 넣기
     linkTitle: '링크 넣기',
     linkDescription: 'http:// 또는 https:// 주소를 입력해 주세요. 글자를 골라 두었다면 그 글자에 링크가 걸려요.',

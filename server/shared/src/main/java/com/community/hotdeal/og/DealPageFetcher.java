@@ -32,8 +32,16 @@ public interface DealPageFetcher {
     record Page(List<String> hosts, String finalUrl, Outcome outcome, OgTags og, int bodyBytes) {
     }
 
-    /** OG 칸(없으면 null) — {@code imageUrl} 은 절대 주소로 바꾼 것 */
-    record OgTags(String title, String siteName, String imageUrl) {
+    /**
+     * OG 칸(없으면 null) — {@code imageUrl} 은 절대 주소로 바꾼 것. {@code description} 은 링크 미리보기(editor-quick-insert-contract)가 쓴다 —
+     * {@code og:description}, 없으면 {@code twitter:description}·{@code meta name=description}.
+     */
+    record OgTags(String title, String siteName, String imageUrl, String description) {
+
+        /** 요약 없이(핫딜은 쓰지 않는다) */
+        public OgTags(String title, String siteName, String imageUrl) {
+            this(title, siteName, imageUrl, null);
+        }
     }
 
     /**

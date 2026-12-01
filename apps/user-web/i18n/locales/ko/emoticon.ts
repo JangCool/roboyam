@@ -413,6 +413,14 @@ export default {
     pickerOperatorPack: '{name} (운영자)',
     operatorTag: '운영자',
 
+    // 에디터 「:」 최근 로보티콘 줄(계약 editor-quick-insert)
+    quickRecent: '최근',
+    quickAll: '전체 ›',
+    quickAllAria: '로보티콘 고르기 창 전체 열기',
+    quickRecentEmpty: '아직 쓴 이모지·로보티콘이 없어요. 탭을 골라 보세요.',
+    quickEmpty: '넣을 것이 없어요.',
+    quickHint: '「:」 다음에 글자를 치면 닫혀요',
+
     // 본문
     inBody: '로보티콘 {count}개',
     removeFromBody: '「{name}」 빼기',

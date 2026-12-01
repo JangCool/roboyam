@@ -17,10 +17,39 @@
             :emoticons="emoticonSource"
             :jjals="jjalSource"
             :video-links="UtilPost.COMMENT_VIDEO_MAX"
+            :link-preview="linkPreview"
+            :quick-insert="{ emoticon: true, jjal: jjalAllowed }"
+            @quick-picker="(tab, anchor) => pickerRef?.show(tab, anchor)"
         >
             <!-- 이모티콘 고르기 — 이모지는 글자로, 이모티콘·짤은 그림 노드로(저장은 토큰 글자). 짤 탭은 게시판 `commentJjalAllowed` 일 때만 -->
             <template #tools>
-                <EmoticonPicker icon :jjal="jjalAllowed" :disabled="submitting" @emoji="editorRef?.insertText($event)" @emoticon="editorRef?.insertEmoticon($event)" @jjal="insertJjal" />
+                <EmoticonPicker ref="pickerRef" icon :jjal="jjalAllowed" :disabled="submitting" @emoji="editorRef?.insertText($event)" @emoticon="editorRef?.insertEmoticon($event)" @jjal="insertJjal" />
+            </template>
+            <!-- 「:」 최근 로보티콘 줄 — 고르면 `:` 를 지우고(take) 툴바 고르기와 같은 함수로 넣는다(계약 editor-quick-insert) -->
+            <template #quickEmoticons="{ take, openAll, mobile }">
+                <EmoticonQuickBar
+                    :jjal="jjalAllowed"
+                    :mobile="mobile"
+                    @emoji="
+                        (v) => {
+                            take();
+                            editorRef?.insertText(v);
+                        }
+                    "
+                    @emoticon="
+                        (id) => {
+                            take();
+                            editorRef?.insertEmoticon(id);
+                        }
+                    "
+                    @jjal="
+                        (id) => {
+                            take();
+                            insertJjal(id);
+                        }
+                    "
+                    @all="openAll"
+                />
             </template>
         </RichEditor>
         <Textarea
@@ -78,6 +107,7 @@ import UtilRichEmoticon from '#layers/rich-editor/utils/util-rich-emoticon';
 import UtilEmoticonMessages from '~/utils/util-emoticon-messages';
 import UtilRichJjal from '#layers/rich-editor/utils/util-rich-jjal';
 import UtilJjal from '~/utils/util-jjal';
+import type { RichQuickPickerTab } from '#layers/rich-editor/components/RichEditor.types';
 
 interface Props {
     board: BoardDetail;
@@ -131,6 +161,10 @@ const format: ContentFormat = UtilBoard.commentFormat(props.board);
 const content = ref(UtilPost.convertContent(props.initialContent, props.initialFormat, format));
 const editorRef = ref<{ focus: () => void; insertText: (text: string) => void; insertEmoticon: (id: string) => void; insertJjal: (id: string) => void } | null>(null);
 const textareaRef = ref<{ $el: HTMLTextAreaElement } | null>(null);
+/** 에디터 넣기 메뉴(「/」 로보티콘·짤 · 「:」 전체)가 여는 고르기 창 — 툴바 단추와 같은 창 */
+const pickerRef = ref<{ show: (tab: RichQuickPickerTab, anchor?: HTMLElement | null) => void } | null>(null);
+/** 붙여 넣은 주소의 링크 카드 미리보기(비회원은 묻지 않고 링크 글자) — 댓글 수준은 서버가 카드를 남긴다 */
+const linkPreview = useEditorLinkPreview();
 /** 에디터의 이모티콘 그림 찾기(카탈로그) — 고치는 댓글에 토큰이 있으면 그림으로 보이게 미리 받는다 */
 const catalog = useEmoticonCatalog();
 const emoticonSource = catalog.editorSource;

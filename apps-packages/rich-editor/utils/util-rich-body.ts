@@ -1,6 +1,7 @@
 import type { Translate } from '#layers/i18n/utils/util-i18n';
 import UtilRichMedia from '#layers/rich-editor/utils/util-rich-media';
 import type { RichEmbed } from '#layers/rich-editor/utils/util-rich-media';
+import UtilRichLinkCard from '#layers/rich-editor/utils/util-rich-link-card';
 
 /**
  * 글 보기 본문을 그린 뒤의 손질 — 화면이 서버가 정화한 HTML 을 `v-html` 로 넣은 **다음에** 부른다(community `util-post-body.ts` 에서 GIF 정지를 빼고 옮겼다).
@@ -11,6 +12,8 @@ import type { RichEmbed } from '#layers/rich-editor/utils/util-rich-media';
  *     (누르기 전에는 구글 플레이어를 불러오지 않는다). 영상 ID 가 11자 형식이 아니면 그리지 않는다.
  *     그 밖의 플랫폼 `div[data-embed="플랫폼:ID"]`(치지직 클립·SOOP·틱톡·인스타그램)도 같은 방식 — 썸네일 대신 플랫폼 이름 카드, 누르면 정해진 퍼가기 주소의 iframe.
  *  2. **이미지** `img[data-image-id]`: 게으르게 불러오고, 주소가 없거나 불러오지 못하면 같은 크기의 자리표시로 바꾼다.
+ *  3. **링크 카드** `div[data-link-card]`(계약 editor-quick-insert): 새 창 링크 카드(사진 · 제목 1줄 · 요약 2줄 · 사이트)로 바꿔 그린다. 주소·제목이 틀리면 지운다.
+ *     사진은 `referrerpolicy="no-referrer"`·`loading="lazy"`, 못 받으면 글만 있는 카드. 모양은 에디터 안 카드와 같다(`UtilRichLinkCard.build`).
  *
  * 이미 손질한 요소는 `data-rt-done` 으로 표시해 다시 불러도 두 번 바꾸지 않는다. 리스너는 손질한 요소에만 달려 요소와 함께 사라진다.
  */
@@ -141,7 +144,7 @@ function enhanceImage(t: Translate, img: HTMLImageElement): void {
 
 export default class UtilRichBody {
     /**
-     * 글 본문 안의 유튜브·이미지를 손질한다. 여러 번 불러도 안전하다.
+     * 글 본문 안의 유튜브·이미지·링크 카드를 손질한다. 여러 번 불러도 안전하다.
      * @param {Translate} t - 번역 함수(단추 이름·자리표시 문구).
      * @param {HTMLElement} root - 본문이 들어 있는 요소(`v-html` 로 넣은 뒤).
      */
@@ -157,6 +160,17 @@ export default class UtilRichBody {
             const embed = UtilRichMedia.parseEmbedMarker(el.getAttribute('data-embed'));
             if (embed) el.replaceWith(buildEmbed(t, embed));
             else el.remove(); // 모르는 플랫폼·틀린 ID 는 그리지 않는다
+        }
+        for (const el of Array.from(root.querySelectorAll<HTMLElement>('div[data-link-card]'))) {
+            if (el.dataset[DONE]) continue;
+            const data = UtilRichLinkCard.read(el);
+            if (!data) {
+                el.remove(); // 주소·제목이 틀린 표식은 그리지 않는다
+                continue;
+            }
+            const card = UtilRichLinkCard.build(data, 'a', t('richEditor.linkCardNewWindow'));
+            card.dataset[DONE] = '1';
+            el.replaceWith(card);
         }
         for (const img of Array.from(root.querySelectorAll<HTMLImageElement>('img[data-image-id]'))) {
             if (img.dataset[DONE]) continue;

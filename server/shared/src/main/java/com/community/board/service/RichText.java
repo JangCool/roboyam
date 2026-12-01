@@ -1,6 +1,8 @@
 package com.community.board.service;
 
 import com.community.post.entity.ContentFormat;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,6 +35,10 @@ import org.springframework.web.util.HtmlUtils;
  * 영상 표식은 둘이다 — YouTube {@code <div data-youtube-id="11자"></div>} 와 그 밖의 플랫폼 {@code <div data-embed="플랫폼:ID"></div>}
  * (치지직 클립 {@code chzzk:영문·숫자} · SOOP 다시보기 {@code soop:숫자} · 틱톡 {@code tiktok:숫자} · 인스타그램 {@code instagram:단축 코드}). 고급·댓글 수준이 받는다.
  * 주소는 저장하지 않는다 — 화면이 플랫폼마다 정해진 퍼가기 주소 틀에 ID 만 끼워 iframe 을 만든다(사용자가 쓴 주소가 iframe 에 들어가지 않는다).
+ * 링크 카드 표식 {@code <div data-link-card="" data-url data-title data-description data-image data-site></div>}(editor-quick-insert-contract 「저장 표식」)도
+ * 같은 자리(고급·댓글)에서 받는다 — 주소는 http(s)·{@value #LINK_CARD_URL_MAX}자(틀리면 카드를 버린다), 사진은 https·{@value #LINK_CARD_IMAGE_MAX}자(틀리면 그 속성만 뺀다),
+ * 글자는 공백을 하나로 줄여 제목 {@value #LINK_CARD_TITLE_MAX}·요약 {@value #LINK_CARD_DESCRIPTION_MAX}·사이트 {@value #LINK_CARD_SITE_MAX}자까지 자른다.
+ * 영상 개수에는 세지 않고 링크 수({@link #linkCount})에는 하나로 센다. 보이는 글자({@link #plainText})에는 들지 않는다.
  * 팔레트는 community 에디터({@code richFormats.TEXT_COLORS}·{@code BACKGROUND_COLORS})와 같은 값이다 — user-web 에디터도 같은 값을 써야 한다.
  */
 public final class RichText {
@@ -74,6 +80,18 @@ public final class RichText {
     private static final Pattern YOUTUBE_ATTR = Pattern.compile("\\sdata-youtube-id=\"([A-Za-z0-9_-]{11})\"");
     private static final Pattern EMBED_ATTR = Pattern.compile("\\sdata-embed=\"([^\"]+)\"");
     private static final Pattern VIDEO_MARKER = Pattern.compile("<div data-(?:youtube-id|embed)=\"[^\"]+\"></div>");
+    /** 링크 카드 표식 칸 한도 — 계약 editor-quick-insert 「저장 표식」 */
+    public static final int LINK_CARD_URL_MAX = 2000;
+    public static final int LINK_CARD_IMAGE_MAX = 2000;
+    public static final int LINK_CARD_TITLE_MAX = 200;
+    public static final int LINK_CARD_DESCRIPTION_MAX = 300;
+    public static final int LINK_CARD_SITE_MAX = 100;
+    /** 링크 카드 표식의 속성(저장 차례) */
+    private static final List<String> LINK_CARD_FIELDS = List.of("data-url", "data-title", "data-description", "data-image", "data-site");
+    private static final Pattern LINK_CARD_FLAG = Pattern.compile("\\sdata-link-card(?:=\"[^\"]*\")?");
+    private static final Pattern LINK_CARD_ATTR = Pattern.compile("\\s(data-(?:url|title|description|image|site))=\"([^\"]*)\"");
+    /** 정화해 저장한 링크 카드 표식({@link #renderLinkCard} 가 만든 모양) */
+    private static final Pattern LINK_CARD_MARKER = Pattern.compile("<div data-link-card=\"\"((?:\\s+data-(?:url|title|description|image|site)=\"[^\"]*\")*)></div>");
     private static final Pattern ANCHOR = Pattern.compile("(?s)<a\\b[^>]*>.*?</a>");
     private static final Pattern HREF = Pattern.compile("<a\\b[^>]*?\\shref=\"([^\"]*)\"");
     private static final Pattern TAG = Pattern.compile("<[^>]*>");
@@ -100,12 +118,16 @@ public final class RichText {
     private RichText() {
     }
 
-    /** 영상 표식 {@code <div data-youtube-id="11자">} · {@code <div data-embed="플랫폼:ID">} 를 더한다(둘 중 하나가 형식에 맞는 div 만 남는다) */
+    /**
+     * 영상 표식 {@code <div data-youtube-id="11자">} · {@code <div data-embed="플랫폼:ID">} 와 링크 카드 표식 {@code <div data-link-card="">} 를 더한다
+     * (영상 속성 하나가 형식에 맞거나, 링크 카드의 주소가 맞는 div 만 남는다)
+     */
     private static HtmlPolicyBuilder video(HtmlPolicyBuilder builder) {
         return builder
-                .allowElements(requireAnyAttribute(Map.of("data-youtube-id", YOUTUBE_ID, "data-embed", EMBED)), "div")
+                .allowElements(markerDiv(Map.of("data-youtube-id", YOUTUBE_ID, "data-embed", EMBED)), "div")
                 .allowAttributes("data-youtube-id").matching(YOUTUBE_ID).onElements("div")
-                .allowAttributes("data-embed").matching(EMBED).onElements("div");
+                .allowAttributes("data-embed").matching(EMBED).onElements("div")
+                .allowAttributes("data-link-card", "data-url", "data-title", "data-description", "data-image", "data-site").onElements("div");
     }
 
     private static HtmlPolicyBuilder base() {
@@ -137,8 +159,8 @@ public final class RichText {
         };
         String safe = policy.sanitize(raw == null ? "" : raw);
         if (policy != SIMPLE) {
-            // 정화기가 남기는 div 는 영상 표식뿐이다 — 닫는 태그를 모두 떼고 여는 태그를 빈 블록으로 바꾼다(균형이 깨지지 않는다)
-            safe = DIV_OPEN.matcher(safe.replace("</div>", "")).replaceAll(match -> Matcher.quoteReplacement(videoMarker(match.group(1))));
+            // 정화기가 남기는 div 는 영상·링크 카드 표식뿐이다 — 닫는 태그를 모두 떼고 여는 태그를 빈 블록으로 바꾼다(균형이 깨지지 않는다)
+            safe = DIV_OPEN.matcher(safe.replace("</div>", "")).replaceAll(match -> Matcher.quoteReplacement(blockMarker(match.group(1))));
         }
         if (policy == ADVANCED) {
             safe = figures(safe);
@@ -170,11 +192,63 @@ public final class RichText {
         return format == ContentFormat.HTML ? plainText(content) : content;
     }
 
-    /** 링크 수 — 링크 요소({@code <a href>}) 하나당 1 + 링크 요소 밖의 보이는 글자에 적힌 주소({@link ContentRules#linkCount}) */
+    /** 링크 수 — 링크 요소({@code <a href>}) 하나당 1 + 링크 카드 하나당 1 + 링크 요소 밖의 보이는 글자에 적힌 주소({@link ContentRules#linkCount}) */
     public static int linkCount(String safeHtml) {
         int anchors = count(HREF, safeHtml);
         String outside = ANCHOR.matcher(safeHtml).replaceAll(" ");
-        return anchors + ContentRules.linkCount(plainText(outside));
+        return anchors + linkCardCount(safeHtml) + ContentRules.linkCount(plainText(outside));
+    }
+
+    /** 링크 카드 표식 수 */
+    public static int linkCardCount(String safeHtml) {
+        return count(LINK_CARD_MARKER, safeHtml);
+    }
+
+    /**
+     * 링크 카드의 글자들(엔티티를 푼 값, 본문 순서 — 카드마다 주소·제목·요약·사이트 중 있는 것) — 보이는 글자({@link #plainText})에 들지 않으므로 금지어 검사가 따로 본다.
+     * 사진 주소는 넣지 않는다(글자로 보이지 않는다).
+     */
+    public static List<String> linkCardTexts(String safeHtml) {
+        List<String> out = new ArrayList<>();
+        if (safeHtml == null || safeHtml.isEmpty()) {
+            return out;
+        }
+        Matcher m = LINK_CARD_MARKER.matcher(safeHtml);
+        while (m.find()) {
+            Map<String, String> card = linkCardAttributes(m.group(1));
+            for (String field : List.of("data-url", "data-title", "data-description", "data-site")) {
+                String value = card.get(field);
+                if (value != null && !value.isEmpty()) {
+                    out.add(value);
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * 링크 카드의 제목·요약·사이트 이름에 {@code mask} 를 건다(금지어 가림 — {@link #maskText} 는 속성을 건드리지 않으므로 따로 부른다). 주소·사진은 그대로, 바뀐 카드만 다시 쓴다.
+     */
+    public static String maskLinkCards(String safeHtml, UnaryOperator<String> mask) {
+        if (safeHtml == null || !safeHtml.contains("data-link-card")) {
+            return safeHtml;
+        }
+        return LINK_CARD_MARKER.matcher(safeHtml).replaceAll(match -> {
+            Map<String, String> card = linkCardAttributes(match.group(1));
+            boolean changed = false;
+            for (String field : List.of("data-title", "data-description", "data-site")) {
+                String value = card.get(field);
+                if (value == null || value.isEmpty()) {
+                    continue;
+                }
+                String masked = mask.apply(value);
+                if (!masked.equals(value)) {
+                    card.put(field, masked);
+                    changed = true;
+                }
+            }
+            return Matcher.quoteReplacement(changed ? renderLinkCard(card) : match.group());
+        });
     }
 
     /** 링크 주소들(엔티티를 푼 값, 본문 순서) — 금지어 검사가 주소도 본다 */
@@ -240,14 +314,105 @@ public final class RichText {
         return count(VIDEO_MARKER, safeHtml);
     }
 
-    /** 정화된 div 여는 태그의 속성 → 빈 영상 표식 하나. 정화기가 형식을 이미 봤으므로 값은 그대로 쓴다 */
-    private static String videoMarker(String attributes) {
+    /** 정화된 div 여는 태그의 속성 → 빈 영상 표식 하나(영상이 먼저), 아니면 링크 카드 표식 하나. 정화기가 형식을 이미 봤으므로 영상 값은 그대로 쓴다 */
+    private static String blockMarker(String attributes) {
         Matcher youtube = YOUTUBE_ATTR.matcher(attributes);
         if (youtube.find()) {
             return "<div data-youtube-id=\"" + youtube.group(1) + "\"></div>";
         }
         Matcher embed = EMBED_ATTR.matcher(attributes);
-        return embed.find() && EMBED.matcher(embed.group(1)).matches() ? "<div data-embed=\"" + embed.group(1) + "\"></div>" : "";
+        if (embed.find() && EMBED.matcher(embed.group(1)).matches()) {
+            return "<div data-embed=\"" + embed.group(1) + "\"></div>";
+        }
+        if (!LINK_CARD_FLAG.matcher(attributes).find()) {
+            return "";
+        }
+        Map<String, String> card = cleanLinkCard(linkCardAttributes(attributes));
+        return card == null ? "" : renderLinkCard(card);
+    }
+
+    /** 속성 글자(정화기가 내보낸 것·저장한 표식) → 링크 카드 칸(엔티티를 푼 값, 처음 나온 것) */
+    private static Map<String, String> linkCardAttributes(String attributes) {
+        Map<String, String> out = new HashMap<>();
+        Matcher m = LINK_CARD_ATTR.matcher(attributes);
+        while (m.find()) {
+            out.putIfAbsent(m.group(1), HtmlUtils.htmlUnescape(m.group(2)));
+        }
+        return out;
+    }
+
+    /** 정해진 한 모양의 링크 카드 표식 — 속성 차례 {@link #LINK_CARD_FIELDS}, 빈 칸은 뺀다, 값은 다시 이스케이프 */
+    private static String renderLinkCard(Map<String, String> card) {
+        StringBuilder out = new StringBuilder("<div data-link-card=\"\"");
+        for (String field : LINK_CARD_FIELDS) {
+            String value = card.get(field);
+            if (value != null && !value.isEmpty()) {
+                out.append(' ').append(field).append("=\"").append(HtmlUtils.htmlEscape(value)).append('"');
+            }
+        }
+        return out.append("></div>").toString();
+    }
+
+    /**
+     * 링크 카드 칸 검사 — 주소 http(s)·{@value #LINK_CARD_URL_MAX}자(틀리면 null = 카드를 버린다), 사진 https·{@value #LINK_CARD_IMAGE_MAX}자(틀리면 그 칸만 뺀다),
+     * 제목·요약·사이트는 제어 문자·이어진 공백을 하나로 줄여 한도까지 자르고 비면 뺀다. 같은 값을 다시 넣으면 같은 값이 나온다.
+     */
+    static Map<String, String> cleanLinkCard(Map<String, String> raw) {
+        String url = linkCardUrl(raw.get("data-url"), false, LINK_CARD_URL_MAX);
+        if (url == null) {
+            return null;
+        }
+        Map<String, String> card = new HashMap<>();
+        card.put("data-url", url);
+        putIfPresent(card, "data-title", linkCardText(raw.get("data-title"), LINK_CARD_TITLE_MAX));
+        putIfPresent(card, "data-description", linkCardText(raw.get("data-description"), LINK_CARD_DESCRIPTION_MAX));
+        putIfPresent(card, "data-image", linkCardUrl(raw.get("data-image"), true, LINK_CARD_IMAGE_MAX));
+        putIfPresent(card, "data-site", linkCardText(raw.get("data-site"), LINK_CARD_SITE_MAX));
+        return card;
+    }
+
+    private static void putIfPresent(Map<String, String> card, String field, String value) {
+        if (value != null) {
+            card.put(field, value);
+        }
+    }
+
+    /** http(s)(또는 https 만)이고 호스트가 있는 절대 주소 — 공백·제어 문자·자격 증명이 없고 {@code max}자 이내. 아니면 null(링크 미리보기 API 도 같은 규칙으로 낸다) */
+    public static String linkCardUrl(String value, boolean httpsOnly, int max) {
+        if (value == null) {
+            return null;
+        }
+        String s = value.strip();
+        if (s.isEmpty() || s.length() > max) {
+            return null;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c <= 0x20 || c == 0x7f || Character.isWhitespace(c) || Character.isISOControl(c)) {
+                return null;
+            }
+        }
+        URI uri;
+        try {
+            uri = new URI(s);
+        } catch (URISyntaxException e) {
+            return null;
+        }
+        String scheme = uri.getScheme();
+        boolean ok = scheme != null && (scheme.equalsIgnoreCase("https") || (!httpsOnly && scheme.equalsIgnoreCase("http")));
+        if (!ok || uri.getHost() == null || uri.getHost().isBlank() || uri.getRawUserInfo() != null) {
+            return null;
+        }
+        return s;
+    }
+
+    /** 링크 카드 글자 — 제어 문자·이어진 공백을 하나로 줄이고 {@code max} 코드 포인트까지. 비면 null(링크 미리보기 API 도 같은 규칙으로 낸다) */
+    public static String linkCardText(String value, int max) {
+        if (value == null) {
+            return null;
+        }
+        String t = value.replaceAll("[\\p{Cntrl}\\s\\u00a0]+", " ").strip();
+        return t.isEmpty() ? null : limit(t, max);
     }
 
     /**
@@ -312,10 +477,15 @@ public final class RichText {
 
     /** 앞에서부터 {@link #CAPTION_MAX} 코드 포인트까지 */
     private static String limit(String text) {
-        if (text.codePointCount(0, text.length()) <= CAPTION_MAX) {
+        return limit(text, CAPTION_MAX);
+    }
+
+    /** 앞에서부터 {@code max} 코드 포인트까지 */
+    private static String limit(String text, int max) {
+        if (text.codePointCount(0, text.length()) <= max) {
             return text;
         }
-        return text.substring(0, text.offsetByCodePoints(0, CAPTION_MAX)).strip();
+        return text.substring(0, text.offsetByCodePoints(0, max)).strip();
     }
 
     /**
@@ -404,16 +574,40 @@ public final class RichText {
         };
     }
 
-    /** 여러 표식 속성 중 하나라도 있고 값이 형식에 맞으면 요소를 남긴다 */
-    private static ElementPolicy requireAnyAttribute(Map<String, Pattern> patterns) {
+    /**
+     * 표식 div — 영상 속성 중 하나라도 있고 값이 형식에 맞으면 요소를 남긴다(속성은 그대로 — {@link #blockMarker} 가 하나를 고른다).
+     * 아니고 {@code data-link-card} 가 있으면 링크 카드 칸을 검사해({@link #cleanLinkCard}) 속성을 다시 쓰고, 주소가 틀리면 요소를 버린다(글자는 남는다).
+     */
+    private static ElementPolicy markerDiv(Map<String, Pattern> videoPatterns) {
         return (elementName, attributes) -> {
+            boolean linkCard = false;
+            Map<String, String> card = new HashMap<>();
             for (int i = 0; i + 1 < attributes.size(); i += 2) {
-                Pattern pattern = patterns.get(attributes.get(i).toLowerCase(Locale.ROOT));
+                String name = attributes.get(i).toLowerCase(Locale.ROOT);
+                Pattern pattern = videoPatterns.get(name);
                 if (pattern != null && pattern.matcher(attributes.get(i + 1)).matches()) {
                     return elementName;
                 }
+                if ("data-link-card".equals(name)) {
+                    linkCard = true;
+                } else if (LINK_CARD_FIELDS.contains(name)) {
+                    card.putIfAbsent(name, attributes.get(i + 1));
+                }
             }
-            return null;
+            Map<String, String> clean = linkCard ? cleanLinkCard(card) : null;
+            attributes.clear();
+            if (clean == null) {
+                return null;
+            }
+            attributes.add("data-link-card");
+            attributes.add("1"); // 빈 값 대신 — 저장 모양(data-link-card="")은 blockMarker 가 다시 쓴다
+            for (String field : LINK_CARD_FIELDS) {
+                if (clean.containsKey(field)) {
+                    attributes.add(field);
+                    attributes.add(clean.get(field));
+                }
+            }
+            return elementName;
         };
     }
 

@@ -34,11 +34,62 @@
         <!-- 이미지 올리기 띠 — 끌어다 놓거나 눌러서 고른다 -->
         <RichEditorDropZone v-if="imageOn" :disabled="disabled || !editor" @pick="pickImages" @files="onZoneFiles" />
 
-        <div class="relative">
+        <div ref="contentWrap" class="relative">
             <!-- 비어 있을 때 안내 글(에디터 안 글자가 아니다) -->
             <p v-if="isEmpty && placeholder" class="pointer-events-none absolute left-3 top-2.5 m-0 text-[0.9375rem] text-muted-color" :class="advanced ? 'md:left-8' : ''" aria-hidden="true">{{ placeholder }}</p>
             <EditorContent :editor="editor" />
             <RichEditorDragHandle v-if="advanced && editor && !disabled" :editor="editor" />
+
+            <!-- 넣기 메뉴로 연 고르기 창(로보티콘·짤)이 붙을 커서 자리 — 보이지 않는 점 -->
+            <span ref="caretAnchor" class="pointer-events-none absolute w-px" :style="caretStyle" aria-hidden="true" />
+
+            <!--
+                「/」 넣기 메뉴 · 「:」 최근 로보티콘 줄(계약 editor-quick-insert) — 데스크톱은 커서 아래 작은 상자, 모바일(터치·좁은 화면)은 키보드 바로 위 가로 줄(body 로 옮겨 화면에 고정).
+                초점은 에디터에 남긴다(mousedown 을 막는다) — 키보드는 에디터가 받는다(↑↓·Enter·Esc).
+            -->
+            <Teleport to="body" :disabled="!quickMobile">
+                <div
+                    v-if="quickTrigger"
+                    ref="quickBox"
+                    :class="
+                        quickMobile
+                            ? 'fixed inset-x-0 z-[1000] border-t border-surface bg-surface-0 shadow-[0_-6px_16px_rgb(0_0_0/0.06)] dark:bg-surface-900'
+                            : 'absolute z-30 overflow-hidden rounded-lg border border-surface bg-surface-0 shadow-lg dark:bg-surface-900'
+                    "
+                    :style="quickMobile ? { bottom: `${keyboardInset}px` } : { left: `${quickPos.left}px`, top: `${quickPos.top}px` }"
+                    data-testid="rich-quick"
+                    @mousedown.prevent
+                >
+                    <RichEditorSlashMenu
+                        v-if="quickTrigger.kind === 'slash'"
+                        :list-id="quickListId"
+                        :items="quickItems"
+                        :active="quickActive"
+                        :query="quickTrigger.query"
+                        :mobile="quickMobile"
+                        @pick="pickQuick"
+                        @hover="quickActive = $event"
+                    />
+                    <div v-else :class="quickMobile ? '' : 'w-[22rem]'" :aria-label="t('richEditor.quick.emoticonBar')" role="group">
+                        <slot name="quickEmoticons" v-bind="colonSlot" />
+                    </div>
+                </div>
+            </Teleport>
+
+            <!-- 주소를 카드로 바꾼 직후 잠깐 — 그 변환만 되돌린다(Ctrl+Z 한 번과 같다) -->
+            <div
+                v-if="cardToast"
+                class="absolute z-20 inline-flex items-center gap-2.5 rounded-lg bg-surface-900 px-2.5 py-1.5 text-xs text-white shadow-md dark:bg-surface-700"
+                :style="{ left: `${cardToast.left}px`, top: `${cardToast.top}px` }"
+                role="status"
+                data-testid="link-card-toast"
+            >
+                {{ t('richEditor.linkCardConverted') }}
+                <button type="button" class="border-0 bg-transparent p-0 text-xs font-semibold text-primary-300 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-white" data-testid="link-card-revert" @mousedown.prevent @click="revertCard">
+                    {{ t('richEditor.linkCardRevert') }}
+                </button>
+                <span class="hidden text-surface-400 md:inline" aria-hidden="true">Ctrl+Z</span>
+            </div>
         </div>
 
         <!-- 올리는 중·올리지 못한 이미지 -->
@@ -61,7 +112,27 @@
 import { EditorContent, useEditor } from '@tiptap/vue-3';
 import type { Editor, Extensions } from '@tiptap/vue-3';
 import type { EditorView } from '@tiptap/pm/view';
-import type { RichEditorLevel, RichEditorMediaState, RichEmoticonSource, RichImageUploader, RichImageUploadResult, RichJjalSource } from '#layers/rich-editor/components/RichEditor.types';
+import { TextSelection } from '@tiptap/pm/state';
+import type { Transaction } from '@tiptap/pm/state';
+import { closeHistory } from '@tiptap/pm/history';
+import type {
+    RichEditorLevel,
+    RichEditorMediaState,
+    RichEmoticonSource,
+    RichImageUploader,
+    RichImageUploadResult,
+    RichJjalSource,
+    RichLinkPreview,
+    RichLinkPreviewFetcher,
+    RichQuickEmoticonSlotProps,
+    RichQuickInsert,
+    RichQuickPickerTab,
+} from '#layers/rich-editor/components/RichEditor.types';
+import type { RichSlashMenuItem } from '#layers/rich-editor/components/RichEditorSlashMenu.types';
+import { LinkCardBlock, LinkCardPending, addLinkCardPending, findLinkCardPending, removeLinkCardPending } from '#layers/rich-editor/editor/linkCardBlock';
+import UtilRichLinkCard from '#layers/rich-editor/utils/util-rich-link-card';
+import UtilRichQuick, { RICH_QUICK_ICONS, RICH_QUICK_ITEMS } from '#layers/rich-editor/utils/util-rich-quick';
+import type { RichQuickItemKey } from '#layers/rich-editor/utils/util-rich-quick';
 import { richFormatExtensions } from '#layers/rich-editor/editor/richExtensions';
 import { IMAGE_TEXT_MAX, ImageBlock } from '#layers/rich-editor/editor/imageBlock';
 import { YoutubeBlock } from '#layers/rich-editor/editor/youtubeBlock';
@@ -108,6 +179,13 @@ interface Props {
      * 규칙은 `editor/pasteSource.ts`
      */
     pasteSources?: boolean;
+    /**
+     * 링크 미리보기를 받는 함수(user-web — 계약 editor-quick-insert). 주면 링크 카드 노드가 켜지고, 주소 하나만 붙여 넣으면 받는 동안 자리 표시 → 제목이 있으면 카드, 아니면 링크 글자.
+     * 만들 때 한 번 정해진다
+     */
+    linkPreview?: RichLinkPreviewFetcher | null;
+    /** 「/」 넣기 메뉴·「:」 최근 로보티콘 줄(user-web 글쓰기·댓글). 로보티콘·짤 항목은 앱의 고르기 창을 `quickPicker` 로 연다 */
+    quickInsert?: RichQuickInsert | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -125,7 +203,16 @@ const props = withDefaults(defineProps<Props>(), {
     jjals: null,
     videoLinks: 0,
     pasteSources: false,
+    linkPreview: null,
+    quickInsert: null,
 });
+
+const slots = defineSlots<{
+    /** 도구 모음 끝에 덧붙이는 도구(user-web 이모티콘 고르기 단추) */
+    tools?: () => unknown;
+    /** 「:」 최근 로보티콘 줄의 내용(user-web) — 주면 「:」 가 켜진다 */
+    quickEmoticons?: (props: RichQuickEmoticonSlotProps) => unknown;
+}>();
 
 const html = defineModel<string>({ default: '' });
 
@@ -136,6 +223,8 @@ const emit = defineEmits<{
     media: [state: RichEditorMediaState];
     /** 붙여 넣은 글에서 출처를 찾았다(`pasteSources` 일 때만) — 출처 칸에 넣는 것은 부모가 한다 */
     pasteSource: [source: RichPasteSource];
+    /** 넣기 메뉴에서 로보티콘·짤을 골랐다 — 앱이 도구 모음과 같은 고르기 창을 `tab` 탭으로 연다(데스크톱은 `anchor` 커서 자리에 붙인다). 고른 것은 `insertEmoticon`·`insertJjal`·`insertText` 로 */
+    quickPicker: [tab: RichQuickPickerTab, anchor: HTMLElement | null];
 }>();
 
 const { t } = useI18n();
@@ -191,6 +280,9 @@ function htmlOf(e: Pick<Editor, 'isEmpty' | 'getHTML'>): string {
     return advanced ? UtilRichFormats.normalizeColors(html) : html;
 }
 
+/** 링크 카드가 켜졌다 — 만들 때 한 번 정한다 */
+const linkCardOn = props.linkPreview !== null;
+
 /** 이모티콘이 켜졌다 — 만들 때 한 번 정한다(확장은 만들 때 정해진다) */
 const emoticonOn = props.emoticons !== null;
 /** 짤이 켜졌다 — 이모티콘과 같이 만들 때 한 번 정한다 */
@@ -206,6 +298,9 @@ function extensions(): Extensions {
     const list = richFormatExtensions(props.level);
     if (emoticonOn) list.push(EmoticonInline.configure({ resolve: (id) => props.emoticons?.resolve(id) ?? null }));
     if (jjalOn) list.push(JjalInline.configure({ resolve: (id) => props.jjals?.resolve(id) ?? null, blockedLabel: props.jjals?.blockedLabel ?? '' }));
+    if (linkCardOn) {
+        list.push(LinkCardBlock.configure({ labels: { remove: t('richEditor.linkCardRemove') } }), LinkCardPending.configure({ loading: t('richEditor.linkCardLoading') }));
+    }
     if (!advanced) return videoLinksOn ? [...list, ...videoBlocks()] : list;
     return [
         ...list,
@@ -250,15 +345,25 @@ function videoBlocks(): Extensions {
 }
 
 /**
- * 붙여 넣은 글자가 영상 주소 하나뿐이면 영상 카드로 넣는다(간단 수준 + `videoLinks`). 이미 한도만큼 있으면 안내하고 링크로 붙게 둔다.
- * @returns {boolean} 카드로 넣었으면 true.
+ * 붙여 넣은 글자가 주소 하나뿐이면 바꾼다(계약 editor-quick-insert) — 영상 주소는 영상 카드(`pasteVideo`), 그 밖의 http(s) 주소는 링크 카드(`pasteLinkCard`).
+ * 영상 주소는 영상 카드로 못 넣어도(한도·간단 수준) 링크 카드로 만들지 않는다(링크 글자 그대로). 문장 속 주소·여러 줄은 여기 오지 않는다(주소 하나뿐일 때만).
+ * @returns {boolean} 바꿔 넣었으면 true.
  */
-function pasteVideo(view: EditorView, text: string): boolean {
-    if (!videoLinksOn || !/^https?:\/\/\S+$/i.test(text)) return false;
+function pasteUrl(view: EditorView, text: string): boolean {
+    if (!/^https?:\/\/\S+$/i.test(text)) return false;
     const videoId = UtilRichMedia.youtubeIdOf(text);
     const embed = videoId ? null : UtilRichMedia.embedOf(text);
-    if (!videoId && !embed) return false;
-    if (countMedia(view.state.doc).videos >= props.videoLinks) {
+    if (videoId || embed) return pasteVideo(view, videoId, embed);
+    return pasteLinkCard(view, text);
+}
+
+/**
+ * 영상 주소를 영상 카드로 넣는다 — 고급 수준은 늘(유튜브 블록·embed 블록), 간단 수준은 `videoLinks` 가 켜졌을 때 한도까지. 한도가 차면 안내하고 링크로 붙게 둔다.
+ * @returns {boolean} 카드로 넣었으면 true.
+ */
+function pasteVideo(view: EditorView, videoId: string | null, embed: RichEmbed | null): boolean {
+    if (!advanced && !videoLinksOn) return false;
+    if (!advanced && countMedia(view.state.doc).videos >= props.videoLinks) {
         showNotice(t('richEditor.videoLinkLimit', { max: props.videoLinks }));
         return false;
     }
@@ -268,6 +373,342 @@ function pasteVideo(view: EditorView, text: string): boolean {
     e.chain().focus().insertContentAt(view.state.selection.to, node).run();
     return true;
 }
+
+/* ── 링크 카드(붙여넣기 → 자리 표시 → 카드 또는 링크 글자) ── */
+
+/** 붙여넣기 번호 — 받는 중 자리 표시를 찾는 열쇠 */
+let pendingSeq = 0;
+/** 카드로 바꾸는 트랜잭션 표시 — 「되돌리기」 안내가 이 변화로는 닫히지 않게 */
+const LINK_CARD_META = 'richLinkCardConvert';
+
+/**
+ * 주소를 링크 글자로 넣고(보통 붙여넣기와 같은 모양) 받는 동안 「불러오는 중」을 옆에 단다 — 받으면 `applyPreview` 가 카드로 바꾼다.
+ * 글자를 골라 둔 채 붙이면 지금처럼 그 글자에 링크를 건다(Link 확장). 코드 안은 바꾸지 않는다.
+ * @returns {boolean} 넣었으면 true.
+ */
+function pasteLinkCard(view: EditorView, url: string): boolean {
+    const fetcher = props.linkPreview;
+    if (!linkCardOn || !fetcher || !UtilRichLinkCard.isSingleUrl(url)) return false;
+    const { state } = view;
+    const linkType = state.schema.marks.link;
+    if (!state.selection.empty || !linkType) return false;
+    const $from = state.selection.$from;
+    if (!$from.parent.isTextblock || $from.parent.type.spec.code) return false;
+
+    const id = ++pendingSeq;
+    const from = state.selection.from;
+    const to = from + url.length;
+    const tr = state.tr.insertText(url, from);
+    tr.addMark(from, to, linkType.create({ href: url }));
+    addLinkCardPending(tr, id, from, to);
+    view.dispatch(tr.scrollIntoView());
+
+    fetcher(url)
+        .catch((): RichLinkPreview | null => null)
+        .then((preview) => applyPreview(id, url, preview));
+    return true;
+}
+
+/** 카드를 넣은 뒤 그 카드의 위치 — `replaceRangeWith` 가 문단을 통째로 바꿨는지에 따라 한 칸 차이가 난다 */
+function cardPosNear(tr: Transaction, from: number): number | null {
+    const mapped = tr.mapping.map(from, -1);
+    for (const pos of [mapped, mapped + 1, mapped - 1, mapped + 2]) {
+        if (pos >= 0 && pos <= tr.doc.content.size && tr.doc.nodeAt(pos)?.type.name === 'linkCard') return pos;
+    }
+    return null;
+}
+
+/**
+ * 미리보기를 받았다 — 제목이 있고 주소 글자가 그대로면 카드로 바꾼다(되돌리기 한 번에 링크 글자로 돌아가게 따로 기록한다). 아니면 자리 표시만 뗀다.
+ * 받는 동안 에디터가 사라졌거나 주소 글자를 고쳤으면 아무것도 바꾸지 않는다.
+ */
+function applyPreview(id: number, url: string, preview: RichLinkPreview | null): void {
+    const e = editor.value;
+    if (!e || e.isDestroyed) return;
+    const { state } = e;
+    const range = findLinkCardPending(state, id);
+    const tr = removeLinkCardPending(state.tr, id);
+    const data = range && state.doc.textBetween(range.from, range.to) === url ? UtilRichLinkCard.fromPreview(preview, url) : null;
+    const cardType = state.schema.nodes.linkCard;
+    if (!range || !data || !cardType) {
+        e.view.dispatch(tr.setMeta('addToHistory', false));
+        return;
+    }
+
+    const cursorAtEnd = state.selection.empty && state.selection.from === range.to;
+    closeHistory(tr);
+    tr.replaceRangeWith(range.from, range.to, cardType.create(data));
+    const pos = cardPosNear(tr, range.from);
+    if (pos !== null && cursorAtEnd) {
+        // 주소 끝에서 기다리던 커서는 카드 바로 뒤 줄로 — 카드가 "고른 노드"가 되면 다음 글자가 카드를 지워 버린다
+        const after = pos + (tr.doc.nodeAt(pos)?.nodeSize ?? 1);
+        const paragraph = state.schema.nodes.paragraph;
+        if (!tr.doc.nodeAt(after)?.isTextblock && paragraph) tr.insert(after, paragraph.create());
+        if (tr.doc.nodeAt(after)?.isTextblock) tr.setSelection(TextSelection.create(tr.doc, after + 1));
+    }
+    tr.setMeta(LINK_CARD_META, true);
+    e.view.dispatch(tr);
+    if (pos !== null) showCardToast(pos);
+}
+
+/** 「카드로 바꿨어요 · 링크 글자로 되돌리기」 — 카드 바로 아래, 6초 또는 다음에 글을 고칠 때까지 */
+const contentWrap = ref<HTMLElement | null>(null);
+const cardToast = ref<{ pos: number; left: number; top: number } | null>(null);
+let cardToastTimer: ReturnType<typeof setTimeout> | null = null;
+
+function hideCardToast(): void {
+    cardToast.value = null;
+    if (cardToastTimer) clearTimeout(cardToastTimer);
+    cardToastTimer = null;
+}
+
+function showCardToast(pos: number): void {
+    nextTick(() => {
+        const e = editor.value;
+        const wrap = contentWrap.value;
+        const dom = e && !e.isDestroyed ? (e.view.nodeDOM(pos) as HTMLElement | null) : null;
+        if (!dom || !wrap || !(dom instanceof HTMLElement)) return;
+        const box = dom.querySelector('.rt-link-card') ?? dom;
+        const rect = box.getBoundingClientRect();
+        const base = wrap.getBoundingClientRect();
+        hideCardToast();
+        cardToast.value = { pos, left: Math.max(0, rect.left - base.left), top: rect.bottom - base.top + 6 };
+        cardToastTimer = setTimeout(hideCardToast, 6000);
+    });
+}
+
+/** 되돌리기 — 그 카드만 링크 글자 한 줄로 바꾼다 */
+function revertCard(): void {
+    const e = editor.value;
+    const toast = cardToast.value;
+    hideCardToast();
+    if (!e || !toast) return;
+    const { state } = e;
+    const node = state.doc.nodeAt(toast.pos);
+    const paragraph = state.schema.nodes.paragraph;
+    if (!node || node.type.name !== 'linkCard' || !paragraph) return;
+    const url = String(node.attrs.url ?? '');
+    const link = state.schema.marks.link;
+    const line = paragraph.create(null, url ? state.schema.text(url, link ? [link.create({ href: url })] : []) : null);
+    const tr = state.tr.replaceWith(toast.pos, toast.pos + node.nodeSize, line);
+    tr.setSelection(TextSelection.create(tr.doc, toast.pos + 1 + url.length));
+    e.view.dispatch(tr.scrollIntoView());
+    e.commands.focus();
+}
+
+/* ── 「/」 넣기 메뉴 · 「:」 최근 로보티콘 줄 ── */
+
+const quickOn = props.quickInsert !== null;
+/** 「:」 줄 — 로보티콘을 켰고 앱이 줄 내용(`#quickEmoticons`)을 줄 때 */
+const colonOn = computed(() => quickOn && Boolean(props.quickInsert?.emoticon) && Boolean(slots.quickEmoticons));
+/** 구분선을 쓸 수 있는 수준(StarterKit `horizontalRule`) */
+const dividerOn = advanced || props.level === 'DOCUMENT';
+
+const quick = useRichQuickTrigger({ allowed: (kind) => quickOn && !props.disabled && (kind === 'slash' || colonOn.value) });
+const quickTrigger = quick.trigger;
+const quickActive = ref(0);
+const quickMobile = ref(false);
+const quickPos = ref({ left: 0, top: 0 });
+const keyboardInset = ref(0);
+const quickBox = ref<HTMLElement | null>(null);
+const quickListId = `${useId()}-quick`;
+
+/** 지금 쓸 수 있는 항목 — 그 자리에서 못 쓰는 것(짤을 받지 않는 게시판·사진 올리기 불가·간단 수준의 유튜브·구분선)은 숨긴다 */
+const quickAvailable = computed<Record<RichQuickItemKey, boolean>>(() => ({
+    emoticon: Boolean(props.quickInsert?.emoticon),
+    jjal: Boolean(props.quickInsert?.jjal) && jjalOn,
+    image: imageOn.value,
+    youtube: advanced,
+    link: true,
+    divider: dividerOn,
+}));
+
+const quickItems = computed<RichSlashMenuItem[]>(() => {
+    const current = quickTrigger.value;
+    if (current?.kind !== 'slash') return [];
+    return RICH_QUICK_ITEMS.filter((key) => quickAvailable.value[key])
+        .map((key) => ({
+            key,
+            label: t(`richEditor.quick.${key}`),
+            icon: RICH_QUICK_ICONS[key],
+            hint: key === 'emoticon' ? t('richEditor.quick.emoticonHint') : key === 'jjal' ? t('richEditor.quick.jjalHint') : undefined,
+        }))
+        .filter((item) => UtilRichQuick.matches(item.key, item.label, current.query));
+});
+
+/** 모바일(터치·좁은 화면)이면 키보드 위 가로 줄 */
+function isMobileLayout(): boolean {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+}
+
+/** 문서 위치의 화면 좌표를 에디터 본문 상자 기준으로 */
+function coordsInWrap(pos: number): { left: number; top: number; bottom: number; width: number } | null {
+    const e = editor.value;
+    const wrap = contentWrap.value;
+    if (!e || e.isDestroyed || !wrap) return null;
+    try {
+        const at = e.view.coordsAtPos(pos);
+        const base = wrap.getBoundingClientRect();
+        return { left: at.left - base.left, top: at.top - base.top, bottom: at.bottom - base.top, width: base.width };
+    } catch {
+        return null;
+    }
+}
+
+/** 데스크톱 메뉴 자리 — 여는 글자 바로 아래, 본문 상자 밖으로 넘치지 않게 */
+function placeQuick(): void {
+    const current = quickTrigger.value;
+    if (!current) return;
+    quickMobile.value = isMobileLayout();
+    if (quickMobile.value) {
+        updateKeyboardInset();
+        return;
+    }
+    const at = coordsInWrap(current.from);
+    if (!at) return;
+    const width = current.kind === 'slash' ? 256 : 352;
+    quickPos.value = { left: Math.max(0, Math.min(at.left, at.width - width)), top: at.bottom + 4 };
+}
+
+/** 휴대폰 키보드 높이 — 보이는 화면(visualViewport)이 줄어든 만큼 줄을 올린다 */
+function updateKeyboardInset(): void {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    keyboardInset.value = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+}
+
+/* 모바일 줄이 열린 동안만 키보드 높이를 따라간다(외부 브라우저 상태 동기화) */
+watch(
+    () => Boolean(quickTrigger.value) && quickMobile.value,
+    (on, _was, onCleanup) => {
+        const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+        if (!on || !vv) return;
+        vv.addEventListener('resize', updateKeyboardInset);
+        vv.addEventListener('scroll', updateKeyboardInset);
+        onCleanup(() => {
+            vv.removeEventListener('resize', updateKeyboardInset);
+            vv.removeEventListener('scroll', updateKeyboardInset);
+        });
+    },
+);
+
+/* 고른 항목을 에디터(초점은 에디터에 있다)의 화면 읽기 속성으로 알린다(외부 DOM 동기화) */
+watch(
+    () => (quickTrigger.value?.kind === 'slash' && quickItems.value[quickActive.value] ? `${quickListId}-${quickItems.value[quickActive.value]?.key}` : null),
+    (activeId) => {
+        const dom = editor.value?.view.dom;
+        if (!dom) return;
+        if (activeId) {
+            dom.setAttribute('aria-controls', quickListId);
+            dom.setAttribute('aria-activedescendant', activeId);
+        } else {
+            dom.removeAttribute('aria-controls');
+            dom.removeAttribute('aria-activedescendant');
+        }
+    },
+);
+
+/** 에디터 트랜잭션마다 — 여는 글자를 따라가고, 「되돌리기」 안내를 닫거나 옮긴다 */
+function onEditorTransaction(tr: Transaction): void {
+    const before = quickTrigger.value;
+    quick.onTransaction(tr);
+    const after = quickTrigger.value;
+    if (after && !before) quickMobile.value = isMobileLayout(); // 처음 그릴 때부터 모바일 줄/데스크톱 상자를 맞게
+    if (after && (after.kind !== before?.kind || after.from !== before?.from)) nextTick(placeQuick);
+    if (after?.query !== before?.query) quickActive.value = 0;
+
+    if (cardToast.value && tr.docChanged) {
+        if (tr.getMeta(LINK_CARD_META)) cardToast.value = { ...cardToast.value, pos: tr.mapping.map(cardToast.value.pos) };
+        else hideCardToast();
+    }
+}
+
+/** 넣기 메뉴·「:」 줄이 열린 동안의 키 — ↑↓ 고르기 · Enter/Tab 넣기 · Esc 닫기(조합 중인 한글 입력은 건드리지 않는다) */
+function quickKeyDown(event: KeyboardEvent): boolean {
+    const current = quickTrigger.value;
+    if (!current || event.isComposing) return false;
+    if (event.key === 'Escape') {
+        event.stopPropagation(); // 에디터를 담은 대화상자까지 닫히지 않게
+        quick.close();
+        return true;
+    }
+    if (current.kind !== 'slash') return false;
+    const items = quickItems.value;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (!items.length) return false;
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        quickActive.value = (quickActive.value + step + items.length) % items.length;
+        return true;
+    }
+    if (event.key === 'Enter' || event.key === 'Tab') {
+        const item = items[quickActive.value];
+        if (!item) {
+            quick.close();
+            return false;
+        }
+        pickQuick(item.key);
+        return true;
+    }
+    return false;
+}
+
+/** 고르기 창이 붙을 커서 자리(보이지 않는 점) */
+const caretAnchor = ref<HTMLElement | null>(null);
+const caretStyle = ref<Record<string, string>>({ left: '0px', top: '0px', height: '1px' });
+
+function placeCaretAnchor(pos: number): void {
+    const at = coordsInWrap(pos);
+    if (!at) return;
+    caretStyle.value = { left: `${at.left}px`, top: `${at.top}px`, height: `${Math.max(1, at.bottom - at.top)}px` };
+}
+
+/** 고르기 창을 열어 달라고 한다 — 커서 자리를 먼저 옮겨 두고(데스크톱 팝오버가 거기 붙는다) 그려진 뒤 알린다 */
+function requestPicker(tab: RichQuickPickerTab, pos: number): void {
+    placeCaretAnchor(pos);
+    nextTick(() => emit('quickPicker', tab, caretAnchor.value));
+}
+
+/** 넣기 메뉴 항목을 골랐다 — `/거르기글자` 를 지우고 그 동작 */
+function pickQuick(key: RichQuickItemKey): void {
+    const e = editor.value;
+    const current = quickTrigger.value;
+    if (!e || !current) return;
+    quick.take(e);
+    switch (key) {
+        case 'emoticon':
+        case 'jjal':
+            requestPicker(key, current.from);
+            break;
+        case 'image':
+            pickImages();
+            break;
+        case 'youtube':
+            openYoutube();
+            break;
+        case 'link':
+            openLink();
+            break;
+        case 'divider':
+            e.chain().focus().setHorizontalRule().run();
+            break;
+    }
+}
+
+/** 「:」 줄에 주는 값 */
+const colonSlot = computed<RichQuickEmoticonSlotProps>(() => ({
+    take: () => {
+        const e = editor.value;
+        if (e) quick.take(e);
+    },
+    openAll: () => {
+        const e = editor.value;
+        const current = quickTrigger.value;
+        if (!e || !current) return;
+        quick.take(e);
+        requestPicker('emoticon', current.from);
+    },
+    close: quick.close,
+    mobile: quickMobile.value,
+}));
 
 /** 이번 붙여넣기 HTML 의 `<!--SourceURL:-->`(브라우저가 넣어 주면) — `transformPastedHTML` 이 적고 바로 뒤 `transformPasted` 가 쓴다 */
 let pastedSourceUrl: string | null = null;
@@ -329,7 +770,7 @@ const editor = useEditor({
             if (!data || props.disabled) return false;
             const images = Array.from(data.files).filter((f) => f.type.startsWith('image/'));
             const text = data.getData('text/plain').trim();
-            if (!images.length && text && pasteVideo(view, text)) return true;
+            if (!images.length && text && pasteUrl(view, text)) return true;
             if (!images.length || text) return false;
             if (!imageOn.value) {
                 refuseFiles();
@@ -338,6 +779,8 @@ const editor = useEditor({
             queueFiles(images, view.state.selection.to);
             return true;
         },
+        // 넣기 메뉴·「:」 줄이 열린 동안의 키(↑↓·Enter·Esc)
+        handleKeyDown: (_view, event) => quickKeyDown(event),
         // 파일 끌어다 놓기 — 에디터 안에서 노드를 옮기는 끌기(`moved`)는 건드리지 않는다.
         // 파일이면 종류와 상관없이 가로챈다(놓친 파일을 브라우저가 열어 버려 쓰던 글이 사라지는 것을 막는다)
         handleDrop: (view, event, _slice, moved) => {
@@ -360,6 +803,13 @@ const editor = useEditor({
     onUpdate: ({ editor: e }) => {
         refreshCounts();
         html.value = htmlOf(e);
+    },
+    onTransaction: ({ transaction }) => onEditorTransaction(transaction),
+    // 초점이 나가면 넣기 메뉴를 닫는다(메뉴 단추는 mousedown 을 막아 초점을 가져가지 않는다)
+    onBlur: ({ event }) => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && quickBox.value?.contains(next)) return;
+        quick.close();
     },
 });
 
@@ -520,6 +970,7 @@ watch(
 
 onBeforeUnmount(() => {
     if (noticeTimer) clearTimeout(noticeTimer);
+    hideCardToast();
     editor.value?.destroy();
 });
 
