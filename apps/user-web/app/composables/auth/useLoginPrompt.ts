@@ -19,9 +19,10 @@
  * prompt('view', '/posts/9#comment-5', copy); // 비회원에게 가려진 댓글 본문(댓글 지연 노출, COM-003) — 로그인하면 그 글의 그 댓글로 돌아온다. copy = 남은 시간 문구(없으면 기본 문구)
  * prompt('groupJoin');                       // 소모임 가입·신청(상세의 가입 단추)
  * prompt('groupCreate', '/groups/new');      // 소모임 만들기(목록의 + 만들기)
+ * prompt('favorite');                       // 게시판 즐겨찾기 ☆(게시판 제목 옆·모바일 게시판 격자)
  * ```
  */
-export type LoginPromptAction = 'write' | 'comment' | 'reply' | 'opinion' | 'like' | 'vote' | 'scrap' | 'block' | 'memo' | 'dm' | 'report' | 'dealEnd' | 'view' | 'groupJoin' | 'groupCreate';
+export type LoginPromptAction = 'write' | 'comment' | 'reply' | 'opinion' | 'like' | 'vote' | 'scrap' | 'block' | 'memo' | 'dm' | 'report' | 'dealEnd' | 'view' | 'groupJoin' | 'groupCreate' | 'favorite';
 
 export interface LoginPromptState {
     open: boolean;

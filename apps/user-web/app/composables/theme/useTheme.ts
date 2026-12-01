@@ -16,13 +16,11 @@ const PREVIEW_BAR_KEY = 'irobit:bar-groups-preview';
 const PREVIEW_WIDTH_KEY = 'irobit:menu-width-preview';
 const PREVIEW_OVERFLOW_KEY = 'irobit:menu-overflow-preview';
 
-/** 메뉴 모양 칸 → 개발 미리보기 주소 이름(`?groups=tabs|inline|theme` …). 저장 키는 `irobit:menu-style-<칸>-preview` */
+/** 메뉴 모양 칸 → 개발 미리보기 주소 이름(`?sidegroups=column|pick|theme` …). 저장 키는 `irobit:menu-style-<칸>-preview` */
 const STYLE_PREVIEW_PARAMS: Record<MenuStyleKey, string> = {
-    menuGroupStyle: 'groups',
     sideGroupStyle: 'sidegroups',
     menuSize: 'menusize',
     mobileMenu: 'mobilemenu',
-    menuDescription: 'menudesc',
     stickyMenu: 'sticky',
     mobileHeader: 'mheader',
 };
@@ -62,8 +60,8 @@ function readBarPreview(value: string | null): string[] | null {
  * - 못 받거나 모르는 값이어도 던지지 않고 기본값으로 둔다(앱을 막지 않는다).
  * - 개발 모드에서만 미리 본다: `?theme=<id>`(서버 `SiteThemes.IDS` 가 아직 `default` 하나 — `daum`·`naver`·`irobit` 은 여기로 본다) · `?menu=top|left|right|top-left|top-right|theme` ·
  *   `?top=logo|menu|theme`(최상위 항목 위치) · `?bar=<그룹ID>,<그룹ID>`(상단 띠 그룹, `?bar=first` 는 첫 그룹 폴백) · `?width=content|full|theme`(상단 메뉴 폭) ·
- *   `?overflow=scrollbar|arrows|theme`(메뉴가 넘칠 때의 표시) · 메뉴 모양 `?groups=tabs|inline|theme` · `?sidegroups=column|pick|theme` · `?menusize=normal|compact|theme` ·
- *   `?mobilemenu=picked|menu|theme` · `?menudesc=on|off|theme` · `?sticky=on|off|theme` · `?mheader=brand|plain|theme`. 미리보기가 있어도 서버에는 물어보고, 미리보기 값이 그 칸만 대신한다.
+ *   `?overflow=scrollbar|arrows|theme`(메뉴가 넘칠 때의 표시) · 메뉴 모양 `?sidegroups=column|pick|theme` · `?menusize=normal|compact|theme` ·
+ *   `?mobilemenu=picked|menu|theme` · `?sticky=on|off|theme` · `?mheader=brand|plain|theme`. 미리보기가 있어도 서버에는 물어보고, 미리보기 값이 그 칸만 대신한다.
  *
  * @returns `theme` 지금 테마 id(항상 값이 있다) · `siteMenu`·`siteTopItems`·`siteBarGroupIds`·`siteMenuWidth`·`siteMenuOverflow` 운영자 배치 값 · `siteMenuStyle` 운영자 메뉴 모양 값(해석은 `useMenuStyle`) ·
  *   `siteMenuBold` 메뉴 막대 글자 기본 굵게(V187 — 켬·끔) ·

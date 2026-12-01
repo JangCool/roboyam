@@ -5,6 +5,8 @@ import com.community.block.entity.QBlockedWordEntity;
 import com.community.block.entity.QUserBlockEntity;
 import com.community.block.entity.QUserMemoEntity;
 import com.community.board.entity.QBoardStaffEntity;
+import com.community.boardfavorite.entity.QBoardFavoriteEntity;
+import com.community.boardfavorite.entity.QBoardFavoriteStateEntity;
 import com.community.comment.entity.QCommentEntity;
 import com.community.debate.entity.QDebatePinRequestEntity;
 import com.community.dm.entity.QDmBoxEntity;
@@ -134,6 +136,9 @@ public class WithdrawalEraseStore extends IrobitRepositoryQDSL {
         deleteByUser(QJjalMemberStateEntity.jjalMemberStateEntity, QJjalMemberStateEntity.jjalMemberStateEntity.userId, userId);
         deleteByUser(QJjalUploadEventEntity.jjalUploadEventEntity, QJjalUploadEventEntity.jjalUploadEventEntity.userId, userId);
         query.update(QJjalFileEntity.jjalFileEntity).setNull(QJjalFileEntity.jjalFileEntity.uploadedBy).where(QJjalFileEntity.jjalFileEntity.uploadedBy.eq(userId)).execute();
+        // 게시판 즐겨찾기(V277 — board-favorites-contract): 줄과 채움 상태
+        deleteByUser(QBoardFavoriteEntity.boardFavoriteEntity, QBoardFavoriteEntity.boardFavoriteEntity.userId, userId);
+        deleteByUser(QBoardFavoriteStateEntity.boardFavoriteStateEntity, QBoardFavoriteStateEntity.boardFavoriteStateEntity.userId, userId);
         // 차단·메모는 양방향(남이 나에 대해 적은 메모도 나에 관한 정보다)
         query.delete(BLOCK).where(BLOCK.userId.eq(userId).or(BLOCK.targetId.eq(userId))).execute();
         query.delete(MEMO).where(MEMO.userId.eq(userId).or(MEMO.targetId.eq(userId))).execute();

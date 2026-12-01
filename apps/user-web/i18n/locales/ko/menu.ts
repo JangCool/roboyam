@@ -22,10 +22,28 @@ export default {
 
     // 기본 메뉴(서버 메뉴를 못 받았을 때)의 고정 항목
     home: '홈',
-    descLabel: '메뉴 설명',
-    descPopular: '실시간 · 어제 · 이번 주, 반응이 가장 좋은 글을 모아 봐요',
-    descLatest: '모든 게시판의 새 글을 올라온 순서대로 봐요',
-    descBoard: '{name}의 새 소식을 모아 봐요',
+
+    // 게시판 즐겨찾기(메뉴 둘째 줄 · 모바일 게시판 격자 · 게시판 제목 옆 ☆ — `useBoardFavorites`)
+    favRowLabel: '즐겨찾기 게시판',
+    favMark: '즐겨찾기',
+    favEdit: '즐겨찾기 편집',
+    favEditShort: '편집',
+    favEditHint: '≡ 를 끌거나 ↑↓ 로 순서를 바꿔요. 맨 위가 줄 맨 앞이에요.',
+    favEditEmpty: '담은 게시판이 없어요. 게시판 제목 옆 ☆ 를 눌러 담아요.',
+    favDone: '완료',
+    favGuide: '☆ 를 누르면 이 줄이 내 즐겨찾기로 바뀌어요',
+    favAdded: '즐겨찾기에 담았어요 — 메뉴 둘째 줄에서 바로 갈 수 있어요',
+    favRemoved: '즐겨찾기에서 뺐어요',
+    favLimit: '즐겨찾기는 {max}개까지 담을 수 있어요. 편집에서 하나를 빼고 담아 주세요.',
+    favSaveFailed: '즐겨찾기를 저장하지 못했어요. 잠시 후 다시 해 주세요.',
+    favAddLabel: '「{name}」 즐겨찾기에 담기',
+    favRemoveLabel: '「{name}」 즐겨찾기에서 빼기',
+    favDragLabel: '「{name}」 끌어서 순서 바꾸기',
+    favUpLabel: '「{name}」 위로',
+    favDownLabel: '「{name}」 아래로',
+    gridLabel: '게시판 모음',
+    gridCollapse: '게시판 접기',
+    gridExpand: '게시판 펼치기',
 
     // 전체 화면 메뉴(`/menu` — 모바일 하단 탭 「메뉴」)
     shortcutsTitle: '바로 가기',

@@ -53,7 +53,7 @@ export interface MenuItemNode {
     extra?: Record<string, unknown> | null;
     /** 상단 가로 메뉴에서 옆에 긋는 구분선(`MenuDivider`) — 없으면 없음 */
     divider?: MenuDivider | null;
-    /** 운영자가 적은 한 줄 설명 — 최상위 항목(인기글·최신글·공지 …)에 들어가면 메뉴 둘째 줄에 보인다(`useMenuDescription`). 없으면(null) 화면 기본 설명 */
+    /** 운영자가 적은 한 줄 설명 — 화면이 더 쓰지 않는다(메뉴 설명 줄을 없앴다 — 게시판 즐겨찾기 계약, 2026-12-01). 서버가 아직 실어 보내 칸만 남긴다(백엔드 단계에서 정리) */
     description?: string | null;
     /**
      * 메뉴 글자 색(운영자 「글자 색」) — null 기본 · 12색 프리셋 이름 · `#RRGGBB`(직접 고른 색). 이름 앞 점(●)의 게시판 표시색(`board.color`)과는 따로다.

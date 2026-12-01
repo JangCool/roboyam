@@ -21,10 +21,28 @@ export default {
 
     // 기본 메뉴(서버 메뉴를 못 받았을 때)의 고정 항목
     home: 'Home',
-    descLabel: 'About this menu',
-    descPopular: 'The most-loved posts — live, yesterday and this week',
-    descLatest: 'New posts from every board, newest first',
-    descBoard: 'The latest from {name}',
+
+    // 게시판 즐겨찾기(메뉴 둘째 줄 · 모바일 게시판 격자 · 게시판 제목 옆 ☆ — `useBoardFavorites`)
+    favRowLabel: 'Favorite boards',
+    favMark: 'Favorites',
+    favEdit: 'Edit favorites',
+    favEditShort: 'Edit',
+    favEditHint: 'Drag ≡ or use ↑↓ to reorder. The top one comes first in the row.',
+    favEditEmpty: 'No favorites yet. Tap ☆ next to a board title to add one.',
+    favDone: 'Done',
+    favGuide: 'Tap ☆ to turn this row into your favorites',
+    favAdded: 'Added to favorites — find it on the second menu row',
+    favRemoved: 'Removed from favorites',
+    favLimit: 'You can keep up to {max} favorites. Remove one in Edit first.',
+    favSaveFailed: "Couldn't save your favorites. Please try again shortly.",
+    favAddLabel: 'Add {name} to favorites',
+    favRemoveLabel: 'Remove {name} from favorites',
+    favDragLabel: 'Drag {name} to reorder',
+    favUpLabel: 'Move {name} up',
+    favDownLabel: 'Move {name} down',
+    gridLabel: 'All boards',
+    gridCollapse: 'Hide boards',
+    gridExpand: 'Show boards',
 
     // 전체 화면 메뉴(`/menu` — 모바일 하단 탭 「메뉴」)
     shortcutsTitle: 'Shortcuts',

@@ -2,9 +2,10 @@
     <!--
         테마 하나의 메뉴 설정 — 테마 화면(`pages/settings/theme/[[tab]].vue`)의 「메뉴 설정」 탭이 쓴다(사용자 결정 2026-10-28: 메뉴 설정은 테마마다 따로, 테마 아래).
         구획 둘, **저장 단추는 구획마다 따로**다.
-          ① 메뉴 배치(`menu-layout`) — 메뉴 위치 · 최상위 항목 위치 · 상단 메뉴 폭 · 메뉴가 넘칠 때 · 섞인 배치(상단+사이드)일 때만 상단 띠에 둘 그룹(공개 메뉴 `main` 의 최상위 그룹 — 메뉴 관리 API, `layout.read` 없으면 안내만).
+          ① 메뉴 배치(`menu-layout`) — 메뉴 위치 · 최상위 항목 위치 · 상단 메뉴 폭 · 메뉴가 넘칠 때 · 기본 즐겨찾기 그룹(메뉴 위치와 상관없이 늘 보인다, 예전 「상단 띠에 둘 그룹」 — 고른 그룹의 게시판이 기본 즐겨찾기 줄에, 나머지는 사이드·모바일 격자에. 공개 메뉴 `main` 의 최상위 그룹 — 메뉴 관리 API, `layout.read` 없으면 안내만).
             공개 사이트 메뉴 위치는 회원 보기 설정 > 이 값 > 테마 기본 순.
-          ② 메뉴 모양(`menu-style`) 7칸: 상단 메뉴 그룹 표시 · 사이드 그룹 · 상단 메뉴 크기 · 모바일 상단 메뉴 · 메뉴 설명 줄 · 메뉴 붙이기 · 모바일 상단 바 모양(값 목록 `SITE_MENU_STYLE_VALUES`)
+          ② 메뉴 모양(`menu-style`) 5칸: 사이드 그룹 · 상단 메뉴 크기 · 모바일 상단 메뉴 · 메뉴 붙이기 · 모바일 상단 바 모양(값 목록 `SITE_MENU_STYLE_VALUES`).
+            「상단 메뉴 그룹 표시」(`menuGroupStyle`)·「메뉴 설명 줄」(`menuDescription`)은 게시판 즐겨찾기로 메뉴 둘째 줄이 바뀌어 화면에서 뺐다(`HIDDEN_STYLE_KEYS`) — 서버 칸은 남아 있어 저장할 때 읽은 값을 그대로 실어 보낸다(백엔드 단계에서 정리)
             + 메뉴 글자 기본 굵게(`menuBold` 스위치 — 켬·끔, 「테마 기본」 없음, 처음 값은 다음 테마만 켬, V187).
         「테마 기본(…)」의 괄호는 `theme`(편집하는 테마)의 기본값이다. 지금 배치에서 쓰이지 않는 칸은 안내 한 줄.
         한 구획을 저장할 때 다른 구획 칸은 저장된 값 그대로 실어 보내고, 다른 구획에 입력 중이던 값은 그대로 둔다. `theme` 이 바뀌면 그 테마의 값을 다시 읽는다(저장하지 않은 변경 확인은 화면이 `dirty` 이벤트를 받아 먼저 한다).
@@ -90,8 +91,8 @@
                     <p :id="`${overflowGroupId}-hint`" class="m-0 text-xs text-muted-color">{{ t('site.menuOverflowHint') }}</p>
                 </div>
 
-                <!-- 상단 띠에 둘 그룹 — 메뉴 위치가 「상단 + 사이드」일 때만 쓰인다. 목록은 공개 메뉴(main)의 최상위 그룹(메뉴 관리 API, layout.read) -->
-                <fieldset v-if="mixedMenu" class="m-0 flex flex-col gap-1.5 border-0 p-0" :aria-describedby="`${barGroupId}-hint`" data-testid="site-bar-groups">
+                <!-- 기본 즐겨찾기 그룹(예전 「상단 띠에 둘 그룹」) — 메뉴 위치와 상관없이 늘 보인다(즐겨찾기 기본 목록·모바일 격자 기준, 섞인 배치면 상단 띠 그룹도). 목록은 공개 메뉴(main)의 최상위 그룹(메뉴 관리 API, layout.read) -->
+                <fieldset class="m-0 flex flex-col gap-1.5 border-0 p-0" :aria-describedby="`${barGroupId}-hint`" data-testid="site-bar-groups">
                     <legend class="mb-1.5 p-0 text-sm font-medium">{{ t('site.barGroupsLabel') }}</legend>
                     <div v-if="barGroupsLoading" class="flex flex-col gap-2" role="status" :aria-label="t('common.loading')">
                         <Skeleton height="1.25rem" width="min(16rem, 100%)" />
@@ -252,7 +253,7 @@ const widthGroupId = useId();
 /** 메뉴가 넘칠 때의 표시 고르기(THEME = 테마 기본 따름) */
 const overflowInput = ref<SiteMenuOverflowSetting>('THEME');
 const overflowGroupId = useId();
-/** 상단 띠에 둘 최상위 그룹 ID(섞인 배치에서만 쓰인다) */
+/** 기본 즐겨찾기 그룹(예전 「상단 띠에 둘 그룹」) 최상위 그룹 ID — 즐겨찾기 기본 목록·모바일 격자 기준(메뉴 위치와 무관), 섞인 배치면 상단 띠 그룹도 */
 const barInput = ref<string[]>([]);
 const barGroupId = useId();
 
@@ -263,8 +264,6 @@ const canReadMenu = computed(() => can('layout.read'));
 const barGroups = ref<{ id: string; label: string }[]>([]);
 const barGroupsLoading = ref(false);
 const barGroupsError = ref('');
-/** 메뉴 위치가 섞인 배치(상단 + 사이드)인가 — 상단 띠 그룹 고르기를 보인다(테마 기본은 섞인 배치가 아니다) */
-const mixedMenu = computed(() => menuInput.value === 'TOP_LEFT' || menuInput.value === 'TOP_RIGHT');
 
 /** 같은 ID 묶음인가(차례 무시) */
 function sameIds(a: readonly string[], b: readonly string[]): boolean {
@@ -382,7 +381,7 @@ async function loadBarGroups(): Promise<void> {
     }
 }
 
-/* ── ② 메뉴 모양 7칸(운영자 > 테마 기본) ── */
+/* ── ② 메뉴 모양 5칸(운영자 > 테마 기본) ── */
 
 const styleSaving = ref(false);
 const styleFormError = ref('');
@@ -397,8 +396,10 @@ const styleInput = ref<SiteMenuStyleSetting>({
     mobileHeader: 'THEME',
 });
 const styleGroupId = useId();
+/** 화면에서 뺀 칸 — 게시판 즐겨찾기로 메뉴 둘째 줄이 바뀌어 없앤 설정(2026-12-01). 서버 칸은 남아 있어 `styleInput` 에는 읽은 값을 그대로 두고 저장 때 실어 보낸다 */
+const HIDDEN_STYLE_KEYS: readonly SiteMenuStyleKey[] = ['menuGroupStyle', 'menuDescription'];
 /** 화면에 보일 칸 차례 */
-const STYLE_KEYS = Object.keys(SITE_MENU_STYLE_VALUES) as SiteMenuStyleKey[];
+const STYLE_KEYS = (Object.keys(SITE_MENU_STYLE_VALUES) as SiteMenuStyleKey[]).filter((key) => !HIDDEN_STYLE_KEYS.includes(key));
 
 /** 메뉴 글자 기본 굵게(켬·끔 — 「테마 기본」 없음) */
 const boldInput = ref(false);
@@ -417,9 +418,9 @@ function styleValueName(key: SiteMenuStyleKey, value: string): string {
     return t(`site.menuStyleValue_${key}_${value}`);
 }
 
-/** 지금 배치에서 쓰이지 않는 칸의 안내 — 상단 메뉴가 없으면(그룹 표시·크기), 상단 + 사이드가 아니면(사이드 그룹) */
+/** 지금 배치에서 쓰이지 않는 칸의 안내 — 상단 메뉴가 없으면(크기), 상단 + 사이드가 아니면(사이드 그룹) */
 function styleNote(key: SiteMenuStyleKey): string | null {
-    if ((key === 'menuGroupStyle' || key === 'menuSize') && sideOnlyMenu.value) return t('site.menuWidthSideOnly');
+    if (key === 'menuSize' && sideOnlyMenu.value) return t('site.menuWidthSideOnly');
     if (key === 'sideGroupStyle' && notMixedMenu.value) return t('site.menuStyleNotMixed');
     return null;
 }

@@ -54,4 +54,6 @@ export default {
     delayAfterMinutes: '{n}분 후에 볼 수 있어요 · 지금 보려면 로그인하세요',
     delaySoon: '곧 볼 수 있어요 · 지금 보려면 로그인하세요',
     delayNoticeLabel: '{name}님의 댓글 — {notice}',
+    favoriteTitle: '로그인하면 즐겨찾기에 담을 수 있어요',
+    favoriteDescription: '즐겨찾기에 담은 게시판은 메뉴 둘째 줄에 모여 PC·휴대폰 어디서든 바로 갈 수 있어요.',
 };

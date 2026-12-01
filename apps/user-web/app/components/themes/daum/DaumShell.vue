@@ -1,7 +1,7 @@
 <template>
     <!--
         다음식 데스크톱 셸 — 윗줄(페이지 바탕 위 로고 + 계정 부분, 높이 60) + 메뉴 + 본문 + 푸터. 윗줄은 창 위에 붙지 않는다.
-        메뉴 위치(`menuPosition`, 레이아웃이 정한다): TOP(테마 기본값) = 윗줄 아래 흰 메뉴 카드(GNB·LNB, `DaumMenuBar`) ·
+        메뉴 위치(`menuPosition`, 레이아웃이 정한다): TOP(테마 기본값) = 윗줄 아래 흰 메뉴 카드(GNB · 즐겨찾기 줄, `DaumMenuBar`) ·
           LEFT·RIGHT = 메뉴 카드를 빼고 본문 옆에 흰 카드 모양 세로 메뉴(`AppSideMenu` + `shell-card`, 폭 176, 창 위 16px 에 붙고 안에서 스크롤) ·
           TOP_LEFT·TOP_RIGHT = 메뉴 카드(운영자가 고른 상단 띠 그룹) + 세로 메뉴(나머지 그룹) — 나누기는 `UtilMenu.split`.
         최상위 항목(`topItems`): MENU(테마 기본값) = 메뉴 안 · LOGO = 로고 옆 서비스 링크 자리의 링크 줄(`AppLogoLinks`, 다음식은 16px — `main.css`).
@@ -35,9 +35,9 @@
     -->
     <div v-if="hasBar" class="max-md:hidden" :class="stickyMenu ? 'sticky top-0 z-20 bg-page' : ''" data-testid="daum-menu-wrap">
         <div v-if="!fullBar" class="mx-auto w-full max-w-[var(--content-max)] px-4">
-            <DaumMenuBar :inline-groups="inlineGroups" :overflow="menuOverflow" :side-tabs="sideTabs" :compact="compact" :description="menuDescription" :bold="menuBold" />
+            <DaumMenuBar :overflow="menuOverflow" :side-tabs="sideTabs" :compact="compact" :bold="menuBold" />
         </div>
-        <DaumMenuBar v-else full :inline-groups="inlineGroups" :overflow="menuOverflow" :side-tabs="sideTabs" :compact="compact" :description="menuDescription" :bold="menuBold" />
+        <DaumMenuBar v-else full :overflow="menuOverflow" :side-tabs="sideTabs" :compact="compact" :bold="menuBold" />
     </div>
     <slot name="after-header" />
 
@@ -70,10 +70,10 @@ const hasBar = computed(() => UtilMenuPosition.hasBar(props.menuPosition));
 /** 메뉴 카드를 창 좌우 끝까지 늘리는가 */
 const fullBar = computed(() => props.menuWidth === 'FULL');
 /**
- * 메뉴 모양(운영자 설정 > 테마 기본, `useMenuStyle`) — 그룹을 둘째 줄 「이름 + 칸」으로(`inlineGroups`) · 사이드 그룹을 첫 줄 탭으로 골라 보기(`pickSideGroups`) ·
+ * 메뉴 모양(운영자 설정 > 테마 기본, `useMenuStyle`) — 사이드 그룹을 첫 줄 탭으로 골라 보기(`pickSideGroups`) ·
  * 메뉴 카드 한 단계 작게(`compactBar`) · 본문을 내리면 메뉴 카드를 창 위에 붙이기(`stickyMenu`, 윗줄은 사라진다)
  */
-const { inlineGroups, pickSideGroups, compactBar: compact, stickyMenu, menuDescription, menuBold } = useMenuStyle();
+const { pickSideGroups, compactBar: compact, stickyMenu, menuBold } = useMenuStyle();
 /** 사이드 그룹 탭 — 설정이 「골라 보기」이고 상단 막대와 사이드가 함께 있는 배치일 때만 */
 const sideTabs = computed(() => pickSideGroups.value && hasBar.value && side.value !== null);
 /**
