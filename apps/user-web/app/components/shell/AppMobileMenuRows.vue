@@ -7,7 +7,7 @@
             예전의 「그룹을 누르면 둘째 줄이 그 그룹 칸으로 바뀌기」와 메뉴 설명 줄은 없앴다(게시판 즐겨찾기 계약 「세션 정리 결정」).
           그 아래 게시판 격자(모바일만): **지금 고른 그룹 하나**(데스크톱 사이드와 같은 `useSideGroupPick` — 누른 그룹, 아니면 지금 화면이 든 그룹·그룹 화면)의 소제목 + 3열 칸(이름·색 점·☆, 사용자 2026-12-01).
             고른 그룹도 없고 지금 화면이 어느 그룹에도 들지 않으면(홈·인기글·공지 …) 격자와 손잡이 줄을 그리지 않는다 — 즐겨찾기 줄만. 즐겨찾기 없는 회원에게만 격자 위에 안내 「☆ 를 누르면 …」.
-          손잡이 줄(격자가 있을 때만): 가운데 「게시판 접기 ▲ / 게시판 펼치기 ▼」(이 브라우저에 기억 — 처음은 펼침, 그룹 칸을 누르면 펼친다), 오른쪽 「즐겨찾기 편집」(즐겨찾기가 있을 때만 — 아래 시트 `AppSheet` + `BoardFavoriteEditList`).
+          손잡이 줄(격자가 있을 때만): 가운데 「게시판 접기 ▲ / 게시판 펼치기 ▼」(이 브라우저에 기억 — 처음은 펼침, 그룹 칸을 누르면 펼친다). 즐겨찾기 편집은 떠 있는 「+」 단추(`WriteFloatButton` — 펼치면 글쓰기 · 즐겨찾기 편집)로 옮겼다(사용자 2026-12-01).
         두 줄(`nav.app-top-tabs`)만 메뉴 붙이기(`data-sticky-menu`)로 창 위에 붙는다 — 격자·손잡이 줄은 그 옆 형제라 본문과 함께 위로 지나간다.
         상단 띠·사이드 나누기는 데스크톱과 같은 `useMenuItems('bar' | 'side')`(`UtilMenu.split`), 즐겨찾기·격자는 `useBoardFavorites`.
         그룹 이름의 글자 색·굵게·배지는 항목과 같은 `AppMenuItemLabel` — 좁은 탭이라 배지는 작게(`compact`, `AppTopTabs` 와 같다).
@@ -114,7 +114,7 @@
             </div>
         </section>
 
-        <!-- 손잡이 줄 — 가운데 접기/펼치기, 오른쪽 즐겨찾기 편집 -->
+        <!-- 손잡이 줄 — 가운데 접기/펼치기(즐겨찾기 편집은 떠 있는 「+」 단추로 옮겼다 — `WriteFloatButton`) -->
         <div class="relative flex h-9 items-center justify-center" :class="hasGrid && gridOpen ? 'border-t border-hairline' : ''">
             <button
                 v-if="hasGrid"
@@ -128,21 +128,8 @@
                 {{ gridOpen ? t('menu.gridCollapse') : t('menu.gridExpand') }}
                 <i :class="gridOpen ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="text-[0.625rem]" aria-hidden="true" />
             </button>
-            <button
-                v-if="fav.hasFavorites.value"
-                type="button"
-                class="absolute right-1 top-0 inline-flex h-full cursor-pointer items-center px-2 text-xs text-muted-color focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-                data-testid="mobile-favorites-edit"
-                @click="editOpen = true"
-            >
-                {{ t('menu.favEdit') }}
-            </button>
         </div>
     </div>
-
-    <AppSheet v-model:visible="editOpen" :title="t('menu.favEdit')" :description="t('menu.favEditHint')">
-        <BoardFavoriteEditList @done="editOpen = false" />
-    </AppSheet>
 </template>
 
 <script setup lang="ts">
@@ -253,7 +240,7 @@ const gridGroups = computed<GridGroup[]>(() => {
         .filter((group) => group.items.length > 0);
 });
 const hasGrid = computed(() => state.value === 'ready' && gridGroups.value.length > 0);
-/** 격자·손잡이 줄(접기·즐겨찾기 편집)을 그리는가 — 고른 그룹의 격자가 있을 때만 */
+/** 격자·손잡이 줄(접기)을 그리는가 — 고른 그룹의 격자가 있을 때만 */
 const showGridArea = computed(() => visible.value && hasGrid.value);
 
 const visible = computed(() => state.value === 'loading' || state.value === 'error' || tabs.value.length > 0 || fav.rowItems.value.length > 0);
@@ -286,9 +273,6 @@ function openGroup(key: string): void {
     sidePick.open(key);
     if (!gridOpen.value) setGridOpen(true);
 }
-
-/** 즐겨찾기 편집 시트 */
-const editOpen = ref(false);
 
 /** 방금 담아 반짝이는 칸인가 */
 function flashing(row: MenuItemRow): boolean {
