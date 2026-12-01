@@ -17,18 +17,16 @@
         <!-- 펼친 동안 뒤를 살짝 어둡게 — 누르면 닫힌다 -->
         <div v-if="dialOpen" class="fixed inset-0 z-30 bg-black/20" aria-hidden="true" data-testid="write-float-backdrop" @click="dialOpen = false" />
         <div class="fixed top-1/2 z-30 flex -translate-y-1/2" :style="{ right: `${right}px` }" data-testid="write-float" v-bind="$attrs">
-            <!-- 펼친 항목 — 단추 위로 오른쪽 맞춤으로 쌓는다(아이콘 + 글자) -->
-            <ul v-if="dialOpen" :id="menuId" class="absolute bottom-full right-0 m-0 mb-3 flex list-none flex-col items-end gap-2 p-0" data-testid="write-float-menu">
+            <!-- 펼친 항목 — 단추 바로 위에 가운데 맞춰 쌓는 동그란 아이콘 단추(글자 없음, 이름은 툴팁·aria-label — 사용자 2026-12-01) -->
+            <ul v-if="dialOpen" :id="menuId" class="absolute bottom-full left-0 right-0 m-0 mb-3 flex list-none flex-col items-center gap-2.5 p-0" data-testid="write-float-menu">
                 <li v-if="canWrite">
-                    <button type="button" :class="itemClass" data-testid="write-float-write" @click="write">
-                        <span>{{ t('shell.write') }}</span>
-                        <i class="pi pi-pencil text-sm text-primary" aria-hidden="true" />
+                    <button v-tooltip.left="t('shell.write')" type="button" :class="itemClass" :aria-label="t('shell.write')" data-testid="write-float-write" @click="write">
+                        <i class="pi pi-pencil text-base text-primary" aria-hidden="true" />
                     </button>
                 </li>
                 <li v-if="canEditFavorites">
-                    <button type="button" :class="itemClass" data-testid="write-float-favorites" @click="editFavorites">
-                        <span>{{ t('menu.favEdit') }}</span>
-                        <i class="pi pi-star-fill text-sm text-amber-500" aria-hidden="true" />
+                    <button v-tooltip.left="t('menu.favEdit')" type="button" :class="itemClass" :aria-label="t('menu.favEdit')" data-testid="write-float-favorites" @click="editFavorites">
+                        <i class="pi pi-star-fill text-base text-amber-500" aria-hidden="true" />
                     </button>
                 </li>
             </ul>
@@ -110,7 +108,7 @@ const sheetOpen = ref(false);
 const sheetUsed = ref(false);
 
 const itemClass =
-    'flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-surface-0 px-4 text-sm font-medium text-color shadow-lg focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-800';
+    'grid size-10 cursor-pointer place-items-center rounded-full bg-surface-0 shadow-lg focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-800';
 
 function write(): void {
     dialOpen.value = false;
