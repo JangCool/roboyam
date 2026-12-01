@@ -35,10 +35,11 @@
                             class="w-16 shrink-0"
                         />
                         <div class="min-w-0 flex-1">
-                            <p class="m-0 line-clamp-1 break-words text-[0.9375rem] font-medium leading-snug">
-                                <span>{{ titleOf(h) }}</span>
-                                <span v-if="h.post.commentCount > 0" class="ml-1 text-xs font-semibold text-primary">
-                                    <span class="sr-only">{{ t('home.commentCount', { n: h.post.commentCount }) }}</span><span aria-hidden="true">{{ h.post.commentCount }}</span>
+                            <!-- 제목만 말줄임 칸에서 자르고 댓글 수는 그 밖(`shrink-0`) — 긴 제목에서 댓글 수가 같이 잘리지 않게(2026-12-01) -->
+                            <p class="m-0 flex items-end text-[0.9375rem] font-medium leading-snug">
+                                <span class="min-w-0 line-clamp-1 break-words">{{ titleOf(h) }}</span>
+                                <span v-if="h.post.commentCount > 0" class="ml-1 shrink-0 whitespace-nowrap">
+                                    <span class="text-xs font-semibold text-primary"><span class="sr-only">{{ t('home.commentCount', { n: h.post.commentCount }) }}</span><span aria-hidden="true">{{ h.post.commentCount }}</span></span>
                                 </span>
                             </p>
                             <p class="m-0 mt-1.5 flex items-center gap-x-1 text-xs text-muted-color">

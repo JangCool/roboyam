@@ -1,7 +1,7 @@
 <template>
     <!--
         홈 글 목록 가젯의 글 한 줄(community `GadgetPostRow` + `GadgetRowMeta`·`GadgetRowTags`) — 줄 모양 5종(헤드라인·순위·기사·촘촘·뉴스형 한 줄)·사진 자리(오른쪽/왼쪽/없음)·표시 칸(게시판·말머리·댓글·시간·작성자·추천)·
-        게시판 이름 색(자동 = 게시판 표시색 · 고정 색 · 회색)·순위 번호와 색·제목 줄 수·댓글 수(제목 뒤 숫자 / 기사형 말풍선)·NEW/HOT·구입 경로 칩(보통 줄·뉴스형 한 줄 — 점검 D11)·구분선. `hero` 면 첫 글을 크게(큰 사진 + 제목),
+        게시판 이름 색(자동 = 게시판 표시색 · 고정 색 · 회색)·순위 번호와 색·제목 줄 수·댓글 수(제목 뒤 숫자 — 제목만 말줄임으로 자르고 숫자는 늘 보인다 / 기사형 말풍선)·NEW/HOT·구입 경로 칩(보통 줄·뉴스형 한 줄 — 점검 D11)·구분선. `hero` 면 첫 글을 크게(큰 사진 + 제목),
         `leadThumb` 면 첫 글을 작은 사진 줄로(`lead: THUMB` — 왼쪽 작은 사진 + 제목 + 메타, 뉴스형 한 줄 목록이면 큰 사진 + 제목 줄 날짜 + 본문 앞부분 두 줄, home-news-contract).
         추천 표시(`likes`, 줄 정보 「추천 수」를 켰을 때): 글자 「추천 n」 · 엄지 아이콘 + 숫자(`GadgetHighlightMeta` 추천만) · 제목 앞 고정 폭 칸(촘촘·뉴스형 한 줄만, 그 밖은 아이콘).
         줄 간격(`rowSpacing`): 두 줄 줄(헤드라인·기사·순위)의 위아래 여백 보통 10px · 좁게 7px.
@@ -80,12 +80,15 @@
                         <p v-if="row.excerpt" class="m-0 mt-1.5 line-clamp-2 text-[0.8125rem] leading-snug text-muted-color" data-testid="home-post-lead-excerpt">{{ row.excerpt }}</p>
                     </div>
                     <div v-else class="min-w-0 flex-1">
-                        <p class="line-clamp-2 break-words font-semibold leading-snug" :class="look === 'card' ? 'text-[0.9375rem]' : 'text-sm'">
-                            <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" inline :class="prefixClass" />
-                            <PostPurchaseChip :row="row" inline />
-                            <span>{{ row.title }}</span>
-                            <span v-if="commentNumber" class="ml-1 text-xs font-semibold text-primary">
-                                <span class="sr-only">{{ t('home.commentCount', { n: row.commentCount }) }}</span><span aria-hidden="true">{{ look === 'card' ? row.commentCount : `[${row.commentCount}]` }}</span>
+                        <!-- 제목만 말줄임 칸(안쪽 span)에서 자르고 댓글 수는 그 밖(`shrink-0`) — 긴 제목에서 댓글 수가 「…」 뒤로 같이 잘리던 문제. 감싸개가 제목 줄 높이를 물려받아 마지막 줄 기준선에 맞는다 -->
+                        <p class="flex items-end font-semibold leading-snug" :class="look === 'card' ? 'text-[0.9375rem]' : 'text-sm'">
+                            <span class="min-w-0 line-clamp-2 break-words">
+                                <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" inline :class="prefixClass" />
+                                <PostPurchaseChip :row="row" inline />
+                                <span>{{ row.title }}</span>
+                            </span>
+                            <span v-if="commentNumber" class="ml-1 shrink-0 whitespace-nowrap">
+                                <span class="text-xs font-semibold text-primary"><span class="sr-only">{{ t('home.commentCount', { n: row.commentCount }) }}</span><span aria-hidden="true">{{ look === 'card' ? row.commentCount : `[${row.commentCount}]` }}</span></span>
                             </span>
                         </p>
                         <p v-if="metaParts.length" class="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-color">
@@ -134,17 +137,20 @@
                         <!-- 추천 제목 앞 고정 칸(`likes: LEAD` — 엄지 아이콘 + 숫자, 줄마다 같은 자리) -->
                         <GadgetHighlightMeta v-if="likesLead" tag="span" :post="row" order="author" :board="false" :comments="false" :author="false" :date="false" class="w-10 shrink-0" data-testid="home-post-likes-lead" />
                         <!-- 목록형 제목 살짝 굵게(500, 사용자 2026-11-19) — 두 줄 줄(최신글)은 모두, 모바일 인기글은 1위만 -->
-                        <p class="break-words leading-snug" :class="[lines === 1 ? 'line-clamp-1' : 'line-clamp-2', titleSize, rowStyle === 'COMPACT' ? ['min-w-0 flex-1', listRows && rank === 1 ? 'font-medium' : ''] : listLook ? 'font-medium' : '']">
-                            <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" inline :class="prefixClass" />
-                            <span v-if="isNew" class="mr-1 inline-flex items-center justify-center rounded bg-primary px-1.5 py-1 align-[1px] text-[0.625rem] font-bold leading-none text-primary-contrast" data-testid="home-post-new">
-                                <span class="chip-label" aria-hidden="true">{{ t('home.newMark') }}</span><span class="sr-only">{{ t('home.newLabel') }}</span>
+                        <!-- 제목만 말줄임 칸(안쪽 span)에서 자르고 댓글 수는 그 밖(`shrink-0`) — 긴 제목에서 댓글 수가 「…」 뒤로 같이 잘리던 문제(운영 최신글 가젯, 2026-12-01) -->
+                        <p class="flex items-end leading-snug" :class="[titleSize, rowStyle === 'COMPACT' ? ['min-w-0 flex-1', listRows && rank === 1 ? 'font-medium' : ''] : listLook ? 'font-medium' : '']">
+                            <span class="min-w-0 break-words" :class="lines === 1 ? 'line-clamp-1' : 'line-clamp-2'">
+                                <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" inline :class="prefixClass" />
+                                <span v-if="isNew" class="mr-1 inline-flex items-center justify-center rounded bg-primary px-1.5 py-1 align-[1px] text-[0.625rem] font-bold leading-none text-primary-contrast" data-testid="home-post-new">
+                                    <span class="chip-label" aria-hidden="true">{{ t('home.newMark') }}</span><span class="sr-only">{{ t('home.newLabel') }}</span>
+                                </span>
+                                <span v-if="isHot" class="mr-1 inline-flex items-center justify-center rounded bg-red-600 px-1.5 py-1 align-[1px] text-[0.625rem] font-bold leading-none text-white dark:bg-red-500" data-testid="home-post-hot">
+                                    <span class="chip-label" aria-hidden="true">{{ t('home.hotMark') }}</span><span class="sr-only">{{ t('home.hotLabel') }}</span>
+                                </span>
+                                <span>{{ row.title }}</span>
                             </span>
-                            <span v-if="isHot" class="mr-1 inline-flex items-center justify-center rounded bg-red-600 px-1.5 py-1 align-[1px] text-[0.625rem] font-bold leading-none text-white dark:bg-red-500" data-testid="home-post-hot">
-                                <span class="chip-label" aria-hidden="true">{{ t('home.hotMark') }}</span><span class="sr-only">{{ t('home.hotLabel') }}</span>
-                            </span>
-                            <span>{{ row.title }}</span>
-                            <span v-if="commentNumber" class="ml-1 text-xs font-semibold text-primary">
-                                <span class="sr-only">{{ t('home.commentCount', { n: row.commentCount }) }}</span><span aria-hidden="true">{{ look === 'card' ? row.commentCount : `[${row.commentCount}]` }}</span>
+                            <span v-if="commentNumber" class="ml-1 shrink-0 whitespace-nowrap">
+                                <span class="text-xs font-semibold text-primary"><span class="sr-only">{{ t('home.commentCount', { n: row.commentCount }) }}</span><span aria-hidden="true">{{ look === 'card' ? row.commentCount : `[${row.commentCount}]` }}</span></span>
                             </span>
                         </p>
                         <p v-if="metaParts.length || bubble" class="flex items-center gap-x-1 gap-y-0.5 text-xs text-muted-color" :class="rowStyle === 'COMPACT' ? 'shrink-0 flex-nowrap' : [listLook ? 'mt-1.5' : 'mt-1', 'flex-wrap']">
