@@ -7,6 +7,8 @@ import com.community.board.dto.BoardPrefixInfo;
 import com.community.board.dto.EffectiveBoard;
 import com.community.board.service.AuthorMembers;
 import com.community.board.service.AuthorViews;
+import com.community.board.service.BlockedWordDisplay;
+import com.community.board.service.BlockedWordMask;
 import com.community.board.service.BoardActorResolver;
 import com.community.board.service.BoardCatalog;
 import com.community.board.service.ContentRules;
@@ -106,6 +108,8 @@ public class PostQueryService {
     private final AdultBoardGate adultBoards;
     /** 글 줄의 AI 연애상담소 표시(V274 — ai-love-counsel-contract) */
     private final CounselRowReader counselRows;
+    /** 보여 줄 때의 금지어 가림(제목·본문·태그·출처 — board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public PostQueryService(BoardCatalog catalog, PostRepository posts, PostRepositoryQDSL postQueries, PostCounterQueries counters, AuthorViews authors,
                             ViewerBlocks viewerBlocks, DebateReader debate, PollReader pollReader, PollQueries pollQueries, GroupPostGate groupGate,
@@ -113,7 +117,8 @@ public class PostQueryService {
                             BoardStaffActionService staffActions, AdultContentGate adultGate, PostThumbnails thumbnails, SecretPostGate secretGate,
                             PostProcessStatusChanger statusChanger, GlobalNoticeReader globalNotices, PostFeedRows feedRows,
                             PostThumbnailChoices thumbnailChoices, PostTagStore tagStore, TrialPostLinker purchases, AdultBoardGate adultBoards,
-                            CounselRowReader counselRows) {
+                            CounselRowReader counselRows, BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.counselRows = counselRows;
         this.adultBoards = adultBoards;
         this.purchases = purchases;
@@ -342,7 +347,8 @@ public class PostQueryService {
         boolean hidden = r.hiddenAt(now);
         boolean bare = hidden || sealed;
         PostAuthorView author = authors.ofPost(r.id(), r.authorId(), r.guestName(), r.authorIp(), r.anonymousPost(), members, s).withMemo(lens.memoOf(r.authorId()));
-        return new PostRowView(Long.toString(r.id()), hidden ? null : prefixRef(b, r.prefixId()), hidden ? "" : r.title(), hidden ? 0 : r.commentCount(),
+        return new PostRowView(Long.toString(r.id()), hidden ? null : prefixRef(b, r.prefixId()), hidden ? "" : blockedWords.forPost(s, b.id()).text(r.title()),
+                hidden ? 0 : r.commentCount(),
                 !bare && Boolean.TRUE.equals(r.hasImage()), bare ? null : thumbs.get(r.id()), hidden ? AuthorViews.blank(author) : author, r.createdAt(), r.viewCount(), r.likeCount(),
                 r.pinnedAt() != null, !hidden && Boolean.TRUE.equals(r.adult()), r.publicHiddenReason(now, b.staffHiddenNotice()),
                 hidden ? null : lens.blockedOf(r.authorId(), r.title()), !bare && polls.contains(r.id()), bare ? null : deals.get(r.id()), r.secretPost(),
@@ -417,18 +423,19 @@ public class PostQueryService {
         DebateReader.Status highlight = debate.status(post.getId(), now);
         PostDealView deal = post.isGroupPost() ? null : dealReader.forPost(post, b, userId, now);
         boolean staffAuthor = staffAuthor(b, post, userId);
+        BlockedWordMask words = blockedWords.forPost(s, b.id()); // 이웃 글도 같은 게시판이다
         return new PostDetailView(Long.toString(post.getId()), new PostBoardRefView(Long.toString(b.id()), b.slug(), b.name(), b.nameEn(), b.color(), b.listEmoji()),
-                prefixRef(b, post.getPrefixId()), post.getTitle(), post.getContentFormat().name(), post.getContent(),
+                prefixRef(b, post.getPrefixId()), words.text(post.getTitle()), post.getContentFormat().name(), words.content(post.getContentFormat(), post.getContent()),
                 author, post.getCreatedAt(), post.getEditedAt(), viewCount,
                 post.getLikeCount(), liked, post.getCommentCount(), post.isAdult(), userId != null && userId.equals(post.getAuthorId()),
-                protection(b, post), post.getDeleteScheduledAt(), older.map(n -> new PostNeighborView(Long.toString(n.id()), n.title())).orElse(null),
-                newer.map(n -> new PostNeighborView(Long.toString(n.id()), n.title())).orElse(null), Boolean.TRUE.equals(s.security().externalLinkNofollow()),
+                protection(b, post), post.getDeleteScheduledAt(), older.map(n -> new PostNeighborView(Long.toString(n.id()), words.text(n.title()))).orElse(null),
+                newer.map(n -> new PostNeighborView(Long.toString(n.id()), words.text(n.title()))).orElse(null), Boolean.TRUE.equals(s.security().externalLinkNofollow()),
                 lens.blockedOf(post.getAuthorId(), post.getTitle()), highlight.highlighted(), debate.summary(highlight, post, b, userId, now),
                 pollReader.forPost(post, userId, now), group, deal, dealReader.moderationFor(deal, b, userId), warnings,
                 staffAuthor || BoardStaffActionService.noticeOrPinned(b, post), staffAuthor, post.isSecret(),
                 PostProcessStatus.effective(b, post.getProcessStatus()), PostProcessStatus.effectiveAt(b, post.getProcessStatusAt()),
                 statusChanger.lastNote(b, post.getId()), new PostViewerView(canChangeStatus(b, s, post, userId)), thumbnailFor(post, userId),
-                tagStore.of(post.getId()), PostSources.fromJson(post.getSources()), purchases.view(post));
+                words.tags(tagStore.of(post.getId())), words.sources(PostSources.fromJson(post.getSources())), purchases.view(post));
     }
 
     /**

@@ -56,12 +56,16 @@ public class PublicBoardService {
     private final PostTagQueries tagQueries;
     private final AdultBoardGate adultBoards;
     private final PointPolicy pointPolicy;
+    /** 태그 제안의 금지어 가림(board-contract 「금지어」 — 보여 줄 때도 가림) */
+    private final BlockedWordDisplay blockedWords;
 
     /** 글쓰기 태그 추천으로 한 번에 주는 최대 태그 수 */
     static final int TAG_SUGGEST_MAX = 300;
 
     public PublicBoardService(BoardCatalog catalog, BoardActorResolver actors, DealSettingsReader dealSettings, BoardStaffActionService staffActions,
-                              BoardSanctionService boardSanctions, PostTagQueries tagQueries, AdultBoardGate adultBoards, PointPolicy pointPolicy) {
+                              BoardSanctionService boardSanctions, PostTagQueries tagQueries, AdultBoardGate adultBoards, PointPolicy pointPolicy,
+                              BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.pointPolicy = pointPolicy;
         this.adultBoards = adultBoards;
         this.catalog = catalog;
@@ -162,8 +166,9 @@ public class PublicBoardService {
      * 「태그 쓰기」가 꺼진 게시판이면 빈 목록. 없거나 소모임 게시판이면 404, 꺼졌으면 403.
      */
     public List<TagCountView> tags(String slug, Long viewerId) {
-        EffectiveBoard b = adultBoards.requireBoard(requireActive(catalog.snapshot(), slug), viewerId); // 성인 전용 게시판 — 숨김 404 · 핀 필요 403
-        return b.tagsEnabled() ? tagQueries.suggestions(b.id(), TAG_SUGGEST_MAX) : List.of();
+        BoardCatalogSnapshot s = catalog.snapshot();
+        EffectiveBoard b = adultBoards.requireBoard(requireActive(s, slug), viewerId); // 성인 전용 게시판 — 숨김 404 · 핀 필요 403
+        return b.tagsEnabled() ? blockedWords.forPost(s, b.id()).tagCounts(tagQueries.suggestions(b.id(), TAG_SUGGEST_MAX)) : List.of();
     }
 
     /** 켜진 게시판 — 없거나 소모임 게시판이면 404, 꺼졌으면 403 */

@@ -1,5 +1,6 @@
 package com.community.hotdeal.service;
 
+import com.community.board.service.BlockedWordDisplay;
 import com.community.board.dto.BoardActor;
 import com.community.board.dto.BoardCatalogSnapshot;
 import com.community.board.dto.EffectiveBoard;
@@ -58,9 +59,13 @@ public class DealLinkService {
     private final PostQueryService posts;
     private final PostDealRepository deals;
     private final ObjectProvider<Clock> clocks;
+    /** 다시 올리기 미리 채움 제목의 금지어 가림(board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public DealLinkService(BoardCatalog catalog, BoardActorResolver actors, DealLinkInspector inspector, DealRuleBook rules, DealSettingsReader settings,
-                           DealReader reader, DealLinkCheckLimiter limiter, PostQueryService posts, PostDealRepository deals, ObjectProvider<Clock> clocks) {
+                           DealReader reader, DealLinkCheckLimiter limiter, PostQueryService posts, PostDealRepository deals, ObjectProvider<Clock> clocks,
+                           BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.catalog = catalog;
         this.actors = actors;
         this.inspector = inspector;
@@ -122,7 +127,7 @@ public class DealLinkService {
             throw new DealNotEndedException();
         }
         DealImageView image = PostDealEntity.IMAGE_OG.equals(deal.getImageSource()) ? new DealImageView(deal.getImageUrl(), PostDealEntity.IMAGE_OG, null, null) : null;
-        return new DealPrefillView(Long.toString(post.getId()), post.getTitle(), deal.getStoreName(), deal.getProductUrl(), image);
+        return new DealPrefillView(Long.toString(post.getId()), blockedWords.title(post.getBoardId(), post.getTitle()), deal.getStoreName(), deal.getProductUrl(), image);
     }
 
     public List<DealSameRefView> same(String postId) {

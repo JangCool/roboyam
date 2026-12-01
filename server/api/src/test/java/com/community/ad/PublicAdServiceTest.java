@@ -12,6 +12,7 @@ import com.community.ad.service.PublicAdService;
 import com.community.ad.service.PublicAdService.Visitor;
 import com.community.bizapplication.BizApplicationApiTestBase;
 import com.community.bizapplication.service.BizPeriods;
+import com.community.board.service.BlockedWordDisplay;
 import com.community.board.service.BoardCatalog;
 import com.community.board.service.PublicBoardService;
 import com.community.zconfiguration.crypto.BlindIndex;
@@ -450,7 +451,7 @@ class PublicAdServiceTest extends BizApplicationApiTestBase {
         BizPeriods.Period p = freshPeriod(3);
         long id = scheduled("TEXT_LINE", p);
         inside(p);
-        PublicAdService noKey = new PublicAdService(publicStore, placementStore, catalog, new BlindIndex(""), clocks);
+        PublicAdService noKey = new PublicAdService(publicStore, placementStore, catalog, new BlindIndex(""), clocks, new BlockedWordDisplay(catalog));
         assertThat(noKey.impressions(guest("203.0.113.50"), new PublicAdView.Impressions(List.of(new PublicAdView.Impression(Long.toString(id), 1, "HOME")))))
                 .isZero();
         assertThat(noKey.click(new Visitor(newMember(), "203.0.113.50", UA), Long.toString(id), new PublicAdView.Click(1, "HOME"))).isFalse();

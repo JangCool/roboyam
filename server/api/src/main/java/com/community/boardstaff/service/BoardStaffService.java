@@ -1,5 +1,7 @@
 package com.community.boardstaff.service;
 
+import com.community.board.service.BlockedWordDisplay;
+import com.community.board.service.BlockedWordMask;
 import com.community.boardstaff.dto.request.BoardSanctionIssueRequest;
 import com.community.boardstaff.dto.request.BoardSanctionLiftRequest;
 import com.community.boardstaff.dto.response.BoardSanctionActiveView;
@@ -47,8 +49,11 @@ public class BoardStaffService {
     private final BoardSanctionService sanctions;
     private final BoardStaffActionService staffActions;
     private final AnonymousAuthorLookup anonymousAuthors;
+    /** 보여 줄 때의 금지어 가림(처리 대상 글 제목·발췌·비회원 이름, 제재 근거 글 제목 — board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
-    public BoardStaffService(BoardSanctionService sanctions, BoardStaffActionService staffActions, AnonymousAuthorLookup anonymousAuthors) {
+    public BoardStaffService(BoardSanctionService sanctions, BoardStaffActionService staffActions, AnonymousAuthorLookup anonymousAuthors, BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.sanctions = sanctions;
         this.staffActions = staffActions;
         this.anonymousAuthors = anonymousAuthors;
@@ -200,21 +205,23 @@ public class BoardStaffService {
     }
 
     /** 처리 내역 한 줄 — 처리자는 매니저(·운영자 회원 계정)에게만, 되돌린 사람·사유는 싣지 않는다(정책 8). {@code canRestore} 는 줄마다 판정한 값 */
-    private static BoardStaffActionRowView actionRow(ActionRow r, boolean manager, boolean canRestore) {
+    private BoardStaffActionRowView actionRow(ActionRow r, boolean manager, boolean canRestore) {
+        BlockedWordMask words = blockedWords.mask();
         BoardStaffActionRowView.Actor actor = manager && r.actorRole() != null ? new BoardStaffActionRowView.Actor(nz(r.actorNickname()), r.actorRole()) : null;
         return new BoardStaffActionRowView(Long.toString(r.id()), r.apiKind(), r.reasonCode(),
-                new BoardStaffActionRowView.Target(Long.toString(r.postId()), r.commentId() == null ? null : Long.toString(r.commentId()), nz(r.targetTitle()),
-                        r.targetExcerpt()),
-                new BoardStaffActionRowView.Author(r.anonymousTarget() ? "" : nz(r.authorName()), r.anonymousTarget()), actor, r.createdAt(),
+                new BoardStaffActionRowView.Target(Long.toString(r.postId()), r.commentId() == null ? null : Long.toString(r.commentId()), words.text(nz(r.targetTitle())),
+                        words.text(r.targetExcerpt())),
+                new BoardStaffActionRowView.Author(r.anonymousTarget() ? "" : words.text(nz(r.authorName())), r.anonymousTarget()), actor, r.createdAt(),
                 r.restoredAt() == null ? null : new BoardStaffActionRowView.Restored(r.restoredAt()), canRestore);
     }
 
     /** 내역 한 줄 — 처리자는 매니저에게만, 해제한 사람은 싣지 않는다 */
-    private static BoardStaffSanctionRowView row(BoardSanctionRow r, boolean manager, boolean canLift, Instant now) {
+    private BoardStaffSanctionRowView row(BoardSanctionRow r, boolean manager, boolean canLift, Instant now) {
         BoardSanctionIssuerView issuer = manager && r.issuedRole() != null ? new BoardSanctionIssuerView(nz(r.issuedByNickname()), r.issuedRole()) : null;
         BoardSanctionLiftInfoView lift = r.liftedAt() == null ? null : new BoardSanctionLiftInfoView(r.liftReason(), r.liftedAt());
         BoardSanctionSourceView source = r.postId() == null ? null
-                : new BoardSanctionSourceView(Long.toString(r.postId()), r.commentId() == null ? null : Long.toString(r.commentId()), r.sourceTitle());
+                : new BoardSanctionSourceView(Long.toString(r.postId()), r.commentId() == null ? null : Long.toString(r.commentId()),
+                blockedWords.mask().text(r.sourceTitle()));
         return new BoardStaffSanctionRowView(Long.toString(r.id()), r.no(),
                 r.sealed() ? BoardSanctionTargetView.SEALED : new BoardSanctionTargetView(Long.toString(r.userId()), nz(r.nickname()), false), r.kind().name(),
                 r.reasonCode(), r.reasonText(), r.effectiveStatus(now).name(), r.startsAt(), r.endsAt(), r.createdAt(), issuer, lift, source,

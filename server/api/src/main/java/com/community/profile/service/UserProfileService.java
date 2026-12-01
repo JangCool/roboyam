@@ -6,6 +6,7 @@ import com.community.board.dto.BoardCatalogSnapshot;
 import com.community.board.dto.EffectiveBoard;
 import com.community.board.service.AuthorMembers;
 import com.community.board.service.AuthorViews;
+import com.community.board.service.BlockedWordDisplay;
 import com.community.business.service.BusinessEligibility;
 import com.community.operator.service.OperatorMemberAccountService;
 import com.community.board.service.BoardCatalog;
@@ -92,11 +93,15 @@ public class UserProfileService {
     private final AiMemberDirectory aiMembers;
     private final XpProgressReader xpProgress;
     private final TitleDisplayService titleDisplay;
+    /** 보여 줄 때의 금지어 가림(글 제목·댓글 미리보기 — board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public UserProfileService(UserRepository users, ProfileRepository profiles, UserActivityQueries activity, BoardCatalog catalog, AuthorViews authors,
                               ViewerBlocks viewerBlocks, PollQueries polls, ShopDecorationResolver decorations, PostFeedRows feedRows,
                               GroupQueryService groups, BusinessEligibility businesses, OperatorMemberAccountService operatorAccounts,
-                              AiMemberDirectory aiMembers, XpProgressReader xpProgress, TitleDisplayService titleDisplay) {
+                              AiMemberDirectory aiMembers, XpProgressReader xpProgress, TitleDisplayService titleDisplay,
+                              BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.titleDisplay = titleDisplay;
         this.xpProgress = xpProgress;
         this.aiMembers = aiMembers;
@@ -195,8 +200,9 @@ public class UserProfileService {
         List<AuthorCommentRowView> items = page.stream().map(r -> {
             EffectiveBoard b = s.board(r.boardId()).orElseThrow();
             String text = RichText.plainOf(r.format(), r.content());
-            return new AuthorCommentRowView(Long.toString(r.id()), Long.toString(r.postId()), r.postTitle(), new CommentBoardRefView(b.slug(), b.name(), b.nameEn()),
-                    preview(text), r.likeCount(), r.reply(), r.createdAt(), lens.blockedOf(m.id(), text));
+            return new AuthorCommentRowView(Long.toString(r.id()), Long.toString(r.postId()), blockedWords.forPost(s, b.id()).text(r.postTitle()),
+                    new CommentBoardRefView(b.slug(), b.name(), b.nameEn()),
+                    preview(blockedWords.mask(s).text(text)), r.likeCount(), r.reply(), r.createdAt(), lens.blockedOf(m.id(), text));
         }).toList();
         return new AuthorCommentPageView(items, more, more ? items.get(items.size() - 1).id() : null);
     }
@@ -213,7 +219,7 @@ public class UserProfileService {
         PostAuthorView author = authors.ofPost(r.id(), r.authorId(), r.guestName(), r.authorIp(), r.anonymousPost(), members, s).withMemo(lens.memoOf(r.authorId()));
         PostPrefixRefView prefix = hidden ? null : b.prefix(r.prefixId()).map(p -> new PostPrefixRefView(Long.toString(p.id()), p.name(), p.staffOnly(), p.color(), p.counsel()))
                 .orElse(null);
-        return new PostFeedRowView(Long.toString(r.id()), prefix, hidden ? "" : r.title(), hidden ? 0 : r.commentCount(), !hidden && Boolean.TRUE.equals(r.hasImage()),
+        return new PostFeedRowView(Long.toString(r.id()), prefix, hidden ? "" : blockedWords.forPost(s, b.id()).text(r.title()), hidden ? 0 : r.commentCount(), !hidden && Boolean.TRUE.equals(r.hasImage()),
                 null, hidden ? AuthorViews.blank(author) : author, r.createdAt(), r.viewCount(), r.likeCount(), r.pinnedAt() != null,
                 !hidden && Boolean.TRUE.equals(r.adult()), r.publicHiddenReason(now, b.staffHiddenNotice()), hidden ? null : lens.blockedOf(r.authorId(), r.title()),
                 !hidden && withPoll.contains(r.id()),

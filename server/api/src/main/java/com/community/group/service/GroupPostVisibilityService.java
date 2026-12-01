@@ -1,5 +1,7 @@
 package com.community.group.service;
 
+import com.community.board.service.BlockedWordDisplay;
+import com.community.board.service.BlockedWordMask;
 import com.community.board.exception.NotAuthorException;
 import com.community.group.dto.GroupRuleValues;
 import com.community.group.dto.request.GroupPostVisibilityRequest;
@@ -89,10 +91,14 @@ public class GroupPostVisibilityService {
     private final GroupPeople people;
     private final GroupNotices notices;
     private final SnowflakeIdGenerator ids;
+    /** 발행 요청 줄의 글 제목 금지어 가림(board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public GroupPostVisibilityService(GroupAccess access, GroupMemberRepository members, PostRepository posts, GroupPublishRequestRepository requests,
                                       GroupPublishRequestQueries requestQueries, GroupVisibilityChangeRepository changes, GroupPostQueries groupPosts,
-                                      GroupVisibilityPolicy policy, GroupPeople people, GroupNotices notices, SnowflakeIdGenerator ids) {
+                                      GroupVisibilityPolicy policy, GroupPeople people, GroupNotices notices, SnowflakeIdGenerator ids,
+                                      BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.access = access;
         this.members = members;
         this.posts = posts;
@@ -418,10 +424,11 @@ public class GroupPostVisibilityService {
                 active.add(group.getLeaderId());
             }
         }
+        BlockedWordMask words = blockedWords.mask(); // 소모임 게시판 — 공지 게시판 예외가 없다
         List<GroupVisibilityViews.RequestRow> items = rows.stream().map(r -> {
             GroupPublishRequestEntity req = r.request();
             boolean edited = r.postEditedAt() != null && r.postEditedAt().isAfter(req.getRequestedAt());
-            return new GroupVisibilityViews.RequestRow(new GroupVisibilityViews.RequestPost(Long.toString(req.getPostId()), r.title(), r.postCreatedAt(),
+            return new GroupVisibilityViews.RequestRow(new GroupVisibilityViews.RequestPost(Long.toString(req.getPostId()), words.text(r.title()), r.postCreatedAt(),
                     r.postEditedAt()), r.authorId() == null ? null : GroupUsers.of(persons.of(r.authorId())), req.getNote(), req.getRequestedAt(), edited,
                     r.authorId() != null && active.contains(r.authorId()), req.getRejectCount());
         }).toList();

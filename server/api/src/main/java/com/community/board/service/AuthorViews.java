@@ -43,9 +43,12 @@ public class AuthorViews {
     private final UserRepository users;
     private final AiMemberDirectory aiMembers;
     private final TitleDisplayService titleDisplay;
+    /** 비회원 이름의 금지어 가림(저장 때 가리는 칸 — 보여 줄 때도 지금 목록으로) */
+    private final BlockedWordDisplay blockedWords;
 
     public AuthorViews(ProfileRepository profiles, ShopDecorationResolver decorations, BusinessEligibility businesses, OperatorMemberAccountService operatorAccounts,
-                       UserRepository users, AiMemberDirectory aiMembers, TitleDisplayService titleDisplay) {
+                       UserRepository users, AiMemberDirectory aiMembers, TitleDisplayService titleDisplay, BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.titleDisplay = titleDisplay;
         this.aiMembers = aiMembers;
         this.users = users;
@@ -109,7 +112,7 @@ public class AuthorViews {
      */
     public PostAuthorView of(Long authorId, String guestName, String authorIp, AuthorMembers members, BoardCatalogSnapshot catalog) {
         if (authorId == null) {
-            return new PostAuthorView(GUEST, null, guestName == null ? "" : guestName, null, null, null, maskIp(authorIp), null, null, null, null, false, false, null, null, null, null, null);
+            return new PostAuthorView(GUEST, null, guestName == null ? "" : blockedWords.mask(catalog).text(guestName), null, null, null, maskIp(authorIp), null, null, null, null, false, false, null, null, null, null, null);
         }
         ProfileEntity profile = members.get(authorId);
         String gradeKey = profile == null ? null : profile.getGradeKey();

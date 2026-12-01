@@ -3,6 +3,7 @@ package com.community.search.service;
 import com.community.adultboard.service.AdultBoardGate;
 import com.community.board.dto.BoardCatalogSnapshot;
 import com.community.board.dto.EffectiveBoard;
+import com.community.board.service.BlockedWordDisplay;
 import com.community.board.service.BoardCatalog;
 import com.community.board.service.PublicBoardService;
 import com.community.post.dto.PostRowData;
@@ -67,9 +68,12 @@ public class SearchService {
     private final AdultContentGate adultGate;
     private final AdultBoardGate adultBoards;
     private final TransactionTemplate tx;
+    /** 본문 조각의 금지어 가림(제목은 줄 만들기가 가린다) */
+    private final BlockedWordDisplay blockedWords;
 
     public SearchService(BoardCatalog catalog, PostSearchQueries searches, PostFeedRepositoryQDSL feeds, PostFeedRows rows, AdultContentGate adultGate,
-                         AdultBoardGate adultBoards, PlatformTransactionManager txManager) {
+                         AdultBoardGate adultBoards, PlatformTransactionManager txManager, BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.adultBoards = adultBoards;
         this.adultGate = adultGate;
         this.catalog = catalog;
@@ -171,7 +175,7 @@ public class SearchService {
             PostRowData r = found.get(hit.id());
             if (r != null) {
                 ordered.add(r);
-                snippets.put(Long.toString(hit.id()), snippetOf(hit));
+                snippets.put(Long.toString(hit.id()), blockedWords.forPost(s, r.boardId()).text(snippetOf(hit)));
             }
         }
         List<SearchRowView> items = new ArrayList<>(ordered.size());

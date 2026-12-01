@@ -3,6 +3,8 @@ package com.community.tips.service;
 import com.community.board.dto.BoardCatalogSnapshot;
 import com.community.board.dto.EffectiveBoard;
 import com.community.board.service.BoardCatalog;
+import com.community.board.service.BlockedWordDisplay;
+import com.community.board.service.BlockedWordMask;
 import com.community.highlight.service.HighlightPicks;
 import com.community.highlight.service.HighlightPlaces;
 import com.community.post.dto.PostRowData;
@@ -74,9 +76,12 @@ public class TipsService {
     private final HighlightPicks highlightPicks;
     private final PostTagStore tagStore;
     private final PostTagQueries tagQueries;
+    /** 보여 줄 때의 금지어 가림(요약·태그·태그 칩 — 제목은 줄 만들기가 가린다, board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public TipsService(BoardCatalog catalog, TipsPostQueries queries, PostRepository posts, PostFeedRows rows, HighlightPicks highlightPicks,
-                       PostTagStore tagStore, PostTagQueries tagQueries) {
+                       PostTagStore tagStore, PostTagQueries tagQueries, BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.tagStore = tagStore;
         this.tagQueries = tagQueries;
         this.catalog = catalog;
@@ -132,7 +137,7 @@ public class TipsService {
         fillRows.forEach(r -> headline.add(TipsPostView.of(r, excerpts.get(r.id()), tags.getOrDefault(r.id(), List.of()))));
         List<TipsPostView> mostViewed = viewedRows.stream().map(r -> TipsPostView.of(r, excerpts.get(r.id()), tags.getOrDefault(r.id(), List.of()))).toList();
         // 태그 칩 — 묶음(또는 고른 게시판) 글에 최근 30일 많이 달린 태그
-        List<TagCountView> chipsOfTags = tagQueries.popular(scope, TAG_DAYS, TAG_CHIPS, now);
+        List<TagCountView> chipsOfTags = blockedWords.mask(s).tagCounts(tagQueries.popular(scope, TAG_DAYS, TAG_CHIPS, now));
         return new TipsOverviewView(chips, headline.size() > HEADLINE_SIZE ? headline.subList(0, HEADLINE_SIZE) : headline, mostViewed, chipsOfTags);
     }
 
@@ -192,7 +197,7 @@ public class TipsService {
             return out;
         }
         for (PostEntity p : posts.findAllById(ids)) {
-            String text = excerpt(p.plainContent());
+            String text = blockedWords.forPost(p.getBoardId()).text(excerpt(p.plainContent()));
             if (text != null) {
                 out.put(Long.toString(p.getId()), text);
             }
@@ -204,7 +209,8 @@ public class TipsService {
     private Map<String, List<String>> tags(Collection<PostFeedRowView> list) {
         List<Long> ids = list.stream().filter(r -> r.hiddenReason() == null).map(r -> Long.parseLong(r.id())).distinct().toList();
         Map<String, List<String>> out = new HashMap<>();
-        tagStore.of(ids).forEach((id, t) -> out.put(Long.toString(id), t));
+        BlockedWordMask words = blockedWords.mask(); // 묶음에 공지 게시판은 없다
+        tagStore.of(ids).forEach((id, t) -> out.put(Long.toString(id), words.tags(t)));
         return out;
     }
 

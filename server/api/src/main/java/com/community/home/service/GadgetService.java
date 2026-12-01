@@ -8,6 +8,7 @@ import org.springframework.cache.CacheManager;
 import com.community.board.dto.BoardCatalogSnapshot;
 import com.community.board.dto.EffectiveBoard;
 import com.community.board.entity.BoardGadget;
+import com.community.board.service.BlockedWordDisplay;
 import com.community.board.service.BoardCatalog;
 import com.community.board.service.BoardFields;
 import com.community.group.service.GroupQueryService;
@@ -132,13 +133,16 @@ public class GadgetService {
     private final CacheManager caches;
     private final PostRepository posts;
     private final PostTagStore tagStore;
+    /** 보여 줄 때의 금지어 가림(대표 글 본문 앞부분 — 제목은 줄 만들기가 가린다, board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public GadgetService(PublicSiteService site, HomeLayoutRepository layouts, GadgetRepository gadgets, BoardCatalog catalog,
                              PostFeedRepositoryQDSL feeds, PostFeedRows rows, PopularService popular, HighlightPicks highlightPicks,
                              GroupQueryService groups, GroupBuyMemberService groupBuys, GroupBuySalesSwitch sales,
                              GadgetPageRepository pages, GadgetPageLayoutRepository pageLayouts, GadgetPageFolders folders,
                              BoardLayoutRepository boardLayouts, DealQueries dealQueries, DealSettingsReader dealSettings, AdultBoardGate adultBoards,
-                             CacheManager caches, PostRepository posts, PostTagStore tagStore) {
+                             CacheManager caches, PostRepository posts, PostTagStore tagStore, BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.tagStore = tagStore;
         this.caches = caches;
         this.posts = posts;
@@ -484,7 +488,7 @@ public class GadgetService {
         if (row.hiddenReason() != null || row.adult()) {
             return null;
         }
-        return posts.findById(Long.parseLong(row.id())).map(p -> TipsService.excerpt(p.plainContent())).orElse(null);
+        return posts.findById(Long.parseLong(row.id())).map(p -> blockedWords.forPost(p.getBoardId()).text(TipsService.excerpt(p.plainContent()))).orElse(null);
     }
 
     private PostListDataView postListRows(JsonNode config, Ctx ctx) {

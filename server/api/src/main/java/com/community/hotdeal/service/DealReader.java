@@ -1,5 +1,7 @@
 package com.community.hotdeal.service;
 
+import com.community.board.service.BlockedWordDisplay;
+import com.community.board.service.BlockedWordMask;
 import com.community.board.dto.EffectiveBoard;
 import com.community.hotdeal.dto.DealSettings;
 import com.community.hotdeal.dto.response.DealSameRefView;
@@ -34,8 +36,12 @@ public class DealReader {
     private final DealSettingsReader settings;
     private final DealViewAssembler assembler;
     private final DealModeration moderation;
+    /** 같은 딜 제목의 금지어 가림(board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
-    public DealReader(PostDealRepository deals, DealQueries queries, DealSettingsReader settings, DealViewAssembler assembler, DealModeration moderation) {
+    public DealReader(PostDealRepository deals, DealQueries queries, DealSettingsReader settings, DealViewAssembler assembler, DealModeration moderation,
+                      BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.moderation = moderation;
         this.deals = deals;
         this.queries = queries;
@@ -123,8 +129,9 @@ public class DealReader {
     }
 
     public List<DealSameRefView> same(String key, Long excludePostId, Instant now, int limit) {
+        BlockedWordMask words = blockedWords.mask();
         return queries.sameDeals(key, excludePostId, settings.current().autoExpireDays(), now, limit).stream()
-                .map(r -> new DealSameRefView(Long.toString(r.postId()), r.title(), r.dealPrice(), r.shippingFee(), r.createdAt())).toList();
+                .map(r -> new DealSameRefView(Long.toString(r.postId()), words.text(r.title()), r.dealPrice(), r.shippingFee(), r.createdAt())).toList();
     }
 
     PostDealView view(PostDealEntity d, int likeCount, DealQueries.EndCounts counts, String mine, int sameCount, DealSettings s, Instant now) {

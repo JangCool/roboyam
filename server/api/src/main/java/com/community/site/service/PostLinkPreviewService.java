@@ -1,5 +1,7 @@
 package com.community.site.service;
 
+import com.community.board.service.BlockedWordDisplay;
+import com.community.board.service.BlockedWordMask;
 import com.community.board.service.BoardCatalog;
 import com.community.board.service.RichText;
 import com.community.group.service.GroupPostGate;
@@ -45,8 +47,12 @@ public class PostLinkPreviewService {
     private final GroupPostGate gate;
     private final PostThumbnails thumbnails;
     private final SiteAssets assets;
+    /** 제목·설명의 금지어 가림(board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
-    public PostLinkPreviewService(PostRepository posts, BoardCatalog catalog, GroupPostGate gate, PostThumbnails thumbnails, SiteAssets assets) {
+    public PostLinkPreviewService(PostRepository posts, BoardCatalog catalog, GroupPostGate gate, PostThumbnails thumbnails, SiteAssets assets,
+                                  BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.posts = posts;
         this.catalog = catalog;
         this.gate = gate;
@@ -77,7 +83,8 @@ public class PostLinkPreviewService {
             }
             gate.resolve(catalog.snapshot(), post, null); // 비회원이 열 수 없으면 예외(404·403) — 미리보기도 내지 않는다
             String image = thumbnails.of(List.of(id)).get(id);
-            return PostLinkResult.of(new PostLinkPreview(post.getTitle(), excerpt(RichText.plainOf(post.getContentFormat(), post.getContent())),
+            BlockedWordMask words = blockedWords.forPost(post.getBoardId());
+            return PostLinkResult.of(new PostLinkPreview(words.text(post.getTitle()), words.text(excerpt(RichText.plainOf(post.getContentFormat(), post.getContent()))),
                     image == null ? null : assets.absolute(image, snapshot.publicUrl()), canonicalUrl(id, snapshot.publicUrl())));
         } catch (RuntimeException e) {
             log.debug("글 {} 공유 미리보기를 만들지 않는다: {}", id, e.toString());
