@@ -5,6 +5,7 @@ import com.community.board.dto.BoardCatalogSnapshot;
 import com.community.board.dto.EffectiveBoard;
 import com.community.board.service.AuthorMembers;
 import com.community.board.service.AuthorViews;
+import com.community.board.service.BlockedWordDisplay;
 import com.community.debate.dto.DebateVotesView;
 import com.community.debate.entity.PostDebateEntity;
 import com.community.debate.repository.master.DebateQueries;
@@ -53,9 +54,13 @@ public class PostFeedRows {
     private final PostDebateRepository debateRows;
     private final DebateQueries debateQueries;
     private final com.community.trial.service.TrialPostLinker purchases;
+    /** 보여 줄 때의 금지어 가림(제목 — board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public PostFeedRows(AuthorViews authors, ViewerBlocks viewerBlocks, PollQueries polls, GroupRepository groups, DealReader deals, PostThumbnails thumbnails,
-                        PostDebateRepository debateRows, DebateQueries debateQueries, com.community.trial.service.TrialPostLinker purchases) {
+                        PostDebateRepository debateRows, DebateQueries debateQueries, com.community.trial.service.TrialPostLinker purchases,
+                        BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.purchases = purchases;
         this.debateRows = debateRows;
         this.debateQueries = debateQueries;
@@ -233,7 +238,7 @@ public class PostFeedRows {
         boolean hidden = r.hiddenAt(now);
         boolean bare = hidden || sealed;
         PostAuthorView author = authors.ofPost(r.id(), r.authorId(), r.guestName(), r.authorIp(), r.anonymousPost(), members, s).withMemo(lens.memoOf(r.authorId()));
-        return new PostRowView(Long.toString(r.id()), hidden ? null : PostQueryService.prefixRef(b, r.prefixId()), hidden ? "" : r.title(),
+        return new PostRowView(Long.toString(r.id()), hidden ? null : PostQueryService.prefixRef(b, r.prefixId()), hidden ? "" : blockedWords.forPost(s, b.id()).text(r.title()),
                 hidden ? 0 : r.commentCount(), !bare && Boolean.TRUE.equals(r.hasImage()), bare ? null : thumbs.get(r.id()), hidden ? AuthorViews.blank(author) : author, r.createdAt(),
                 r.viewCount(), r.likeCount(), r.pinnedAt() != null, !hidden && Boolean.TRUE.equals(r.adult()), r.publicHiddenReason(now, b.staffHiddenNotice()),
                 hidden ? null : lens.blockedOf(r.authorId(), r.title()), !bare && withPoll.contains(r.id()), bare ? null : deal, r.secretPost(),

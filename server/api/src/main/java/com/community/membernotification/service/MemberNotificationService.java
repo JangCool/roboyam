@@ -5,6 +5,8 @@ import com.community.board.dto.EffectiveBoard;
 import com.community.board.entity.BoardNotificationSettingEntity;
 import com.community.board.repository.master.BoardNotificationSettingRepository;
 import com.community.board.service.BoardCatalog;
+import com.community.board.service.BlockedWordDisplay;
+import com.community.board.service.BlockedWordMask;
 import com.community.board.service.RichText;
 import com.community.comment.entity.CommentEntity;
 import com.community.membernotification.dto.response.MemberNotificationItemView;
@@ -85,10 +87,13 @@ public class MemberNotificationService {
     private final BoardNotificationSettingRepository boardNotifySettings;
     private final Messages messages;
     private final MemberNotificationMessages texts;
+    /** 보여 줄 때의 금지어 가림(글 제목·댓글 미리보기·그린 문구·비회원 이름 — board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public MemberNotificationService(MemberNotificationRepositoryQDSL notifications, PostRepository posts, ProfileRepository profiles, UserRepository users,
                                      BoardCatalog catalog, BoardNotificationSettingRepository boardNotifySettings, Messages messages,
-                                     MemberNotificationMessages texts) {
+                                     MemberNotificationMessages texts, BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.notifications = notifications;
         this.posts = posts;
         this.profiles = profiles;
@@ -193,19 +198,22 @@ public class MemberNotificationService {
                                             Locale locale, String recipientName) {
         MemberNotificationType type = MemberNotificationType.of(row.getType()).orElse(MemberNotificationType.COMMENT);
         Map<String, Object> payload = payloadOf(row.getPayload());
+        PostEntity postRow = row.getPostId() == null ? null : postById.get(row.getPostId());
+        BlockedWordMask words = blockedWords.forPost(snapshot, postRow == null ? null : postRow.getBoardId()); // 공지 게시판 글이면 글 칸은 그대로
+        BlockedWordMask commentWords = blockedWords.mask(snapshot);
 
         NotificationPostRefView post = null;
         boolean postAvailable = false;
         if (row.getPostId() != null) {
             PostEntity p = postById.get(row.getPostId());
             postAvailable = p != null && !p.isGoneAt(now) && !p.isHiddenAt(now) && snapshot.board(p.getBoardId()).map(EffectiveBoard::active).orElse(false);
-            post = new NotificationPostRefView(Long.toString(row.getPostId()), postAvailable ? p.getTitle() : null, postAvailable);
+            post = new NotificationPostRefView(Long.toString(row.getPostId()), postAvailable ? words.text(p.getTitle()) : null, postAvailable);
         }
         String commentPreview = null;
         if (row.getCommentId() != null && postAvailable) {
             CommentEntity c = commentById.get(row.getCommentId());
             if (c != null && !c.isDeleted() && !c.isHiddenAt(now)) {
-                commentPreview = preview(RichText.plainOf(c.getContentFormat(), c.getContent()));
+                commentPreview = preview(commentWords.text(RichText.plainOf(c.getContentFormat(), c.getContent())));
             }
         }
 
@@ -483,8 +491,8 @@ public class MemberNotificationService {
         }
         // 문구는 알림 문구 엔진이 읽는 사람 언어로 그린다(그 회원 이벤트 앱 알림의 쓸 문구 · 규칙 — 없으면 기본 문구)
         RenderedInApp text = texts.inApp(facts, locale, recipientName);
-        String title = text.title();
-        String body = text.body() == null || text.body().isBlank() ? null : text.body();
+        String title = words.text(text.title());
+        String body = text.body() == null || text.body().isBlank() ? null : words.text(text.body());
         return new MemberNotificationItemView(Long.toString(row.getId()), type.name(), type.category(), row.isRead(), row.getCreatedAt(), title, body, link, actor,
                 post, row.getCommentId() == null ? null : Long.toString(row.getCommentId()), commentPreview, row.getGroupCount(), points, hiddenUntil);
     }
@@ -497,7 +505,7 @@ public class MemberNotificationService {
     /** 일으킨 사람 — 회원은 지금 닉네임(탈퇴·없음은 「탈퇴한 회원」), 비회원은 그때 이름 */
     private NotificationActorView actorOf(MemberNotificationEntity row, Map<Long, ProfileEntity> profileById, Map<Long, UserEntity> userById, Locale locale) {
         if (row.getActorUserId() == null) {
-            return new NotificationActorView("GUEST", null, row.getActorName() == null ? "" : row.getActorName(), false);
+            return new NotificationActorView("GUEST", null, row.getActorName() == null ? "" : blockedWords.mask().text(row.getActorName()), false);
         }
         UserEntity user = userById.get(row.getActorUserId());
         ProfileEntity profile = profileById.get(row.getActorUserId());

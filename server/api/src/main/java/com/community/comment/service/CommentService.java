@@ -22,6 +22,7 @@ import com.community.board.service.ContentRules;
 import com.community.board.service.GuestPasswords;
 import com.community.board.service.PublicBoardService;
 import com.community.board.service.RichText;
+import com.community.board.service.BlockedWordDisplay;
 import com.community.captcha.CaptchaVerifier;
 import com.community.comment.dto.request.CommentUpdateRequest;
 import com.community.comment.dto.request.CommentWriteRequest;
@@ -169,6 +170,8 @@ public class CommentService {
     private final AnonymousAuthors anonymousAuthors;
     /** AI 연애상담소 상담사 계정(V274) — 상담 글의 상담사 답은 일반 댓글 목록에서 뺀다(상담 칸 응답에만 — ai-love-counsel-contract) */
     private final AiMemberProfileRepository aiAccounts;
+    /** 보여 줄 때의 금지어 가림(댓글 본문 — board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public CommentService(BoardCatalog catalog, BoardActorResolver actors, PostRepository posts, PostQueryService postQueries, CommentRepository comments,
                           CommentRepositoryQDSL commentQueries, PostCounterQueries counters, AuthorViews authors, GuestPasswords passwords,
@@ -176,7 +179,8 @@ public class CommentService {
                           ViewerBlocks viewerBlocks, DebateReader debate, DebateQueries debateQueries, DebatePinRequestRepository pinRequests,
                           GroupPostGate groupGate, GroupMemberRepository groupMembers, GroupPostQueries groupPosts, Messages messages,
                           PlatformTransactionManager txManager, BoardStaffActionService staffActions, EmoticonGuard emoticons, CommentWriteRules writeRules,
-                          AnonymousAuthors anonymousAuthors, JjalGuard jjals, AiMemberProfileRepository aiAccounts) {
+                          AnonymousAuthors anonymousAuthors, JjalGuard jjals, AiMemberProfileRepository aiAccounts, BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.aiAccounts = aiAccounts;
         this.jjals = jjals;
         this.anonymousAuthors = anonymousAuthors;
@@ -520,12 +524,13 @@ public class CommentService {
         }
         // 익명 댓글(V184) — 회원 ID·이름·등급·장식·메모·AI 대신 글쓴이 표시·글 안 번호만(anonymous-board-contract 정책 4)
         // 익명 게시판의 비회원 댓글은 비회원 칸(비밀번호 고치기·지우기)으로, 이름 「익명」·IP 없이
-        PostAuthorView author = c.isAnonymous() && c.isGuest() ? PostAuthorView.anonymousGuest(c.getGuestName())
+        PostAuthorView author = c.isAnonymous() && c.isGuest() ? PostAuthorView.anonymousGuest(blockedWords.mask(s).text(c.getGuestName()))
                 : c.isAnonymous() ? AuthorViews.anonymous(AnonymousAuthors.commentTag(viewer.post(), c.getAuthorId(), viewer.anonymousNumbers()))
                 : authors.ofComment(c.getId(), c.getAuthorId(), c.getGuestName(), c.getAuthorIp(), members, s).withMemo(viewer.lens().memoOf(c.getAuthorId()));
         ReplyToView replyTo = replyTo(c, viewer, byId, members, s);
         return new CommentView(Long.toString(c.getId()), Long.toString(c.getPostId()), c.getParentId() == null ? null : Long.toString(c.getParentId()), replyTo,
-                DELETED.equals(state) ? AuthorViews.blank(author) : author, VISIBLE.equals(state) ? c.getContent() : null, c.getContentFormat().name(), state,
+                DELETED.equals(state) ? AuthorViews.blank(author) : author, VISIBLE.equals(state) ? blockedWords.mask(s).content(c.getContentFormat(), c.getContent()) : null,
+                c.getContentFormat().name(), state,
                 c.getCreatedAt(),
                 c.getEditedAt(), c.getLikeCount(), viewer.liked().contains(c.getId()), viewer.userId() != null && viewer.userId().equals(c.getAuthorId()),
                 VISIBLE.equals(state) ? viewer.lens().blockedOf(c.getAuthorId(), RichText.plainOf(c.getContentFormat(), c.getContent())) : null, c.getStance(),

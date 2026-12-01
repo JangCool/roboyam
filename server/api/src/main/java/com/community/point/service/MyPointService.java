@@ -1,5 +1,6 @@
 package com.community.point.service;
 
+import com.community.board.service.BlockedWordDisplay;
 import com.community.board.dto.EffectiveBoard;
 import com.community.board.service.BoardCatalog;
 import com.community.point.dto.PointRules;
@@ -92,10 +93,13 @@ public class MyPointService {
     private final MemberRestrictionService restrictions;
     private final Clock clock;
     private final PointPendingGrantStore pendings;
+    /** 내역 대상 글 제목의 금지어 가림(board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public MyPointService(PointBalanceRepository balances, PointService points, PointPolicy policy, MyPointLedgerQueries ledger, PointLotQueries lots,
                           BoardCatalog catalog, Messages messages, NicknameTicketService tickets, AttendanceService attendance, MemberRestrictionService restrictions,
-                          ObjectProvider<Clock> clocks, PointPendingGrantStore pendings) {
+                          ObjectProvider<Clock> clocks, PointPendingGrantStore pendings, BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.pendings = pendings;
         this.attendance = attendance;
         this.restrictions = restrictions;
@@ -179,7 +183,7 @@ public class MyPointService {
             MyPointLedgerTargetView target = null;
             if (contentRef(r)) {
                 Long postId = postIdOf(r, commentPosts);
-                String title = postId == null ? null : titles.get(postId);
+                String title = postId == null ? null : blockedWords.mask().text(titles.get(postId));
                 target = new MyPointLedgerTargetView(postId == null ? null : Long.toString(postId), title, title != null);
             }
             String reason = PointReason.of(r.getReason()).map(code -> messages.get(new MessageRef(code.labelKey()), locale)).orElse(r.getReason());
@@ -206,7 +210,7 @@ public class MyPointService {
         Map<Long, String> titles = ledger.visibleTitles(postIds, activeBoards, Instant.now());
         return new MyPointPendingView(rows.stream().map(r -> {
             Long postId = pendingPostId(r, commentPosts);
-            String title = postId == null ? null : titles.get(postId);
+            String title = postId == null ? null : blockedWords.mask().text(titles.get(postId));
             return new MyPointPendingItemView(Long.toString(r.getId()), r.getReason(), r.getAmount(), r.getReleaseAt(),
                     new MyPointLedgerTargetView(postId == null ? null : Long.toString(postId), title, title != null));
         }).toList());

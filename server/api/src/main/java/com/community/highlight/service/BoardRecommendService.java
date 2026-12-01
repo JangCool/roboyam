@@ -5,6 +5,7 @@ import com.community.board.dto.BoardCatalogSnapshot;
 import com.community.board.dto.BoardPrefixInfo;
 import com.community.board.dto.EffectiveBoard;
 import com.community.board.service.BoardCatalog;
+import com.community.board.service.BlockedWordDisplay;
 import com.community.board.service.BoardFields;
 import com.community.board.service.PublicBoardService;
 import com.community.cache.definition.CacheNames;
@@ -62,9 +63,13 @@ public class BoardRecommendService {
     private final PostFeedRepositoryQDSL feeds;
     private final BoardRecommendQueries queries;
     private final CacheManager caches;
+    /** 글 제목의 금지어 가림(관리자가 적은 제목은 그대로 — board-contract 「금지어」). 캐시 boards.recommended 는 보안 설정 저장 때 함께 비워진다 */
+    private final BlockedWordDisplay blockedWords;
 
     public BoardRecommendService(BoardCatalog catalog, AdultBoardGate adultBoards, HighlightRepository highlights, HighlightBoardSettingRepository settings,
-                                 PostFeedRepositoryQDSL feeds, BoardRecommendQueries queries, CacheManager caches) {
+                                 PostFeedRepositoryQDSL feeds, BoardRecommendQueries queries, CacheManager caches,
+                                 BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.catalog = catalog;
         this.adultBoards = adultBoards;
         this.highlights = highlights;
@@ -103,7 +108,7 @@ public class BoardRecommendService {
                 if (r == null || !taken.add(r.id())) {
                     continue;
                 }
-                String title = h.getTitle() == null || h.getTitle().isBlank() ? r.title() : h.getTitle();
+                String title = h.getTitle() == null || h.getTitle().isBlank() ? blockedWords.title(b.id(), r.title()) : h.getTitle();
                 items.add(new BoardRecommendItemView(Long.toString(r.id()), title, oneLine(h.getSummary()), BoardRecommendItemView.PICKED,
                         r.likeCount() == null ? 0 : r.likeCount(), prefixName(b, r.prefixId())));
                 if (items.size() >= max) {
@@ -119,7 +124,7 @@ public class BoardRecommendService {
                 List<BoardRecommendQueries.Row> rows = queries.mostLiked(b.id(), now.minus(Duration.ofDays(days)), taken, max - items.size(), now);
                 for (BoardRecommendQueries.Row r : rows) {
                     if (taken.add(r.id())) {
-                        items.add(new BoardRecommendItemView(Long.toString(r.id()), r.title(), null, BoardRecommendItemView.AUTO,
+                        items.add(new BoardRecommendItemView(Long.toString(r.id()), blockedWords.title(b.id(), r.title()), null, BoardRecommendItemView.AUTO,
                                 r.likeCount() == null ? 0 : r.likeCount(), prefixName(b, r.prefixId())));
                     }
                 }

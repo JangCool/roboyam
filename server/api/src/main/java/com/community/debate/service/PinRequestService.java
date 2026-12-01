@@ -6,6 +6,7 @@ import com.community.board.dto.EffectiveBoard;
 import com.community.board.exception.NotAuthorException;
 import com.community.board.service.AuthorMembers;
 import com.community.board.service.AuthorViews;
+import com.community.board.service.BlockedWordDisplay;
 import com.community.board.service.BoardCatalog;
 import com.community.board.service.PublicBoardService;
 import com.community.board.service.RichText;
@@ -84,12 +85,15 @@ public class PinRequestService {
     private final ViewerBlocks viewerBlocks;
     private final SnowflakeIdGenerator ids;
     private final AnonymousAuthors anonymousAuthors;
+    /** 보여 줄 때의 금지어 가림(검토 목록의 의견 발췌 — board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
 
     public PinRequestService(BoardCatalog catalog, PostQueryService postQueries, PostRepository posts, CommentRepository comments,
                              CommentRepositoryQDSL commentQueries, DebatePinRequestRepository requests, DebateQueries queries, DebateReader reader,
                              PinReviewers reviewers, DebatePinDecisions decisions, MemberNotificationPublisher memberNotices,
                              NotificationPublisher operatorNotices, AuthorViews authors, ViewerBlocks viewerBlocks, SnowflakeIdGenerator ids,
-                             AnonymousAuthors anonymousAuthors) {
+                             AnonymousAuthors anonymousAuthors, BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.anonymousAuthors = anonymousAuthors;
         this.catalog = catalog;
         this.postQueries = postQueries;
@@ -193,7 +197,7 @@ public class PinRequestService {
             CommentEntity c = byId.get(r.getCommentId());
             items.add(new PinRequestReviewItemView(Long.toString(r.getId()), Long.toString(c.getId()), c.getStance(),
                     c.isAnonymous() ? AuthorViews.anonymous(AnonymousAuthors.commentTag(post, c.getAuthorId(), anonymousNumbers))
-                            : authors.of(c.getAuthorId(), c.getGuestName(), c.getAuthorIp(), members, s).withMemo(lens.memoOf(c.getAuthorId())), excerpt(c), c.getLikeCount(),
+                            : authors.of(c.getAuthorId(), c.getGuestName(), c.getAuthorIp(), members, s).withMemo(lens.memoOf(c.getAuthorId())), blockedWords.mask(s).text(excerpt(c)), c.getLikeCount(),
                     c.getCreatedAt(), r.getCreatedAt()));
         }
         return new PinRequestListView(items);

@@ -1,5 +1,6 @@
 package com.community.ad.service;
 
+import com.community.board.service.BlockedWordDisplay;
 import com.community.ad.dto.AdPlacements;
 import com.community.ad.dto.AdSenseSettings;
 import com.community.ad.dto.PublicAdView;
@@ -79,9 +80,13 @@ public class PublicAdService {
     private final BoardCatalog catalog;
     private final BlindIndex index;
     private final Clock clock;
+    /** 핫딜 광고에 싣는 글 제목의 금지어 가림(board-contract 「금지어」) */
+    private final BlockedWordDisplay blockedWords;
     private volatile Snapshot snapshot;
 
-    public PublicAdService(PublicAdStore store, AdPlacementStore placements, BoardCatalog catalog, BlindIndex index, ObjectProvider<Clock> clocks) {
+    public PublicAdService(PublicAdStore store, AdPlacementStore placements, BoardCatalog catalog, BlindIndex index, ObjectProvider<Clock> clocks,
+                           BlockedWordDisplay blockedWords) {
+        this.blockedWords = blockedWords;
         this.store = store;
         this.placements = placements;
         this.catalog = catalog;
@@ -136,8 +141,9 @@ public class PublicAdService {
     private PublicAdView.Ad dealView(Running r, DealPost d) {
         String prefixName = d.prefixId() == null ? null
                 : catalog.snapshot().board(d.boardId()).flatMap(b -> b.prefix(d.prefixId())).map(com.community.board.dto.BoardPrefixInfo::name).orElse(null);
-        PublicAdView.Deal deal = new PublicAdView.Deal(Long.toString(d.postId()), d.title(), d.storeName(), d.dealPrice(), d.normalPrice(), d.imageUrl(), prefixName);
-        return new PublicAdView.Ad(Long.toString(r.applicationId()), r.product().name(), r.version(), null, null, "/posts/" + d.postId(), d.title(), r.weight(), deal,
+        String title = blockedWords.title(d.boardId(), d.title());
+        PublicAdView.Deal deal = new PublicAdView.Deal(Long.toString(d.postId()), title, d.storeName(), d.dealPrice(), d.normalPrice(), d.imageUrl(), prefixName);
+        return new PublicAdView.Ad(Long.toString(r.applicationId()), r.product().name(), r.version(), null, null, "/posts/" + d.postId(), title, r.weight(), deal,
                 r.advertiserName());
     }
 
