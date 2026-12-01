@@ -271,7 +271,8 @@ html[data-theme='naver'] .side-menu[data-side='RIGHT'] [aria-current='page'] {
     .site-notice-bar + div > #main-content {
         padding-top: 0.5rem;
     }
-    .site-notice-bar + div > .side-menu.mt-6 {
+    /* 다음식 셸은 아래 여백까지 주려고 `my-6` 을 쓴다(2026-12-01) — 그것도 같은 규칙으로(빠지면 공지 띠 아래에서 사이드만 16px 더 내려앉는다) */
+    .site-notice-bar + div > .side-menu:is(.mt-6, .my-6) {
         margin-top: 0.5rem;
     }
 }
