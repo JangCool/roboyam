@@ -110,15 +110,14 @@ export default class UtilGadgetGrid {
     }
 
     /**
-     * 상자 높이(px) — hPx − contentPx 가 한 칸(31px) 이상이면 운영자가 일부러 키운 것이라 hPx, 아니면 contentPx(한 칸 미만은 칸 단위 반올림일 뿐).
+     * 상자 높이(px) — 운영자가 정한 높이(hPx)보다 작아지지 않는다: 내용이 없거나 정한 개수보다 적어도 배치에 정한 칸만큼 자리를 지킨다(사용자 2026-12-02 「데이터가 없어도 레이아웃에 지정된 그리드만큼」).
+     * 내용이 더 길면 내용 높이(넘치지 않게 늘린다). 예전에는 한 칸(31px) 미만 차이면 내용 높이로 줄였다.
      * @param {number} h - 운영자 h(행).
      * @param {number} contentPx - 잰 내용 높이(px).
      * @returns {number} px.
      */
     static boxHeight(h: number, contentPx: number): number {
-        const hPx = UtilHomeLayout.px(h);
-        const content = Math.round(contentPx);
-        return hPx - content >= UtilHomeLayout.ROW_HEIGHT + UtilHomeLayout.GAP ? hPx : content;
+        return Math.max(UtilHomeLayout.px(h), Math.round(contentPx));
     }
 
     /**
