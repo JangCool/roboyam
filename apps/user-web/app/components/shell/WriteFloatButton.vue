@@ -1,26 +1,127 @@
 <template>
     <!--
-        떠 있는 글쓰기 단추(모양만) — 홈·게시판 목록(셸의 `WriteFab`)·가젯 페이지가 같이 쓴다. 보일지 말지·어디로 갈지는 쓰는 쪽이 정한다(사용자 결정 2026-11-05).
-        펼쳐지는 하위 메뉴 없이 누르면 바로 `to` 로 간다. 스크롤해도 창 안에 그대로 보인다:
-          · 세로: 창 세로 가운데(아래 구석은 찾아가기 멀고, 모바일에서는 댓글 [등록] 단추를 가린다 — 사용자 결정 2026-11-05 모바일도 가운데).
+        떠 있는 글쓰기 단추 — 홈·게시판 목록·글 상세(셸의 `WriteFab`)·가젯 페이지(`/p/{key}`·`/tips`)가 같이 쓴다. 글쓰기를 보일지·어디로 갈지(`to`)는 쓰는 쪽이 정한다(사용자 결정 2026-11-05).
+          · 넓은 화면(md 이상): 지금처럼 연필 단추 — 누르면 바로 `to`(쓸 수 없으면 단추 없음).
+          · 좁은 화면(모바일, 사용자 2026-12-01 — 게시판 즐겨찾기 계약): 할 수 있는 일이 둘이면 「+」 단추(speed dial) — 누르면 「×」로 돌고 위로 「글쓰기」·「즐겨찾기 편집」이 쌓인다.
+            「즐겨찾기 편집」은 로그인 회원이고 모바일 메뉴가 「메뉴 + 즐겨찾기 두 줄」이며 담은 게시판이 있을 때만 — 누르면 편집 시트(`AppSheet` + `BoardFavoriteEditList`).
+            할 수 있는 일이 하나뿐이면 펼치지 않고 바로 한다(글쓰기만 = 연필로 이동, 즐겨찾기 편집만 = 별 단추로 시트). 둘 다 없으면 단추가 없다.
+            펼친 동안 뒤를 살짝 어둡게 하고, 바깥 누르기·Esc·항목 고르기·주소 바뀜으로 닫힌다.
+        스크롤해도 창 안에 그대로 보인다:
+          · 세로: 창 세로 가운데(아래 구석은 찾아가기 멀고, 모바일에서는 댓글 [등록] 단추를 가린다 — 사용자 결정 2026-11-05 모바일도 가운데). 펼친 항목은 단추 위로 쌓인다.
           · 가로 — 넓은 화면(md 이상): 단추 가운데가 본문(`#main-content`) 오른쪽 끝 선 위.
             좁은 화면: 창 오른쪽에서 12px — 본문이 창 끝까지 닿아 선 위에 걸치면 절반이 창 밖으로 나간다.
         고정(`fixed`)은 바깥 상자가 맡는다 — PrimeVue 단추 자체는 `.p-button { position: relative }` 가 Tailwind 의 `fixed` 를 이긴다.
         본문 쪽 조상에 `transform` 이 생겨도 창 기준이 흔들리지 않게 Nuxt 의 `#teleports`(body 바로 아래)에 그린다.
     -->
-    <Teleport to="#teleports">
-        <div class="fixed top-1/2 z-30 flex -translate-y-1/2" :style="{ right: `${right}px` }" data-testid="write-float">
-            <Button type="button" icon="pi pi-pencil" rounded :aria-label="t('shell.write')" v-tooltip.left="t('shell.write')" class="size-11! shadow-lg" data-testid="write-float-button" @click="go" />
+    <Teleport v-if="mode !== 'none'" to="#teleports">
+        <!-- 펼친 동안 뒤를 살짝 어둡게 — 누르면 닫힌다 -->
+        <div v-if="dialOpen" class="fixed inset-0 z-30 bg-black/20" aria-hidden="true" data-testid="write-float-backdrop" @click="dialOpen = false" />
+        <div class="fixed top-1/2 z-30 flex -translate-y-1/2" :style="{ right: `${right}px` }" data-testid="write-float" v-bind="$attrs">
+            <!-- 펼친 항목 — 단추 위로 오른쪽 맞춤으로 쌓는다(아이콘 + 글자) -->
+            <ul v-if="dialOpen" :id="menuId" class="absolute bottom-full right-0 m-0 mb-3 flex list-none flex-col items-end gap-2 p-0" data-testid="write-float-menu">
+                <li v-if="canWrite">
+                    <button type="button" :class="itemClass" data-testid="write-float-write" @click="write">
+                        <span>{{ t('shell.write') }}</span>
+                        <i class="pi pi-pencil text-sm text-primary" aria-hidden="true" />
+                    </button>
+                </li>
+                <li v-if="canEditFavorites">
+                    <button type="button" :class="itemClass" data-testid="write-float-favorites" @click="editFavorites">
+                        <span>{{ t('menu.favEdit') }}</span>
+                        <i class="pi pi-star-fill text-sm text-amber-500" aria-hidden="true" />
+                    </button>
+                </li>
+            </ul>
+
+            <!-- 펼치기 단추(「+」 → 펼치면 「×」) -->
+            <Button
+                v-if="mode === 'dial'"
+                type="button"
+                rounded
+                :aria-label="dialOpen ? t('common.close') : t('shell.fabOpen')"
+                :aria-expanded="dialOpen"
+                :aria-controls="dialOpen ? menuId : undefined"
+                class="size-11! shadow-lg"
+                data-testid="write-float-button"
+                @click="dialOpen = !dialOpen"
+            >
+                <i class="pi pi-plus text-base transition-transform duration-200" :class="dialOpen ? 'rotate-45' : ''" aria-hidden="true" />
+            </Button>
+            <!-- 할 수 있는 일이 하나 — 바로 한다 -->
+            <Button
+                v-else-if="mode === 'write'"
+                v-tooltip.left="desktop ? t('shell.write') : undefined"
+                type="button"
+                icon="pi pi-pencil"
+                rounded
+                :aria-label="t('shell.write')"
+                class="size-11! shadow-lg"
+                data-testid="write-float-button"
+                @click="write"
+            />
+            <Button v-else type="button" icon="pi pi-star-fill" rounded :aria-label="t('menu.favEdit')" class="size-11! shadow-lg" data-testid="write-float-button" @click="editFavorites" />
         </div>
     </Teleport>
+
+    <!-- 즐겨찾기 편집 시트(모바일) — 처음 열 때 그린다 -->
+    <AppSheet v-if="sheetUsed" v-model:visible="sheetOpen" :title="t('menu.favEdit')" :description="t('menu.favEditHint')">
+        <BoardFavoriteEditList @done="sheetOpen = false" />
+    </AppSheet>
 </template>
 
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
 
-const props = defineProps<{ to: RouteLocationRaw }>();
+interface Props {
+    /** 글쓰기로 갈 곳 — null 이면 지금 쓸 수 없다(모바일에서는 즐겨찾기 편집만 남을 수 있다) */
+    to?: RouteLocationRaw | null;
+}
+
+const props = withDefaults(defineProps<Props>(), { to: null });
+
+// 뿌리가 둘(떠 있는 단추 · 시트)이라 받은 속성(`data-testid` 등)은 단추 상자에 붙인다
+defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
+const route = useRoute();
+const desktop = useIsDesktop();
+const { isLoggedIn } = useAuth();
+/** 모바일 메뉴가 「메뉴 + 즐겨찾기 두 줄」인가 — 아니면 모바일에 즐겨찾기 줄이 없어 편집도 두지 않는다 */
+const { mobileMenuRows } = useMenuStyle();
+const favorites = useBoardFavorites();
+const menuId = useId();
+
+const canWrite = computed(() => props.to !== null);
+/** 즐겨찾기 편집 — 모바일 · 로그인 회원 · 즐겨찾기 줄이 있는 메뉴 · 담은 게시판이 있을 때(없으면 편집할 것이 없어 숨긴다 — 담기는 게시판 제목 옆 ☆) */
+const canEditFavorites = computed(() => !desktop.value && isLoggedIn.value && mobileMenuRows.value && favorites.hasFavorites.value);
+
+/** 단추 모양 — 둘 다면 펼치기(`dial`), 하나면 그 동작 바로, 없으면 단추 없음 */
+const mode = computed<'dial' | 'write' | 'favorites' | 'none'>(() => {
+    if (canWrite.value && canEditFavorites.value) return 'dial';
+    if (canWrite.value) return 'write';
+    if (canEditFavorites.value) return 'favorites';
+    return 'none';
+});
+
+/** 펼침 */
+const dialOpen = ref(false);
+/** 편집 시트 — 한 번 연 뒤에는 닫는 애니메이션을 위해 그대로 둔다 */
+const sheetOpen = ref(false);
+const sheetUsed = ref(false);
+
+const itemClass =
+    'flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-surface-0 px-4 text-sm font-medium text-color shadow-lg focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-800';
+
+function write(): void {
+    dialOpen.value = false;
+    if (props.to !== null) void navigateTo(props.to);
+}
+
+function editFavorites(): void {
+    dialOpen.value = false;
+    sheetUsed.value = true;
+    sheetOpen.value = true;
+}
 
 /** 단추 지름(px) — `size-11` */
 const SIZE = 44;
@@ -37,11 +138,17 @@ function place(): void {
     right.value = Math.max(INSET, Math.round(width - edge - SIZE / 2));
 }
 
+/** Esc 로 닫는다(펼친 동안만) */
+function onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && dialOpen.value) dialOpen.value = false;
+}
+
 // 창 폭·본문 폭(메뉴 접기·테마 바뀜)이 바뀌면 다시 맞춘다
 let observer: ResizeObserver | null = null;
 onMounted(() => {
     place();
     window.addEventListener('resize', place, { passive: true });
+    window.addEventListener('keydown', onKeydown);
     const main = document.getElementById('main-content');
     if (main) {
         observer = new ResizeObserver(place);
@@ -50,10 +157,10 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     window.removeEventListener('resize', place);
+    window.removeEventListener('keydown', onKeydown);
     observer?.disconnect();
 });
 
-function go(): void {
-    void navigateTo(props.to);
-}
+// 다른 화면으로 가거나 펼칠 것이 없어지면(넓은 화면으로 바뀜·로그아웃) 닫는다
+watch([() => route.fullPath, mode], () => (dialOpen.value = false));
 </script>

@@ -36,8 +36,8 @@
                 </template>
             </component>
 
-            <!-- 글쓰기 — 운영자가 켰을 때 오른쪽 아래에 떠 있는 단추(누르면 바로 글쓰기) -->
-            <WriteFloatButton v-if="head?.writeButton" :to="writeTarget" data-testid="gadget-page-write" />
+            <!-- 글쓰기 — 운영자가 켰을 때 떠 있는 단추(누르면 바로 글쓰기). 모바일 로그인 회원은 꺼져 있어도 즐겨찾기 편집 단추가 남을 수 있다(`WriteFloatButton`) -->
+            <WriteFloatButton :to="head?.writeButton ? writeTarget : null" data-testid="gadget-page-write" />
         </div>
     </div>
 </template>

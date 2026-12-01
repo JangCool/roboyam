@@ -40,6 +40,7 @@ export default {
 
     // Write button
     write: 'Write',
+    fabOpen: 'Open write and favorites options',
 
     // Log-out confirmation
     logoutTitle: 'Log out?',

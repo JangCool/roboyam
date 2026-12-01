@@ -42,6 +42,7 @@ export default {
 
     // 글쓰기 버튼
     write: '글쓰기',
+    fabOpen: '글쓰기·즐겨찾기 편집 열기',
 
     // 로그아웃 확인
     logoutTitle: '로그아웃할까요?',
