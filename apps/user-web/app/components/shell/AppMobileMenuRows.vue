@@ -85,14 +85,15 @@
                     <AppMenuGroupLabel v-if="group.group" :group="group.group" />
                     <template v-else>{{ localizedName(group.title, group.titleEn) }}</template>
                 </h2>
-                <!-- 칸 사이 세로 구분선 — ☆ 가 다음 칸 이름에 붙어 한 칸처럼 보이지 않게(사용자 2026-12-01). 줄 끝 칸(3n)은 선 없음 -->
+                <!-- 칸 사이 세로 구분선 — ☆ 가 다음 칸 이름에 붙어 한 칸처럼 보이지 않게(사용자 2026-12-01). 줄 끝 칸(3n)은 선 없음.
+                     선 양옆 보이는 여백을 같게(약 12px): ☆ 단추(28px)의 아이콘 둘레 여백 ~8px + 칸 오른쪽 4px = 칸 왼쪽 12px -->
                 <ul class="m-0 grid list-none grid-cols-3 p-0">
-                    <li v-for="row in group.items" :key="row.key" class="my-0.5 flex min-w-0 items-center border-r border-hairline pl-1.5 [&:nth-child(3n)]:border-r-0">
+                    <li v-for="row in group.items" :key="row.key" class="my-0.5 flex min-w-0 items-center border-r border-hairline pl-3 pr-1 [&:nth-child(3n)]:border-r-0">
                         <AppMenuLink
                             :node="row.node"
                             :data-active="row.active ? 'true' : undefined"
                             :aria-current="row.active ? 'page' : undefined"
-                            class="flex min-w-0 flex-1 items-center gap-1 rounded py-2 pl-1 text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                            class="flex min-w-0 flex-1 items-center gap-1 rounded py-2 text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                             :class="row.active ? 'font-semibold text-color' : 'text-muted-color'"
                         >
                             <i v-if="row.color" class="inline-block size-1.5 shrink-0 rounded-full" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" />
