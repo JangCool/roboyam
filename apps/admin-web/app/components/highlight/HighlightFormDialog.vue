@@ -25,7 +25,7 @@
                     <ContentPostCell :post="form.post">
                         <Tag v-if="form.post.state !== 'PUBLIC'" :value="t('highlight.postNotPublic')" severity="danger" class="text-[11px]!" />
                     </ContentPostCell>
-                    <Button v-if="!item" type="button" :label="t('highlight.changePost')" size="small" severity="secondary" variant="text" class="self-end whitespace-nowrap" :disabled="saving" @click="clearPost" />
+                    <Button v-if="!item" type="button" :label="t('highlight.changePost')" size="small" severity="secondary" variant="outlined" class="self-end whitespace-nowrap" :disabled="saving" @click="clearPost" />
                 </div>
                 <p v-if="item" class="m-0 text-xs text-muted-color">{{ t('highlight.postFixed') }}</p>
 
