@@ -3,7 +3,7 @@
         광고 배너 가젯(`AD`)에 보일 광고가 없을 때 대신 보일 내용(ad-gadget-fallback-contract) — 「광고」 표시를 붙이지 않는다.
           · `ABOUT` 사이트 소개 배너(`GadgetAboutBanner`) · `IMAGE` 운영자가 올린 그림 · `TEXT` 안내 문구 한 줄 · `POST` 서버가 고른 글 하나(띠 칸 = 제목 한 줄, 상자 칸 = 사진 + 제목)
           · 누르면 갈 곳: 사이트 안 경로는 `NuxtLink`, https 주소는 새 탭(`noopener`), 없으면 누를 수 없다.
-        **칸 높이 그대로**: 격자는 카드의 내용 높이를 재고 운영자 h 의 px 와 큰 값을 칸 높이로 쓴다(`UtilGadgetGrid.boxHeight`). 그래서 내용은 칸을 꽉 채우는 겹(`absolute inset-0`)에 그리고
+        **칸 높이 그대로**: 격자 칸 높이는 배치의 행 수 그대로다(`UtilGadgetGrid.boxHeight`). 그래서 내용은 칸을 꽉 채우는 겹(`absolute inset-0`)에 그리고
           재는 높이는 최소 높이 받침(`sizer` — 띠 4.5rem · 상자 11rem, 한 열은 배너 비율)만 세게 한다 — 칸이 정한 높이보다 줄지도, 내용 때문에 늘지도 않는다.
         **칸 모양**: 겹이 크기 컨테이너(`container-type: size`)라 안쪽이 칸의 실제 높이·비율로 한 줄(띠)·세로(상자)를 고른다(scoped CSS `@container` — 높이 9rem 이상이고 가로:세로 3:1 이하면 상자).
     -->

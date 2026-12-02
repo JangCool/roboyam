@@ -148,38 +148,38 @@ public final class HomeLayoutDefaults {
                         .put("lead", GadgetConfigs.LEAD_THUMB).put("thumbnail", "NONE").put("titleLines", 1).put("columns", 2).put("count", 17).put("dividers", false)
                         .put("mobilePages", 3).put("mobilePageSize", 5).<ObjectNode>set("meta", meta("PREFIX", "COMMENTS", "TIME"))
                         .set("tagTabs", meta(IROBIT_NEWS_TAG_TABS.toArray(String[]::new))),
-                null, "/boards/" + BoardFields.NEWS_SLUG, 0, 0, 18, 12);
+                null, "/boards/" + BoardFields.NEWS_SLUG, 0, 0, 18, 13);
         String popular = b.add("POST_LIST", "인기글", true, true, tabler("pi-chart-line", GadgetTablerIcons.FLAME),
                 cfg().put("sort", "POPULAR").put("rowStyle", "COMPACT").put("columns", 1).put("count", 20).put("dividers", false).put("periodTabs", true)
                         .set("meta", meta("COMMENTS")),
-                null, "/popular", 18, 0, 6, 12);
+                null, "/popular", 18, 0, 6, 13);
         b.add("HIGHLIGHT", "아추!", true, false, plain("pi-sparkles").put("subtitle", ACHU_SUBTITLE).put("bottomSpace", "TIGHT"),
-                cfg().put("lead", "HERO").put("thumbs", "ALL").put("count", 5).put("narrow", "LIST"), null, null, 0, 12, 9, 8);
-        // 최신글(PC) — 모바일 최신글과 같은 두 줄 모양(제목 / 게시판 · 시간 …… 추천), 한 열, 핫딜 끝까지 길게
-        b.add("POST_LIST", "최신글", true, false, plain("pi-clock").put("bottomSpace", "TIGHT"), latestTwoLine(1, IROBIT_PC_LATEST_COUNT), null, "/latest", 9, 12, 9, 19);
+                cfg().put("lead", "HERO").put("thumbs", "ALL").put("count", 5).put("narrow", "LIST"), null, null, 0, 13, 9, 13);
+        // 최신글(PC) — 모바일 최신글과 같은 두 줄 모양(제목 / 게시판 · 시간 …… 추천), 한 열, 핫딜 끝까지 길게(행 29 = 아추 13 + 상단 띠 배너 3 + 핫딜 13 — 칸 높이는 행 수 그대로, 2026-12-02 shared V288)
+        b.add("POST_LIST", "최신글", true, false, plain("pi-clock").put("bottomSpace", "TIGHT"), latestTwoLine(1, IROBIT_PC_LATEST_COUNT), null, "/latest", 9, 13, 9, 29);
         // 상단 띠 배너 — 반 폭 자리라 반 폭 배너(HALF_BANNER 600×100 · 6:1, 사용자 2026-11-15 — 띠 배너 12:1 은 반 폭에서 너무 낮다)
         // 광고가 없을 때는 사이트 소개 배너(ad-gadget-fallback-contract — 이미 설치된 곳은 shared V287)
         ObjectNode topStripConfig = cfg().put("adType", "HALF_BANNER").put("whenEmpty", GadgetConfigs.WHEN_EMPTY_FALLBACK);
         topStripConfig.putObject("fallback").put("kind", GadgetConfigs.FALLBACK_ABOUT);
-        String topStrip = b.add(GadgetKinds.AD, "상단 띠 배너", true, true, adIcon(), topStripConfig, null, null, 0, 20, 9, 3);
+        String topStrip = b.add(GadgetKinds.AD, "상단 띠 배너", true, true, adIcon(), topStripConfig, null, null, 0, 26, 9, 3);
         b.add(GadgetKinds.HOT_DEALS, "핫딜", true, false, plain("pi-ticket"),
-                cfg().<ObjectNode>set("boards", HomeLayoutJson.array()).put("sort", GadgetKinds.HOT_DEALS_SORT_DEFAULT).put("count", 5).put("thumbnails", true), null, null, 0, 23, 9, 8);
-        String ad = b.add(GadgetKinds.AD, "광고", true, true, adIcon(), cfg().put("adType", "SQUARE_BANNER"), null, null, 18, 12, 6, 8);
+                cfg().<ObjectNode>set("boards", HomeLayoutJson.array()).put("sort", GadgetKinds.HOT_DEALS_SORT_DEFAULT).put("count", 5).put("thumbnails", true), null, null, 0, 29, 9, 13);
+        String ad = b.add(GadgetKinds.AD, "광고", true, true, adIcon(), cfg().put("adType", "SQUARE_BANNER"), null, null, 18, 13, 6, 8);
         // 포인트 게임(룰렛·로또 번호 뽑기 입구 — point-games-contract) — 오른쪽 광고 바로 아래(이미 설치된 곳은 shared V235)
-        String games = b.add(GadgetKinds.POINT_GAMES, "포인트 게임", true, true, plain("pi-gift"), cfg(), null, null, 18, 20, 6, 6);
-        String groups = b.add("GROUPS", "인기 소모임", true, true, tabler("pi-users", GadgetTablerIcons.USERS_GROUP), cfg().put("count", 3), null, "/groups", 18, 26, 6, 7);
-        String tips = b.add("BOARD_CARDS", "팁과강좌", true, true, plain("pi-lightbulb"), boardCard("tip"), null, "/boards/tip", 0, 34, 9, 8);
-        String reviews = b.add("BOARD_CARDS", "사용기", true, true, tabler("pi-th-large", GadgetTablerIcons.MESSAGE_STAR), boardCard("review"), null, "/boards/review", 9, 34, 9, 8);
+        String games = b.add(GadgetKinds.POINT_GAMES, "포인트 게임", true, true, plain("pi-gift"), cfg(), null, null, 18, 21, 6, 7);
+        String groups = b.add("GROUPS", "인기 소모임", true, true, tabler("pi-users", GadgetTablerIcons.USERS_GROUP), cfg().put("count", 3), null, "/groups", 18, 28, 6, 10);
+        String tips = b.add("BOARD_CARDS", "팁과강좌", true, true, plain("pi-lightbulb"), boardCard("tip"), null, "/boards/tip", 0, 45, 9, 9);
+        String reviews = b.add("BOARD_CARDS", "사용기", true, true, tabler("pi-th-large", GadgetTablerIcons.MESSAGE_STAR), boardCard("review"), null, "/boards/review", 9, 45, 9, 9);
         String gallery = b.add("GALLERY", "영상·짤", true, true, tabler("pi-images", GadgetTablerIcons.PHOTO_VIDEO), cfg().put("count", 4).set("boardIds", meta("video")), null, "/boards/video",
-                0, 42, 18, 8);
+                0, 54, 18, 10);
         // 띠 배너 — 핫딜·최신글 아래, 팁과강좌·사용기 위(본문 전체 폭 — 사용자 2026-11-15)
-        String strip = b.add(GadgetKinds.AD, "띠 배너", true, true, adIcon(), cfg().put("adType", "STRIP_BANNER"), null, null, 0, 31, 18, 3);
+        String strip = b.add(GadgetKinds.AD, "띠 배너", true, true, adIcon(), cfg().put("adType", "STRIP_BANNER"), null, null, 0, 42, 18, 3);
         b.add("GROUP_BUY", "진행 중 공동구매", true, false, plain("pi-shopping-bag").set("empty", noKeep()), cfg().put("sort", "DEADLINE").put("count", 5), null, null,
-                17, 50, 7, 13);
+                17, 64, 7, 13);
         // 모바일 전용 — PC 에서 숨으니 배치표 맨 아래(모바일 화면 차례는 아래 모바일 순서)
         String pickMobile = b.add("HIGHLIGHT", "아추!", false, true, plain("pi-sparkles").put("subtitle", ACHU_SUBTITLE),
-                cfg().put("lead", "HERO").put("thumbs", "ALL").put("count", 5).put("narrow", "DEFAULT"), null, null, 0, 63, 9, 8);
-        String latestMobile = b.add("POST_LIST", "최신글", false, true, plain("pi-clock"), latestTwoLine(2, 10), null, "/latest", 9, 63, 9, 9);
+                cfg().put("lead", "HERO").put("thumbs", "ALL").put("count", 5).put("narrow", "DEFAULT"), null, null, 0, 77, 9, 8);
+        String latestMobile = b.add("POST_LIST", "최신글", false, true, plain("pi-clock"), latestTwoLine(2, 10), null, "/latest", 9, 77, 9, 9);
         // 모바일 한 열 순서(home-news-contract 「모바일 순서」 — 2026-11-19 인기글 → 최신글 → 아추!) — PC 전용(아추!·최신글 PC · 공동구매)은 모바일에 안 보여 넣지 않는다
         return b.build(List.of(news, topStrip, popular, latestMobile, pickMobile, ad, games, tips, reviews, groups, gallery, strip));
     }

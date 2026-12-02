@@ -8,7 +8,7 @@
           · `stack` 모바일(md 미만) 또는 홈 폭 36rem 미만 — 한 열, 간격은 테마 역할 변수 `--gadget-gap`(카드가 화면 끝까지 닿는 모바일 모양 그대로).
             순서는 템플릿의 한 열 모양(`mobile.order`): `reading` (y, x) · `columns` 본문 열 먼저 · `beside` 오른쪽 열을 본문 열 사이에 끼워 넣기(공유 레이어 `UtilHomeStack` — 관리자 편집기의 「모바일 순서」 목록과 같은 계산).
             운영자가 모바일 순서를 따로 정했으면(배치 `mobileOrder`, home-news-contract 「모바일 순서」) 그 차례가 먼저이고, 목록에 없는 가젯은 위 계산 차례대로 뒤에 붙는다. 한 열인지는 아래 가젯에 알린다(`provideGadgetStacked` — 가젯의 한 열 모양: 가로로 미는 줄 등)
-        **px 배치**: 칸 높이 = `UtilGadgetGrid.boxHeight`(운영자 h 의 px 와 잰 내용 높이 중 큰 값 — 내용이 적거나 없어도 정한 칸만큼, 2026-12-02), 위 끝 = 열이 겹치는 앞선 가젯 아래 끝 + 16px(`place`). 게시판 본문 칸은 내용 높이만.
+        **px 배치**: 칸 높이 = `UtilGadgetGrid.boxHeight`(배치에 정한 행 수 그대로 — 같은 행 수면 늘 같은 높이, 칸보다 긴 내용은 가린다·안쪽 스크롤 없음, 사용자 2026-12-02), 위 끝 = 열이 겹치는 앞선 가젯 아래 끝 + 16px(`place`). 게시판 본문 칸은 내용 높이만.
           개수 설정이 있는 목록 가젯은 격자 모양(`full`·`half`)에서 모자란 줄을 보이지 않는 자리 줄로 그려(`useGadgetFillRows`·`UtilGadgetGhost`) 잰 내용 높이가 늘 「설정 개수만큼 꽉 찬 높이」다(사용자 2026-12-02) —
           자리 줄은 흐름 안 요소라 아래 `naturalHeight` 가 그대로 세고, 그 위에 겹친 빈 문구(절대 위치)는 세지 않는다.
         가젯의 PC/모바일 노출(`desktop`·`mobile`, lg 경계)·비어서 감춤은 `UtilGadget.isVisible` 그대로이고, 숨긴 가젯의 자리는 당겨 메운다.
@@ -34,7 +34,10 @@
             :data-grid-stretched="stretchedOf(cell)"
             :data-grid-height="mode === 'stack' ? undefined : Math.round(cell.height)"
             class="flex min-w-0 flex-col empty:hidden [&>*]:grow"
-            :class="editing ? ['relative', drag?.id === cell.gadget.id && drag.kind !== 'size' ? 'z-20 opacity-80' : ''] : ''"
+            :class="[
+                mode === 'stack' || cell.gadget.type === BOARD_BODY ? '' : '[&>*]:min-h-0 [&>*]:overflow-clip',
+                editing ? ['relative', drag?.id === cell.gadget.id && drag.kind !== 'size' ? 'z-20 opacity-80' : ''] : '',
+            ]"
             :style="[cellStyle(cell), dragStyle(cell)]"
         >
             <!-- 게시판 레이아웃의 고정 칸 — 게시판 목록(·글 보기) 화면 내용 그대로(`provideBoardLayoutBody`) -->
@@ -405,8 +408,7 @@ const ghost = computed<CSSProperties | null>(() => {
     const { x, w } = d.target;
     // 크기 끌기의 높이는 놓일 h 의 상자 높이 — 칸도 같은 높이로 바로 그린다
     const top = d.kind === 'move' ? d.top + d.dy : d.top;
-    const content = heights.value[d.id];
-    const height = d.kind === 'move' ? d.height : content === undefined ? UtilHomeLayout.px(d.target.h) : UtilGadgetGrid.boxHeight(d.target.h, content);
+    const height = d.kind === 'move' ? d.height : UtilGadgetGrid.boxHeight(d.target.h);
     return { left: `${x * unitX}px`, top: `${top}px`, width: `${w * colW + (w - 1) * UtilHomeLayout.GAP}px`, height: `${height}px` };
 });
 

@@ -5,9 +5,9 @@ import UtilHomeLayout from '#layers/home-layout/utils/util-home-layout';
  * 공개 홈 격자(`GadgetGrid`)의 순수 계산 — 운영자가 정한 배치(`HomeLayout`, 공유 레이어 `UtilHomeLayout`)를 이 화면 폭에 맞춰 그릴 자리로 바꾼다. 상태도 요청도 없다.
  *
  *  - **모양(mode)**: `full` 운영자 배치 그대로(데스크톱 lg 이상 + 홈 폭 52rem 이상) · `half` 태블릿 파생 배치(칸 수 반 — md 이상, 또는 데스크톱이지만 사이드 메뉴 때문에 홈 폭이 좁을 때) · `stack` 한 열(차례는 공유 레이어 `UtilHomeStack.order` — md 미만, 또는 홈 폭 36rem 미만).
- *  - **px 배치**: 상자 높이 = `boxHeight`, 위 끝 = 읽는 순서에서 앞선 가젯 중 열이 겹치는 것들의 아래 끝 + 16px(`place`). 숨긴 가젯의 자리는 저절로 메워진다.
+ *  - **px 배치**: 상자 높이 = `boxHeight`(행 수 그대로 — 2026-12-02), 위 끝 = 읽는 순서에서 앞선 가젯 중 열이 겹치는 것들의 아래 끝 + 16px(`place`). 숨긴 가젯의 자리는 저절로 메워진다.
  *  - **같은 줄 맞추기**: 같은 y·같은 h 로 나란히 둔 가젯은 상자 높이 중 가장 큰 값으로 함께 맞추고, 위 끝도 맞춘다(위 열 길이가 다르면 짧은 열의 맨 아래 가젯을 늘려 붙여 아래 끝을 맞춘다 — 2026-11-15, 12-02 잠깐 없앴다가 사용자 「최신글과 아추·아이로빗·핫딜 합친 크기가 일치해야」로 되살림. 가젯 높이는 늘 꽉 찬 높이라 늘어나는 양은 작다).
- *    (격자는 칸 높이가 아니라 카드 내용 높이를 재므로, 그 줄에서 가장 긴 가젯의 내용이 줄면 그 줄도 다시 준다)
+ *    (칸 높이는 행 수로만 정한다 — 잰 내용 높이는 게시판 본문 칸과 편집 꼬리표의 크기 알림에만 쓴다, 2026-12-02)
  *  - **꽉 찬 높이**(사용자 2026-12-02 「데이터(행)이 없어도 데이터가 다 꽉 찬 상태일 때의 높이」): 개수 설정이 있는 목록 가젯(하이라이트·핫딜·글 목록·공구·소모임·갤러리·게시판 카드)은
  *    모자란 줄을 보이지 않는 자리 줄(`UtilGadgetGhost` — `full`·`half` 만, 한 열 `stack` 은 아님)로 그려 잰 내용 높이가 늘 「설정 개수만큼 찼을 때」다. 그래서 운영자 h 가 작게 잡혀 있어도 줄이 빠져 짧아지지 않는다.
  */
@@ -112,19 +112,18 @@ export default class UtilGadgetGrid {
     }
 
     /**
-     * 상자 높이(px) — 운영자가 정한 높이(hPx)보다 작아지지 않는다: 내용이 없거나 정한 개수보다 적어도 배치에 정한 칸만큼 자리를 지킨다(사용자 2026-12-02 「데이터가 없어도 레이아웃에 지정된 그리드만큼」).
-     * 내용이 더 길면 내용 높이(넘치지 않게 늘린다). 예전에는 한 칸(31px) 미만 차이면 내용 높이로 줄였다.
-     * 목록 가젯의 잰 내용 높이에는 보이지 않는 자리 줄이 들어 있다 — 줄이 모자라도 설정 개수만큼 찼을 때의 높이(2026-12-02, `UtilGadgetGhost`).
+     * 상자 높이(px) — 배치에 정한 행 수 그대로(사용자 2026-12-02 「그리드 설정 값에 따라 일치해야」): 행 수가 같으면 높이도 늘 같다 — 데이터가 많든 적든 칸은 변하지 않는다.
+     * 칸보다 긴 내용은 칸 안에서 가린다(안쪽 스크롤 없음 — 격자 `[&>*]:overflow-clip`). 행 수는 꽉 찬 높이에 맞춰 둔다(편집 꼬리표 크기 알림 `sizeHint` — 잰 내용에 보이지 않는 자리 줄 포함).
+     * 예전(~12-02)에는 운영자 h 의 px 와 잰 내용 높이 중 큰 값이라, 같은 행 수라도 내용 따라 높이가 달랐다.
      * @param {number} h - 운영자 h(행).
-     * @param {number} contentPx - 잰 내용 높이(px).
      * @returns {number} px.
      */
-    static boxHeight(h: number, contentPx: number): number {
-        return Math.max(UtilHomeLayout.px(h), Math.round(contentPx));
+    static boxHeight(h: number): number {
+        return UtilHomeLayout.px(h);
     }
 
     /**
-     * 그릴 자리(px) — 아직 못 잰 가젯은 hPx. 결과 순서가 읽는 순서(화면 읽기·Tab 순서)다.
+     * 그릴 자리(px) — 칸 높이는 행 수 그대로(게시판 본문 칸만 잰 내용 높이). 결과 순서가 읽는 순서(화면 읽기·Tab 순서)다.
      * @param {readonly HomeLayoutItem[]} items - 자리.
      * @param {Readonly<Record<string, number>>} heights - 가젯 ID → contentPx.
      * @param {(gadgetId: string) => boolean} [contentOnly] - 내용 높이만 쓰는 칸(게시판 본문).
@@ -133,8 +132,9 @@ export default class UtilGadgetGrid {
     static place(items: readonly HomeLayoutItem[], heights: Readonly<Record<string, number>>, contentOnly?: (gadgetId: string) => boolean): GadgetGridCell[] {
         const own = (it: HomeLayoutItem) => {
             const content = heights[it.gadgetId];
-            if (content === undefined) return UtilHomeLayout.px(it.h);
-            return contentOnly?.(it.gadgetId) ? content : UtilGadgetGrid.boxHeight(it.h, content);
+            // 게시판 본문 칸만 내용 높이 — 나머지는 행 수 그대로
+            if (content !== undefined && contentOnly?.(it.gadgetId)) return content;
+            return UtilGadgetGrid.boxHeight(it.h);
         };
         const rowKey = (it: HomeLayoutItem) => `${it.y}:${it.h}`;
         const groups = new Map<string, { height: number; size: number }>();
