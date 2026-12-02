@@ -19,12 +19,17 @@
         <div class="grid gap-3 md:grid-cols-[1fr_12rem]">
             <LabeledField v-if="boardOptions.length" :label="t('post.boardLabel')" :error="fieldErrors.boardSlug ?? ''">
                 <template #default="{ id, describedBy, invalid }">
+                    <!-- 묶음(`boardGroups`)이 있으면 그룹 머리 아래 게시판들(PrimeVue 그룹 옵션), 없으면 납작한 목록. 검색은 게시판 이름 기준 — 그룹은 맞는 게시판이 있는 머리만 남는다 -->
                     <Select
                         :input-id="id"
                         :model-value="boardSlug"
-                        :options="boardOptions"
+                        :options="boardGroups.length ? boardGroups : boardOptions"
                         option-label="label"
                         option-value="slug"
+                        :option-group-label="boardGroups.length ? 'label' : undefined"
+                        :option-group-children="boardGroups.length ? 'options' : undefined"
+                        filter
+                        :filter-placeholder="t('post.boardSearch')"
                         :invalid="invalid"
                         :aria-describedby="describedBy"
                         fluid
@@ -236,7 +241,7 @@ import type { RichEditorMediaState, RichImageUploader, RichQuickPickerTab } from
 import type { RichPasteSource } from '#layers/rich-editor/utils/util-rich-paste-source';
 import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
 import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
-import type { PostBoardOption, PostFixedTarget, PostFormValues } from '~/components/board/PostEditorForm.types';
+import type { PostBoardGroup, PostBoardOption, PostFixedTarget, PostFormValues } from '~/components/board/PostEditorForm.types';
 import UtilBoard from '~/utils/util-board';
 import UtilPost from '~/utils/util-post';
 import UtilPostMessages from '~/utils/util-post-messages';
@@ -252,6 +257,8 @@ interface Props {
     submitLabel: string;
     /** 게시판 고르기(글쓰기만) — 비면 게시판 이름만 보인다 */
     boardOptions?: PostBoardOption[];
+    /** 게시판 고르기를 묶어 보일 때(글쓰기 — 메뉴 맨 위 그룹별, 사용자 결정 2026-12-03)의 묶음. 비면 `boardOptions` 를 납작하게 보인다(보일지는 `boardOptions` 로 정한다) */
+    boardGroups?: PostBoardGroup[];
     boardSlug?: string;
     /** 게시판 고르기가 없을 때 게시판 이름 대신 보일 자리(소모임 글쓰기 — 「소모임: 이름」) */
     fixedTarget?: PostFixedTarget | null;
@@ -274,6 +281,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
     boardOptions: () => [],
+    boardGroups: () => [],
     boardSlug: '',
     fixedTarget: null,
     guestMode: false,

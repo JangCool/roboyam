@@ -89,6 +89,8 @@ export default {
     reported: 'Reported. We’ll review it.',
 
     boardLabel: 'Board',
+    boardPickOther: 'Other',
+    boardSearch: 'Find a board',
     prefixLabel: 'Tag',
     prefixNone: 'No tag',
     prefixAdultOnly: '{name} (18+)',

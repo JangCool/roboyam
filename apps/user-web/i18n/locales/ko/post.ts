@@ -99,6 +99,8 @@ export default {
 
     // 글쓰기 폼
     boardLabel: '게시판',
+    boardPickOther: '기타',
+    boardSearch: '게시판 찾기',
     prefixLabel: '말머리',
     prefixNone: '말머리 없음',
     prefixAdultOnly: '{name} (19금)',

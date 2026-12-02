@@ -30,5 +30,12 @@ export interface PostBoardOption {
     label: string;
 }
 
+/** 게시판 고르기 목록의 묶음 하나(글쓰기 — 메뉴 맨 위 그룹, 사용자 결정 2026-12-03) — 머리 이름(지금 언어로 고른 것)과 그 아래 게시판들 */
+export interface PostBoardGroup {
+    key: string;
+    label: string;
+    options: PostBoardOption[];
+}
+
 /** 빈 폼 — 쓰는 곳은 `{ ...EMPTY_POST_FORM }` 로 복사해 쓴다 */
 export const EMPTY_POST_FORM: Readonly<PostFormValues> = { prefixId: null, title: '', content: '', contentFormat: 'TEXT', adult: false, secret: false, guestName: '', guestPassword: '', captchaToken: '' };

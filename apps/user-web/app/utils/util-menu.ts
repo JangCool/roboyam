@@ -122,11 +122,13 @@ export interface MenuSplit {
     side: MenuNode[];
 }
 
-/** 글쓰기의 게시판 고르기 목록의 묶음 하나 — 제목(메뉴 그룹 이름)과 그 아래 게시판들 */
+/** 글쓰기의 게시판 고르기 목록의 묶음 하나 — 제목(메뉴 맨 위 그룹 이름)과 그 아래 게시판들 */
 export interface BoardPickGroup {
-    /** 목록 키 — 메뉴 그룹이면 그 노드 ID, 메뉴에 없는 게시판 묶음이면 `unplaced` 이다 */
+    /** 목록 키 — 메뉴 그룹이면 그 맨 위 그룹 노드 ID, 메뉴 어느 그룹에도 없는 게시판 묶음이면 `other` 이다 */
     key: string;
     label: string;
+    /** 제목의 영문명(그룹 `nameEn`) — 없으면 null. 화면은 `localizedName(label, labelEn)` 으로 그린다 */
+    labelEn: string | null;
     boards: BoardView[];
 }
 
@@ -404,6 +406,28 @@ const BUILTIN_ICONS: Readonly<Record<string, string>> = {
     MESSAGES: 'pi pi-envelope',
     NOTIFICATIONS: 'pi pi-bell',
 };
+
+/** 게시판 slug → 그 게시판이 놓인 맨 위 그룹 구역 키 — 진짜 자리(바로가기 아님)의 첫 줄이 먼저, 없으면 바로가기의 첫 줄. 그룹 밖 최상위 항목은 넣지 않는다 */
+function boardHomes(sections: readonly MenuSection[]): Map<string, string> {
+    const real = new Map<string, string>();
+    const shortcut = new Map<string, string>();
+    for (const section of sections) {
+        if (!section.group) continue;
+        for (const block of section.blocks) {
+            for (const row of block.items) {
+                const slug = row.node.type === 'BOARD' ? row.node.board?.slug : undefined;
+                if (!slug) continue;
+                const map = row.node.shortcut === true ? shortcut : real;
+                if (!map.has(slug)) map.set(slug, section.key);
+            }
+        }
+    }
+    for (const [slug, key] of shortcut) if (!real.has(slug)) real.set(slug, key);
+    return real;
+}
+
+/** 묶음 계산용 빈 바깥 사정 — 밝힐 곳·접힘 없음 */
+const PLAIN_CONTEXT: MenuContext = { activeId: null, activeSlug: null, memory: {} };
 
 export default class UtilMenu {
     /** 접힘 기억을 이 브라우저에 남기는 저장 키 — 계정에 저장하지 않는다(보기 설정과 분리, docs/api-menu.md 4-3) */
@@ -831,53 +855,48 @@ export default class UtilMenu {
     }
 
     /**
-     * 글쓰기의 게시판 고르기 목록 — 게시판을 **메뉴의 그룹 이름 아래**로 묶는다(운영자가 메뉴 구성에서 그룹 이름을 바꾸면 따라간다).
-     * 게시판이 속한 그룹은 메뉴 트리에서 그 게시판 항목의 **가장 가까운 부모 그룹**이다. 묶음·게시판 순서는 메뉴 순서(서버가 정렬해 준 그대로)다.
-     * 메뉴에 없는 게시판(숨김·보이는 대상 밖·그룹 없이 최상위에 놓인 항목)은 기본 이름 "게시판"(`UtilBoard.bundleBoards`) 한 묶음으로 맨 뒤에 모은다
-     * (메뉴 그룹 이름이 그 기본 이름과 같으면 같은 제목이 두 번 나오지 않게 그 묶음 끝에 붙인다) —
-     * 메뉴를 못 받았을 때(`nodes` 가 빈 배열)는 전부 이쪽이라 "게시판" 한 묶음이다.
-     * @param {Translate} t - 번역 함수(기본 묶음 이름 `board.bundleLabel`).
+     * 글쓰기의 게시판 고르기 목록 — 게시판을 **메뉴의 맨 위 그룹 이름 아래**로 묶는다(사용자 결정 2026-12-03 — 그룹별 묶음. 운영자가 메뉴 구성에서 그룹 이름을 바꾸면 따라간다).
+     * 메뉴 구역(`sections` — 접힘 무시, 하위 그룹은 평평하게)을 그대로 읽어 하위 그룹 안 게시판도 맨 위 그룹 아래로 펴 넣는다.
+     * 묶음·게시판 순서는 메뉴 순서(깊이 우선, 서버가 정렬해 준 그대로)이고 같은 게시판은 한 번만 — 진짜 자리(바로가기 아닌 항목)의 묶음, 바로가기로만 있으면 그 바로가기의 묶음(`boardGroupKey` 와 같다).
+     * 메뉴 어느 그룹에도 없는 게시판(숨김·보이는 대상 밖·그룹 없이 최상위에 놓인 항목)은 맨 끝 「기타」(`post.boardPickOther`) 한 묶음 —
+     * 메뉴를 못 받았을 때(`nodes` 가 빈 배열)는 전부 이쪽이라 한 묶음이다.
+     * @param {Translate} t - 번역 함수(「기타」 묶음 이름).
      * @param {readonly MenuNode[]} nodes - 메뉴 트리(서버 메뉴. 못 받았으면 빈 배열).
      * @param {readonly BoardView[]} boards - 고를 수 있는 게시판(이미 걸러진 것). 이 목록에 없는 게시판은 메뉴에 있어도 나오지 않는다.
      * @returns {BoardPickGroup[]} 게시판이 하나 이상 있는 묶음들.
      */
     static boardPickGroups(t: Translate, nodes: readonly MenuNode[], boards: readonly BoardView[]): BoardPickGroup[] {
         const bySlug = new Map(boards.map((b) => [b.slug, b] as const));
+        const sections = UtilMenu.sections(nodes, PLAIN_CONTEXT, false);
+        const homes = boardHomes(sections);
         const placed = new Set<string>();
-        const groups = new Map<string, BoardPickGroup>();
-
-        const walk = (list: readonly MenuNode[], parent: MenuGroupNode | null, depth: number): void => {
-            if (depth >= MAX_READ_DEPTH) return;
-            for (const node of list) {
-                if (node.kind === 'GROUP') {
-                    walk(node.children, node, depth + 1);
-                    continue;
-                }
-                // 바로가기는 소속 묶음이 아니다 — 게시판은 진짜 자리 묶음 이름 아래에 둔다
-                const slug = node.type === 'BOARD' && node.shortcut !== true ? node.board?.slug : undefined;
+        const out: BoardPickGroup[] = [];
+        for (const section of sections) {
+            if (!section.group) continue;
+            const picked: BoardView[] = [];
+            for (const row of section.blocks.flatMap((block) => block.items)) {
+                const slug = row.node.type === 'BOARD' ? row.node.board?.slug : undefined;
                 const board = slug ? bySlug.get(slug) : undefined;
-                // 부모 그룹이 없는 최상위 항목은 이름을 줄 그룹이 없다 — 메뉴에 없는 게시판과 같이 기본 이름으로 간다
-                if (!board || !parent || placed.has(board.slug)) continue;
+                if (!board || placed.has(board.slug) || homes.get(board.slug) !== section.key) continue;
                 placed.add(board.slug);
-                let group = groups.get(parent.id);
-                if (!group) {
-                    group = { key: parent.id, label: parent.label, boards: [] };
-                    groups.set(parent.id, group);
-                }
-                group.boards.push(board);
+                picked.push(board);
             }
-        };
-        walk(nodes, null, 0);
-
-        const out = [...groups.values()];
-        const rest = UtilBoard.bundleBoards(t, boards.filter((b) => !placed.has(b.slug)));
-        if (rest) {
-            // 메뉴 그룹 이름이 기본 이름과 같으면 같은 제목이 두 번 나오지 않게 그 묶음 끝에 붙인다
-            const same = out.find((o) => o.label === rest.label);
-            if (same) same.boards.push(...rest.boards);
-            else out.push({ key: 'unplaced', label: rest.label, boards: rest.boards });
+            if (picked.length) out.push({ key: section.key, label: section.group.label, labelEn: section.group.nameEn ?? null, boards: picked });
         }
+        const rest = boards.filter((b) => !placed.has(b.slug));
+        if (rest.length) out.push({ key: 'other', label: t('post.boardPickOther'), labelEn: null, boards: rest });
         return out;
+    }
+
+    /**
+     * 게시판이 놓인 메뉴 맨 위 그룹의 ID — 진짜 자리(바로가기 아닌 항목)가 먼저, 없으면 바로가기가 놓인 그룹(`boardPickGroups` 의 묶음 키와 같다).
+     * 글쓰기에서 「쓸 수 없는 게시판이 든 그룹」의 첫 게시판을 미리 고를 때 쓴다(`/write?near=slug`).
+     * @param {readonly MenuNode[]} nodes - 메뉴 트리.
+     * @param {string} slug - 게시판 slug.
+     * @returns {string | null} 맨 위 그룹 ID. 어느 그룹에도 없으면 null.
+     */
+    static boardGroupKey(nodes: readonly MenuNode[], slug: string): string | null {
+        return boardHomes(UtilMenu.sections(nodes, PLAIN_CONTEXT, false)).get(slug) ?? null;
     }
 
     /**

@@ -1,6 +1,8 @@
 <template>
     <!--
         글쓰기 `/write?board=slug` — 게시판 고르기(쓸 수 있는 게시판만, `?board` 로 미리 선택) → 말머리·제목·본문·이미지 자리·19금 → 비회원이면 이름·비밀번호·자동입력 방지 → 등록 후 글 보기로.
+        게시판 고르기는 메뉴 맨 위 그룹별 묶음(사용자 결정 2026-12-03 — 그룹 머리 아래 그 그룹의 쓸 수 있는 게시판, 하위 그룹도 펴 넣고 메뉴 어느 그룹에도 없으면 맨 끝 「기타」, 묶음이 하나면 납작한 목록, 이름 검색).
+          `?board` 가 없거나 막혔고 `?near=slug`(모바일 「+」 글쓰기 — 쓸 수 없는 게시판에서 옴)면 그 게시판이 든 그룹의 첫 게시판을 미리 고른다(없으면 첫 게시판, `?near` 는 막힌 까닭을 띄우지 않는다).
         community 대비: 임시저장·글 유형(사진·영상·AI)·투표·핫딜/리뷰 칸·소모임 글·예약 발행을 뺐다. 본문은 게시판 글 에디터 설정(평문 Textarea / 간단·고급 서식 에디터)을 따르고,
           에디터 설정이 다른 게시판으로 바꾸면 쓰던 본문을 그 형식으로 바꿔 들고 간다(평문 ↔ HTML — HTML → 평문은 서식·이미지가 빠진다).
           비회원 글쓰기(`writeMin = GUEST` 게시판)를 더했다.
@@ -72,6 +74,7 @@
                 v-model:board-slug="selectedSlug"
                 :board="board"
                 :board-options="options"
+                :board-groups="boardGroups"
                 :guest-mode="board.viewer.guest"
                 :guest-rules="board.viewer.guest"
                 :field-errors="fieldErrors"
@@ -181,7 +184,8 @@ import type { BoardWriteRestriction } from '~/composables/board/api/useBoardStaf
 import UtilBoardSanction from '~/utils/util-board-sanction';
 import { DEFAULT_DEBATE_SETTINGS, type DebateSettingsValues } from '~/components/board/DebateSettingsFields.types';
 import type { PollFormValues } from '~/components/board/PollSettingsFields.types';
-import { EMPTY_POST_FORM, type PostBoardOption, type PostFormValues } from '~/components/board/PostEditorForm.types';
+import { EMPTY_POST_FORM, type PostBoardGroup, type PostBoardOption, type PostFormValues } from '~/components/board/PostEditorForm.types';
+import UtilMenu from '~/utils/util-menu';
 import { AUTO_THUMBNAIL, type PostThumbnailChoice } from '~/components/board/PostThumbnailPicker.types';
 import type { PostThumbnailInput } from '~/composables/board/api/usePostApi.types';
 import UtilPostThumbnail from '~/utils/util-post-thumbnail';
@@ -232,10 +236,25 @@ const requestedSlug = computed(() => (typeof route.query.board === 'string' ? ro
 const writable = ref<BoardView[]>([]);
 const boardsState = ref<'loading' | 'ready' | 'error'>('loading');
 const boardsError = ref('');
-/** 체험단 연결로 열렸으면(`?trialParticipantId=`) 그 사용기 게시판만 고른다 */
-const options = computed<PostBoardOption[]>(() =>
-    writable.value.filter((b) => !trialLockedSlug.value || b.slug === trialLockedSlug.value).map((b) => ({ slug: b.slug, label: localizedName(b.name, b.nameEn) })),
+/** 묶음의 머리 — 공개 메뉴(그룹 → 게시판, 모바일 메뉴 격자·즐겨찾기와 같은 트리) */
+const { nodes: menuNodes, ensureLoaded: ensureMenu } = useMenu();
+/** 메뉴 맨 위 그룹별 묶음(사용자 결정 2026-12-03, `UtilMenu.boardPickGroups`). 체험단 연결로 열렸으면(`?trialParticipantId=`) 그 사용기 게시판만 고른다 */
+const pickGroups = computed(() =>
+    UtilMenu.boardPickGroups(
+        t,
+        menuNodes.value,
+        writable.value.filter((b) => !trialLockedSlug.value || b.slug === trialLockedSlug.value),
+    ),
 );
+const toOption = (b: BoardView): PostBoardOption => ({ slug: b.slug, label: localizedName(b.name, b.nameEn) });
+/** 납작한 목록(묶음 차례 그대로) — 고르기를 보일지·첫 게시판도 이것으로 */
+const options = computed<PostBoardOption[]>(() => pickGroups.value.flatMap((g) => g.boards.map(toOption)));
+/** 묶음이 둘 이상일 때만 그룹 머리를 단다(하나면 납작한 목록) */
+const boardGroups = computed<PostBoardGroup[]>(() =>
+    pickGroups.value.length > 1 ? pickGroups.value.map((g) => ({ key: g.key, label: localizedName(g.label, g.labelEn), options: g.boards.map(toOption) })) : [],
+);
+/** 모바일 「+」 글쓰기가 쓸 수 없는 게시판에서 왔다(`?near=slug`) — 그 게시판이 든 그룹의 첫 게시판을 미리 고른다 */
+const nearSlug = computed(() => (typeof route.query.near === 'string' ? route.query.near : ''));
 const selectedSlug = ref('');
 
 /** 주소의 게시판에 쓸 수 없을 때의 까닭 — 그 게시판 정보로 판정한다 */
@@ -269,14 +288,19 @@ async function loadBoards(): Promise<void> {
     requestedReason.value = null;
     requestedRestriction.value = null;
     try {
-        writable.value = await boardApi.writable();
+        // 묶음 머리용 메뉴도 함께 — 못 받아도 던지지 않는다(그때는 「기타」 한 묶음 = 납작한 목록)
+        const [list] = await Promise.all([boardApi.writable(), ensureMenu()]);
+        writable.value = list;
         boardsState.value = 'ready';
         const wanted = requestedSlug.value;
         if (wanted && writable.value.some((b) => b.slug === wanted)) {
             selectedSlug.value = wanted;
         } else {
             if (wanted) await explainBlocked(wanted);
-            selectedSlug.value = writable.value[0]?.slug ?? '';
+            // `?near` — 그 게시판이 든 메뉴 맨 위 그룹의 첫 쓸 수 있는 게시판(없으면 첫 게시판). 막힌 까닭은 띄우지 않는다
+            const nearKey = nearSlug.value ? UtilMenu.boardGroupKey(menuNodes.value, nearSlug.value) : null;
+            const nearFirst = nearKey ? pickGroups.value.find((g) => g.key === nearKey)?.boards[0]?.slug : undefined;
+            selectedSlug.value = nearFirst ?? options.value[0]?.slug ?? '';
         }
     } catch (e) {
         boardsError.value = UtilBoardMessages.of(t, e);
