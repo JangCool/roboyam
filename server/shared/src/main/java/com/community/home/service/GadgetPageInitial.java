@@ -21,9 +21,9 @@ import tools.jackson.databind.node.ObjectNode;
 public final class GadgetPageInitial {
 
     private static final String ALL_NAME = "전체";
-    /** 줄마다 높이(행) — 인기글 · 갤러리(맨 아래) · 게시판 카드 줄 · 최신글. 칸 높이는 행 수 그대로라 설정 개수만큼 꽉 찬 높이(가장 높은 테마 — 다음식·네이버식 1200 폭에서 잼, 2026-12-02 shared V289) */
-    static final int TOP_H = 30;
-    static final int GALLERY_H = 57;
+    /** 줄마다 높이(행) — 인기글 · 갤러리(맨 아래) · 게시판 카드 줄 · 최신글. 칸 높이는 행 수 그대로라 설정 개수만큼 꽉 찬 높이(테마 중 가장 높은 값 — 1920 폭에서 잼, 2026-12-02 shared V289) */
+    static final int TOP_H = 25;
+    static final int GALLERY_H = 35;
     static final int CARDS_H = 13;
     static final int LATEST_H = 20;
 
