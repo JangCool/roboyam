@@ -204,7 +204,7 @@ export interface BoardDefaults {
     sourcesEnabled: boolean;
     /**
      * 구입 경로 받기(trial-group-contract 「구입 경로」·shared V241) — 끔 · 고를 수 있음 · 꼭 골라야 함. 글쓰기에 「어떻게 구했나요」 칸이 생기고, 글 목록에 구입 경로 칩·거르기가 생긴다.
-     * 사용기 게시판(`review`)은 꼭 골라야 함, 전체 기본값 `OFF`. 옛 서버 응답에는 칸이 없을 수 있다(화면은 끔으로 본다)
+     * 전체 기본값 `OFF`(옛 사용기 게시판 `review` 는 꼭 골라야 함이었다 — 2026-12-02 게시판 삭제). 옛 서버 응답에는 칸이 없을 수 있다(화면은 끔으로 본다)
      */
     purchaseSourceMode: BoardPurchaseSourceMode;
     /** 체험단 사용기 받기 — 켠 게시판만 체험단 모집의 「사용기 게시판」으로 고를 수 있다. 전체 기본값 `false`. 옛 서버 응답에는 칸이 없을 수 있다 */

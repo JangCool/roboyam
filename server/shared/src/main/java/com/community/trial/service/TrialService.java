@@ -66,7 +66,7 @@ import org.springframework.transaction.annotation.Transactional;
  * (운영자 · 광고주 회원)이고, 광고주는 자기 모집만·광고주가 보내는 모집의 발송·반납·파손만 한다(그 밖 404 {@code TRIAL_NOT_FOUND} · 409 {@code TRIAL_WRONG_SHIPPER}).
  *
  * <ul>
- *   <li><b>만들기</b>: 광고주·상품·제품값·형태(제공형은 제품값 ≤ 설정 상한 — 넘으면 400 {@code fields.form})·사용기 게시판(「체험단 사용기 받기」 켠 일반 게시판, 없으면 slug review)·인원·
+ *   <li><b>만들기</b>: 광고주·상품·제품값·형태(제공형은 제품값 ≤ 설정 상한 — 넘으면 400 {@code fields.form})·사용기 게시판(「체험단 사용기 받기」 켠 일반 게시판, 없으면 slug appliance — 2026-12-02 사용기 게시판을 없애고 주제 게시판에 「사용기」 말머리)·인원·
  *       리뷰어 몫·먼저 신청 시간·신청 기간(분 단위)·기한·보내는 쪽·결제 때(V244 — 선결제 기본). 광고 신청 건(kind TRIAL, 운영자 등록, 0원) + 상품 줄(TRIAL) 을 같은 트랜잭션에
  *       만든다. 요금은 그때의 요금표 값 사본. 선결제면 모집 인원으로 견적을 바로 굳힌다(결제가 끝나야 공개 — {@link TrialPayments}).</li>
  *   <li><b>뽑기</b>: 신청 마감 뒤(모집 중 + 마감 지남 · 뽑는 중). 리뷰어 몫 신청자는 리뷰어 몫을 먼저 채우고 넘치면 일반 몫, 일반 신청자는 일반 몫만 — 넘으면 400 {@code fields.applicationIds}.
@@ -85,7 +85,7 @@ public class TrialService {
     public static final int OBJECTION_DAYS = 7;
     /** 사진 한 처리에 붙이는 최대 수 */
     public static final int PHOTOS_MAX = 10;
-    public static final String DEFAULT_REVIEW_BOARD = "review";
+    public static final String DEFAULT_REVIEW_BOARD = "appliance";
 
     /** 처리한 쪽 — 운영자(관리자 앱) · 광고주(사업자 센터 회원, 광고주 ID 까지) */
     public record Actor(TrialActorType type, long id, String ip, Long advertiserId) {

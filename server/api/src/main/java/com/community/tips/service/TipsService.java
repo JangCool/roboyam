@@ -36,10 +36,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 팁·강좌·사용기 묶음 화면({@code /tips}) — docs/features/tips-contract.md 「결정」·「서버 구현 결과」. 비회원도 본다(로그인했으면 줄에 차단·메모).
+ * 팁·강좌 묶음 화면({@code /tips}) — docs/features/tips-contract.md 「결정」·「서버 구현 결과」. 비회원도 본다(로그인했으면 줄에 차단·메모).
  *
  * <ul>
- *   <li><b>묶음 게시판</b>: {@link #BUNDLE}(팁과강좌 {@code tip} · 사용기 {@code review}) 고정 — 켜진 것만, 게시판 차례. {@code board} 가 그중 하나면 그 게시판만, 아니면(비었거나 모르는 값) 묶음 전체.</li>
+ *   <li><b>묶음 게시판</b>: {@link #BUNDLE}(팁 {@code tip} · 강좌 {@code lecture} — 2026-12-02 사용기 게시판을 없애고 강좌로 나눔) 고정 — 켜진 것만, 게시판 차례. {@code board} 가 그중 하나면 그 게시판만, 아니면(비었거나 모르는 값) 묶음 전체.</li>
  *   <li><b>헤드라인</b>(최대 {@value #HEADLINE_SIZE}): {@code tips} 곳 하이라이트({@link HighlightPicks} — 노출 중·글이 보임·19금 아님, 관리자 순서, 노출 제목·요약·대표 이미지 반영)를 먼저.
  *       게시판을 고르지 않았으면 운영자가 고른 글은 묶음 밖 게시판이어도 둔다(고르면 그 게시판 글만). 공지(고정) 글은 뺀다.
  *       모자라면 최근 {@value #HEADLINE_DAYS}일 묶음 글 추천순, 그래도 모자라면 더 오래된 글 추천순. 같은 글은 한 번만.</li>
@@ -57,7 +57,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TipsService {
 
     /** 묶음 게시판 slug(계약 「결정」 — 운영자 설정은 나중) */
-    public static final List<String> BUNDLE = List.of("tip", "review");
+    public static final List<String> BUNDLE = List.of("tip", "lecture");
     static final int HEADLINE_SIZE = 5;
     static final int HEADLINE_DAYS = 7;
     static final int MOST_VIEWED_SIZE = 5;
