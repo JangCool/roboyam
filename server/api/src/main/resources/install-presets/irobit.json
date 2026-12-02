@@ -2,8 +2,8 @@
   "id": "IROBIT",
   "name": "아이로빗 구성 그대로",
   "nameEn": "The IROBIT setup",
-  "description": "아이로빗이 쓰는 구성을 그대로 만들어요 — 주제·커뮤니티·핫딜·팁과강좌·사용기·회원장터 게시판과 소모임 분류, 메뉴, 홈·커뮤니티·핫 로토픽 배치, 게시판 기본 설정까지. 데모 데이터를 함께 넣을 수 있어요.",
-  "descriptionEn": "Builds the setup IROBIT runs on: topic, community, hot deal, tips, reviews and market boards, club categories, menus, home and gadget page layouts, and board defaults. Demo data can be added too.",
+  "description": "아이로빗이 쓰는 구성을 그대로 만들어요 — 주제·커뮤니티·핫딜·팁·강좌·회원장터 게시판과 소모임 분류, 메뉴, 홈·커뮤니티·핫 로토픽 배치, 게시판 기본 설정까지. 데모 데이터를 함께 넣을 수 있어요.",
+  "descriptionEn": "Builds the setup IROBIT runs on: topic, community, hot deal, tips, lectures and market boards, club categories, menus, home and gadget page layouts, and board defaults. Demo data can be added too.",
   "defaultPreset": false,
   "order": 20,
   "siteName": "IROBIT",
@@ -55,11 +55,18 @@
           "sortOrder": 40
         },
         {
+          "name": "사용기",
+          "nameEn": "사용기",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 50
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 50
+          "sortOrder": 60
         }
       ]
     },
@@ -129,11 +136,18 @@
           "sortOrder": 70
         },
         {
+          "name": "사용기",
+          "nameEn": "사용기",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 80
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 80
+          "sortOrder": 90
         }
       ]
     },
@@ -210,11 +224,18 @@
           "sortOrder": 80
         },
         {
+          "name": "사용기",
+          "nameEn": "사용기",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 90
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 90
+          "sortOrder": 100
         }
       ]
     },
@@ -312,11 +333,18 @@
           "sortOrder": 110
         },
         {
+          "name": "사용기",
+          "nameEn": "사용기",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 120
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 120
+          "sortOrder": 130
         }
       ]
     },
@@ -428,11 +456,18 @@
           "sortOrder": 40
         },
         {
+          "name": "사용기",
+          "nameEn": "사용기",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 50
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 50
+          "sortOrder": 60
         }
       ]
     },
@@ -1352,11 +1387,18 @@
           "sortOrder": 50
         },
         {
+          "name": "사용기",
+          "nameEn": "사용기",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 60
+          "sortOrder": 70
         }
       ]
     },
@@ -1533,11 +1575,18 @@
           "sortOrder": 50
         },
         {
+          "name": "사용기",
+          "nameEn": "사용기",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        },
+        {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 60
+          "sortOrder": 70
         }
       ]
     },
@@ -1738,8 +1787,8 @@
     },
     {
       "slug": "tip",
-      "name": "팁과강좌",
-      "nameEn": "팁과강좌",
+      "name": "팁",
+      "nameEn": "팁",
       "kind": "GENERAL",
       "sortOrder": 270,
       "description": "알아 두면 쓸모 있는 사용법과 노하우를 나누는 공간",
@@ -1816,12 +1865,12 @@
       ]
     },
     {
-      "slug": "review",
-      "name": "사용기",
-      "nameEn": "사용기",
+      "slug": "lecture",
+      "name": "강좌",
+      "nameEn": "강좌",
       "kind": "GENERAL",
       "sortOrder": 280,
-      "description": "직접 써 보고 느낀 솔직한 후기를 나누는 공간",
+      "description": "처음부터 차근차근 따라 하며 배우는 강좌와 연재를 나누는 공간",
       "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
@@ -1830,81 +1879,46 @@
       "commonPrefixes": [],
       "prefixes": [
         {
-          "name": "전자기기",
-          "nameEn": "전자기기",
+          "name": "입문",
+          "nameEn": "입문",
           "common": false,
           "staffOnly": false,
           "sortOrder": 10
         },
         {
-          "name": "AI 서비스·SW",
-          "nameEn": "AI 서비스·SW",
+          "name": "중급",
+          "nameEn": "중급",
           "common": false,
           "staffOnly": false,
           "sortOrder": 20
         },
         {
-          "name": "로봇·키트",
-          "nameEn": "로봇·키트",
+          "name": "고급",
+          "nameEn": "고급",
           "common": false,
           "staffOnly": false,
           "sortOrder": 30
         },
         {
-          "name": "자동차",
-          "nameEn": "자동차",
+          "name": "연재",
+          "nameEn": "연재",
           "common": false,
           "staffOnly": false,
           "sortOrder": 40
         },
         {
-          "name": "게임",
-          "nameEn": "게임",
+          "name": "영상 강좌",
+          "nameEn": "영상 강좌",
           "common": false,
           "staffOnly": false,
           "sortOrder": 50
-        },
-        {
-          "name": "영화·드라마·애니",
-          "nameEn": "영화·드라마·애니",
-          "common": false,
-          "staffOnly": false,
-          "sortOrder": 60
-        },
-        {
-          "name": "도서",
-          "nameEn": "도서",
-          "common": false,
-          "staffOnly": false,
-          "sortOrder": 70
-        },
-        {
-          "name": "음식·맛집",
-          "nameEn": "음식·맛집",
-          "common": false,
-          "staffOnly": false,
-          "sortOrder": 80
-        },
-        {
-          "name": "생활용품",
-          "nameEn": "생활용품",
-          "common": false,
-          "staffOnly": false,
-          "sortOrder": 90
-        },
-        {
-          "name": "스마트 가전",
-          "nameEn": "스마트 가전",
-          "common": false,
-          "staffOnly": false,
-          "sortOrder": 100
         },
         {
           "name": "기타",
           "nameEn": "기타",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 110
+          "sortOrder": 60
         }
       ]
     },

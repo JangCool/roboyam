@@ -15,14 +15,17 @@
  *     뽑힌 셋의 체험단 사용기 글 3개(사용기 게시판, 구입 경로 TRIAL + 체험단 줄 연결 → 표시 상자).
  *  2) 진행 중 모집 「데스크 미니 로봇팔 키트」: 신청 7(취소 1) → 뽑힘 3(받음 1 · 송장만 1 · 발송 전 1) · 안 뽑힘 3. 받은 줄·안 뽑힘·취소는 주소 파기, 나머지 둘은 암호문 사본.
  *  3) 모집 중 「라인트레이서 입문 로봇 키트」(운영자 발송): 일반 신청 시작 2일 전 · 마감 5일 뒤, 신청 6(리뷰어 몫 2 · 일반 4, 광고주 추천 1) — 주소 암호문 사본.
- *  4) 사용기 게시판 데모 글 25개에 구입 경로(SELF 21 · SPONSORED 2 · BORROWED 2 · 위 체험단 글 3개는 TRIAL) — 원고 review.json 의 purchaseSource 와 같다.
+ *  4) 사용기 데모 글 25개에 구입 경로(SELF 21 · SPONSORED 2 · BORROWED 2 · 위 체험단 글 3개는 TRIAL) — 원고의 purchaseSource 와 같다.
  *  5) 구매 인증(SELF 글): 승인 3(리뷰어 조건 「구매 인증 1편」) · 확인 대기 1 — 사진은 seed/demo/images 의 자리표시 JPEG 를 암호문으로. 승인 보너스 포인트(원장 PURCHASE_PROOF)는 넣지 않는다.
  *  6) 리뷰어 칭호(신청·심사): 사용기 3편 + 구매 인증 + 정식 이상을 채운 셋 — 승인 2(칭호·대표 칭호) · 대기 1(관리자 「확인할 일」). 체험단 약속 지킴 1번이라 단계 전(NULL).
  *     모집 중 모집의 리뷰어 몫 신청자 = 승인된 두 리뷰어.
+ *
+ * 2026-12-02 고침(팁·강좌 나누기 — 사용기 게시판 review 삭제): 체험단 사용기 게시판 = 스마트 가전(appliance, 말머리 「사용기」 — 0003 이 체험단으로 바꾼다),
+ * 사용기 글(구입 경로·구매 인증)은 원고 제목으로 게시판과 상관없이 찾는다(사용기 원고는 주제 게시판 원고로 옮겼다). 이미 적용한 팩에는 다시 돌지 않는다 — 그 팩은 0008 이 같은 모양으로 옮긴다.
  */
 import { execFileSync } from 'node:child_process';
 import { createCipheriv, randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -64,7 +67,7 @@ const t = (iso) => (iso == null ? 'NULL' : `${q(iso)}::timestamptz`);
 let seq = 1000n;
 const nextId = () => (BigInt(DEMO_ID_BASE) + ++seq).toString();
 const user = (nickname) => `(SELECT user_id FROM profiles WHERE nickname = ${q(nickname)})`;
-const reviewPost = (title) => `(SELECT id FROM posts WHERE board_id = :review_board AND title = ${q(title)} AND deleted_at IS NULL)`;
+const reviewPost = (title) => `(SELECT id FROM posts WHERE group_id IS NULL AND title = ${q(title)} AND deleted_at IS NULL ORDER BY id LIMIT 1)`;
 
 // 가짜 배송지(데모 — 실제 사람·주소가 아니다)
 const ADDRESSES = {
@@ -84,8 +87,8 @@ const P = {
 
 const sql = [];
 sql.push(`SELECT id AS op FROM operators ORDER BY id LIMIT 1 \\gset
-SELECT id AS review_board FROM boards WHERE slug = 'review' AND kind = 'GENERAL' \\gset
-SELECT id AS kit_prefix FROM board_prefixes WHERE board_id = :review_board AND name = '로봇·키트' \\gset
+SELECT id AS review_board FROM boards WHERE slug = 'appliance' AND kind = 'GENERAL' \\gset
+SELECT id AS kit_prefix FROM board_prefixes WHERE board_id = :review_board AND name = '사용기' AND common_key IS NULL \\gset
 SELECT bp.id AS bp_id, bp.user_id AS biz_user, bp.company_name AS company, bp.biz_no_last4 AS last4
   FROM business_profiles bp JOIN users u ON u.id = bp.user_id WHERE u.email = 'demo.irobit@example.com' AND bp.erased_at IS NULL \\gset
 SELECT price_unit AS trial_unit, unit_price AS trial_price, shipping_fee_per_person AS trial_ship FROM biz_price_rules WHERE product = 'TRIAL' \\gset
@@ -110,7 +113,7 @@ const TRIALS = [
         key: 'closed', status: 'CLOSED', title: '[체험단] 아두이노 센서 패키지 45종 + 보관함', product: '아두이노 센서 패키지 45종 + 보관함', price: 49000,
         shipper: 'ADVERTISER', recruit: 3, share: 0, created: 31, start: 30, end: 24, selected: 23, closed: 6, appStatus: 'CANCELED',
         description: '초음파·온습도·자이로·가스·적외선 등 수업과 프로젝트에 자주 쓰는 센서 45종을 칸막이 보관함에 담은 패키지입니다.\n'
-            + '받으신 날부터 14일 안에 사용기 게시판에 사용기를 남겨 주세요(제공형 — 반납하지 않습니다). 아이로빗이 직접 보내 드립니다.',
+            + '받으신 날부터 14일 안에 스마트 가전 게시판에 사용기를 남겨 주세요(제공형 — 반납하지 않습니다). 아이로빗이 직접 보내 드립니다.',
         applicants: [
             ['커피는아아', 29.5, 'SELECTED'], ['드론날리기', 29.0, 'SELECTED'], ['댕댕이아빠', 28.2, 'SELECTED'],
             ['운동하는곰', 27.4, 'NOT_SELECTED'], ['레트로게이머', 26.3, 'NOT_SELECTED'], ['웹툰정주행', 25.1, 'NOT_SELECTED'],
@@ -267,21 +270,22 @@ UPDATE posts SET like_count = (SELECT count(*) FROM post_likes WHERE post_id = :
     }
 }
 
-// ── 4) 구입 경로(사용기 게시판 데모 글 — 원고 review.json 의 purchaseSource) ──
-const review = JSON.parse(readFileSync(join(ROOT, 'seed', 'demo', 'content', 'review.json'), 'utf8'));
-const sources = review.posts.filter((p) => p.purchaseSource);
-if (sources.length !== review.posts.length) throw new Error('원고 review.json 의 글마다 purchaseSource 가 있어야 한다(사용기 게시판은 구입 경로를 꼭 고른다)');
+// ── 4) 구입 경로(사용기 데모 글 — 원고의 purchaseSource, 2026-12-02 부터 주제 게시판 원고 여러 곳) ──
+const CONTENT = join(ROOT, 'seed', 'demo', 'content');
+const sources = readdirSync(CONTENT).filter((n) => n.endsWith('.json'))
+    .flatMap((n) => (JSON.parse(readFileSync(join(CONTENT, n), 'utf8')).posts ?? []).filter((p) => p.purchaseSource));
+if (sources.length !== 25) throw new Error(`원고의 구입 경로 글이 ${sources.length}개 — 사용기 글 25개여야 한다`);
 sql.push(`CREATE TEMP TABLE demo_sources (title text, source text);
 INSERT INTO demo_sources VALUES ${sources.map((p) => `(${q(p.title.slice(0, 100))}, ${q(p.purchaseSource)})`).join(', ')};
 DO $$ BEGIN
-    IF (SELECT count(*) FROM demo_sources s JOIN posts p ON p.title = s.title AND p.board_id = (SELECT id FROM boards WHERE slug = 'review' AND kind = 'GENERAL') AND p.deleted_at IS NULL)
+    IF (SELECT count(*) FROM demo_sources s JOIN posts p ON p.title = s.title AND p.group_id IS NULL AND p.deleted_at IS NULL)
        <> (SELECT count(*) FROM demo_sources) THEN
         RAISE EXCEPTION '구입 경로를 넣을 사용기 글을 원고 제목으로 다 찾지 못했다';
     END IF;
 END $$;
 UPDATE posts p SET purchase_source = s.source
   FROM demo_sources s
- WHERE p.board_id = :review_board AND p.title = s.title AND p.deleted_at IS NULL AND p.purchase_source IS NULL;`);
+ WHERE p.group_id IS NULL AND p.title = s.title AND p.deleted_at IS NULL AND p.purchase_source IS NULL;`);
 
 // ── 5) 구매 인증(SELF 글) — 사진은 자리표시 JPEG 의 암호문 ──
 const PROOFS = [
@@ -329,7 +333,7 @@ BEGIN
       JOIN profiles pr ON pr.user_id = ta.user_id
       JOIN grades g ON g.grade_key = pr.grade_key
      WHERE g.level < (SELECT level FROM grades WHERE grade_key = 'REGULAR')
-        OR (SELECT count(*) FROM posts p WHERE p.author_id = ta.user_id AND p.board_id = (SELECT id FROM boards WHERE slug = 'review' AND kind = 'GENERAL') AND p.deleted_at IS NULL) < 3
+        OR (SELECT count(*) FROM posts p WHERE p.author_id = ta.user_id AND p.purchase_source IS NOT NULL AND p.deleted_at IS NULL) < 3 -- 사용기 글(구입 경로가 있는 글)
         OR NOT EXISTS (SELECT 1 FROM purchase_proofs pp WHERE pp.user_id = ta.user_id AND pp.status = 'APPROVED' AND pp.reviewed_at < ta.created_at);
     IF bad IS NOT NULL THEN RAISE EXCEPTION '리뷰어 조건을 채우지 못한 신청: %', bad; END IF;
     IF (SELECT count(*) FROM purchase_proofs) <> ${PROOFS.length} THEN RAISE EXCEPTION '구매 인증 %개 중 일부를 넣지 못했다(글·글쓴이·SELF 확인)', ${PROOFS.length}; END IF;

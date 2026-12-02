@@ -285,9 +285,9 @@ public final class MessageTargetCatalog {
         out.add(member(MemberEvent.TRIAL_STOCK_SHORT, List.of(MessageVariable.of("trialTitle", "trialTitle"), MessageVariable.of("note", "trialNote")),
                 new InAppText("member.notification.TRIAL_STOCK_SHORT.title", null, "{{note}}", List.of("trialTitle")), "/business/trials", List.of()));
         out.add(member(MemberEvent.PURCHASE_PROOF_APPROVED, List.of(MessageVariable.of("postTitle", "postTitle"), MessageVariable.of("note", "trialNote")),
-                new InAppText("member.notification.PURCHASE_PROOF_APPROVED.title", null, "{{note}}", List.of("postTitle")), "/boards/review/123", List.of()));
+                new InAppText("member.notification.PURCHASE_PROOF_APPROVED.title", null, "{{note}}", List.of("postTitle")), "/boards/appliance/123", List.of()));
         out.add(member(MemberEvent.PURCHASE_PROOF_REJECTED, List.of(MessageVariable.of("postTitle", "postTitle"), MessageVariable.of("note", "trialNote")),
-                new InAppText("member.notification.PURCHASE_PROOF_REJECTED.title", null, "{{note}}", List.of("postTitle")), "/boards/review/123", List.of()));
+                new InAppText("member.notification.PURCHASE_PROOF_REJECTED.title", null, "{{note}}", List.of("postTitle")), "/boards/appliance/123", List.of()));
         // 칭호를 받음(V240 — member-title-contract) — 제목만(표시 이름 · 단계). 누르면 내 칭호
         out.add(member(MemberEvent.TITLE_GRANTED, List.of(MessageVariable.of("titleName", "titleName"), MessageVariable.of("titleTier", "titleTier")),
                 new InAppText("member.notification.TITLE_GRANTED.title", null, null, List.of("titleName", "titleTier")), "/me/titles", List.of()));

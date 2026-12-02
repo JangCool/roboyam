@@ -483,7 +483,7 @@ export default {
         AD: 'One running banner ad, marked “Ad”.',
         AD_TEXT_LINE: 'A few running text-line ads.',
         TIPS_HEADLINE: 'One large and four small posts — staff tips highlights first, then the most liked of the last 7 days. The first one sits in the title card.',
-        TIPS_LATEST: 'Latest tips and reviews with photos, excerpts and page numbers.',
+        TIPS_LATEST: 'Latest tips and lectures with photos, excerpts and page numbers.',
         TIPS_POPULAR: 'Top 1–5 by views over the last 30 days.',
         TIPS_TAGS: 'Frequent tag chips — tap to filter the latest posts by that tag.',
     },

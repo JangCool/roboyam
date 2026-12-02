@@ -59,7 +59,7 @@ class HomeLayoutMobileOrderTest extends CommerceAdminTestBase {
         List<String> order = irobit.layout().mobileOrder();
         assertThat(order).hasSize(12).doesNotHaveDuplicates();
         assertThat(order.stream().map(id -> irobit.gadget(id).orElseThrow().title()).toList())
-                .containsExactly("뉴스", "상단 띠 배너", "인기글", "최신글", "아추!", "광고", "포인트 게임", "팁과강좌", "사용기", "인기 소모임", "영상·짤", "띠 배너");
+                .containsExactly("뉴스", "상단 띠 배너", "인기글", "최신글", "아추!", "광고", "포인트 게임", "팁", "강좌", "인기 소모임", "영상·짤", "띠 배너");
         // 최신글·아추!는 모바일 전용 가젯
         assertThat(irobit.gadget(order.get(3)).orElseThrow().desktop()).isFalse();
         assertThat(irobit.gadget(order.get(4)).orElseThrow().desktop()).isFalse();

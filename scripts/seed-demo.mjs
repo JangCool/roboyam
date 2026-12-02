@@ -9,7 +9,7 @@
  *
  * 순서: 회원 40명(SQL) → 데모 운영자(SQL, 이 실행 동안만 켬) → 게시판 기본 글 에디터 고급·소모임 공개 범위 켬(관리자 API) → 로보티콘 무료 팩 받기
  *      → 게시판 글·댓글·답글(공개 API, 그 회원으로) → 추천·조회수 → 핫딜 종료·품절 → 소모임 → AI 회원(관리자 API + 승인 생성 줄 → 관리자 서버의 AI 실행기) → 사업자 핫딜(신청→승인→계약서→입금→확인)
- *      → 공동구매(관리자 API) → 하이라이트(홈 5개 · 팁·강좌·사용기 5개) → 광고(운영자 등록→승인→계약서·입금→확정, 홈 광고 가젯 셋)
+ *      → 공동구매(관리자 API) → 하이라이트(홈 5개 · 팁·강좌 5개) → 광고(운영자 등록→승인→계약서·입금→확정, 홈 광고 가젯 셋)
  *      → 공지(관리자 공지 API — 데모 운영자의 운영자 회원 계정이 작성자) → 버그 신고·기능 요청(회원 글 + 처리 상태·운영자 답변)
  *      → 사이트(공지 띠·환영 팝업·보상 이벤트) → 그 밖(소모임 일정·공동구매 문의). 끝나면 데모 운영자를 끈다.
  * 글·댓글은 공개 API 로 쓰고(서버 규칙·카운터·포인트·알림이 그대로), 바로 뒤에 SQL 로 작성 시각을 지난 21일 안의 계획 시각으로 옮긴다
@@ -253,7 +253,7 @@ async function main() {
         if (step('groupbuys')) await seedGroupBuys(admin);
         if (step('highlights')) {
             await seedHighlights(admin);
-            await seedHighlights(admin, 'tips', ['tip', 'review']); // 팁·강좌·사용기(/tips) 「이번 주 추천」 자리(V161 place)
+            await seedHighlights(admin, 'tips', ['tip', 'lecture']); // 팁·강좌(/tips) 「이번 주 추천」 자리(V161 place)
         }
         if (step('ads')) {
             await ensureBusiness(admin); // 사업자 광고(아이로빗)는 승인된 사업자가 있어야 광고주로 잡힌다
@@ -575,7 +575,7 @@ async function writePost(plan, psql, { path, boardSlug }) {
     }
     const prefix = post.prefix ? plan.board.prefixes?.find((p) => p.name === post.prefix) : null;
     const body = { boardSlug, prefixId: prefix?.id ?? null, title: post.title.slice(0, 100), contentFormat: 'HTML', content: postHtml(post, imageIds), adult: post.adult === true, ...(Array.isArray(post.tags) && post.tags.length ? { tags: post.tags } : {}),
-        // 구입 경로(V241) — 사용기 게시판은 꼭 고른다(REQUIRED). 원고 review.json 의 purchaseSource(SELF·SPONSORED·BORROWED)
+        // 구입 경로(V241) — 받는 게시판(OPTIONAL·REQUIRED)만 쓴다(끈 게시판은 서버가 무시). 사용기 원고(2026-12-02 전 review.json — 지금은 주제 게시판 원고)의 purchaseSource(SELF·SPONSORED·BORROWED)
         ...(post.purchaseSource ? { purchaseSource: post.purchaseSource } : {}) };
     if (post.secret === true) body.secret = true; // 비밀글(게시판 비밀글 OPTIONAL·ALWAYS — 버그 신고)
     if (post.deal) {
@@ -1357,7 +1357,7 @@ async function seedGroupBuys(admin) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════
-// 9) 하이라이트 — 이미지가 있는 인기 글 다섯(19금 아님). 놓일 곳(place, V161)마다 따로: 홈 `home` · 팁·강좌·사용기 `tips`(그 두 게시판 글만)
+// 9) 하이라이트 — 이미지가 있는 인기 글 다섯(19금 아님). 놓일 곳(place, V161)마다 따로: 홈 `home` · 팁·강좌 `tips`(그 두 게시판 글만)
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 async function seedHighlights(admin, place = 'home', slugs = null) {
     console.log(`\n하이라이트(${place})`);

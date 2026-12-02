@@ -66,10 +66,9 @@
         }
       },
       "boards": [
-        "review",
+        "appliance",
         "life",
-        "free",
-        "appliance"
+        "free"
       ],
       "relation": {
         "kind": "SPOUSE",
@@ -142,7 +141,7 @@
         }
       },
       "boards": [
-        "review",
+        "it",
         "sports",
         "life",
         "free"
@@ -282,7 +281,6 @@
       },
       "boards": [
         "pet",
-        "review",
         "life"
       ],
       "relation": null,

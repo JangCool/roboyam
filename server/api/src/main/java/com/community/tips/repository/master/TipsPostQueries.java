@@ -17,7 +17,7 @@ import java.util.List;
 import org.springframework.stereotype.Repository;
 
 /**
- * 팁·강좌·사용기 묶음({@code /api/tips} — tips-contract 「서버 구현 결과」)의 글 질의. 줄 모양은 섞인 목록과 같은 {@link PostRowData}(본문은 읽지 않는다 —
+ * 팁·강좌 묶음({@code /api/tips} — tips-contract 「서버 구현 결과」)의 글 질의. 줄 모양은 섞인 목록과 같은 {@link PostRowData}(본문은 읽지 않는다 —
  * 투영은 {@code PostFeedRepositoryQDSL#row} 와 같은 칸 순서).
  *
  * <ul>
