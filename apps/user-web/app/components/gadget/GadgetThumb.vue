@@ -1,9 +1,9 @@
 <template>
     <!-- 가젯의 사진 한 장 — 주소가 있으면 그림(비율을 지키고 잘라 채움), 없거나 못 불러오면 같은 크기의 빈 썸네일(`EmptyThumb` — 일반 글은 회색 면 + 사이트 이름, 뉴스 글은 남색 면 + 신문 아이콘, 사용자 확정 시안 2026-11-16).
          글자(`letter`)를 주면 빈 썸네일 대신 게시판 색 옅은 면 + 같은 색 글자(게시판 이름 첫 글자 — 목록형 최신글, 사용자 2026-11-19 「C. 게시판 색 + 첫 글자」를 옅게, 색이 없는 게시판은 주 색상).
-         장식이라 대체 글자는 비운다(옆에 제목이 있다) -->
+         장식이라 대체 글자는 비운다(옆에 제목이 있다). 보이지 않는 자리 줄(`GadgetGhost`) 안이면 그림을 받지 않는다 -->
     <span class="gadget-thumb @container relative block overflow-hidden bg-surface-100 dark:bg-surface-800" :style="{ aspectRatio: ratio }" data-testid="home-thumb">
-        <img v-if="src && !broken" :src="src" alt="" class="absolute inset-0 size-full object-cover" loading="lazy" decoding="async" @error="broken = true" />
+        <img v-if="src && !broken && !ghost()" :src="src" alt="" class="absolute inset-0 size-full object-cover" loading="lazy" decoding="async" @error="broken = true" />
         <!-- 게시판 목록 이모지(관리자 게시판 기본 정보, 사용자 2026-11-19 결정) — 제 색 그대로, 바탕은 글자 칸과 같은 옅은 게시판 색. 없으면 아래 첫 글자 칸 -->
         <span v-else-if="emoji" class="absolute inset-0 grid place-items-center text-2xl leading-none" :style="letterStyle" aria-hidden="true" data-testid="home-thumb-emoji">{{ emoji }}</span>
         <!-- 글자도 옅게(사용자 2026-11-19 「글자도 너무 강조하지 말고」) — 보통 굵기 한 단계 아래 + 글자만 60% -->
@@ -36,6 +36,8 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { src: null, ratio: '16 / 10', variant: 'default', letter: null, letterColor: null, emoji: null });
 
 const broken = ref(false);
+/** 보이지 않는 자리 줄(`GadgetGhost`) 안이면 그림을 받지 않는다 — 같은 크기 빈 상자만(사용자 2026-12-02 꽉 찬 높이) */
+const ghost = useGadgetGhost();
 watch(
     () => props.src,
     () => {

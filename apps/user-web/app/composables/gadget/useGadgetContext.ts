@@ -12,6 +12,8 @@ const LOOK_KEY: InjectionKey<GadgetLook> = Symbol('gadget-look');
 const LOOK_OPTIONS_KEY: InjectionKey<GadgetLookOptions> = Symbol('gadget-look-options');
 const STACKED_KEY: InjectionKey<Readonly<Ref<boolean>>> = Symbol('gadget-stacked');
 const BOARD_BODY_KEY: InjectionKey<() => VNode[] | undefined> = Symbol('board-layout-body');
+const GHOST_KEY: InjectionKey<() => boolean> = Symbol('gadget-ghost');
+const NOT_GHOST = (): boolean => false;
 
 /** 세부 모양 기본값 — 값을 주지 않는 템플릿의 모양(한 열도 지금 모양 그대로) */
 const DEFAULT_LOOK_OPTIONS: Readonly<GadgetLookOptions> = {
@@ -76,6 +78,32 @@ export function provideGadgetStacked(stacked: Readonly<Ref<boolean>>): void {
  */
 export function useGadgetStacked(): Readonly<Ref<boolean>> {
     return inject(STACKED_KEY, NOT_STACKED);
+}
+
+/**
+ * 목록 가젯이 부른다 — 모자란 줄을 보이지 않는 자리 줄로 채워 「설정 개수만큼 다 찼을 때의 높이」를 지키는가(사용자 2026-12-02, `UtilGadgetGhost`).
+ * 홈 격자 안이고 한 열(모바일 — 흐름 배치·옆으로 미는 줄)이 아닐 때만. 격자 밖(가젯 페이지 제목 카드 등)은 늘 false.
+ * @returns {ComputedRef<boolean>} 자리 줄을 쓰는가.
+ */
+export function useGadgetFillRows(): ComputedRef<boolean> {
+    const stacked = inject(STACKED_KEY, null);
+    return computed(() => stacked !== null && !stacked.value);
+}
+
+/**
+ * 자리 줄 감싸개(`GadgetGhost`)가 부른다 — 아래 사진 칸(`GadgetThumb`)에 「자리 줄이라 그림을 받지 않는다」를 알린다.
+ * @param {() => boolean} ghost - 자리 줄인가.
+ */
+export function provideGadgetGhost(ghost: () => boolean): void {
+    provide(GHOST_KEY, ghost);
+}
+
+/**
+ * 사진 칸이 부른다 — 자리 줄 안인가(밖이면 늘 false).
+ * @returns {() => boolean} 자리 줄인가.
+ */
+export function useGadgetGhost(): () => boolean {
+    return inject(GHOST_KEY, NOT_GHOST);
 }
 
 /**

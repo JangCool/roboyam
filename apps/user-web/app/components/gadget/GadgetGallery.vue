@@ -2,9 +2,10 @@
     <!--
         갤러리 가젯(`GALLERY`) — 사진이 있는 글의 썸네일 격자(칸이 좁으면 2열, 넓으면 3열 — 템플릿이 `galleryColumns: 4` 를 고르면 4열). 서버가 사진이 있는 정상 공개 글만 보낸다.
         한 열(모바일) + 템플릿이 `mobile.galleryScroll` 을 고르면 가로로 미는 썸네일 줄(`gadget-scroll-row` — 한 칸 42%, 약 2.3장이 보여 더 있다는 걸 알 수 있다).
+        격자 모양(한 열 아님)에서는 칸이 모자라도 `count` 칸이 다 찼을 때의 높이를 지킨다(보이지 않는 자리 칸 `UtilGadgetGhost`, 빈 문구는 그 위에 겹침 — 사용자 2026-12-02).
         사진 위에 GIF·영상 표시(글자 「GIF」/「영상」 — 색만으로 알리지 않는다)와 영상 재생 표시를 얹는다. 칸 전체가 글 링크다. 마우스 올림 효과(설정 `hover`)는 사진 카드라 제목 밑줄(`gadget-hover-photo`, `main.css`).
     -->
-    <GadgetFrame :gadget="gadget" :empty="gadget.empty || items.length === 0" empty-icon="pi pi-images">
+    <GadgetFrame :gadget="gadget" :empty="gadget.empty || real.length === 0" empty-icon="pi pi-images" :ghost="fillOn">
         <!--
             모바일 목록형(템플릿 `mobile.listRows`) — 최신글·아추! 줄과 같은 틀(사용자 2026-11-19 「영상·짤도 동일한 UI」): 줄마다 선 · 왼쪽 사진 칸(64 × 48, 4:3 — GIF·영상 표시는 사진 위 그대로) +
             제목 한 줄(살짝 굵게 500) + 정보 줄(게시판 · 시간 …… 추천). 갤러리는 사진 있는 글만 오지만 사진을 못 불러오면 옅은 첫 글자
@@ -30,9 +31,9 @@
             </li>
         </ul>
         <ul v-else :class="scroll ? 'gadget-scroll-row' : ['m-0 grid list-none grid-cols-2 gap-x-3 gap-y-3.5 p-0 pt-1', columnsClass]" :style="scroll ? ROW : undefined" :aria-label="label" data-testid="home-gallery">
-            <li v-for="item in items" :key="item.postId" class="min-w-0" data-testid="home-gallery-item">
+            <li v-for="item in items" :key="item.postId" v-bind="UtilGadgetGhost.attrs(fill.ghosts.has(item))" class="min-w-0" data-testid="home-gallery-item">
                 <NuxtLink :to="`/posts/${item.postId}`" class="gadget-hover-photo block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                    <GadgetThumb :src="item.thumbnailUrl" ratio="4 / 3" class="w-full">
+                    <GadgetThumb :src="fill.ghosts.has(item) ? null : item.thumbnailUrl" ratio="4 / 3" class="w-full">
                         <!-- 사진 위 표시 — 반투명 어두운 바탕 + 밝은 글자(사진 색과 무관하게 읽히게) -->
                         <span v-if="item.kind" class="pointer-events-none absolute left-1.5 top-1.5 inline-flex items-center rounded bg-surface-950/75 px-1.5 py-1 text-[0.6875rem] font-bold leading-none text-surface-0">
                             <span class="chip-label">{{ item.kind === 'GIF' ? t('home.badgeGif') : t('home.badgeVideo') }}</span>
@@ -57,6 +58,7 @@
 import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
 import type { GalleryItem } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilGadget from '~/utils/util-gadget';
+import UtilGadgetGhost from '~/utils/util-gadget-ghost';
 
 interface Props {
     gadget: Gadget;
@@ -66,7 +68,15 @@ const props = withDefaults(defineProps<Props>(), {});
 
 const { t } = useI18n();
 const { localizedName } = useLocalizedName();
-const items = computed(() => UtilGadget.galleryItems(props.gadget.data));
+/** 받은 칸 */
+const real = computed(() => UtilGadget.galleryItems(props.gadget.data));
+/**
+ * 꽉 찬 높이(사용자 2026-12-02) — 격자 모양(한 열 아님)이면 설정 `count`(1~24, 기본 6 — 화면은 12칸까지 그린다)만큼 칸이 다 찼을 때의 높이를 지킨다:
+ * 모자란 칸은 마지막 칸을 본뜬 보이지 않는 자리 칸(사진은 받지 않는다), 없으면 가짜 칸 — 줄 수는 열 격자(2·3·4열)가 그대로 정한다. 빈 문구는 그 위에 겹친다(`GadgetFrame` `ghost`)
+ */
+const fillOn = useGadgetFillRows();
+const fill = computed(() => UtilGadgetGhost.fill(real.value, Math.min(12, UtilGadgetGhost.count(props.gadget.config, 'count', { initial: 6, min: 1, max: 24 })), fillOn.value, UtilGadgetGhost.gallery));
+const items = computed(() => fill.value.rows);
 /** 넓은 칸의 열 수 — 템플릿이 고른 세부 모양(기본 3: 30rem 이상 3칸 · 4: 36rem 이상 한 줄 4칸). 좁으면 2칸 */
 const options = useGadgetLookOptions();
 const columnsClass = options.galleryColumns === 4 ? '@min-[36rem]:grid-cols-4' : '@min-[30rem]:grid-cols-3';

@@ -11,9 +11,11 @@
         태그 탭(`tagTabs` — post-tags-contract 「시안 2」): 「전체 · #태그 …」 글자 탭(`GadgetTagTabs`). PC 는 머리 제목 옆(`GadgetFrame` `head` 슬롯 — 머리를 숨긴 가젯·한 열은 목록 위 한 줄).
           탭마다의 글은 한 번에 받은 `data.tagged`(가젯은 서버를 부르지 않는다) — 탭을 바꾸면 목록만 바꾼다(첫 글 사진 줄·두 열·모바일 쪽 넘기기 그대로, 쪽은 첫 쪽으로).
           「더보기」는 대상이 한 게시판이면 `/boards/{slug}?tag=`(`UtilGadget.tagMoreTo`), 아니면 그대로. 인기글 기간 탭과 함께면 태그 탭은 쓰지 않는다.
+        꽉 찬 높이(사용자 2026-12-02): 격자 모양(한 열 아님)에서는 글이 모자라도 설정 `count`(기간 탭은 그 쪽 10개) 줄이 다 찼을 때의 높이를 지킨다 — 보이지 않는 자리 줄(`UtilGadgetGhost`, 두 열이면 줄 수는 절반 올림),
+          비었으면 빈 문구·탭 빈 안내는 그 위 가운데에 겹친다.
         community 와 다른 점: 글 사이 광고(`inlineAd`)·채운 줄 표시(`fills`)는 옮기지 않았다.
     -->
-    <GadgetFrame :gadget="gadget" :empty="frameEmpty" :empty-icon="cfg.sort === 'POPULAR' ? 'pi pi-chart-line' : 'pi pi-file'" :more-to="tagMore">
+    <GadgetFrame :gadget="gadget" :empty="frameEmpty" :empty-icon="cfg.sort === 'POPULAR' ? 'pi pi-chart-line' : 'pi pi-file'" :more-to="tagMore" :ghost="fillOn">
         <template v-if="tagTabs.length && tabsInHead" #head>
             <GadgetTagTabs v-model="tag" :tags="tagTabs" :id-base="uid" :panel-id="`${uid}-panel`" class="ml-2" />
         </template>
@@ -54,7 +56,7 @@
         </div>
         <!-- 빈 상태 안내와 같은 위·아래 균형(`data-grid-float`) -->
         <p
-            v-if="(periods || tag) && items.length === 0"
+            v-if="tabEmpty && !fillOn"
             :id="`${uid}-panel`"
             role="tabpanel"
             :aria-labelledby="selectedTabId"
@@ -101,28 +103,34 @@
                 </button>
             </div>
         </div>
-        <ul
-            v-else
-            :id="tabbed ? `${uid}-panel` : undefined"
-            :role="tabbed ? 'tabpanel' : undefined"
-            :aria-labelledby="tabbed ? selectedTabId : undefined"
-            class="m-0 list-none p-0"
-            :class="listClass"
-            :style="listStyle"
-            data-testid="home-post-list"
-        >
-            <GadgetPostRow
-                v-for="(row, i) in shown"
-                :key="row.id"
-                :row="row"
-                :cfg="cfg"
-                :rank="ranked ? page * RANK_PAGE + i + 1 : null"
-                :hero="hero && i === 0"
-                :lead-thumb="leadThumb && i === 0"
-                :dense="!!periods"
-                :class="[(hero || leadThumb) && i === 0 ? 'col-span-full' : '', leadThumb && i === 0 ? leadThumbClass : '', i === leftColumnEnd ? '@min-[28rem]:border-b-0!' : '']"
-            />
-        </ul>
+        <!-- 격자 모양에서는 모자란 줄을 보이지 않는 자리 줄로 채워 `count` 줄이 다 찼을 때의 높이를 지킨다(사용자 2026-12-02) — 고른 탭이 비었으면 안내를 그 위 가운데에 겹친다 -->
+        <div v-else class="relative min-w-0">
+            <ul
+                :id="tabbed ? `${uid}-panel` : undefined"
+                :role="tabbed ? 'tabpanel' : undefined"
+                :aria-labelledby="tabbed ? selectedTabId : undefined"
+                class="m-0 list-none p-0"
+                :class="listClass"
+                :style="listStyle"
+                data-testid="home-post-list"
+            >
+                <GadgetGhost v-for="(row, i) in rows" :key="row.id" :on="fill.ghosts.has(row)">
+                    <GadgetPostRow
+                        v-bind="UtilGadgetGhost.attrs(fill.ghosts.has(row))"
+                        :row="row"
+                        :cfg="cfg"
+                        :rank="ranked ? page * RANK_PAGE + i + 1 : null"
+                        :hero="hero && i === 0"
+                        :lead-thumb="leadThumb && i === 0"
+                        :dense="!!periods"
+                        :class="[(hero || leadThumb) && i === 0 ? 'col-span-full' : '', leadThumb && i === 0 ? leadThumbClass : '', i === leftColumnEnd ? '@min-[28rem]:border-b-0!' : '']"
+                    />
+                </GadgetGhost>
+            </ul>
+            <p v-if="tabEmpty && fillOn && !frameEmpty" class="absolute inset-0 m-0 flex items-center justify-center text-center text-sm text-muted-color" :data-testid="periods ? 'home-period-empty' : 'home-tag-empty'">
+                {{ periods ? t('home.periodEmpty') : t('postTag.tabEmpty') }}
+            </p>
+        </div>
     </GadgetFrame>
 </template>
 
@@ -132,6 +140,7 @@ import type { PopularPeriod } from '~/composables/home/api/useHomeApi.types';
 import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilFeedMessages from '~/utils/util-feed-messages';
 import UtilGadget from '~/utils/util-gadget';
+import UtilGadgetGhost from '~/utils/util-gadget-ghost';
 import UtilPostTag from '~/utils/util-post-tag';
 
 interface Props {
@@ -225,9 +234,28 @@ function rangeOf(p: number) {
 const ranked = computed(() => UtilGadget.rankShown(cfg.value));
 /** 한 열(모바일)인가 — 그러면 두 열 설정이어도 한 열 */
 const stacked = useGadgetStacked();
-const hero = computed(() => cfg.value.lead === 'HERO' && shown.value.length > 0);
+
+/* ── 꽉 찬 높이(사용자 2026-12-02 「데이터가 다 꽉 찬 상태일 때의 높이」) ── */
+
+/** 격자 모양(한 열 아님)이면 모자란 줄을 보이지 않는 자리 줄로 채운다(`UtilGadgetGhost`) */
+const fillOn = useGadgetFillRows();
+/** 설정 개수(1~30, 기본 10 — 서버 `GadgetConfigs`) */
+const want = computed(() => UtilGadgetGhost.count(props.gadget.config, 'count', { initial: 10, min: 1, max: 30 }));
+/** 고른 탭·쪽이 비었는가(기간 탭·태그 탭) */
+const tabEmpty = computed(() => Boolean(periods.value || tag.value) && items.value.length === 0);
+/**
+ * 그리는 줄 + 자리 줄 — 꽉 찬 줄 수는 기간 탭이면 그 쪽이 다 찼을 때(10개씩 — 마지막 쪽은 남은 개수), 그 밖은 설정 개수.
+ * 두 열이면 줄 수가 절반(올림)이 되는 것은 격자가 그대로 한다. 모자란 줄은 마지막 줄을 본뜨고, 없으면 가짜 줄(같은 `GadgetPostRow`)
+ */
+const fill = computed(() => {
+    const full = periods.value ? Math.min(RANK_PAGE, want.value - page.value * RANK_PAGE) : want.value;
+    return UtilGadgetGhost.fill(shown.value, full, fillOn.value, UtilGadgetGhost.post);
+});
+const rows = computed(() => fill.value.rows);
+
+const hero = computed(() => cfg.value.lead === 'HERO' && rows.value.length > 0);
 /** 첫 글만 작은 사진 줄(`lead: THUMB` — 왼쪽 작은 사진 + 제목 + 메타) — 나머지 줄은 설정 그대로 */
-const leadThumb = computed(() => cfg.value.lead === 'THUMB' && shown.value.length > 0);
+const leadThumb = computed(() => cfg.value.lead === 'THUMB' && rows.value.length > 0);
 /** 첫 글 사진 줄 아래 구분선 */
 const LEAD_THUMB_CLASS = 'mb-2.5 border-b border-surface pb-2.5';
 /** 모바일 목록형(줄마다 선)은 첫 글 사진 줄 아래도 다른 줄과 같은 여백 — 선 아래 바깥 여백 없이 안 여백 8px(사용자 2026-11-19 「상단 영역 여백을 아래 행들과 맞춰」) */
@@ -242,8 +270,8 @@ const listClass = computed(() => {
     return wideFirst.value || !ranked.value ? 'grid @min-[28rem]:grid-cols-2 @min-[28rem]:gap-x-6' : 'gadget-cols2';
 });
 /** 세로로 채우는 두 열의 왼쪽 열 끝 줄(`last:` 는 오른쪽 열 끝에만 걸린다) — 두 열이 아니면 -1 */
-const leftColumnEnd = computed(() => (cfg.value.columns === 2 && !wideFirst.value && ranked.value && !stacked.value && shown.value.length > 1 ? Math.ceil(shown.value.length / 2) - 1 : -1));
-const listStyle = computed(() => (cfg.value.columns === 2 && !wideFirst.value && ranked.value && !stacked.value ? { '--gx-rows': String(Math.ceil(shown.value.length / 2)) } : undefined));
+const leftColumnEnd = computed(() => (cfg.value.columns === 2 && !wideFirst.value && ranked.value && !stacked.value && rows.value.length > 1 ? Math.ceil(rows.value.length / 2) - 1 : -1));
+const listStyle = computed(() => (cfg.value.columns === 2 && !wideFirst.value && ranked.value && !stacked.value ? { '--gx-rows': String(Math.ceil(rows.value.length / 2)) } : undefined));
 
 /* ── 모바일 쪽 넘기기(`mobilePages` 2~3) ── */
 

@@ -1,7 +1,7 @@
 <template>
     <!--
         가젯의 공통 껍데기(community `GadgetFrame`) — 가젯 꾸미기(`style`)를 그린다: 머리 모양(막대·밑줄·색 채움·장식 없음·머리 숨김) · 아이콘 · 제목 크기·색 · 부제 · 「더보기」 ·
-        모바일 접기 · 카드 모양(테마 카드·평평·테두리 강조·옅은 색 바탕) · 비었을 때(영역 유지 + 안내/빈 틀). 내용은 기본 슬롯이다.
+        모바일 접기 · 카드 모양(테마 카드·평평·테두리 강조·옅은 색 바탕) · 비었을 때(영역 유지 + 안내/빈 틀 — 자리 줄(`ghost`)로 꽉 찬 높이를 지키는 목록 가젯은 슬롯을 그리고 그 위에 안내를 겹친다). 내용은 기본 슬롯이다.
         모양 두 가지(`useGadgetLook` — 템플릿이 정한다):
           · 기본형 `classic` — 구역 이름 줄(아래 선) + 내용 + 아래 가운데 「더보기 ›」 줄. 평평하지 않은 가젯은 테두리 카드(`gadget-card`).
           · 카드형 `card` — 카드(`gadget-card`, 값은 테마 역할 변수) + 높이 48 머리(제목 · 오른쪽 「더보기 ›」).
@@ -61,8 +61,8 @@
 
         <!-- 내용 — 접어도 DOM 은 남긴다(안쪽 상태를 잃지 않게) -->
         <!-- 본문이 남는 높이를 받아 바닥 줄(`mt-auto`)·「더보기」 줄은 카드 아래에 붙는다 -->
-        <div v-show="bodyShown" :id="bodyId" class="@container flex min-w-0 flex-1 flex-col" data-grid-fill>
-            <template v-if="showEmpty">
+        <div v-show="bodyShown" :id="bodyId" class="@container flex min-w-0 flex-1 flex-col" :class="ghostEmpty ? 'relative' : ''" data-grid-fill>
+            <template v-if="showEmpty && !ghost">
                 <!-- 칸이 크면 세로 가운데에 띄운다 — 띄움 여백은 `useGadgetInk` 가 걸고 격자 높이 재기는 세지 않는다 -->
                 <!-- 아이콘을 글 위 한 줄로 — `.pi` 가 inline-block 이라 `block` 클래스로는 줄이 바뀌지 않아 세로 flex 로 쌓는다 -->
                 <p v-if="style.empty.message" class="m-0 flex flex-col items-center px-1 py-8 text-center text-sm text-muted-color" data-grid-float data-testid="home-gadget-empty">
@@ -71,8 +71,22 @@
                 <!-- 안내를 끈 경우 — 틀은 남기고 높이만 조금 가진 빈 칸 -->
                 <div v-else class="min-h-20" aria-hidden="true" data-testid="home-gadget-empty-frame" />
             </template>
-            <slot v-else />
+            <template v-else>
+                <slot />
+                <!-- 자리 줄(`ghost`)이 꽉 찬 높이를 지키는 가젯 — 빈 문구는 자리 줄 위 가운데에 겹친다(높이를 더하지 않는다 — 격자 재기·여백 맞추기는 절대 위치를 세지 않는다, 사용자 2026-12-02) -->
+                <p v-if="ghostEmpty && style.empty.message" class="absolute inset-0 m-0 flex flex-col items-center justify-center px-1 text-center text-sm text-muted-color" data-testid="home-gadget-empty">
+                    <i :class="[emptyIcon, 'mb-2 text-xl']" aria-hidden="true" />{{ UtilGadgetMessages.emptyTitle(t, gadget) }}
+                </p>
+            </template>
         </div>
+        <!-- 자리 줄로 비운 가젯 — 아래 「더보기」 줄 자리도 지킨다(보이지 않는 같은 상자, 꽉 찬 높이) -->
+        <span
+            v-if="ghostEmpty && more && bodyShown && (look === 'classic' || !showHeader)"
+            v-bind="UtilGadgetGhost.attrs(true)"
+            :style="look === 'classic' ? classicMoreStyle : undefined"
+            :class="look === 'classic' ? 'mt-1 block border-t border-surface py-2.5 text-center text-sm' : 'block pt-2 text-right text-[0.8125rem]'"
+            >{{ moreLabel }}</span
+        >
 
         <!-- 기본형의 「더보기」 줄 -->
         <NuxtLink
@@ -100,6 +114,7 @@
 import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilAd from '~/utils/util-ad';
 import UtilGadget from '~/utils/util-gadget';
+import UtilGadgetGhost from '~/utils/util-gadget-ghost';
 import UtilGadgetMessages from '~/utils/util-gadget-messages';
 
 interface Props {
@@ -110,9 +125,14 @@ interface Props {
     empty?: boolean | null;
     /** 「더보기」 주소를 바꾼다(새소식 태그 탭 — 고른 태그의 게시판 목록) — 「더보기」가 있을 때만, null 이면 가젯 「더보기」 그대로 */
     moreTo?: string | null;
+    /**
+     * 내용(슬롯)이 보이지 않는 자리 줄로 꽉 찬 높이를 지킨다(`UtilGadgetGhost` — 격자 모양의 목록 가젯, 사용자 2026-12-02) — 비어도 슬롯을 그리고 빈 문구는 그 위 가운데에 겹친다.
+     * 영역 유지가 꺼진 빈 가젯은 이전처럼 템플릿이 자리째 뺀다(`UtilGadget.hiddenWhenEmpty`)
+     */
+    ghost?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { emptyIcon: 'pi pi-inbox', empty: null, moreTo: null });
+const props = withDefaults(defineProps<Props>(), { emptyIcon: 'pi pi-inbox', empty: null, moreTo: null, ghost: false });
 
 defineSlots<{ default?(): unknown; head?(): unknown }>();
 
@@ -146,6 +166,8 @@ const bodyShown = computed(() => !foldable.value || open.value);
 
 /** 비었는데 영역 유지 — 머리·틀은 그대로, 내용 자리에 안내 또는 빈 틀(영역 유지가 꺼져 있으면 템플릿이 이미 걸렀다) */
 const showEmpty = computed(() => !props.gadget.locked && (props.empty ?? props.gadget.empty) && style.value.empty.keep);
+/** 비었는데 자리 줄이 높이를 지킨다 — 빈 문구는 겹쳐 그린다 */
+const ghostEmpty = computed(() => showEmpty.value && props.ghost);
 
 /** 제목·아이콘 글자색 — 색을 골랐을 때만(채움 머리는 채움 위 글자색을 쓴다) */
 const titleColorStyle = computed(() => (style.value.titleColor !== null && style.value.headerStyle !== 'FILLED' ? { color: 'var(--gx-c)' } : undefined));

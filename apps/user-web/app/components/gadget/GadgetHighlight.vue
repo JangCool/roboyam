@@ -8,13 +8,14 @@
             한 열(모바일) + 템플릿 한 열 모양 `mobile.highlightScroll`(아이로빗): 모든 글을 옆으로 밀어 넘기는 슬라이드(한 장 88% — 낮은 5:2 사진 + 두 줄 제목 + 메타, 2026-11-05).
           · 첫 글 크게 아님(`lead: NONE`, 네이버형): 사진 왼쪽 + 굵은 제목 + 요약 + 메타가 한 행씩 쌓인다.
         운영자가 적은 노출 제목·요약·대표 이미지가 있으면 그것을 쓴다(없으면 글 제목·요약 없음·글 썸네일). 비었는데 영역 유지가 꺼져 있으면 템플릿이 자리째 뺀다.
+        격자 모양(한 열 아님)에서는 글이 모자라도 설정 `count` 만큼 다 찼을 때의 모양·높이를 지킨다 — 보이지 않는 자리 칸(`UtilGadgetGhost`), 비었으면 빈 문구를 그 위에 겹친다(사용자 2026-12-02).
         community 와 다른 점: 찬성·반대 의견 슬라이드(`debate`)는 옮기지 않았다(토론은 글 상세에 있다 — `post-debate-contract.md`).
         찬반 토론 글(feed-debate-counts-contract, 사용자 2026-11-10 시안): 사진 안 위쪽 폭 전체 띠(`GadgetDebateBand` — 큰 사진은 이름표 포함 「찬 0 · 반 3 · 중 3」, 작은 사진은 색 숫자만 + 툴팁).
         사진을 그리지 않는 줄은 띠 대신 메타 줄(게시판 이름 다음)에 글자 색으로. 메타 줄 = 게시판 이름 → 추천 → 댓글 → 오른쪽 끝 [아바타 · 닉네임] · 날짜(조회수는 넣지 않는다).
         아이로빗 오른쪽 작은 목록 줄은 추천을 제목 줄 오른쪽 끝으로(제목은 추천 칸 앞에서 두 줄 말줄임 — 사용자 2026-11-10 추가 결정). 작성자는 가젯 설정 「작성자 보이기」(`showAuthor`, 기본 켬)를 따른다.
         마우스 올림 효과(설정 `hover`, `main.css`): 목록 줄(오른쪽 작은 목록 · 두 열 목록 · 행)은 옅은 바탕(`gadget-hover`), 큰 글·슬라이드(사진 카드)는 제목 밑줄(`gadget-hover-photo`) — 줄 모양은 그대로.
     -->
-    <GadgetFrame :gadget="gadget" :empty="gadget.empty || picks.length === 0" empty-icon="pi pi-star">
+    <GadgetFrame :gadget="gadget" :empty="gadget.empty || real.length === 0" empty-icon="pi pi-star" :ghost="fillOn">
         <!-- 한 열(모바일) + 템플릿 한 열 모양(아이로빗) — 모든 글을 옆으로 밀어 넘기는 슬라이드(한 장씩 스냅, 다음 장이 조금 보인다). 사진은 낮게(5:2) 해 화면을 덜 차지한다(2026-11-05 사용자 결정) -->
         <!--
             모바일 목록형(템플릿 `mobile.listRows`) — 최신글 줄과 같은 틀(사용자 2026-11-19 「아추 최신글처럼」): 줄마다 선 · 위아래 10px · 왼쪽 사진 칸(64 × 48, 4:3) +
@@ -72,7 +73,7 @@
             <!-- 좁은 칸(40rem 미만) 「큰 글 + 글자 줄」(`narrow: LIST`): 1번 = 3:1 사진 밑에 굵은 제목 한 줄 + 소개 글 두 줄 + [댓글 …… 게시판 · 추천] → 2번부터 = 제목 댓글 수 …… 게시판 [추천 고정 칸] -->
             <div v-if="narrowList" class="@min-[40rem]:hidden" data-testid="home-highlight-stack">
                 <FoldedRow :reason="foldOf(first)" kind="post" class="py-3 text-sm" hide-class="pb-2">
-                    <NuxtLink :to="`/posts/${first.post.id}`" class="gadget-hover-photo block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" data-testid="home-highlight-cover">
+                    <NuxtLink v-bind="ghostAttrs(first)" :to="`/posts/${first.post.id}`" class="gadget-hover-photo block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" data-testid="home-highlight-cover">
                         <GadgetThumb v-if="cfg.thumbs !== 'NONE'" :src="imageOf(first)" :variant="variantOf(first)" ratio="3 / 1" class="w-full rounded-lg">
                             <GadgetDebateBand v-if="first.post.debate" :debate="first.post.debate" size="lg" />
                         </GadgetThumb>
@@ -88,7 +89,7 @@
                     </NuxtLink>
                 </FoldedRow>
                 <ul v-if="rest.length" class="m-0 mt-1.5 list-none border-t border-surface p-0 pt-1" data-testid="home-highlight-lines">
-                    <li v-for="h in rest" :key="h.id">
+                    <li v-for="h in rest" :key="h.id" v-bind="ghostAttrs(h)">
                         <FoldedRow :reason="foldOf(h)" kind="post" class="py-2 text-sm" hide-class="pb-1">
                             <NuxtLink :to="`/posts/${h.post.id}`" class="gadget-hover flex items-center gap-2 py-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
                                 <!-- 제목 · 댓글 수 …… 게시판(게시판 표시색 · 없으면 주 색상) · 추천(오른쪽 끝 고정 폭 칸, 오른쪽 맞춤 — 사용자 2026-11-15) -->
@@ -106,7 +107,7 @@
             <!-- 큰 글 왼쪽 + 나머지 오른쪽 사진 목록(넓은 칸). 칸이 40rem 보다 좁으면 큰 글 위 · 목록 아래 한 열(`narrow: LIST` 면 숨기고 위 모양) -->
             <div class="gap-x-7 @min-[40rem]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" :class="narrowList ? 'hidden @min-[40rem]:grid' : 'grid'">
                 <FoldedRow :reason="foldOf(first)" kind="post" class="py-3 text-sm" hide-class="pb-2">
-                    <NuxtLink :to="`/posts/${first.post.id}`" class="gadget-hover-photo block rounded-lg pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary @min-[40rem]:pb-0" data-testid="home-highlight-hero">
+                    <NuxtLink v-bind="ghostAttrs(first)" :to="`/posts/${first.post.id}`" class="gadget-hover-photo block rounded-lg pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary @min-[40rem]:pb-0" data-testid="home-highlight-hero">
                         <GadgetThumb v-if="cfg.thumbs !== 'NONE'" :src="imageOf(first)" :variant="variantOf(first)" ratio="16 / 9" class="w-full">
                             <GadgetDebateBand v-if="first.post.debate" :debate="first.post.debate" size="lg" />
                         </GadgetThumb>
@@ -116,7 +117,7 @@
                     </NuxtLink>
                 </FoldedRow>
                 <ul v-if="rest.length" class="m-0 flex list-none flex-col border-t border-surface p-0 @min-[40rem]:border-t-0" data-testid="home-highlight-list">
-                    <li v-for="h in rest" :key="h.id" class="border-b border-surface last:border-b-0 @min-[40rem]:first:-mt-3 @min-[40rem]:last:-mb-3">
+                    <li v-for="h in rest" :key="h.id" v-bind="ghostAttrs(h)" class="border-b border-surface last:border-b-0 @min-[40rem]:first:-mt-3 @min-[40rem]:last:-mb-3">
                         <FoldedRow :reason="foldOf(h)" kind="post" class="py-3 text-sm" hide-class="pb-2">
                             <NuxtLink :to="`/posts/${h.post.id}`" class="gadget-hover flex items-center gap-3.5 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
                                 <!-- 사진 안 모서리 작은 라벨(사용자 2026-11-10 최종 — 사진을 덜 가리게): 오른쪽 위 = 찬반 색 숫자(`GadgetDebateBand` sm), 왼쪽 아래 = 게시판 이름 -->
@@ -146,6 +147,7 @@
         <template v-else-if="cfg.lead === 'HERO' && first">
             <FoldedRow :reason="foldOf(first)" kind="post" class="py-3 text-sm" hide-class="pb-2">
                 <NuxtLink
+                    v-bind="ghostAttrs(first)"
                     :to="`/posts/${first.post.id}`"
                     class="gadget-hover-photo grid gap-3 pb-4 pt-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary @min-[30rem]:gap-[1.125rem]"
                     :class="[cfg.thumbs === 'NONE' ? '' : '@min-[30rem]:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]', rest.length ? 'border-b border-surface' : '']"
@@ -162,14 +164,14 @@
                 </NuxtLink>
             </FoldedRow>
             <ul v-if="rest.length" class="m-0 grid list-none p-0 @min-[36rem]:grid-cols-2 @min-[36rem]:gap-x-6" data-testid="home-highlight-list">
-                <li v-for="h in rest" :key="h.id" class="border-b border-surface last:border-b-0">
+                <li v-for="h in rest" :key="h.id" v-bind="ghostAttrs(h)" class="border-b border-surface last:border-b-0">
                     <FoldedRow :reason="foldOf(h)" kind="post" class="py-3 text-sm" hide-class="pb-2">
                         <NuxtLink :to="`/posts/${h.post.id}`" class="gadget-hover flex items-start gap-3 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
                             <div class="min-w-0 flex-1">
                                 <p class="line-clamp-2 break-words text-[0.9375rem] leading-snug"><PostPurchaseChip :row="h.post" inline />{{ titleOf(h) }}</p>
-                                <GadgetHighlightMeta :post="h.post" :debate="!(cfg.thumbs === 'ALL' && imageOf(h))" :author="cfg.showAuthor" class="mt-1" />
+                                <GadgetHighlightMeta :post="h.post" :debate="!(cfg.thumbs === 'ALL' && hasImage(h))" :author="cfg.showAuthor" class="mt-1" />
                             </div>
-                            <GadgetThumb v-if="cfg.thumbs === 'ALL' && imageOf(h)" :src="imageOf(h)" :variant="variantOf(h)" ratio="3 / 2" class="w-24 shrink-0">
+                            <GadgetThumb v-if="cfg.thumbs === 'ALL' && hasImage(h)" :src="imageOf(h)" :variant="variantOf(h)" ratio="3 / 2" class="w-24 shrink-0">
                                 <GadgetDebateBand v-if="h.post.debate" :debate="h.post.debate" />
                             </GadgetThumb>
                         </NuxtLink>
@@ -180,7 +182,7 @@
 
         <!-- 행 — 사진 왼쪽 + 굵은 제목 + 요약 + 메타 -->
         <ul v-else class="m-0 list-none p-0" data-testid="home-highlight-list">
-            <li v-for="(h, i) in picks" :key="h.id" class="border-b border-surface last:border-b-0">
+            <li v-for="(h, i) in picks" :key="h.id" v-bind="ghostAttrs(h)" class="border-b border-surface last:border-b-0">
                 <FoldedRow :reason="foldOf(h)" kind="post" class="py-3 text-sm" hide-class="pb-2">
                     <NuxtLink :to="`/posts/${h.post.id}`" class="gadget-hover flex items-start gap-3 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:gap-3.5">
                         <GadgetThumb v-if="rowThumb(i)" :src="imageOf(h)" :variant="variantOf(h)" ratio="132 / 86" class="w-24 shrink-0 md:w-[8.25rem]">
@@ -201,6 +203,7 @@
 <script setup lang="ts">
 import type { Gadget, HomeHighlight } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilGadget from '~/utils/util-gadget';
+import UtilGadgetGhost from '~/utils/util-gadget-ghost';
 import UtilBoard from '~/utils/util-board';
 
 interface Props {
@@ -232,17 +235,36 @@ const SLIDE = { '--row-item': '88%' };
 const cfg = computed(() => UtilGadget.highlightConfig(props.gadget.config));
 /** 좁은 칸을 「큰 글 + 글자 줄」로(`narrow: LIST`) — 기본은 위아래 한 열 */
 const narrowList = computed(() => cfg.value.narrow === 'LIST');
-const picks = computed(() => UtilGadget.highlights(props.gadget.data));
+/** 받은 하이라이트 */
+const real = computed(() => UtilGadget.highlights(props.gadget.data));
+/**
+ * 꽉 찬 높이(사용자 2026-12-02) — 격자 모양(한 열 아님)이면 설정 `count`(1~6, 기본 5 — 서버 `GadgetConfigs`)만큼 다 찼을 때의 모양을 지킨다:
+ * 모자란 칸은 마지막 칸을 본뜬 보이지 않는 자리 칸, 하나도 없으면 가짜 칸(요약 있음)으로 「큰 글 1 + 나머지 count-1 줄」을 그대로 그린다(모양마다 같은 마크업 — 큰 글 왼쪽·좁은 칸 `LIST`·첫 글 크게 아님 모두).
+ * 빈 문구는 그 위에 겹친다(`GadgetFrame` `ghost`). 한 열(목록형·슬라이드)은 받은 칸만
+ */
+const fillOn = useGadgetFillRows();
+const fill = computed(() => UtilGadgetGhost.fill(real.value, UtilGadgetGhost.count(props.gadget.config, 'count', { initial: 5, min: 1, max: 6 }), fillOn.value, UtilGadgetGhost.highlight));
+const picks = computed(() => fill.value.rows);
 const first = computed(() => picks.value[0] ?? null);
 const rest = computed(() => picks.value.slice(1));
+/** 자리 칸의 속성(보이지 않게·포커스 없이) */
+function ghostAttrs(h: HomeHighlight) {
+    return UtilGadgetGhost.attrs(fill.value.ghosts.has(h));
+}
 
 /** 노출 제목 — 운영자가 적은 것, 없으면 글 제목 */
 function titleOf(h: HomeHighlight): string {
     return h.title ?? h.post.title;
 }
 
-/** 대표 이미지 — 운영자가 올린 것, 없으면 글 썸네일 */
+/** 대표 이미지가 있는 칸인가(자리 칸도 본뜬 칸 그대로 — 사진 칸 크기를 지킨다) */
+function hasImage(h: HomeHighlight): boolean {
+    return Boolean(h.imageUrl ?? h.post.thumbnailUrl);
+}
+
+/** 대표 이미지 — 운영자가 올린 것, 없으면 글 썸네일. 자리 칸은 그림을 받지 않는다(같은 크기 빈 썸네일) */
 function imageOf(h: HomeHighlight): string | null {
+    if (fill.value.ghosts.has(h)) return null;
     return h.imageUrl ?? h.post.thumbnailUrl;
 }
 

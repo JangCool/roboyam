@@ -297,9 +297,11 @@ function inkOf(root: Element, skipSelf = false): { top: number; bottom: number; 
             bottomEl = owner;
         }
     };
-    const visit = (el: Element) => {
+    // 보이지 않는 자리 줄(`data-gadget-ghost` — 꽉 찬 높이를 지키는 목록 가젯, `UtilGadgetGhost`)은 보이는 줄처럼 센다 — 안 세면 그 높이가 아래 빈 곳으로 잡혀 카드 아래 여백을 음수로 깎는다
+    const visit = (el: Element, ghost = false) => {
         const cs = getComputedStyle(el);
-        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
+        const inGhost = ghost || el.hasAttribute('data-gadget-ghost');
+        if (cs.display === 'none' || (cs.visibility === 'hidden' && !inGhost) || cs.opacity === '0') return;
         const rect = el.getBoundingClientRect();
         if (rect.width <= 1 || rect.height <= 1) return; // 크기 0·sr-only
         if (!(skipSelf && el === root) && paints(el, cs)) {
@@ -324,7 +326,7 @@ function inkOf(root: Element, skipSelf = false): { top: number; bottom: number; 
                     add(t.top, t.bottom, el);
                 }
             } else if (node.nodeType === Node.ELEMENT_NODE) {
-                visit(node as Element);
+                visit(node as Element, inGhost);
             }
         }
         clipTop = savedTop;
