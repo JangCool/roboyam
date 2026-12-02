@@ -51,22 +51,22 @@ public final class HomeLayoutDefaults {
      * 네이버식만 가젯을 더한다 — 본문 게시판 카드 격자 · 오른쪽 많이 본 글(언론사 홈 모양, 아래 {@link #naver()}).
      */
 
-    /** 기본형 — 24칸: 본문 17칸(하이라이트 · 인기글 · [모바일 전용 공구] · 방금 올라온 글 · 영상·짤) + 오른쪽 7칸(공구 · 인기 소모임) */
+    /** 기본형 — 24칸: 본문 17칸(하이라이트 · 인기글 · [모바일 전용 공구] · 방금 올라온 글 · 영상·짤) + 오른쪽 7칸(공구 · 인기 소모임). 행 수는 설정 개수만큼 꽉 찬 높이(칸 높이 = 행 수, 2026-12-02 잼) */
     private static Home classic() {
         Builder b = new Builder("default", 24);
         b.add("HIGHLIGHT", "하이라이트", true, true, style().put("headerStyle", "HIDDEN").set("empty", noKeep()), cfg().put("lead", "HERO").put("thumbs", "ALL").put("count", 4),
                 null, null, 0, 0, 17, 12);
         b.add("POST_LIST", "인기글", true, true, null,
                 cfg().put("sort", "POPULAR").put("rowStyle", "RANK").put("columns", 2).put("count", 6).put("periodTabs", true).set("meta", meta("BOARD", "COMMENTS", "TIME")),
-                "인기글 더보기", "/popular", 0, 12, 17, 8);
-        b.add("GROUP_BUY", "진행 중 공동구매", false, true, style().put("cardLook", "DEFAULT").set("empty", noKeep()), null, null, null, 0, 20, 17, 10);
-        b.add("GALLERY", "영상·짤", true, true, null, cfg().put("count", 6).set("boardIds", meta("video")), "영상·짤 더보기", "/boards/video", 0, 38, 17, 11);
+                "인기글 더보기", "/popular", 0, 12, 17, 10);
+        b.add("GROUP_BUY", "진행 중 공동구매", false, true, style().put("cardLook", "DEFAULT").set("empty", noKeep()), null, null, null, 0, 22, 17, 10);
+        b.add("GALLERY", "영상·짤", true, true, null, cfg().put("count", 6).set("boardIds", meta("video")), "영상·짤 더보기", "/boards/video", 0, 41, 17, 17);
         b.add("POST_LIST", "최신글", true, true, null,
                 cfg().put("sort", "LATEST").put("rowStyle", "HEADLINE").put("thumbnail", "NONE").put("titleLines", 1).put("columns", 2).put("count", 8)
                         .set("meta", meta("BOARD", "COMMENTS", "TIME")),
-                "최신글 더보기", "/latest", 0, 30, 17, 8);
+                "최신글 더보기", "/latest", 0, 32, 17, 9);
         b.add("GROUP_BUY", "진행 중 공동구매", true, false, style().put("cardLook", "DEFAULT").set("empty", noKeep()), null, null, null, 17, 0, 7, 12);
-        b.add("GROUPS", "인기 소모임", true, true, style().put("cardLook", "DEFAULT"), cfg().put("count", 3), "소모임 더 보기", "/groups", 17, 12, 7, 9);
+        b.add("GROUPS", "인기 소모임", true, true, style().put("cardLook", "DEFAULT"), cfg().put("count", 3), "소모임 더 보기", "/groups", 17, 12, 7, 10);
         return b.build();
     }
 
