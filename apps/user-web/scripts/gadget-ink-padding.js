@@ -45,9 +45,11 @@
                 box.right = Math.max(box.right, r.right);
             }
         };
-        const visit = (el, isCard) => {
+        // 보이지 않는 자리 줄(`data-gadget-ghost` — 꽉 찬 높이를 지키는 목록 가젯)은 보이는 줄처럼 센다(`useGadgetInk` 와 같은 규칙)
+        const visit = (el, isCard, ghost = false) => {
             const cs = getComputedStyle(el);
-            if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
+            const inGhost = ghost || el.hasAttribute('data-gadget-ghost');
+            if (cs.display === 'none' || (cs.visibility === 'hidden' && !inGhost) || cs.opacity === '0') return;
             const rect = el.getBoundingClientRect();
             if (rect.width <= 1 || rect.height <= 1) return;
             if (!isCard && paints(el, cs)) {
@@ -70,7 +72,7 @@
                         add(ink, { top: emTop + f * 0.14, bottom: emTop + f * 0.9, left: r.left, right: r.right });
                     }
                 } else if (node.nodeType === Node.ELEMENT_NODE) {
-                    visit(node, false);
+                    visit(node, false, inGhost);
                 }
             }
             clip = saved;
