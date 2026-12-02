@@ -173,8 +173,6 @@ const { covers: inBottomTabs, isCommunity } = useBottomTabs();
 // 메뉴 이름은 운영자가 만든 동적 이름이다 — `label`(한국어)과 선택 영문명 `nameEn` 을 지금 언어로 고른다
 const { localizedName } = useLocalizedName();
 const gridId = useId();
-/** 공지 띠가 켜져 있으면 첫 줄에서 공지 칸을 뺀다(띠의 「공지」로 들어간다, 사용자 결정 2026-11-12) */
-const noticeInBar = useNoticeInBar();
 /** 두 줄(`AppScrollRow`)과 그 안의 스크롤 상자 — 활성 칸 가운데로 끌어오기가 쓴다 */
 const { row: firstRow, scroller: firstScroller } = useScrollRowRef();
 const { row: secondRow, scroller: secondScroller } = useScrollRowRef();
@@ -195,14 +193,14 @@ function keepGroup(group: MenuGroupNode | null): boolean {
  * 하단 탭(숏컷)에 있는 항목·그룹(홈·최신글·소모임 …)은 이 줄에서 뺀다 — 커뮤니티 묶음만 남긴다 — 기준은 하단 탭 목록 하나(`useBottomTabs().covers`, 사용자 결정 2026-11-06 — 데스크톱 메뉴는 그대로).
  * 예전에 홈만 맨 왼쪽에 남기던 예외(2026-11-12)는 없앴다(2026-12-02 — 홈도 하단 탭에 있다).
  * 로고 옆 항목(`logoOrder` 있음)도 뺀다 — 상단 바 로고 옆 줄에 이미 있다. 전체 트리(`useMenuItems()`)를 쓰므로 여기서 직접 거른다.
- * 공지 띠 규칙(`useNoticeInBar` — 띠가 켜지면 공지 칸을 뺀다)은 이 줄에만 적용되고, 로고 옆 줄의 공지는 띠와 상관없이 늘 보인다.
+ * 공지는 띠가 켜져 있어도 이 줄(아추! 왼쪽, 트리 차례)에 늘 둔다 — 예전 「띠가 켜지면 첫 줄에서 공지를 뺀다」(2026-11-12)는 모바일 첫 줄에서 없앴다(사용자 2026-12-02 「공지를 아추 좌측에」). 다음식 데스크톱 GNB 는 그대로.
  */
 const tabs = computed<FirstTab[]>(() => {
     const items = allBar.value
         .filter((section) => section.title === null)
         .flatMap<FirstTab>((section) =>
             section.entries.flatMap<FirstTab>((entry) =>
-                entry.kind === 'item' && entry.row.node.logoOrder === null && !noticeInBar.hidden(entry.row.node) && !inBottomTabs(entry.row.node)
+                entry.kind === 'item' && entry.row.node.logoOrder === null && !inBottomTabs(entry.row.node)
                     ? [{ kind: 'item', key: entry.key, row: entry.row, divider: entry.row.node.divider ?? null }]
                     : [],
             ),

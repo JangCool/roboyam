@@ -7,7 +7,7 @@
 --    지금 사이트 테마(site_settings.theme — 목록 밖 값은 default 로 본다)의 실제 위치가 LOGO 였으면
 --    (행 값 LOGO, 또는 행이 없거나 THEME 이고 테마 기본이 LOGO — 네이버식 naver 만, user-web util-theme.ts THEMES)
 --    공개 메인 메뉴(menu_sets 'main', placement SIDE — 공개 GET /api/menu 의 기본 묶음)의 보이는 최상위 항목을 트리 차례(sort_order, id)로 앞 5개까지 logo_order 1.. 로.
--- 3) 그 뒤 로고 옆 항목이 하나도 없으면 공개 메인 메뉴의 최상위 「공지」 게시판 항목(boards.slug = 'notice')에 logo_order 1 (아이로빗 A안).
+-- 3) (공지를 로고 옆으로 옮기던 단계는 뺐다 — 사용자 2026-12-02 「공지는 첫 줄 아추! 왼쪽에」. 공지는 메뉴 차례 그대로 첫 줄에 남는다)
 -- 4) 바뀐 것이 있으면 main 묶음의 트리 버전을 1 올린다(관리자 저장의 MENU_VERSION_CONFLICT 판정·공개 메뉴 지문 — V99 와 같은 방식).
 -- 5) site_theme_menus.top_items 칸을 지운다(값 검사·요청·응답·프리셋의 topItems 도 이번에 코드에서 뺐다).
 
@@ -52,20 +52,6 @@ BEGIN
         v_changed := v_rows > 0;
     END IF;
 
-    -- 3) 로고 옆이 비었으면 최상위 「공지」 게시판 항목 하나
-    IF NOT EXISTS (SELECT 1 FROM menu_nodes WHERE set_key = 'main' AND logo_order IS NOT NULL) THEN
-        UPDATE menu_nodes
-           SET logo_order = 1
-         WHERE id = (SELECT n.id
-                       FROM menu_nodes n
-                       JOIN boards b ON b.id::text = n.target_id
-                      WHERE n.set_key = 'main' AND n.parent_id IS NULL AND n.kind = 'ITEM'
-                        AND n.target_type = 'BOARD' AND b.slug = 'notice'
-                      ORDER BY n.sort_order, n.id
-                      LIMIT 1);
-        GET DIAGNOSTICS v_rows = ROW_COUNT;
-        v_changed := v_changed OR v_rows > 0;
-    END IF;
 
     -- 4) 버전
     IF v_changed THEN
