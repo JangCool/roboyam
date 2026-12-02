@@ -12,14 +12,15 @@
     -->
     <nav v-if="rows.length" :aria-label="t('shell.quickLinks')" class="logo-links flex min-w-0 items-center" data-testid="logo-links" data-cache-area="menu.public">
         <!-- 로고와 줄 사이 세로 구분선 — 항목 사이 선과 같은 모양(사용자 2026-12-02 「로고와 공지 사이에 |」) -->
-        <span class="mx-1 h-3.5 w-px shrink-0 bg-current opacity-25" aria-hidden="true" data-testid="logo-links-divider" />
+        <span class="mx-1 h-3.5 w-px shrink-0 bg-current" :class="dividerClass" aria-hidden="true" data-testid="logo-links-divider" />
         <AppScrollRow ref="row" :mode="overflow" class="min-w-0" scroller-class="flex h-10 items-center">
             <ul class="m-0 flex list-none items-center p-0">
                 <li v-for="(item, index) in rows" :key="item.key" class="flex shrink-0 items-center">
-                    <span v-if="index > 0" class="h-3 w-px bg-current opacity-25" aria-hidden="true" />
+                    <span v-if="index > 0" class="h-3 w-px bg-current" :class="dividerClass" aria-hidden="true" />
                     <AppMenuLink
                         :node="item.node"
-                        class="flex items-center gap-1 rounded px-2.5 text-[13.5px] leading-3 focus-visible:outline-2 focus-visible:outline-primary"
+                        class="flex items-center gap-1 rounded px-2.5 leading-3 focus-visible:outline-2 focus-visible:outline-primary"
+                        :class="onBar ? 'text-[12.5px]' : 'text-[13.5px]'"
                         :class="linkClass(item.active)"
                         :data-active="item.active ? 'true' : undefined"
                         :aria-current="item.active ? 'page' : undefined"
@@ -46,7 +47,10 @@ interface Props {
 }
 const props = withDefaults(defineProps<Props>(), { overflow: 'SCROLLBAR', onBar: false });
 
-/** 링크 글자 — 지금 있는 곳은 굵게. 상단 바 안이면 평소에도 진한 글자(보통 굵기), 그 밖에서는 흐린 글자 */
+/** 구분선 진하기 — 상단 바 안이면 글자와 같은 흰 계열로 또렷하게(사용자 2026-12-02 「구분선도 색 맞춰 하얀색」), 그 밖에서는 옅게 */
+const dividerClass = computed(() => (props.onBar ? 'opacity-70' : 'opacity-25'));
+
+/** 링크 글자 — 지금 있는 곳은 굵게. 상단 바 안이면 한 단계 작은 글자(12.5px, 사용자 2026-12-02 「조금 작게」). 상단 바 안이면 평소에도 진한 글자(보통 굵기), 그 밖에서는 흐린 글자 */
 function linkClass(active: boolean): string {
     if (props.onBar) return active ? 'font-bold text-color' : 'font-normal text-color';
     return active ? 'font-semibold text-color' : 'text-muted-color hover:text-color';
