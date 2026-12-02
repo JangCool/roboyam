@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 팁·강좌·사용기 묶음 화면(user-web {@code /tips}, tips-contract 「서버 구현 결과」) — 로그인 없이 부른다(로그인했으면 줄에 차단·메모, 19금 글은 성인에게만 최신 글에).
+ * 팁·강좌 묶음 화면(user-web {@code /tips}, tips-contract 「서버 구현 결과」) — 로그인 없이 부른다(로그인했으면 줄에 차단·메모, 19금 글은 성인에게만 최신 글에).
  * 보는 사람마다 다를 수 있어 {@code no-store}. 규칙은 {@link TipsService}.
  */
 @RestController
@@ -27,7 +27,7 @@ public class TipsController {
         this.service = service;
     }
 
-    /** 묶음 머리 몫 — {@code board} 는 묶음 게시판 slug({@code tip}·{@code review}), 비었거나 모르는 값이면 전체 */
+    /** 묶음 머리 몫 — {@code board} 는 묶음 게시판 slug({@code tip}·{@code lecture}), 비었거나 모르는 값이면 전체 */
     @GetMapping
     public ResponseEntity<ApiResponse<TipsOverviewView>> overview(@RequestParam(required = false) String board, Authentication authentication) {
         return noStore(service.overview(board, userId(authentication)));

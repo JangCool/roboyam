@@ -5,7 +5,7 @@
 -- 원고(seed/demo/)에는 체험단 자리가 없다(체험단·체험단 글은 패치 0002 가 넣는다) — 처음부터 다시 만들 때(seed-demo) 이 패치 내용은 빠진다(docs/seed-demo.md 「패치」).
 --
 -- 고치는 것
---  1) 체험단 사용기 글(posts.trial_participant_id 가 있는 사용기 게시판 글, 0002 의 3개)의 말머리 = 사용기 게시판(slug review)의 공통 말머리 TRIAL「체험단」.
+--  1) 체험단 사용기 글(posts.trial_participant_id 가 있는 글, 0002 의 3개)의 말머리 = 체험단 후기 게시판의 공통 말머리 TRIAL「체험단」(2026-12-02 고침: 사용기 게시판 review → 스마트 가전 appliance — 이미 적용한 팩에는 다시 돌지 않는다).
 --     0002 를 돌린 팩(V243)의 설치 프리셋에는 TRIAL 말머리가 없어 말머리 없이 들어갔다. 지금 프리셋(8135430f)에는 있다 — 서버도 체험단 글을 쓸 때 이 말머리를 붙인다
 --     (TrialPostLinker). 말머리는 구조(설치 프리셋)라 팩에 담기지 않고, 글은 그 ID 를 가리킨다 — ID 를 적지 않고 게시판 slug·common_key 로 찾는다.
 --     글의 updated_at 은 그대로(운영자가 고친 것이 아니라 처음부터 그 말머리였던 것으로).
@@ -21,13 +21,13 @@ DECLARE
     v_prefix bigint;
     v_posts  integer;
 BEGIN
-    SELECT id INTO v_board FROM boards WHERE slug = 'review';
+    SELECT id INTO v_board FROM boards WHERE slug = 'appliance'; -- 2026-12-02 사용기 게시판(review) 삭제 — 체험단 기본 후기 게시판 스마트 가전
     IF v_board IS NULL THEN
-        RAISE EXCEPTION '사용기 게시판(slug review)이 없다';
+        RAISE EXCEPTION '스마트 가전 게시판(slug appliance)이 없다';
     END IF;
     SELECT id INTO v_prefix FROM board_prefixes WHERE board_id = v_board AND common_key = 'TRIAL' AND active ORDER BY sort_order, id LIMIT 1;
     IF v_prefix IS NULL THEN
-        RAISE EXCEPTION '사용기 게시판에 체험단 말머리(common_key TRIAL)가 없다 — 프리셋에 TRIAL 말머리가 든 api jar 로 빌드 서버를 띄울 것';
+        RAISE EXCEPTION '스마트 가전 게시판에 체험단 말머리(common_key TRIAL)가 없다 — 프리셋에 TRIAL 말머리가 든 api jar 로 빌드 서버를 띄울 것';
     END IF;
 
     -- 1) 체험단 사용기 글의 말머리

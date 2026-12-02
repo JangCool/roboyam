@@ -126,14 +126,14 @@ public final class HomeLayoutDefaults {
      *                                                                                    [인기 소모임]
      *        [핫딜(PC 전용 · 최신순 · 5개)        ] [                                 ]
      *        [띠 배너                                                         ]
-     *        [팁과강좌] [사용기] → [영상·짤]                                     [공동구매(PC 전용)]
+     *        [팁] [강좌] → [영상·짤]                                             [공동구매(PC 전용)]
      *        [아추!(모바일 전용)] [최신글(모바일 전용)] — PC 에서는 숨어 자리가 없다(배치표 맨 아래)
      *   모바일(배치의 모바일 순서 mobileOrder — PC 배치와 따로) 새소식 → 상단 띠 배너 → 인기글 → 최신글(모바일 전용) → 아추!(모바일 전용) → 광고
-     *        → 포인트 게임 → 팁과강좌 → 사용기 → 인기 소모임 → 영상·짤 → 띠 배너
+     *        → 포인트 게임 → 팁 → 강좌 → 인기 소모임 → 영상·짤 → 띠 배너
      * </pre>
      * 모바일 순서는 home-news-contract 「모바일 순서」(이미 설치된 곳은 shared V213 이 같은 순서를 넣는다). 아래 자리의 한 열 계산 차례는 모바일 순서가 없을 때(운영자가 「PC 배치 따르기」)만 쓰인다.
      * 자리는 겹치지 않고 위로 당겨 정리된 모양이다(관리자 저장이 겹침을 400 으로 막고 저장 때 위로 당긴다 — 저장해도 차례가 그대로). PC 첫 줄 아래(2026-11-15 사용자): 최신글(PC)을 핫딜 끝까지 길게(13개 — 2026-11-19),
-     * 왼쪽은 아추! → 상단 띠 배너(반 폭) → 핫딜, 그 아래 팁과강좌·사용기. 모바일 전용 두 가젯은 PC 에서 숨으니 배치표 맨 아래에 둔다(모바일 화면 차례는 모바일 순서가 정한다 — 이미 설치된 곳은 shared V218).
+     * 왼쪽은 아추! → 상단 띠 배너(반 폭) → 핫딜, 그 아래 팁·강좌(2026-12-02 사용기 게시판을 없애고 강좌 게시판 — 이미 설치된 운영은 관리자 화면에서 바꾼다). 모바일 전용 두 가젯은 PC 에서 숨으니 배치표 맨 아래에 둔다(모바일 화면 차례는 모바일 순서가 정한다 — 이미 설치된 곳은 shared V218).
      * 최신글(PC 전용·모바일 전용)은 뉴스 게시판 글을 뺀다({@code excludeBoardIds ["news"]} — 새소식이 따로 보여 준다, 이미 설치된 곳은 shared V214).
      * 새소식은 태그 탭 {@link #IROBIT_NEWS_TAG_TABS}(post-tags-contract — 이미 설치된 곳은 shared V215).
      * 머리는 아이콘 + 제목({@code PLAIN}), 구분선은 끈다. 게시판 이름은 기본(자동 — 게시판 표시색이 있으면 그 색, 2026-11-05 사용자 결정으로 회색에서 바꿈).
@@ -168,11 +168,11 @@ public final class HomeLayoutDefaults {
         // 포인트 게임(룰렛·로또 번호 뽑기 입구 — point-games-contract) — 오른쪽 광고 바로 아래(이미 설치된 곳은 shared V235)
         String games = b.add(GadgetKinds.POINT_GAMES, "포인트 게임", true, true, plain("pi-gift"), cfg(), null, null, 18, 21, 6, 7);
         String groups = b.add("GROUPS", "인기 소모임", true, true, tabler("pi-users", GadgetTablerIcons.USERS_GROUP), cfg().put("count", 3), null, "/groups", 18, 28, 6, 10);
-        String tips = b.add("BOARD_CARDS", "팁과강좌", true, true, plain("pi-lightbulb"), boardCard("tip"), null, "/boards/tip", 0, 45, 9, 9);
-        String reviews = b.add("BOARD_CARDS", "사용기", true, true, tabler("pi-th-large", GadgetTablerIcons.MESSAGE_STAR), boardCard("review"), null, "/boards/review", 9, 45, 9, 9);
+        String tips = b.add("BOARD_CARDS", "팁", true, true, plain("pi-lightbulb"), boardCard("tip"), null, "/boards/tip", 0, 45, 9, 9);
+        String lectures = b.add("BOARD_CARDS", "강좌", true, true, plain("pi-book"), boardCard("lecture"), null, "/boards/lecture", 9, 45, 9, 9);
         String gallery = b.add("GALLERY", "영상·짤", true, true, tabler("pi-images", GadgetTablerIcons.PHOTO_VIDEO), cfg().put("count", 4).set("boardIds", meta("video")), null, "/boards/video",
                 0, 54, 18, 10);
-        // 띠 배너 — 핫딜·최신글 아래, 팁과강좌·사용기 위(본문 전체 폭 — 사용자 2026-11-15)
+        // 띠 배너 — 핫딜·최신글 아래, 팁·강좌 위(본문 전체 폭 — 사용자 2026-11-15)
         String strip = b.add(GadgetKinds.AD, "띠 배너", true, true, adIcon(), cfg().put("adType", "STRIP_BANNER"), null, null, 0, 42, 18, 3);
         b.add("GROUP_BUY", "진행 중 공동구매", true, false, plain("pi-shopping-bag").set("empty", noKeep()), cfg().put("sort", "DEADLINE").put("count", 5), null, null,
                 17, 64, 7, 13);
@@ -181,7 +181,7 @@ public final class HomeLayoutDefaults {
                 cfg().put("lead", "HERO").put("thumbs", "ALL").put("count", 5).put("narrow", "DEFAULT"), null, null, 0, 77, 9, 8);
         String latestMobile = b.add("POST_LIST", "최신글", false, true, plain("pi-clock"), latestTwoLine(2, 10), null, "/latest", 9, 77, 9, 9);
         // 모바일 한 열 순서(home-news-contract 「모바일 순서」 — 2026-11-19 인기글 → 최신글 → 아추!) — PC 전용(아추!·최신글 PC · 공동구매)은 모바일에 안 보여 넣지 않는다
-        return b.build(List.of(news, topStrip, popular, latestMobile, pickMobile, ad, games, tips, reviews, groups, gallery, strip));
+        return b.build(List.of(news, topStrip, popular, latestMobile, pickMobile, ad, games, tips, lectures, groups, gallery, strip));
     }
 
     /** 아이로빗 최신글(PC)의 글 수 — 왼쪽 열(아추! + 띠 배너 + 핫딜) 높이에 두 줄 모양으로 들어가는 만큼(로컬 1920 폭에서 잼 — 2026-11-19 13개) */
@@ -197,7 +197,7 @@ public final class HomeLayoutDefaults {
                 .set("meta", meta("BOARD", "COMMENTS", "TIME", "LIKES"));
     }
 
-    /** 게시판 하나의 게시판 카드(카드 머리 없이 · 대표 글 사진 자리) — 아이로빗 팁과강좌·사용기 */
+    /** 게시판 하나의 게시판 카드(카드 머리 없이 · 대표 글 사진 자리) — 아이로빗 팁·강좌 */
     private static ObjectNode boardCard(String slug) {
         return cfg().put("columns", "AUTO").put("perBoard", 4).put("cardHead", false).put("leadPlaceholder", true).put("boardScope", GadgetConfigs.PICK)
                 .set("boardIds", meta(slug));

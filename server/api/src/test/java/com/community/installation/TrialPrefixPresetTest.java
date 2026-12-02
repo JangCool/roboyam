@@ -8,6 +8,7 @@ import com.community.installation.dto.TablePack;
 import com.community.installation.service.BoardPresetCatalog;
 import com.community.installation.service.TablePackRestorer;
 import com.community.trial.service.TrialPostLinker;
+import com.community.trial.service.TrialService;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * 설치 프리셋 구조(irobit.structure.json)의 사용기 게시판(slug review)에 공통 말머리 TRIAL(「체험단」)이 있다 — 설치 직후부터 체험단 말머리로 거를 수 있게. 서버가 첫 체험단 사용기 때
+ * 설치 프리셋 구조(irobit.structure.json)의 체험단 기본 후기 게시판(스마트 가전, slug appliance — 2026-12-02 사용기 게시판을 없앰)에 공통 말머리 TRIAL(「체험단」)이 있다 — 설치 직후부터 체험단 말머리로 거를 수 있게. 서버가 첫 체험단 사용기 때
  * 말머리를 만드는 코드({@link TrialPostLinker#ensureTrialPrefix})는 이미 있는 줄을 그대로 쓴다(두 번째 TRIAL 줄을 만들지 않는다).
  */
 class TrialPrefixPresetTest extends CommerceApiTestBase {
@@ -35,9 +36,9 @@ class TrialPrefixPresetTest extends CommerceApiTestBase {
     }
 
     @Test
-    void 설치_구조의_사용기_게시판에_공통_체험단_말머리가_있고_첫_체험단_사용기는_그_줄을_쓴다() {
+    void 설치_구조의_체험단_기본_후기_게시판에_공통_체험단_말머리가_있고_첫_체험단_사용기는_그_줄을_쓴다() {
         TablePack structure = presets.structureOf("IROBIT").orElseThrow();
-        Map<String, Object> review = table(structure, "boards").rows().stream().filter(r -> "review".equals(r.get("slug"))).findFirst().orElseThrow();
+        Map<String, Object> review = table(structure, "boards").rows().stream().filter(r -> TrialService.DEFAULT_REVIEW_BOARD.equals(r.get("slug"))).findFirst().orElseThrow();
         TablePack.Table prefixes = table(structure, "board_prefixes");
         List<Map<String, Object>> trial = prefixes.rows().stream().filter(r -> "TRIAL".equals(r.get("common_key"))).toList();
         assertThat(trial).singleElement().satisfies(r -> {

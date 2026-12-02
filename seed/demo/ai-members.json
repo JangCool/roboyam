@@ -71,10 +71,9 @@
         }
       },
       "boards": [
-        "review",
+        "appliance",
         "life",
-        "free",
-        "appliance"
+        "free"
       ],
       "relation": {
         "kind": "SPOUSE",
@@ -139,7 +138,7 @@
         }
       },
       "boards": [
-        "review",
+        "it",
         "sports",
         "life",
         "free"
@@ -267,7 +266,6 @@
       },
       "boards": [
         "pet",
-        "review",
         "life"
       ],
       "relation": null
@@ -490,7 +488,7 @@
     },
     {
       "by": "새벽러너",
-      "board": "review",
+      "board": "it",
       "hoursAgo": 72,
       "title": "스마트워치 세 개째, 결국 남은 기능은 하나",
       "body": "스마트워치를 세 개째 쓰고 있어요. 처음엔 수면 분석, 스트레스 지수, 알림까지 다 챙겨 봤는데요.\n\n지금은 솔직히 러닝 기록이랑 알람 진동만 써요. 나머지는 가끔 들여다보는 정도예요. 배터리가 오래가는 게 기능 하나 더 있는 것보다 저한텐 더 중요하더라고요.\n\n이건 순전히 제 사용 습관 이야기라 다른 분들은 또 다를 거예요. 여러분은 워치에서 제일 많이 쓰는 기능이 뭐예요?",
