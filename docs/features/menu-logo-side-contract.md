@@ -14,7 +14,7 @@
   - **최상위 항목(그룹 밖 ITEM)만** 가질 수 있다. 폴더·그룹 안 항목에 값이 오면 400 `VALIDATION`.
   - 한 메뉴 묶음에서 최대 `MenuLimits.LOGO_SIDE_MAX = 5`개. 넘으면 400.
   - 저장 때 서버가 (logoOrder, 트리 차례)로 줄 세워 1..n 으로 다시 매긴다(빈 번호·같은 번호도 받아서 정규화).
-- `site_settings.logo_mobile_text_only boolean NOT NULL DEFAULT false` — 모바일 상단에서 로고 캐릭터 숨기기.
+- `site_settings.logo_mobile_text_only boolean NOT NULL DEFAULT true`(V292 는 false 로 넣고 V293 이 처음 값을 켬 — 사용자 2026-12-02) — 모바일 상단에서 로고 캐릭터 숨기기.
 - `site_theme_menus.top_items` 칸 삭제(값 검사·요청·응답·프리셋의 `topItems` 모두 삭제).
 
 ## 규칙

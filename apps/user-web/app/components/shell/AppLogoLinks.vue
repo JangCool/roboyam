@@ -6,12 +6,14 @@
         흐린 글자·진한 글자는 `text-muted-color`·`text-color` 라 흰 윗줄에서는 일반 색, 주 색상 바(`.app-nav`, 기본 테마) 위에서는 흰 글자다. 사이 구분선은 글자색을 옅게 쓴다.
         이름의 글자 색·굵게·배지는 다른 메뉴와 같은 `AppMenuItemLabel`(좁은 줄이라 작은 배지 `compact`). 고른 글자 색은 지금 있는 곳·hover 에서도 유지된다.
         테마별 글자 크기 같은 차이는 2단계 CSS 가 `.logo-links` 로 잡는다(`main.css`). 로딩·오류 안내는 그리지 않는다(메뉴 쪽이 맡는다).
-        윗줄 폭이 모자라면 옆으로 민다 — 넘칠 때의 표시(`overflow`)는 공통 `AppScrollRow` 가 그리고, 지금 있는 곳을 가운데로 끌어온다(`useCenterActive`).
+        로고와 줄 사이에 세로 구분선을 하나 긋는다(항목 사이 선과 같은 모양). 윗줄 폭이 모자라면 옆으로 민다 — 넘칠 때의 표시(`overflow`)는 공통 `AppScrollRow` 가 그리고, 지금 있는 곳을 가운데로 끌어온다(`useCenterActive`).
         줄은 높이 40(`h-10`)으로 두고 링크(줄 높이 12)를 가운데에 놓아, 얇은 스크롤은 그 아래 여백 안 바닥 7px 에 그린다(윗줄 높이 48·56·60 안이라 윗줄은 그대로다).
         화살표 단추 그라데이션은 놓인 면의 바탕(`--scroll-fade-bg` — 주 색상 바 · 흰 윗줄 · 페이지 바탕)에서 사라진다.
     -->
-    <nav v-if="rows.length" :aria-label="t('shell.quickLinks')" class="logo-links min-w-0" data-testid="logo-links" data-cache-area="menu.public">
-        <AppScrollRow ref="row" :mode="overflow" scroller-class="flex h-10 items-center">
+    <nav v-if="rows.length" :aria-label="t('shell.quickLinks')" class="logo-links flex min-w-0 items-center" data-testid="logo-links" data-cache-area="menu.public">
+        <!-- 로고와 줄 사이 세로 구분선 — 항목 사이 선과 같은 모양(사용자 2026-12-02 「로고와 공지 사이에 |」) -->
+        <span class="mx-1 h-3.5 w-px shrink-0 bg-current opacity-25" aria-hidden="true" data-testid="logo-links-divider" />
+        <AppScrollRow ref="row" :mode="overflow" class="min-w-0" scroller-class="flex h-10 items-center">
             <ul class="m-0 flex list-none items-center p-0">
                 <li v-for="(item, index) in rows" :key="item.key" class="flex shrink-0 items-center">
                     <span v-if="index > 0" class="h-3 w-px bg-current opacity-25" aria-hidden="true" />
