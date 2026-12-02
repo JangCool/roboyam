@@ -12,7 +12,7 @@
             <NuxtLink to="/" class="site-brand flex min-w-0 items-center rounded px-1 text-base font-bold tracking-wider focus-visible:outline-2 focus-visible:outline-primary max-md:min-h-10 max-md:min-w-8 md:px-0" :aria-label="t('shell.homeLink', { site: siteLabel })"><SiteBrand mobile-header /></NuxtLink>
 
             <!-- 로고 옆 메뉴 — 줄이 모자라면 이것이 가장 먼저 줄어든다(`shrink-[1000]` — 로고 그림·오른쪽 아이콘보다 먼저, 안에서는 가로 밀기) -->
-            <AppLogoLinks :overflow="linksOverflow" class="shrink-[1000] md:ml-3" />
+            <AppLogoLinks :overflow="linksOverflow" on-bar class="shrink-[1000] md:ml-3" />
 
             <span class="flex-1" />
 

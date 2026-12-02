@@ -20,7 +20,7 @@
                     <AppMenuLink
                         :node="item.node"
                         class="flex items-center gap-1 rounded px-2.5 text-[13.5px] leading-3 focus-visible:outline-2 focus-visible:outline-primary"
-                        :class="item.active ? 'font-semibold text-color' : 'text-muted-color hover:text-color'"
+                        :class="linkClass(item.active)"
                         :data-active="item.active ? 'true' : undefined"
                         :aria-current="item.active ? 'page' : undefined"
                     >
@@ -38,8 +38,19 @@ import type { MenuOverflow } from '~/utils/util-menu-position';
 interface Props {
     /** 줄이 넘칠 때의 표시(운영자 설정 > 테마 기본, 셸이 넘긴다) — 얇은 스크롤 · 양끝 화살표 단추 */
     overflow?: MenuOverflow;
+    /**
+     * 상단 바(`AppHeader` — 모바일 바·기본 테마 주 색상 바) 안인가 — 글자를 흐리게 두지 않고 바 글자색(야간·주 색상 바면 흰 글자) 보통 굵기로,
+     * 지금 있는 곳만 굵게(사용자 2026-12-02 「얇은 글자로 하얀색, 클릭하면 두껍게」). 다음식·네이버식 윗줄은 예전처럼 흐린 작은 링크
+     */
+    onBar?: boolean;
 }
-withDefaults(defineProps<Props>(), { overflow: 'SCROLLBAR' });
+const props = withDefaults(defineProps<Props>(), { overflow: 'SCROLLBAR', onBar: false });
+
+/** 링크 글자 — 지금 있는 곳은 굵게. 상단 바 안이면 평소에도 진한 글자(보통 굵기), 그 밖에서는 흐린 글자 */
+function linkClass(active: boolean): string {
+    if (props.onBar) return active ? 'font-bold text-color' : 'font-normal text-color';
+    return active ? 'font-semibold text-color' : 'text-muted-color hover:text-color';
+}
 
 const { t } = useI18n();
 const { bar } = useMenuItems('logo');
