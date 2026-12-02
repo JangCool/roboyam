@@ -1,4 +1,4 @@
-import type { CaptchaChallenge } from '~/composables/board/api/useCaptchaApi.types';
+import type { CaptchaChallenge, CaptchaTextChallenge } from '~/composables/board/api/useCaptchaApi.types';
 import type { GuestCaptchaSolution, GuestCaptchaStatus } from '~/composables/board/useGuestCaptcha.types';
 import UtilCaptcha from '~/utils/util-captcha';
 
@@ -17,6 +17,7 @@ const MIN_REFRESH_DELAY_MS = 10_000;
 /**
  * 비회원 자동입력 방지(작업 증명 ALTCHA v1) — 문제를 받아(`useCaptchaApi`) Web Worker 에서 풀고, 만료 1분 전에 새로 받는다. 계약: `docs/features/guest-captcha-contract.md`.
  * 컴포넌트 하나(`BoardGuestFields`)가 하나씩 갖는다(공유 상태가 아니다). 토큰은 한 번 쓰면 끝 — 제출 응답을 받으면 부르는 쪽이 `refresh()` 를 부른다.
+ * 보이는 글자 확인(guest-text-captcha-contract)이 켜졌으면 문제를 받자마자 글자 그림(`text`)을 내준다 — 작업 증명은 그 뒤에서 마저 푼다.
  *
  * @param enabled - 게시판 `guestRules.captchaRequired`. 거짓이면 문제를 받지 않고 비운다.
  */
@@ -24,6 +25,10 @@ export function useGuestCaptcha(enabled: MaybeRefOrGetter<boolean>) {
     const api = useCaptchaApi();
     const status = ref<GuestCaptchaStatus>('idle');
     const solution = shallowRef<GuestCaptchaSolution | null>(null);
+    /** 지금 문제의 글자 그림 — 받기 전·꺼짐·실패는 null */
+    const text = shallowRef<CaptchaTextChallenge | null>(null);
+    /** 서버가 글자 확인을 켰는가 — 마지막으로 받은 문제 기준. 아직 모르면 null(서버 기본이 켜짐이라 화면은 그림 자리를 잡아 둔다) */
+    const textEnabled = ref<boolean | null>(null);
 
     /** 지금 진행 중인 받기·풀기의 번호 — 새로 시작하거나 멈추면 올라가서 늦게 온 결과를 버린다 */
     let seq = 0;
@@ -44,6 +49,7 @@ export function useGuestCaptcha(enabled: MaybeRefOrGetter<boolean>) {
     function stop(): void {
         clearWork();
         solution.value = null;
+        text.value = null;
         status.value = 'idle';
     }
 
@@ -82,18 +88,22 @@ export function useGuestCaptcha(enabled: MaybeRefOrGetter<boolean>) {
         });
     }
 
-    /** 새 문제를 받아 푼다 — 처음·제출 응답 뒤·만료 1분 전·「다시 확인」. 앞서 하던 일은 버린다 */
+    /** 새 문제를 받아 푼다 — 처음·제출 응답 뒤·만료 1분 전·「다시」·글자 바꾸기(↻). 앞서 하던 일은 버린다 */
     async function refresh(): Promise<void> {
         if (!import.meta.client || !toValue(enabled)) return;
         clearWork();
         const my = seq;
         solution.value = null;
+        text.value = null;
         status.value = 'checking';
         try {
             const challenge = await api.challenge();
             const receivedAt = Date.now();
             if (my !== seq) return;
             if (challenge.algorithm !== UtilCaptcha.ALGORITHM) throw new Error(`unsupported algorithm ${challenge.algorithm}`);
+            // 글자 그림은 바로 보인다(사람이 읽는 동안 작업 증명을 푼다)
+            text.value = challenge.text ?? null;
+            textEnabled.value = text.value !== null;
             const number = await solveOffThread(challenge, my);
             if (my !== seq) return;
             if (number === null) throw new Error('challenge not solved');
@@ -112,6 +122,7 @@ export function useGuestCaptcha(enabled: MaybeRefOrGetter<boolean>) {
             worker?.terminate();
             worker = null;
             solution.value = null;
+            text.value = null;
             status.value = 'failed';
         }
     }
@@ -135,5 +146,5 @@ export function useGuestCaptcha(enabled: MaybeRefOrGetter<boolean>) {
         stop();
     });
 
-    return { status: readonly(status), solution: readonly(solution), refresh };
+    return { status: readonly(status), solution: readonly(solution), text: readonly(text), textEnabled: readonly(textEnabled), refresh };
 }

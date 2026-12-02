@@ -64,6 +64,13 @@ export default {
     captchaFailed: 'Bot check failed.',
     captchaRetry: 'Retry',
     captchaRequired: 'Wait for the bot check to finish.',
+    captchaTextImage: 'Verification characters image',
+    captchaTextLabel: 'Enter the characters',
+    captchaTextPlaceholder: 'Characters above',
+    captchaTextPlaceholderShort: 'Characters',
+    captchaTextChange: 'Show different characters',
+    captchaTextReload: 'Reload',
+    captchaTextRequired: 'Enter the characters shown in the image.',
 
     report: 'Report',
     reportPostTitle: 'Report post',

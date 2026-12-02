@@ -24,3 +24,24 @@
 ## 미확정
 - 소리로 듣기(보조기기 사용자)는 이번에 없다. 글자 그림의 `alt` 는 「자동입력 방지 글자 그림」.
 - 글자 수(5)·방해선 세기는 운영해 보고 조정.
+
+## 화면 구현 결과 (2026-12-02, 브라우저 확인 전)
+- `BoardGuestFields.vue`: `layout: 'form' | 'comment'`(앞의 `compact` 는 없앰). `comment` 는 상자 없이(`display: contents`) 이름·비밀번호를 `cred`, 글자 확인을 `captcha` 격자 자리에 놓는다. 라벨 없이 placeholder + `aria-label`, 오류는 칸 아래.
+- 글자 확인 칸: 그림 `<img>` 140×40 · ↻(`다른 글자로 바꾸기`) · 입력(대문자로 받음, 최대 12자). 실패면 그림 자리에 [다시]. 서버가 `text:null` 을 준 것을 확인하면 그림 칸 없이 작업 증명 상태만 작게 보인다. 아직 모를 때(첫 받기 전)는 켜짐으로 보고 자리를 잡는다.
+- 그림이 바뀌면(↻ · 제출 응답 뒤 · 만료 1분 전 새로 받기) 글자 입력을 비운다. 그래서 9분쯤 지나 자동으로 새로 받으면, 치던 글자도 함께 지워진다.
+- 토큰은 작업 증명을 풀었고 (글자 확인이 켜졌으면) 글자도 넣었을 때만 만든다. `text`(앞뒤 공백 뗀 대문자)·`textHash` 는 `textHash` 가 있을 때만 싣는다.
+- 제출 전에 막는 문제는 `update:captchaProblem`(`PENDING` | `TEXT_REQUIRED`)으로 올린다. 글자 그림이 보이는데 비었으면 「자동입력 방지 글자를 입력해 주세요.」가, 그 밖에 아직 못 풀었으면 지금 문구가 보인다. 글쓰기(`PostEditorForm`)도 같다.
+- `CommentForm.vue`: 비회원만 격자 `guest-grid`(scoped CSS)를 쓴다.
+  - md 이상: 왼쪽 에디터, 오른쪽 11.5rem 칸이다. 칸 폭은 그림 140px + ↻ 가 들어가게 11rem 보다 조금 넓혔다.
+  - 아래 줄은 글자 수(에디터 아래 오른쪽) | 취소·등록(칸 폭 가득)이다.
+  - md 이상에서는 간단 에디터 본문 최소 높이를 8.5rem 으로, 평문 칸은 11rem 으로 높였다.
+  - 회원 입력은 상자 없이(`contents`) 예전 차례·모양 그대로다.
+- 새 문구: `post.captchaTextImage·captchaTextLabel·captchaTextPlaceholder(위 글자 입력, 댓글 md)·captchaTextPlaceholderShort(글자 입력)·captchaTextChange·captchaTextReload·captchaTextRequired`(ko·en).
+
+## 서버 구현 결과 (2026-12-02)
+- **문제 응답** `GET /api/captcha/challenge`(`Cache-Control: no-store`) `data` = `{ algorithm, challenge, maxnumber, salt, signature, text }`. `text` = `{ image: "data:image/png;base64,…", hash: "<hex 64>" }` 또는 `null`(설정 꺼짐·기동 때 그림을 못 그림). 응답 전체 약 14KB(그림 PNG 약 10.5KB).
+- **토큰** base64(JSON) 에 `"text": "<입력값>"`, `"textHash": "<받은 text.hash>"` 를 더한다. 글자 확인이 켜졌는데 둘 중 하나가 문자열이 아니거나 `textHash` 가 hex 64자가 아니면 일반 거절(한 번만 기록 전이라 기록도 안 남음).
+- **글자 비교**(8단계, 한 번만 기록 뒤): 입력을 NFKC(전각 → 반각) → 모든 공백 제거 → 대문자. 비었거나 32자 넘거나 HMAC 이 다르면 글자 틀림.
+- **오류**: 글자만 틀림 → `400` `fields.guest.captchaToken` = `board.guest.captcha.text`(ko 「글자가 맞지 않아요. 새 글자로 다시 입력해 주세요.」 / en 「The characters didn't match. Please type the new characters.」). 그 밖은 지금처럼 `board.guest.captcha.failed`. 어느 쪽이든 그 문제는 이미 썼으니 화면은 새 문제를 받는다.
+- **설정** `irobit.captcha.text.enabled`(환경 변수 `IROBIT_CAPTCHA_TEXT_ENABLED`, 기본 true). provider 가 `POW` 가 아니면 `text` 는 내려가도 검증하지 않는다(지금 규칙과 같음).
+- **그림**: 글꼴 없이 코드 안의 선·곡선 글자(`CaptchaTextImages`)를 굵은 획으로 그린다. 글자마다 크기·기울기(약 ±16°)·비틀기·높낮이, 전체 물결, 가는 방해선 2개 + 짧은 곡선·점. 한 장 약 2ms(PC 기준). 기동 때 한 장 그려 보고 실패하면 오류 로그 + 글자 확인 없이 돈다.

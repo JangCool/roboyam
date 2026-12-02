@@ -2,6 +2,7 @@ import type { Translate } from '#layers/i18n/utils/util-i18n';
 import type { DisplayTime } from '#layers/display-time/utils/util-time';
 import type { BoardDateDisplay, BoardGuestRules, BoardNewMemberRules } from '~/composables/board/api/useBoardApi.types';
 import type { PostProtection } from '~/composables/board/api/usePostApi.types';
+import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 import UtilPost, { type LengthProblem } from '~/utils/util-post';
 
 /**
@@ -79,6 +80,18 @@ export default class UtilPostMessages {
     static guestPassword(t: Translate, problem: LengthProblem | null, rules: BoardGuestRules): string {
         if (problem === 'REQUIRED') return t('post.guestPasswordRequired');
         if (problem === 'LENGTH') return t('post.guestPasswordLength', { min: rules.passwordMin, max: rules.passwordMax });
+        return '';
+    }
+
+    /**
+     * 비회원 자동입력 방지 칸 문제 문구 — 제출 전에 막는 것만(서버 거절 문구는 `fields['guest.captchaToken']` 그대로)
+     * @param {Translate} t - 번역 함수.
+     * @param {GuestCaptchaProblem | null} problem - `BoardGuestFields` 가 올려 준 문제.
+     * @returns {string} 문구(문제 없으면 빈 문자열).
+     */
+    static guestCaptcha(t: Translate, problem: GuestCaptchaProblem | null): string {
+        if (problem === 'TEXT_REQUIRED') return t('post.captchaTextRequired');
+        if (problem === 'PENDING') return t('post.captchaRequired');
         return '';
     }
 
