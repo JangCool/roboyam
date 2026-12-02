@@ -9,7 +9,8 @@
             순서는 템플릿의 한 열 모양(`mobile.order`): `reading` (y, x) · `columns` 본문 열 먼저 · `beside` 오른쪽 열을 본문 열 사이에 끼워 넣기(공유 레이어 `UtilHomeStack` — 관리자 편집기의 「모바일 순서」 목록과 같은 계산).
             운영자가 모바일 순서를 따로 정했으면(배치 `mobileOrder`, home-news-contract 「모바일 순서」) 그 차례가 먼저이고, 목록에 없는 가젯은 위 계산 차례대로 뒤에 붙는다. 한 열인지는 아래 가젯에 알린다(`provideGadgetStacked` — 가젯의 한 열 모양: 가로로 미는 줄 등)
         **px 배치**: 칸 높이 = `UtilGadgetGrid.boxHeight`(운영자 h 의 px 와 잰 내용 높이 중 큰 값 — 내용이 적거나 없어도 정한 칸만큼, 2026-12-02), 위 끝 = 열이 겹치는 앞선 가젯 아래 끝 + 16px(`place`). 게시판 본문 칸은 내용 높이만.
-        가젯의 PC/모바일 노출(`desktop`·`mobile`, lg 경계)·비어서 감춤은 `UtilGadget.isVisible` 그대로이고, 숨긴 가젯의 자리는 당겨 메운다. 요소 순서는 읽는 순서((y, x))라 화면 읽기·Tab 순서가 보이는 순서와 같다.
+        가젯의 PC/모바일 노출(`desktop`·`mobile`, lg 경계)·비어서 감춤은 `UtilGadget.isVisible` 그대로이고, 숨긴 가젯의 자리는 당겨 메운다.
+        광고 배너의 「광고가 없을 때」(ad-gadget-fallback-contract): 「자리 비워 두기」는 격자에서 칸만큼 빈 자리(한 열에서는 감춤 — `UtilGadget.blankWhenEmpty`), 「대신 보일 내용」은 칸 안에 그린다(`GadgetAd`). 요소 순서는 읽는 순서((y, x))라 화면 읽기·Tab 순서가 보이는 순서와 같다.
         같은 y·같은 h 로 나란히 둔 가젯은 상자 높이 중 가장 큰 값으로 함께 맞추고 위 끝도 맞춘다(「같은 줄 맞추기」 — 짧은 열의 아래는 빈 공간으로 둔다, 가젯을 늘리지 않음 2026-12-02). 데이터는 받기만 한다(조회는 페이지).
         **관리자 미리보기 편집**(`useAdminPreview().editing` — 관리자 테마 화면의 iframe 안, 사용자 결정 2026-10-28: 편집도 실제 화면에서): 가젯마다 위에 덮는 손잡이 층을 얹는다 —
           가운데를 끌면 옮기기, 오른쪽 아래 모서리를 끌면 크기, 오른쪽 위 ×는 빼기, 그 옆 ⚙(8종 전부 — 내용·모양·노출)는 관리자 설정 창 열기(`settings`). 끄는 동안 놓일 칸을 이 격자의 칸·행 크기로 계산해 자리 표시를 그리고, 놓으면 관리자에게 알린다
@@ -172,6 +173,8 @@ const visibleItems = computed(() => {
     const shown = new Set(
         props.gadgets
             .filter((g) => (g.type === BOARD_BODY ? Boolean(boardBody) : (editing.value && !g.empty && editShown(g)) || UtilGadget.isVisible(g, wide.value, viewer.value)))
+            // 광고가 없어 「자리 비워 두기」인 광고 배너 — 한 열(모바일)에서는 빈 칸이 뜻이 없어 감춘다(ad-gadget-fallback-contract)
+            .filter((g) => !(mode.value === 'stack' && UtilGadget.blankWhenEmpty(g)))
             .map((g) => g.id),
     );
     return props.layout.items.filter((it) => shown.has(it.gadgetId));

@@ -158,7 +158,10 @@ public final class HomeLayoutDefaults {
         // 최신글(PC) — 모바일 최신글과 같은 두 줄 모양(제목 / 게시판 · 시간 …… 추천), 한 열, 핫딜 끝까지 길게
         b.add("POST_LIST", "최신글", true, false, plain("pi-clock").put("bottomSpace", "TIGHT"), latestTwoLine(1, IROBIT_PC_LATEST_COUNT), null, "/latest", 9, 12, 9, 19);
         // 상단 띠 배너 — 반 폭 자리라 반 폭 배너(HALF_BANNER 600×100 · 6:1, 사용자 2026-11-15 — 띠 배너 12:1 은 반 폭에서 너무 낮다)
-        String topStrip = b.add(GadgetKinds.AD, "상단 띠 배너", true, true, adIcon(), cfg().put("adType", "HALF_BANNER"), null, null, 0, 20, 9, 3);
+        // 광고가 없을 때는 사이트 소개 배너(ad-gadget-fallback-contract — 이미 설치된 곳은 shared V287)
+        ObjectNode topStripConfig = cfg().put("adType", "HALF_BANNER").put("whenEmpty", GadgetConfigs.WHEN_EMPTY_FALLBACK);
+        topStripConfig.putObject("fallback").put("kind", GadgetConfigs.FALLBACK_ABOUT);
+        String topStrip = b.add(GadgetKinds.AD, "상단 띠 배너", true, true, adIcon(), topStripConfig, null, null, 0, 20, 9, 3);
         b.add(GadgetKinds.HOT_DEALS, "핫딜", true, false, plain("pi-ticket"),
                 cfg().<ObjectNode>set("boards", HomeLayoutJson.array()).put("sort", GadgetKinds.HOT_DEALS_SORT_DEFAULT).put("count", 5).put("thumbnails", true), null, null, 0, 23, 9, 8);
         String ad = b.add(GadgetKinds.AD, "광고", true, true, adIcon(), cfg().put("adType", "SQUARE_BANNER"), null, null, 18, 12, 6, 8);

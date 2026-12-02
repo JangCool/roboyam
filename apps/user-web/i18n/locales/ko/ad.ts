@@ -7,6 +7,13 @@ export default {
     textLinesLabel: '광고',
     inquiryDefault: '이 자리에 광고를 내 보세요',
     inquiryLink: '광고 문의',
+    // 광고가 없을 때 대신 보일 내용(배너 가젯 — ad-gadget-fallback-contract, 「광고」 표시 없음)
+    fallbackAboutCta: '사이트 소개 보기',
+    fallbackAboutTagline: 'AI와 로봇, 우리가 함께 만드는 작은 이야기',
+    fallbackAboutLink: '{site} 사이트 소개 보기',
+    fallbackImageLink: '배너 내용 보러 가기',
+    fallbackPostHighlight: '추천 글',
+    fallbackPostNotice: '공지',
     hotdealMark: '핫딜',
     hotdealTopLabel: '추천 핫딜 광고',
     hotdealCategoryLabel: '{name} 추천 핫딜 광고',

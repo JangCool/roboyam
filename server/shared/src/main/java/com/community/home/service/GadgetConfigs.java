@@ -2,6 +2,7 @@ package com.community.home.service;
 
 import com.community.board.service.BoardFields;
 import com.community.highlight.service.HighlightPlaces;
+import com.community.menu.service.MenuRules;
 import com.community.post.service.PostTags;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -27,7 +28,7 @@ import tools.jackson.databind.node.ObjectNode;
  *       {@code GALLERY} 대상 게시판 · {@code count} 1~24(6) · {@code BOARD_CARDS} 대상 게시판 · {@code perBoard} 1~10(4) · {@code cardHead} · {@code columns} AUTO·2·3 · {@code outline}·{@code dividers}(카드 외곽선·줄 구분선, 기본 끔 — 2026-11-06) · {@code leadPlaceholder}(사진 없는 대표 글에 「이미지 없음」 자리, 기본 켬) ·
  *       {@code HIGHLIGHT} {@code count} 1~6(5) · {@code lead} NONE·HERO · {@code thumbs} · {@code place} 놓일 곳 키(home — tips-contract) · {@code showAuthor} 작성자 보이기(기본 켬) ·
  *       {@code narrow} DEFAULT·LIST(좁은 칸 모양 — home-news-contract) · {@code GROUPS} {@code count} 1~6(3) · {@code QUICK_LINKS} {@code shape} · {@code items} 0~12 ·
- *       {@code NOTICE_TEXT} {@code text} 0~300 · {@code format} · {@code AD} {@code adType} 배너 넷(WIDE_BANNER) · {@code AD_TEXT_LINE} {@code count} 1~5(3) · {@code look} BAND(글 보기 한 줄 광고처럼 — 기본)·CARD(가젯 카드) ·
+ *       {@code NOTICE_TEXT} {@code text} 0~300 · {@code format} · {@code AD} {@code adType} 배너 넷(WIDE_BANNER) · {@code whenEmpty} HIDE·KEEP·FALLBACK(HIDE) · {@code fallback}({@link #adFallback} — ad-gadget-fallback-contract) · {@code AD_TEXT_LINE} {@code count} 1~5(3) · {@code look} BAND(글 보기 한 줄 광고처럼 — 기본)·CARD(가젯 카드) ·
  *       {@code HOT_DEALS} {@code count} 1~10(5) · {@code sort} LATEST·POPULAR·ENDING_SOON · {@code boards} 핫딜 게시판 slug 0~20(비면 모두 — 종류만의 칸) · {@code thumbnails} 줄 사진 보이기(기본 켬 — 2026-11-15 홈 핫딜 칸) ·
  *       {@code ADULT_POSTS}(19금 전용 가젯 — adult-board-contract) {@code count} 1~30(10) · {@code boards} 성인 전용 게시판 slug 0~20(비면 모두 — 종류만의 칸).</li>
  *   <li>공통 {@code hover} 마우스 올림 효과(누르면 가는 항목에 옅은 바탕 — 기본 켬, 칸이 없는 옛 가젯도 켬, 사용자 2026-11-10) — 항목이 있는 종류({@link #HOVER_KINDS})만. 안내 글·광고 2종에는 없다.</li>
@@ -78,6 +79,23 @@ public final class GadgetConfigs {
     /** 광고 배너 가젯의 배너 유형(상품 이름 — 날개 배너는 가젯에 없다) — admin-web {@code AD_BANNER_TYPES} 와 같은 차례 */
     public static final List<String> AD_TYPES = List.of("WIDE_BANNER", "STRIP_BANNER", "SQUARE_BANNER", "SMALL_BANNER", "HALF_BANNER");
     public static final String AD_TYPE_DEFAULT = "WIDE_BANNER";
+    /** 광고 가젯의 「광고가 없을 때」 {@code whenEmpty}(ad-gadget-fallback-contract) — HIDE 숨김(처음 값 · 칸이 없는 옛 가젯) · KEEP 자리 비워 두기 · FALLBACK 대신 보일 내용 */
+    public static final String WHEN_EMPTY_HIDE = "HIDE";
+    public static final String WHEN_EMPTY_KEEP = "KEEP";
+    public static final String WHEN_EMPTY_FALLBACK = "FALLBACK";
+    public static final List<String> WHEN_EMPTY = List.of(WHEN_EMPTY_HIDE, WHEN_EMPTY_KEEP, WHEN_EMPTY_FALLBACK);
+    /** 대신 보일 내용 {@code fallback.kind} — ABOUT 사이트 소개 배너 · IMAGE 올린 그림 · TEXT 안내 문구 · POST 글 하나 자동 */
+    public static final String FALLBACK_ABOUT = "ABOUT";
+    public static final String FALLBACK_IMAGE = "IMAGE";
+    public static final String FALLBACK_TEXT = "TEXT";
+    public static final String FALLBACK_POST = "POST";
+    public static final List<String> FALLBACK_KINDS = List.of(FALLBACK_ABOUT, FALLBACK_IMAGE, FALLBACK_TEXT, FALLBACK_POST);
+    /** 글 하나 자동의 출처 {@code fallback.source} — HIGHLIGHT 그 화면 하이라이트 · NOTICE 최신 공지 */
+    public static final String FALLBACK_SOURCE_HIGHLIGHT = "HIGHLIGHT";
+    public static final String FALLBACK_SOURCE_NOTICE = "NOTICE";
+    public static final List<String> FALLBACK_SOURCES = List.of(FALLBACK_SOURCE_HIGHLIGHT, FALLBACK_SOURCE_NOTICE);
+    /** 안내 문구 {@code fallback.text} 글자 수 한도(1~40) */
+    public static final int FALLBACK_TEXT_MAX = 40;
     /** 한 줄 광고 가젯 모양 — BAND 글 보기 한 줄 광고처럼(카드·안 여백 없이 옅은 선 띠, 기본 — 사용자 2026-11-06) · CARD 가젯 카드 */
     public static final List<String> TEXT_LINE_LOOKS = List.of("BAND", "CARD");
     public static final int NEW_BADGE_MAX = 72;
@@ -282,7 +300,16 @@ public final class GadgetConfigs {
                 out.put("text", cut(HomeLayoutJson.text(config, "text", ""), NOTICE_MAX));
                 out.put("format", oneOf(config, "format", NOTICE_FORMATS, "PLAIN"));
             }
-            case GadgetKinds.AD -> out.put("adType", oneOf(config, "adType", AD_TYPES, AD_TYPE_DEFAULT));
+            case GadgetKinds.AD -> {
+                out.put("adType", oneOf(config, "adType", AD_TYPES, AD_TYPE_DEFAULT));
+                out.put("whenEmpty", adWhenEmpty(config)); // 광고가 없을 때(칸이 없는 옛 가젯은 HIDE — ad-gadget-fallback-contract)
+                ObjectNode fallback = adFallback(config);
+                if (fallback == null) {
+                    out.putNull("fallback");
+                } else {
+                    out.set("fallback", fallback);
+                }
+            }
             case GadgetKinds.AD_TEXT_LINE -> out.put("look", oneOf(config, "look", TEXT_LINE_LOOKS, "BAND"));
             case GadgetKinds.HOT_DEALS -> {
                 ArrayNode boards = out.putArray("boards");
@@ -335,6 +362,62 @@ public final class GadgetConfigs {
             }
         }
         return new ArrayList<>(out.values());
+    }
+
+    /** 광고 가젯의 「광고가 없을 때」 — 칸이 없거나 모르는 값이면 {@value #WHEN_EMPTY_HIDE} */
+    public static String adWhenEmpty(JsonNode config) {
+        return oneOf(config, "whenEmpty", WHEN_EMPTY, WHEN_EMPTY_HIDE);
+    }
+
+    /**
+     * 광고 가젯의 저장된 대신 보일 내용({@code fallback}) — 종류별 칸만 다듬어 돌려준다. 칸이 없거나 모양이 틀리면 null(대신 보일 내용 없음 = 숨김처럼).
+     * {@code {kind: ABOUT}} · {@code {kind: IMAGE, imageFileId, imageUrl, href}} · {@code {kind: TEXT, text, href}} · {@code {kind: POST, source}} — {@code href} 는 비었거나 틀리면 null(누를 수 없음).
+     * {@code imageUrl} 은 관리자 저장이 파일에서 채운 공개 주소다(보낸 값은 믿지 않는다 — 제목 아이콘 {@code iconUpload} 와 같다).
+     */
+    public static ObjectNode adFallback(JsonNode config) {
+        JsonNode raw = config == null ? null : config.get("fallback");
+        if (raw == null || !raw.isObject()) {
+            return null;
+        }
+        String kind = HomeLayoutJson.text(raw, "kind", null);
+        if (kind == null || !FALLBACK_KINDS.contains(kind)) {
+            return null;
+        }
+        ObjectNode out = HomeLayoutJson.object().put("kind", kind);
+        switch (kind) {
+            case FALLBACK_IMAGE -> {
+                String fileId = HomeLayoutJson.text(raw, "imageFileId", null);
+                String url = HomeLayoutJson.text(raw, "imageUrl", null);
+                if (fileId == null || !GadgetStyles.FILE_ID.matcher(fileId).matches() || !GadgetStyles.publicUrl(url)) {
+                    return null;
+                }
+                out.put("imageFileId", fileId).put("imageUrl", url).put("href", fallbackHref(HomeLayoutJson.text(raw, "href", null)));
+            }
+            case FALLBACK_TEXT -> {
+                String text = HomeLayoutJson.text(raw, "text", "").strip();
+                int length = text.codePointCount(0, text.length());
+                if (length < 1 || length > FALLBACK_TEXT_MAX || text.chars().anyMatch(Character::isISOControl)) {
+                    return null;
+                }
+                out.put("text", text).put("href", fallbackHref(HomeLayoutJson.text(raw, "href", null)));
+            }
+            case FALLBACK_POST -> {
+                String source = HomeLayoutJson.text(raw, "source", null);
+                if (source == null || !FALLBACK_SOURCES.contains(source)) {
+                    return null;
+                }
+                out.put("source", source);
+            }
+            default -> {
+            }
+        }
+        return out;
+    }
+
+    /** 대신 보일 내용의 누르면 갈 곳 — 비었거나 사이트 안 주소({@code /…})·{@code https://} 주소가 아니면 null(메뉴 외부 링크와 같은 규칙 {@link MenuRules#hrefProblem}) */
+    public static String fallbackHref(String raw) {
+        String href = raw == null ? "" : raw.strip();
+        return href.isEmpty() || MenuRules.hrefProblem(href) != null ? null : href;
     }
 
     /** 게시판 slug 모양인가 — {@link BoardFields#SLUG} · {@value BoardFields#SLUG_MIN}~{@value BoardFields#SLUG_MAX}자(관리자 게시판 저장과 같은 규칙) */

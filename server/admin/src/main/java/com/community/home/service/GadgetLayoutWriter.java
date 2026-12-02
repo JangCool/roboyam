@@ -138,6 +138,20 @@ public class GadgetLayoutWriter {
                         .put("svg", GadgetIconUploadService.SVG_TYPE.equals(f.getContentType()));
             });
         };
+        // 광고 가젯 대신 보일 그림(config.fallback.imageFileId — ad-gadget-fallback-contract) — 용도 GADGET_IMAGE 인 것만, 주소는 파일에서. 쓰인 파일은 저장 때 IN_USE 로
+        Map<Long, FileEntity> imageFiles = new HashMap<>();
+        Function<String, Optional<ObjectNode>> imageFile = text -> {
+            long fileId;
+            try {
+                fileId = Long.parseLong(text);
+            } catch (NumberFormatException e) {
+                return Optional.empty();
+            }
+            return files.findWithLockById(fileId).filter(f -> f.getPurpose() == FilePurpose.GADGET_IMAGE).map(f -> {
+                imageFiles.put(fileId, f);
+                return HomeLayoutJson.object().put("imageFileId", text).put("imageUrl", storage.publicUrl(f.getStorageKey()));
+            });
+        };
 
         // ── 가젯: 남길 것 · 시드에서 만들 것 · 새로 만들 것 ──
         List<HomeLayoutSaveRequest.Gadget> wanted = request == null || request.gadgets() == null ? List.of() : request.gadgets();
@@ -188,7 +202,8 @@ public class GadgetLayoutWriter {
                 continue;
             }
             typeOf.put(id, base.type());
-            GadgetSpec next = edited(target, base, g, created, boardExists, GadgetKinds.ADULT_POSTS.equals(base.type()) ? adultBoard : dealBoard, iconFile, path, fields);
+            GadgetSpec next = edited(target, base, g, created, boardExists, GadgetKinds.ADULT_POSTS.equals(base.type()) ? adultBoard : dealBoard, iconFile, imageFile,
+                    path, fields);
             if (next != null) {
                 plans.add(new Plan(id, keep, next));
             }
@@ -241,6 +256,7 @@ public class GadgetLayoutWriter {
 
         // 올린 제목 아이콘 — 이 저장이 가리킨 파일을 쓰는 중으로(이미 쓰는 중이면 그대로)
         iconFiles.values().forEach(f -> f.markUsed(now));
+        imageFiles.values().forEach(f -> f.markUsed(now)); // 광고 가젯 대신 보일 그림도 같다
 
         // ── 저장: 빠진 가젯 지우기 → 남긴 가젯 고치기 · 새 가젯 넣기 → 배치 ID 바꾸고 위로 당기기 ──
         Set<String> keptIds = new HashSet<>();
@@ -339,8 +355,8 @@ public class GadgetLayoutWriter {
 
     /** 보낸 제목 · 노출 · 꾸미기 · 내용 설정을 덮은 값 — 틀리면 모으고 null */
     private static GadgetSpec edited(Target target, GadgetSpec base, HomeLayoutSaveRequest.Gadget g, boolean fresh, Predicate<String> boardExists,
-                                         Predicate<String> dealBoard, Function<String, Optional<ObjectNode>> iconFile, String path,
-                                         Map<String, MessageRef> fields) {
+                                         Predicate<String> dealBoard, Function<String, Optional<ObjectNode>> iconFile,
+                                         Function<String, Optional<ObjectNode>> imageFile, String path, Map<String, MessageRef> fields) {
         int errors = fields.size();
         String title = base.title();
         if (!fresh && g.title() != null) {
@@ -352,7 +368,7 @@ public class GadgetLayoutWriter {
             fields.put(path + ".desktop", new MessageRef("homeLayout.gadget.visible"));
         }
         ObjectNode stylePatch = GadgetPatches.style(g.style(), base.style(), iconFile, path, fields);
-        ObjectNode configPatch = GadgetPatches.config(base.type(), g.config(), base.config(), target.place(), boardExists, dealBoard, path, fields);
+        ObjectNode configPatch = GadgetPatches.config(base.type(), g.config(), base.config(), target.place(), boardExists, dealBoard, imageFile, path, fields);
         if (fields.size() > errors) {
             return null;
         }

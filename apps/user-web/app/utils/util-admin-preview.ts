@@ -7,7 +7,7 @@ export type AdminPreviewGroupBuySort = 'DEADLINE' | 'NEWEST' | 'POPULAR';
  * 가젯 내용 설정(관리자 ⚙ 설정 창 — admin-web `UtilGadgetConfig`) — 서버 JSON 그대로의 평평한 모양, 종류마다 쓰는 칸만(보낸 칸만 덮는다 — 없는 칸은 공개 응답 그대로):
  * 공구 `count`·`sort` · 글 목록 `boardScope`·`boardIds`·`excludeBoardIds`·`count`·`sort`·`periodTabs`·`tagTabs` + 보기 모양(`rowStyle`·`columns`·`thumbnail`·`titleLines`·`lead`·`meta`·`dividers`·`newBadgeHours`·`hotBadgeLikes`·`likes`·`rowSpacing`·`mobilePages`·`mobilePageSize`) ·
  * 갤러리 `boardScope`·`boardIds`·`count` · 게시판 카드 `boardScope`·`boardIds`·`perBoard`·`cardHead`·`columns`·`outline`·`dividers`·`leadPlaceholder` · 하이라이트 `count`·`lead`·`thumbs`·`showAuthor`·`narrow` · 소모임 `count` ·
- * 바로가기 `shape`·`items` · 안내 글 `text`·`format`(2026-10-30 — 8종 전부) · 광고 배너 `adType` · 한 줄 광고 `count`.
+ * 바로가기 `shape`·`items` · 안내 글 `text`·`format`(2026-10-30 — 8종 전부) · 광고 배너 `adType`·`whenEmpty`·`fallback` · 한 줄 광고 `count`.
  */
 export interface AdminPreviewGadgetConfig {
     count?: number;
@@ -55,6 +55,9 @@ export interface AdminPreviewGadgetConfig {
     pageHead?: boolean;
     /** `AD` 배너 유형 */
     adType?: string;
+    /** `AD` 광고가 없을 때 · 대신 보일 내용(ad-gadget-fallback-contract — 읽기는 `UtilAdFallback.read`. 저장 전 그림 배너·글 하나는 공개 주소·고른 글이 없어 미리보기에서 숨기기로 보인다) */
+    whenEmpty?: string;
+    fallback?: Record<string, unknown> | null;
 }
 
 /** 가젯 페이지 머리(관리자의 저장 전 값 — 가젯 페이지 미리보기일 때만) */

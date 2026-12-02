@@ -15,6 +15,7 @@ import com.community.group.service.GroupQueryService;
 import com.community.groupbuy.service.GroupBuyMemberService;
 import com.community.groupbuy.service.GroupBuySalesSwitch;
 import com.community.highlight.service.HighlightPicks;
+import com.community.highlight.service.HighlightPlaces;
 import com.community.home.dto.GadgetSpec;
 import com.community.home.dto.HomeGridLayout;
 import com.community.board.service.PublicBoardService;
@@ -22,6 +23,9 @@ import com.community.home.dto.response.BoardLayoutResponse;
 import com.community.home.dto.response.GadgetPageResponse;
 import com.community.home.dto.response.GadgetView;
 import com.community.home.dto.response.GadgetsResponse;
+import com.community.home.dto.response.gadget.AdFallbackDataView;
+import com.community.home.dto.response.gadget.AdFallbackPostView;
+import com.community.home.dto.response.gadget.AdFallbackView;
 import com.community.home.dto.response.gadget.BoardCardView;
 import com.community.home.dto.response.gadget.BoardCardsDataView;
 import com.community.home.dto.response.gadget.GalleryItemView;
@@ -56,6 +60,7 @@ import com.community.post.service.PostFeedRows;
 import com.community.post.service.PostTagStore;
 import com.community.post.service.PostTags;
 import com.community.site.service.PublicSiteService;
+import com.community.site.service.SiteNoticeBars;
 import com.community.site.service.SiteThemes;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -78,7 +83,7 @@ import tools.jackson.databind.JsonNode;
  * <ul>
  *   <li>테마는 공개 사이트 사본({@code PublicSiteService}, 20초)의 값이다. 배치는 캐시 {@code home.layout}·{@code pages.layout}·{@code boards.layout}(기본 300초), 가젯 데이터는
  *       종류별 캐시 {@code gadget.<종류>}(항목 키 = 설정 지문)에 둔다 — 관리자 저장은 세대 번호로 몇 초 안에, 새 글은 TTL 안에 보인다(docs/features/cache-admin-contract.md).
- *       캐시에는 공용 값만 담고 보는 사람 몫은 꺼낸 뒤 덧입힌다. 관리자 테마 미리보기({@code theme})는 캐시를 거치지 않는다. 광고·본문 칸은 캐시하지 않는다.</li>
+ *       캐시에는 공용 값만 담고 보는 사람 몫은 꺼낸 뒤 덧입힌다. 관리자 테마 미리보기({@code theme})는 캐시를 거치지 않는다. 본문·한 줄 광고 칸은 캐시하지 않는다.</li>
  *   <li>글 줄은 최신글·인기글 목록과 같은 거름·모양이다({@link PostFeedRows}, 로그인하면 차단·메모 표시). 가젯 설정 {@code boardIds} 는 게시판 slug 목록이고
  *       없거나 꺼진 게시판은 건너뛴다(하나도 남지 않으면 거르지 않는다).</li>
  *   <li>{@code POST_LIST}: {@code sort} LATEST(최신글과 같은 게시판 범위) · POPULAR(인기글 순위 스냅샷, {@code periodTabs} 면 세 기간을 함께) ·
@@ -93,7 +98,10 @@ import tools.jackson.databind.JsonNode;
  *       (폴더가 없거나 게시판이 없으면 전체) · {@code BOARD} 게시판 레이아웃이 그리는 게시판(그 밖에서는 전체). 칸이 없는 옛 설정은 {@code boardIds} 가 있으면 PICK.</li>
  *   <li>가젯 페이지({@code GET /api/pages/{key}}, {@link #page}): 지금 테마의 그 페이지 배치(저장한 것, 없으면 페이지의 처음 배치) + 머리(이름·설명·글쓰기 단추·글쓰기 게시판). 없는 페이지는 404.</li>
  *   <li>게시판 레이아웃({@code GET /api/boards/{slug}/layout}, {@link #boardLayout}): 그 테마의 게시판 레이아웃(저장한 것, 없으면 본문만) + 적용 화면. 본문 가젯은 {@code data: null}·{@code empty: false}.</li>
- *   <li>광고 가젯({@code AD}·{@code AD_TEXT_LINE}): {@code data: null}·{@code empty: false} — 화면이 {@code GET /api/ads} 로 후보를 채운다(ad-contract 「공개 노출」).</li>
+ *   <li>광고 가젯({@code AD}·{@code AD_TEXT_LINE}): {@code empty: false} — 화면이 {@code GET /api/ads} 로 후보를 채운다(ad-contract 「공개 노출」). {@code AD_TEXT_LINE} 은 {@code data: null},
+ *       {@code AD} 는 광고가 없을 때 할 일 {@link AdFallbackDataView}(ad-gadget-fallback-contract — 캐시 {@code gadget.AD}, 항목 키 = 설정 지문 + 화면의 하이라이트 곳 + 그 곳을
+ *       이미 보이는 하이라이트 가젯의 글 수). 글 하나 자동({@code POST}) — HIGHLIGHT 는 화면(홈 home · 가젯 페이지 그 키 · 게시판 레이아웃 home)의 노출 중인 하이라이트 중
+ *       같은 화면의 하이라이트 가젯이 보이는 수 다음 것(없으면 첫째), NOTICE 는 공지 게시판(slug notice — 켜짐 · 소모임 아님) 최신 글. 고를 글이 없으면 {@code whenEmpty: HIDE}.</li>
  *   <li>노출 기간·보는 사람(로그인 전용) 설정은 아직 없다 — {@code locked} 는 늘 false.</li>
  *   <li>19금 글(adult-board-contract 「19금 노출 규칙」 2026-11-16): 글 목록 가젯(최신글·인기글·게시판 카드·하이라이트·갤러리·핫딜·태그 탭)은 <b>성인이어도</b> 19금 글을 빼고,
  *       성인 전용 게시판(V226)은 대상 게시판·게시판 카드·가젯 페이지 기준 폴더에서 뺀다 — 이 데이터는 보는 사람과 무관해 캐시 키에 성인 여부가 없다.
@@ -176,7 +184,8 @@ public class GadgetService {
         String theme = preview ? requestedTheme : site.snapshot().info().theme();
         Layout home = preview ? homeLayout(theme) : caches.getCache(CacheNames.HOME_LAYOUT).get(theme, () -> homeLayout(theme));
         BoardCatalogSnapshot snapshot = catalog.snapshot();
-        Ctx ctx = new Ctx(snapshot, Instant.now(), viewerId, adultOpen(snapshot, viewerId), null, null, !preview);
+        Ctx ctx = new Ctx(snapshot, Instant.now(), viewerId, adultOpen(snapshot, viewerId), null, null, !preview, HighlightPlaces.HOME,
+                highlightTaken(home.specs(), HighlightPlaces.HOME));
         return new GadgetsResponse(theme, home.layout(), home.specs().stream().map(spec -> view(spec, ctx)).toList());
     }
 
@@ -219,7 +228,9 @@ public class GadgetService {
         for (String slug : page.folderSlugs()) {
             snapshot.board(slug).filter(b -> b.active() && !b.adultOnly()).ifPresent(b -> activeFolder.add(b.slug())); // 성인 전용 게시판은 기준 폴더에서 뺀다(V226)
         }
-        Ctx ctx = new Ctx(snapshot, Instant.now(), viewerId, adultOpen(snapshot, viewerId), activeFolder.isEmpty() ? null : activeFolder, null, true);
+        String place = HighlightPlaces.wellFormed(page.pageKey()) ? HighlightPlaces.canonical(page.pageKey()) : HighlightPlaces.HOME;
+        Ctx ctx = new Ctx(snapshot, Instant.now(), viewerId, adultOpen(snapshot, viewerId), activeFolder.isEmpty() ? null : activeFolder, null, true, place,
+                highlightTaken(page.specs(), place));
         String writeBoard = activeFolder.isEmpty() ? null : activeFolder.iterator().next();
         GadgetPageResponse.Page head = new GadgetPageResponse.Page(page.pageKey(), page.name(), page.nameEn(), page.description(), page.writeButton(), writeBoard);
         return new GadgetPageResponse(head, theme, page.layout(), page.specs().stream().map(spec -> view(spec, ctx)).toList());
@@ -262,7 +273,8 @@ public class GadgetService {
         boolean preview = SiteThemes.isKnown(requestedTheme);
         String theme = preview ? requestedTheme : site.snapshot().info().theme();
         BoardLayout cached = preview ? boardLayout(theme) : caches.getCache(CacheNames.BOARDS_LAYOUT).get(theme, () -> boardLayout(theme));
-        Ctx ctx = new Ctx(snapshot, Instant.now(), viewerId, adultOpen(snapshot, viewerId), null, board.slug(), !preview);
+        Ctx ctx = new Ctx(snapshot, Instant.now(), viewerId, adultOpen(snapshot, viewerId), null, board.slug(), !preview, HighlightPlaces.HOME,
+                highlightTaken(cached.specs(), HighlightPlaces.HOME));
         return new BoardLayoutResponse(theme, cached.screens(), cached.layout(), cached.specs().stream().map(spec -> view(spec, ctx)).toList());
     }
 
@@ -301,6 +313,10 @@ public class GadgetService {
      * 캐시하는 가젯은 성인이어도 19금 글을 빼서 보는 사람과 무관하다(adult-board-contract, 19금 전용 가젯 {@code ADULT_POSTS} 는 캐시하지 않는다).
      */
     private static String gadgetKey(GadgetSpec g, Ctx ctx) {
+        if (GadgetKinds.AD.equals(g.type())) {
+            // 광고 가젯 — 글 하나 자동(HIGHLIGHT)이 화면의 하이라이트 곳 · 이미 보이는 수에 따라 달라진다
+            return Digests.sha256Hex("A|" + ctx.place() + "|" + ctx.highlightTaken() + "|" + Objects.toString(g.config()));
+        }
         String scope = GadgetConfigs.scope(g.config());
         String place = GadgetConfigs.FOLDER.equals(scope) ? String.valueOf(ctx.folder()) : GadgetConfigs.BOARD.equals(scope) ? String.valueOf(ctx.board()) : "";
         return Digests.sha256Hex("N|" + place + "|" + Objects.toString(g.config()));
@@ -359,7 +375,12 @@ public class GadgetService {
         boolean empty;
         List<Long> leaders = null;
         switch (g.type()) {
-            case GadgetKinds.BOARD_BODY, GadgetKinds.AD, GadgetKinds.AD_TEXT_LINE, GadgetKinds.TIPS_HEADLINE, GadgetKinds.TIPS_LATEST, GadgetKinds.TIPS_POPULAR,
+            case GadgetKinds.AD -> {
+                // 광고: 화면이 GET /api/ads 로 채우고 비었는지도 화면이 정한다 — 서버는 광고가 없을 때 할 일만 싣는다(ad-gadget-fallback-contract)
+                data = adFallback(config, ctx);
+                empty = false;
+            }
+            case GadgetKinds.BOARD_BODY, GadgetKinds.AD_TEXT_LINE, GadgetKinds.TIPS_HEADLINE, GadgetKinds.TIPS_LATEST, GadgetKinds.TIPS_POPULAR,
                  GadgetKinds.TIPS_TAGS, GadgetKinds.POINT_GAMES -> {
                 // 본문: 화면이 그 자리에 게시판 목록·글 보기를 그린다 · 광고: 화면이 GET /api/ads 로 채우고 비었는지도 화면이 정한다
                 // 매거진 4종(/tips 시스템 페이지): 화면이 GET /api/tips · /api/tips/posts 로 채운다
@@ -434,6 +455,85 @@ public class GadgetService {
             }
         }
         return new GadgetData(data, empty, leaders);
+    }
+
+    // ── AD(광고가 없을 때) ─────────────────────────────────────────────────
+
+    /**
+     * 같은 화면에서 그 하이라이트 곳을 이미 보이는 하이라이트 가젯의 글 수 — 그 곳을 쓰는(PC·모바일 어느 쪽이든 보이는) 하이라이트 가젯 중 가장 많은 {@code count}.
+     * 광고 가젯의 글 하나 자동(HIGHLIGHT)이 이 다음 것을 고른다(같은 글이 두 번 보이지 않게).
+     */
+    private static int highlightTaken(List<GadgetSpec> specs, String place) {
+        GadgetConfigs.Count limit = GadgetConfigs.count("HIGHLIGHT");
+        return specs.stream()
+                .filter(s -> "HIGHLIGHT".equals(s.type()) && (s.desktop() || s.mobile()) && place.equals(GadgetConfigs.highlightPlace(s.config())))
+                .mapToInt(s -> HomeLayoutJson.number(s.config(), limit.field(), limit.initial(), limit.min(), limit.max()))
+                .max().orElse(0);
+    }
+
+    /** 광고 가젯의 「광고가 없을 때」 — 설정이 FALLBACK 이어도 그려 줄 것이 없으면 HIDE 로 낸다 */
+    private AdFallbackDataView adFallback(JsonNode config, Ctx ctx) {
+        String whenEmpty = GadgetConfigs.adWhenEmpty(config);
+        if (!GadgetConfigs.WHEN_EMPTY_FALLBACK.equals(whenEmpty)) {
+            return new AdFallbackDataView(whenEmpty, null);
+        }
+        JsonNode fb = GadgetConfigs.adFallback(config);
+        AdFallbackView view = null;
+        if (fb != null) {
+            String kind = fb.get("kind").asString();
+            String href = HomeLayoutJson.text(fb, "href", null);
+            switch (kind) {
+                case GadgetConfigs.FALLBACK_ABOUT -> view = new AdFallbackView(kind, null, null, null, null);
+                case GadgetConfigs.FALLBACK_IMAGE -> view = new AdFallbackView(kind, HomeLayoutJson.text(fb, "imageUrl", null), href, null, null);
+                case GadgetConfigs.FALLBACK_TEXT -> view = new AdFallbackView(kind, null, href, HomeLayoutJson.text(fb, "text", ""), null);
+                case GadgetConfigs.FALLBACK_POST -> {
+                    AdFallbackPostView post = GadgetConfigs.FALLBACK_SOURCE_NOTICE.equals(fb.get("source").asString()) ? latestNotice(ctx) : highlightPost(ctx);
+                    view = post == null ? null : new AdFallbackView(kind, null, post.href(), null, post);
+                }
+                default -> {
+                }
+            }
+        }
+        return view == null ? new AdFallbackDataView(GadgetConfigs.WHEN_EMPTY_HIDE, null) : new AdFallbackDataView(whenEmpty, view);
+    }
+
+    /** 화면의 하이라이트 곳에서 노출 중인 것(노출 켬 · 기간 안 · 글이 보임) 중 이미 보이는 수 다음 것, 없으면 첫째 */
+    private AdFallbackPostView highlightPost(Ctx ctx) {
+        int taken = ctx.highlightTaken();
+        List<HighlightPicks.Pick> picks = highlightPicks.showing(highlightPicks.resolve(ctx.place()), ctx.s(), ctx.now(), null, null, taken + 1);
+        if (picks.isEmpty()) {
+            return null;
+        }
+        HighlightPicks.Pick p = picks.size() > taken ? picks.get(taken) : picks.getFirst();
+        PostFeedRowView post = p.post();
+        String custom = p.highlight().getTitle();
+        // 운영자 노출 제목도 보여 줄 때 금지어를 가린다(글 제목은 줄 만들기가 이미 가렸다 — 공지 게시판 글은 그대로)
+        String title = custom == null || custom.isBlank() ? post.title() : blockedWords.forPost(ctx.s(), boardIdOf(post)).text(custom);
+        String image = p.imageUrl() != null ? p.imageUrl() : post.thumbnailUrl();
+        return fallbackPost(post, title, image, GadgetConfigs.FALLBACK_SOURCE_HIGHLIGHT);
+    }
+
+    /** 공지 게시판(slug notice — 켜짐 · 소모임 아님, 공지 띠와 같은 판정)의 최신 글 하나 — 없으면 null */
+    private AdFallbackPostView latestNotice(Ctx ctx) {
+        EffectiveBoard notice = ctx.s().board(SiteNoticeBars.NOTICE_BOARD_SLUG).filter(b -> b.active() && !BoardFields.KIND_GROUP.equals(b.kind())).orElse(null);
+        if (notice == null) {
+            return null;
+        }
+        PostFeedRowView post = latest(List.of(notice.id()), 1, ctx).stream().filter(r -> r.hiddenReason() == null).findFirst().orElse(null);
+        return post == null ? null : fallbackPost(post, post.title(), post.thumbnailUrl(), GadgetConfigs.FALLBACK_SOURCE_NOTICE);
+    }
+
+    private static AdFallbackPostView fallbackPost(PostFeedRowView post, String title, String image, String source) {
+        return new AdFallbackPostView(post.id(), title, image, "/posts/" + post.id(), source, post.board() == null ? null : post.board().name(),
+                post.board() == null ? null : post.board().nameEn());
+    }
+
+    private static Long boardIdOf(PostFeedRowView post) {
+        try {
+            return post.board() == null || post.board().id() == null ? null : Long.valueOf(post.board().id());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     // ── POST_LIST ───────────────────────────────────────────────────────────
@@ -661,7 +761,7 @@ public class GadgetService {
      * 「더 보기」 = 고른 첫 핫딜 게시판, 고르지 않았으면 켜진 핫딜 게시판의 첫째(게시판 차례), 없으면 null.
      */
     public HotDealsDataView hotDeals(JsonNode config, Long viewerId) {
-        return hotDeals(config, new Ctx(catalog.snapshot(), Instant.now(), viewerId, false, null, null, false)); // 19금 글은 성인이어도 뺀다(핫딜 게시판은 19금이 없다)
+        return hotDeals(config, new Ctx(catalog.snapshot(), Instant.now(), viewerId, false, null, null, false, HighlightPlaces.HOME, 0)); // 19금 글은 성인이어도 뺀다(핫딜 게시판은 19금이 없다)
     }
 
     HotDealsDataView hotDeals(JsonNode config, Ctx ctx) {
@@ -720,12 +820,15 @@ public class GadgetService {
      * @param folder 가젯 페이지 기준 폴더의 켜진 게시판 slug — 홈이거나 없으면 null(대상 {@code FOLDER} 는 전체)
      * @param adult  보는 사람에게 성인 전용 게시판이 열려 있는가({@link AdultBoardGate#open} — 성인 + 접근 켜짐 + 핀 확인) —19금 전용 가젯({@code ADULT_POSTS})만 본다(다른 글 목록 가젯은 성인이어도 19금 글을 뺀다)
      * @param board  게시판 레이아웃이 그리는 게시판 slug(켜진 게시판) — 게시판 레이아웃이 아니면 null(대상 {@code BOARD} 는 전체)
+     * @param place  이 화면의 하이라이트 곳(홈·게시판 레이아웃 home · 가젯 페이지 그 키) — 광고 가젯의 글 하나 자동(HIGHLIGHT)
+     * @param highlightTaken 같은 화면에서 그 곳을 이미 보이는 하이라이트 가젯의 글 수({@link #highlightTaken})
      */
-    private record Ctx(BoardCatalogSnapshot s, Instant now, Long viewerId, boolean adult, Set<String> folder, String board, boolean cached) {
+    private record Ctx(BoardCatalogSnapshot s, Instant now, Long viewerId, boolean adult, Set<String> folder, String board, boolean cached, String place,
+                       int highlightTaken) {
 
         /** 같은 값에서 보는 사람만 뺀 것 — 가젯 데이터는 이것으로 만든다(성인 여부·대상 게시판은 남는다) */
         Ctx shared() {
-            return new Ctx(s, now, null, adult, folder, board, cached);
+            return new Ctx(s, now, null, adult, folder, board, cached, place, highlightTaken);
         }
     }
 

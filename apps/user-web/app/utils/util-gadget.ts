@@ -29,6 +29,7 @@ import type {
     QuickLinksConfig,
 } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilHomeLayout from '#layers/home-layout/utils/util-home-layout';
+import UtilAdFallback from '~/utils/util-ad-fallback';
 import UtilColor from '~/utils/util-color';
 import UtilGroupBuy from '~/utils/util-group-buy';
 import UtilPostTag from '~/utils/util-post-tag';
@@ -273,7 +274,19 @@ export default class UtilGadget {
      * @returns {boolean} 감추면 true.
      */
     static hiddenWhenEmpty(gadget: Gadget): boolean {
-        return !gadget.locked && gadget.empty && !gadget.style.empty.keep;
+        if (gadget.locked || !gadget.empty) return false;
+        // 광고 배너의 「광고가 없을 때」 — 자리 비워 두기·대신 보일 내용이면 감추지 않는다(숨기기면 지금처럼 「비었을 때」 꾸미기를 따른다, ad-gadget-fallback-contract)
+        if (UtilAdFallback.modeOf(gadget) !== 'HIDE') return false;
+        return !gadget.style.empty.keep;
+    }
+
+    /**
+     * 광고가 없어 빈 자리로 남기는 광고 배너인가(「자리 비워 두기」) — 한 열(모바일)에서는 빈 칸이 뜻이 없어 격자가 감춘다
+     * @param {Gadget} gadget - 가젯.
+     * @returns {boolean} 빈 자리면 true.
+     */
+    static blankWhenEmpty(gadget: Gadget): boolean {
+        return !gadget.locked && gadget.empty && UtilAdFallback.modeOf(gadget) === 'KEEP';
     }
 
     /**
