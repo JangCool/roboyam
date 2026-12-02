@@ -20,7 +20,6 @@
                     <AppMenuLink
                         :node="item.node"
                         class="flex items-center gap-1 rounded px-2.5 leading-3 focus-visible:outline-2 focus-visible:outline-primary"
-                        :class="onBar ? 'text-[12.5px]' : 'text-[13.5px]'"
                         :class="linkClass(item.active)"
                         :data-active="item.active ? 'true' : undefined"
                         :aria-current="item.active ? 'page' : undefined"
@@ -52,8 +51,8 @@ const dividerClass = computed(() => (props.onBar ? 'opacity-70' : 'opacity-25'))
 
 /** 링크 글자 — 지금 있는 곳은 굵게. 상단 바 안이면 한 단계 작은 글자(12.5px, 사용자 2026-12-02 「조금 작게」). 상단 바 안이면 평소에도 진한 글자(보통 굵기), 그 밖에서는 흐린 글자 */
 function linkClass(active: boolean): string {
-    if (props.onBar) return active ? 'font-bold text-color' : 'font-normal text-color';
-    return active ? 'font-semibold text-color' : 'text-muted-color hover:text-color';
+    if (props.onBar) return active ? 'text-[12.5px] font-bold text-color' : 'text-[12.5px] font-normal text-color';
+    return active ? 'text-[13.5px] font-semibold text-color' : 'text-[13.5px] text-muted-color hover:text-color';
 }
 
 const { t } = useI18n();
