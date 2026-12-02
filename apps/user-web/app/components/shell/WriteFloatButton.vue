@@ -3,6 +3,8 @@
         떠 있는 글쓰기 단추 — 홈·게시판 목록·글 상세(셸의 `WriteFab`)·가젯 페이지(`/p/{key}`·`/tips`)가 같이 쓴다. 글쓰기를 보일지·어디로 갈지(`to`)는 쓰는 쪽이 정한다(사용자 결정 2026-11-05).
           · 넓은 화면(md 이상): 지금처럼 연필 단추 — 누르면 바로 `to`(쓸 수 없으면 단추 없음).
           · 좁은 화면(모바일, 사용자 2026-12-01 — 게시판 즐겨찾기 계약): 할 수 있는 일이 둘이면 「+」 단추(speed dial) — 누르면 「×」로 돌고 위로 「글쓰기」·「즐겨찾기 편집」이 쌓인다.
+            모바일은 메뉴와 상관없이 같은 동작(사용자 결정 2026-12-03 — 글쓰기는 게시판을 골라서 쓰는 것): 로그인 회원(사업자 전용 계정 제외)이면 `to` 가 null 이어도(핫딜·공지처럼 그 게시판에 못 쓰거나
+            가젯 페이지에서 글쓰기 단추를 껐어도) 글쓰기는 게시판을 고르는 `/write` 로 간다. 그 게시판에 쓸 수 있으면 지금처럼 `to`(`/write?board=slug`).
             「즐겨찾기 편집」은 로그인 회원이고 모바일 메뉴가 「메뉴 + 즐겨찾기 두 줄」이며 담은 게시판이 있을 때만 — 누르면 편집 시트(`AppSheet` + `BoardFavoriteEditList`).
             할 수 있는 일이 하나뿐이면 펼치지 않고 바로 한다(글쓰기만 = 연필로 이동, 즐겨찾기 편집만 = 별 단추로 시트). 둘 다 없으면 단추가 없다.
             펼친 동안 뒤를 살짝 어둡게 하고, 바깥 누르기·Esc·항목 고르기·주소 바뀜으로 닫힌다.
@@ -72,9 +74,10 @@
 
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
+import UtilBusiness from '~/utils/util-business';
 
 interface Props {
-    /** 글쓰기로 갈 곳 — null 이면 지금 쓸 수 없다(모바일에서는 즐겨찾기 편집만 남을 수 있다) */
+    /** 글쓰기로 갈 곳 — null 이면 여기서는 쓸 수 없다(넓은 화면은 연필 없음, 모바일 로그인 회원은 게시판 고르는 `/write` — 사용자 결정 2026-12-03) */
     to?: RouteLocationRaw | null;
 }
 
@@ -86,13 +89,17 @@ defineOptions({ inheritAttrs: false });
 const { t } = useI18n();
 const route = useRoute();
 const desktop = useIsDesktop();
-const { isLoggedIn } = useAuth();
+const { isLoggedIn, user } = useAuth();
 /** 모바일 메뉴가 「메뉴 + 즐겨찾기 두 줄」인가 — 아니면 모바일에 즐겨찾기 줄이 없어 편집도 두지 않는다 */
 const { mobileMenuRows } = useMenuStyle();
 const favorites = useBoardFavorites();
 const menuId = useId();
 
-const canWrite = computed(() => props.to !== null);
+/** 사업자 전용 계정(H-2)은 일반 게시판에 글을 쓸 수 없다 — 모바일 대체 글쓰기(`/write`)도 두지 않는다(`WriteFab` 과 같은 판정) */
+const businessAccount = computed(() => UtilBusiness.isBusinessAccount(user.value?.role));
+/** 글쓰기 목적지 — 쓰는 쪽이 준 `to`, 없으면 모바일 로그인 회원(사업자 전용 제외)은 게시판 고르는 `/write`(사용자 결정 2026-12-03 — 모바일은 메뉴와 상관없이 같은 동작) */
+const writeTarget = computed<RouteLocationRaw | null>(() => props.to ?? (!desktop.value && isLoggedIn.value && !businessAccount.value ? { path: '/write' } : null));
+const canWrite = computed(() => writeTarget.value !== null);
 /** 즐겨찾기 편집 — 모바일 · 로그인 회원 · 즐겨찾기 줄이 있는 메뉴 · 담은 게시판이 있을 때(없으면 편집할 것이 없어 숨긴다 — 담기는 게시판 제목 옆 ☆) */
 const canEditFavorites = computed(() => !desktop.value && isLoggedIn.value && mobileMenuRows.value && favorites.hasFavorites.value);
 
@@ -117,7 +124,8 @@ const labelClass = 'pointer-events-none whitespace-nowrap rounded-md bg-surface-
 
 function write(): void {
     dialOpen.value = false;
-    if (props.to !== null) void navigateTo(props.to);
+    const target = writeTarget.value;
+    if (target !== null) void navigateTo(target);
 }
 
 function editFavorites(): void {
