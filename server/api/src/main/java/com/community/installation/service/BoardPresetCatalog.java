@@ -386,6 +386,9 @@ public class BoardPresetCatalog {
         if (walk.autoAdd > 1) {
             throw invalid(where, "자동 추가 폴더(autoAdd)는 하나까지다");
         }
+        if (walk.logoSide > MenuLimits.LOGO_SIDE_MAX) {
+            throw invalid(where, "로고 옆 항목(logoOrder)이 " + MenuLimits.LOGO_SIDE_MAX + "개를 넘는다");
+        }
     }
 
     private static final class MenuWalk {
@@ -396,6 +399,7 @@ public class BoardPresetCatalog {
         int nodes;
         int tabs;
         int autoAdd;
+        int logoSide;
 
         MenuWalk(String where, Set<String> generalSlugs) {
             this.where = where;
@@ -418,6 +422,13 @@ public class BoardPresetCatalog {
                 }
                 if (entry.label() != null && !entry.label().equals(entry.label().strip())) {
                     throw invalid(where, "label 은 앞뒤 공백이 없어야 한다: " + entry.label());
+                }
+                if (entry.logoOrder() != null) {
+                    // 로고 옆(V291) — 메뉴 검사기와 같은 규칙: 최상위 항목만, 1 이상
+                    if (entry.isFolder() || depth != 1 || entry.logoOrder() < 1) {
+                        throw invalid(where, "logoOrder 는 최상위 항목에 1 이상으로만 둔다: " + entry.logoOrder());
+                    }
+                    logoSide++;
                 }
                 if (entry.isFolder()) {
                     folder(entry, depth);

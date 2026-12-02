@@ -1,10 +1,10 @@
 <template>
     <!--
-        네이버식 데스크톱 셸 — 윗줄(흰 면 · 높이 56 · 맨 위 2px 주 색상 강조선 · 아래 1px 선: 로고 + 최상위 항목 작은 링크들 … 계정 부분) + 주 색상 탭 바(`NaverMenuBar`, 창 위에 붙는다) + 본문 + 푸터.
+        네이버식 데스크톱 셸 — 윗줄(흰 면 · 높이 56 · 맨 위 2px 주 색상 강조선 · 아래 1px 선: 로고 + 로고 옆 메뉴 작은 링크들 … 계정 부분) + 주 색상 탭 바(`NaverMenuBar`, 창 위에 붙는다) + 본문 + 푸터.
         메뉴 위치(`menuPosition`, 레이아웃이 정한다): TOP(테마 기본값) = 윗줄 아래 주 색상 탭 바 · TOP_LEFT·TOP_RIGHT = 탭 바(상단 띠 그룹) + 세로 메뉴(나머지 그룹, `UtilMenu.split`) ·
           LEFT·RIGHT = 탭 바를 빼고 본문 옆에 세로 메뉴
           (`AppSideMenu` + `shell-card` — 흰 면 · 반경 10 · 그림자 없음, 지금 있는 곳은 연한 바탕 + 본문 쪽 3px 주 색상 막대 — `main.css`). 윗줄은 어느 위치든 그대로다.
-        최상위 항목(`topItems`): LOGO(테마 기본값) = 윗줄 로고 옆 작은 링크 줄 · MENU = 메뉴 안(탭 바 맨 앞 또는 세로 메뉴).
+        로고 옆 메뉴: 운영자가 메뉴 항목마다 「로고 옆에 두기」를 켠 항목만 윗줄 로고 옆 작은 링크 줄 — 나머지 최상위 항목은 메뉴 안(탭 바 맨 앞 또는 세로 메뉴).
         강조선·탭 바는 상표색이 아니라 사이트 주 색상이다.
         모바일(md 미만)은 테마 공통 — 기본 상단 바(`AppHeader`, 안쪽 화면이면 숨김)를 그대로 쓰고 윗줄·탭 바는 숨는다. 하단 탭·드로어·상단 탭은 레이아웃이 그린다.
         props·slots 계약은 `ThemeShell.types.ts`. `sideMenu=false`(글쓰기)는 사이드 메뉴만 숨기고 상단 메뉴는 그대로 둔다.
@@ -25,8 +25,8 @@
                 <SiteBrand />
             </NuxtLink>
 
-            <!-- 최상위 항목(홈·공동구매 …) — 「로고 옆」(테마 기본값)일 때 작은 흐린 링크 줄(`AppLogoLinks`) -->
-            <AppLogoLinks v-if="topItems === 'LOGO'" :overflow="menuOverflow" />
+            <!-- 로고 옆 메뉴 — 작은 흐린 링크 줄(`AppLogoLinks`, 없으면 그리지 않는다) -->
+            <AppLogoLinks :overflow="menuOverflow" />
 
             <span class="flex-1" />
             <AppHeaderActions />

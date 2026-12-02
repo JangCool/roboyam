@@ -108,10 +108,12 @@ public class PresetMenuApplier {
                     continue;
                 }
                 out.add(new MenuNode(null, MenuNode.ITEM, entry.label(), entry.nameEn(), entry.visibleOrDefault(), audience, null, false, false, false,
-                        BoardMenuTargetResolver.TYPE, Long.toString(boardId), null, null, entry.tabOn(), List.of()).withNameArt(nameStyle(entry), nameArt(entry)));
+                        BoardMenuTargetResolver.TYPE, Long.toString(boardId), null, null, entry.tabOn(), List.of()).withNameArt(nameStyle(entry), nameArt(entry))
+                        .withLogoOrder(entry.logoOrder()));
             } else {
                 out.add(new MenuNode(null, MenuNode.ITEM, entry.label(), entry.nameEn(), entry.visibleOrDefault(), audience, null, false, false, false,
-                        BuiltinMenuTargetResolver.TYPE, null, entry.key(), null, entry.tabOn(), List.of()).withNameArt(nameStyle(entry), nameArt(entry)));
+                        BuiltinMenuTargetResolver.TYPE, null, entry.key(), null, entry.tabOn(), List.of()).withNameArt(nameStyle(entry), nameArt(entry))
+                        .withLogoOrder(entry.logoOrder()));
             }
         }
         return out;

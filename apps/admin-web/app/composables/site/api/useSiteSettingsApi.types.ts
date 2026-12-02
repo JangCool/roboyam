@@ -86,10 +86,6 @@ export interface SiteThemeResponse {
     menuPosition: SiteMenuPositionSetting;
     /** 테마 id → 그 테마의 기본 메뉴 위치(「테마 기본(상단)」 안내용) */
     themeMenuDefaults: Record<string, SiteThemeMenuPosition>;
-    /** 최상위 항목(그룹 밖 항목 — 홈·인기글 …) 위치(운영자 값) */
-    topItems: SiteTopItemsSetting;
-    /** 테마 id → 그 테마의 최상위 항목 위치 기본값 */
-    themeTopItemsDefaults: Record<string, SiteTopItemsPosition>;
     /** 섞인 배치(`TOP_LEFT`·`TOP_RIGHT`)에서 상단 띠에 둘 최상위 그룹 ID(공개 메뉴 `main` 의 폴더 ID). 비면 첫 그룹 */
     barGroupIds: string[];
     /** 상단 메뉴 폭(운영자 값) — 상단 메뉴가 있는 배치에서만 쓰인다 */
@@ -115,7 +111,7 @@ export interface SiteThemeRequest {
 }
 
 /** 테마 하나의 메뉴 설정(운영자 값) — `PUT /api/admin/site/themes/{id}/menu` 본문(칸 전부). 테마마다 따로 둔다(사용자 결정 2026-10-28) */
-export type SiteThemeMenuFields = Pick<SiteThemeResponse, 'menuPosition' | 'topItems' | 'barGroupIds' | 'menuWidth' | 'menuOverflow' | 'menuStyle' | 'menuBold'>;
+export type SiteThemeMenuFields = Pick<SiteThemeResponse, 'menuPosition' | 'barGroupIds' | 'menuWidth' | 'menuOverflow' | 'menuStyle' | 'menuBold'>;
 
 /**
  * 메뉴 모양 칸 → 고를 수 있는 값(user-web `UtilMenuPosition` 의 `MENU_STYLE_VALUES` 와 같은 값, 사용자 결정 2026-10-28 — 예전에는 테마 선언에 고정).
@@ -157,12 +153,6 @@ export type SiteMenuWidthSetting = 'THEME' | SiteMenuWidth;
 
 /** 메뉴 위치 — 상단 · 사이드 왼쪽 · 사이드 오른쪽 · 상단+사이드 왼쪽 · 상단+사이드 오른쪽(user-web `MenuPosition` 과 같은 값) */
 export type SiteThemeMenuPosition = 'TOP' | 'LEFT' | 'RIGHT' | 'TOP_LEFT' | 'TOP_RIGHT';
-
-/** 최상위 항목 위치 — 로고 옆 · 메뉴 안(user-web `TopItemsPosition` 과 같은 값) */
-export type SiteTopItemsPosition = 'LOGO' | 'MENU';
-
-/** 운영자의 최상위 항목 위치 값 — `THEME` 은 테마 기본값을 따른다(회원은 고르지 않는다) */
-export type SiteTopItemsSetting = 'THEME' | SiteTopItemsPosition;
 
 /**
  * 운영자의 메뉴 위치 값 — `THEME` 은 테마 기본값을 따른다. 공개 사이트에서는 회원 보기 설정(자동이 아니면)이 이 값보다 먼저다(회원 > 운영자 > 테마 기본, 사용자 결정 2026-10-28).

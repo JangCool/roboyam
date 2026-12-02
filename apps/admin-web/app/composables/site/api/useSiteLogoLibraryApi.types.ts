@@ -80,6 +80,11 @@ export interface SiteLogoRules {
 export interface SiteLogoLibraryResponse {
     bundles: SiteLogoBundle[];
     rules: SiteLogoRules;
+    /**
+     * 모바일 상단에서 로고 캐릭터 숨기기(서버 `site_settings.logo_mobile_text_only` — menu-logo-side-contract) — 켜면 공개 사이트 휴대폰 상단 바의 로고만 글자 부분(SVG `#wordmark`)이 보인다.
+     * 옛 서버 응답에 없으면 API 컴포저블이 false 로 채운다
+     */
+    mobileTextOnly: boolean;
 }
 
 /**
@@ -89,6 +94,7 @@ export interface SiteLogoLibraryResponse {
 export interface SiteLogoLibraryRawResponse {
     bundles: (Omit<SiteLogoBundle, 'style'> & { style?: string | null })[];
     rules: Omit<SiteLogoRules, 'holidayStyle'> & { holidayStyle?: string | null };
+    mobileTextOnly?: boolean | null;
 }
 
 /**

@@ -56,9 +56,9 @@ function build({ lang, tone }) {
   let parts = main.out
   let wordmark = main.out
   let width = Math.ceil(tx + main.width + 2)
-  // 작은 글자: 한글판은 「IROBIT」, 국경일 변형은 한글·영문 모두 그날의 날짜
+  // 작은 글자: 국경일 변형만 한글·영문 모두 그날의 날짜. 평소 로고는 없다(한글판의 작은 「IROBIT」은 뺐다 — 사용자 2026-12-02, menu-logo-side-contract)
   let extra = ''
-  const subText = (lang === 'en' ? THEME_DATES_EN[THEME] : null) ?? THEME_DATES[THEME] ?? (lang === 'ko' ? 'IROBIT' : null)
+  const subText = (lang === 'en' ? THEME_DATES_EN[THEME] : null) ?? THEME_DATES[THEME] ?? null
   if (subText) {
     const subSize = Number(process.env.SUB ?? 15)
     // 국경일 한글판: 이름(위) + 날짜(아래) 두 줄. 그 밖에는 한 줄
@@ -79,7 +79,7 @@ function build({ lang, tone }) {
   }
   const SW = Number(process.env.STROKE ?? 0)
   const paths = parts.map((p) => `<path d="${p.d}" fill="${p.color}"${SW ? ` stroke="${p.color}" stroke-width="${SW}" stroke-linejoin="round"` : ''}${p.opacity ? ` fill-opacity="${p.opacity}"${SW ? ` stroke-opacity="${p.opacity}"` : ''}` : ''}/>`).join('')
-  // 모바일용 「글자만」 영역 — <img src="….svg#wordmark"> 가 이 viewBox 로 보인다(심볼만 뺀 글자 — 한글은 작은 IROBIT 포함). 높이는 전체 40 그대로 두어 글자 크기가 같다.
+  // 모바일용 「글자만」 영역 — <img src="….svg#wordmark"> 가 이 viewBox 로 보인다(심볼만 뺀 글자 — 평소 로고는 「아이로빗」·「IROBIT」 글자 폭, 국경일 변형은 날짜 글자까지). 높이는 전체 40 그대로 두어 글자 크기가 같다.
   // ⚠ 루트에 width·height 를 두면 Chrome 이 #wordmark 를 무시한다 — viewBox 만 둔다(그림 비율은 viewBox 로 정해진다)
   const pad = 1 + SW
   const x1 = Math.floor(Math.min(...wordmark.map((p) => p.bb.x1)) - pad)

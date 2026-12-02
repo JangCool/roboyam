@@ -1,7 +1,7 @@
 <template>
     <!--
         공개 사이트 메뉴 트리의 한 줄 내용(손잡이는 `MenuTreeEditor`) — 폴더/항목 아이콘 · 이름(항목 이름이 비면 대상 이름을 흐리게) · 연결 유형 + 대상(폴더는 연결이 있으면 고리 아이콘 + 대상) ·
-        보이는 대상 · 숨김 · 모바일 탭 · 자동 추가 · 접기 · 상태 경고 · [항목 넣기](폴더) [다른 묶음에도 보이기](게시판 항목) [수정] [삭제]. 숨김 폴더 안의 줄은 흐리게 그린다(방문자에게 안 보인다).
+        보이는 대상 · 숨김 · 모바일 탭 · 로고 옆(최상위 항목, 차례 번호) · 자동 추가 · 접기 · 상태 경고 · [항목 넣기](폴더) [다른 묶음에도 보이기](게시판 항목) [수정] [삭제]. 숨김 폴더 안의 줄은 흐리게 그린다(방문자에게 안 보인다).
         바로가기 줄(`shortcut`)은 「바로가기」 딱지 + 「원래 자리: ○○」, 진짜 자리 줄은 바로가기가 있으면 「다른 묶음에도 있음 (○○)」.
         줄의 문제(화면 검사·서버 입력 오류)는 줄 아래에 빨간 글자로 선다.
     -->
@@ -37,6 +37,7 @@
             <MenuTag v-if="node.audience !== 'ALL'" :value="audienceText" severity="info" icon="pi pi-eye" />
             <MenuTag v-if="!node.visible" :value="t('menuConfig.tag.hidden')" icon="pi pi-eye-slash" />
             <MenuTag v-if="node.kind === 'ITEM' && side && node.mobileTab" :value="t('menuConfig.tag.mobileTab')" severity="contrast" icon="pi pi-mobile" />
+            <MenuTag v-if="node.kind === 'ITEM' && side && top && node.logoOrder !== null" :value="t('menuConfig.tag.logoSide', { n: node.logoOrder })" severity="info" />
             <template v-if="node.kind === 'FOLDER'">
                 <!-- 폴더 이름을 누르면 가는 곳 -->
                 <span v-if="node.link" class="inline-flex min-w-0 items-center gap-1 text-[11px] text-muted-color" :title="t('menuConfig.folderLinkTag')">

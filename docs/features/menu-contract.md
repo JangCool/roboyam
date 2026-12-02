@@ -118,3 +118,6 @@
 - 설치 프리셋은 `export-install-preset.mjs` 가 칸을 DB 에서 읽으므로 자동으로 따라온다.
 - **(2026-11-11) 폴더(그룹)도 같다** — 관리자 폴더 고치기 창에 같은 「글자 색」·「강조」 칸(점 안내만 뺀다), 트리 줄·미리보기의 폴더 제목에도 같은 색·굵게·배지. 공개 메뉴 그룹 줄(`kind: "GROUP"`)의 `textColor`·`bold`·`badge` 를 상단 막대 그룹 제목·드롭다운 머리와 소제목·세로 메뉴 그룹 제목과 소제목·모바일 첫 줄 그룹 단추와 둘째 줄 그룹 제목에 항목과 같은 규칙(`AppMenuItemLabel`)으로 그린다. 기본(null)이면 제목의 흐린 색 그대로, 고른 색은 펼침·고른 상태에서도 유지된다.
 - **(2026-11-11) 테마 메뉴 설정 「메뉴 글자 기본 굵게」** — `site_theme_menus.menu_bold`(shared V187, 켬·끔 · 다음·아이로빗 테마(같은 막대 — 예전부터 굵게)만 기본 켬, 행이 없는 테마의 처음 값도 `SiteThemeMenus.initialOf` 가 같은 규칙). 관리자 `GET /api/admin/site/theme`·`PUT /api/admin/site/themes/{id}/menu` 의 `menuBold`(PUT 에서 빠지면 지금 값 유지), 공개 `GET /api/site/theme` 의 `menuBold`. 켜면 막대 칸이 굵게(700)·이름은 `keep-weight`, 끄면 얇게·「굵게」 항목만 600 — 다음식(아이로빗 포함)·네이버·기본 상단 막대.
+
+## 로고 옆 메뉴 — 항목별 `logoOrder` (2026-12-02, 정본 `menu-logo-side-contract.md`)
+- `menu_nodes.logo_order smallint NULL`(shared V291, CHECK: 최상위 ITEM 만·1 이상). 관리자 메뉴 노드 응답·저장 요청과 공개 메뉴(`GET /api/menu`) 항목 줄에 `logoOrder: number | null`. 폴더·폴더 안 항목에 값이 오면 400 `fields.nodes[i]…logoOrder`(`menu.logoOrder.topLevel`), 1 미만 400(`menu.logoOrder.min`), 한 묶음 5개(`MenuLimits.LOGO_SIDE_MAX`) 초과 400 `fields.nodes`(`menu.tree.logoSideLimit`). 저장 때 (logoOrder, 트리 차례)로 1..n 다시 매긴다. 테마 메뉴 설정의 `topItems`(최상위 항목 위치)는 같은 V291 에서 지웠다(그때 LOGO 였던 사이트는 보이는 최상위 항목 앞 5개를, 아니면 최상위 「공지」를 로고 옆으로 옮김).

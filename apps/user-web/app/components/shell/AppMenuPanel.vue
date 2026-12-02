@@ -72,7 +72,7 @@ const SHORTCUT =
 const SHORTCUT_ICON = 'grid size-10 place-items-center rounded-xl bg-surface-100 text-color dark:bg-surface-800';
 
 /** 바로 가기 — 메뉴 최상위 항목에서 홈은 뺀다(하단 탭에 늘 있다, 사용자 결정 2026-11-12) */
-const shortcuts = computed(() => UtilMenu.topItems(nodes.value).filter((item) => !(item.type === 'BUILTIN' && item.key === 'HOME') && item.path !== '/'));
+const shortcuts = computed(() => UtilMenu.rootItems(nodes.value).filter((item) => !(item.type === 'BUILTIN' && item.key === 'HOME') && item.path !== '/'));
 const { bySlug } = useBoards();
 /** 바로 가기 아이콘 — 게시판 항목이면 그 게시판 종류도 넘겨 핫딜(`DEAL`)을 가른다(공지는 slug) */
 function iconOf(item: MenuItemNode): string {

@@ -67,6 +67,11 @@ export interface MenuItemNode {
      * 저장할 때 만들어 두므로 공개 사이트는 글꼴을 받지 않는다. 없으면(null·옛 응답) 보통 글자. 지금 언어가 영문명을 보일 때는 쓰지 않는다. 색은 글자 색을 따른다
      */
     nameArt?: MenuNameArt | null;
+    /**
+     * 로고 옆 순서(운영자 「로고 옆에 두기」 — menu-logo-side-contract) — null = 로고 옆 아님, 1부터 = 로고 옆 링크 줄의 차례. 최상위 항목(그룹 밖)에만 온다.
+     * 로고 옆 항목은 막대·사이드·모바일 첫 줄에 다시 나오지 않는다(`UtilMenu.split`·`UtilMenu.withoutLogoItems`). 옛 응답이면 없음 → null 로 읽는다(`UtilMenu.parse`)
+     */
+    logoOrder: number | null;
 }
 
 /** 메뉴 이름 그림 — `d` 는 (0,0)~(w,h) 안의 채움 패스, `em` 은 그릴 높이(글자 크기의 배수), `sw` 는 같은 색 테두리 두께(viewBox 단위 — 캐릭터 로고처럼 획을 두껍게, 없으면 0) */

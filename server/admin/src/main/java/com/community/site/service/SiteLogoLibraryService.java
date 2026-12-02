@@ -11,6 +11,7 @@ import com.community.media.repository.master.FileRepository;
 import com.community.notification.service.AdminNotices;
 import com.community.permission.dto.AdminActor;
 import com.community.site.dto.request.SiteLogoBundleRequest;
+import com.community.site.dto.request.SiteLogoMobileTextOnlyRequest;
 import com.community.site.dto.request.SiteLogoNameInLogoRequest;
 import com.community.site.dto.request.SiteLogoRulesRequest;
 import com.community.site.dto.response.SiteLogoLibraryResponse;
@@ -296,6 +297,28 @@ public class SiteLogoLibraryService {
         return library(row);
     }
 
+    /**
+     * 「모바일 상단에서 로고 캐릭터 숨기기」(V292)를 켜고 끈다 — 값이 없으면 {@code fields.enabled}, 그대로면 아무것도 적지 않는다.
+     * 바뀌면 보이기 규칙과 같은 감사 행위({@code SITE_LOGO_RULES_UPDATE}, 값 {@code mobileTextOnly})로 남긴다(공개 사본 {@code site.info} 도 그 기록으로 비워진다).
+     */
+    @Transactional
+    public SiteLogoLibraryResponse changeMobileTextOnly(AdminActor actor, SiteLogoMobileTextOnlyRequest body) {
+        if (body == null || body.enabled() == null) {
+            throw ValidationException.of("enabled", new MessageRef("siteLogo.mobileTextOnly.required"));
+        }
+        boolean enabled = body.enabled();
+        SiteSettingEntity row = settings.findWithLockById(SiteSettingEntity.ROW_ID).orElseThrow(SiteLogoLibraryService::missing);
+        boolean old = row.isLogoMobileTextOnly();
+        if (row.changeLogoMobileTextOnly(enabled, actor.operatorId(), Instant.now())) {
+            settings.flush();
+            audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.SITE_LOGO_RULES_UPDATE, AuditResult.SUCCESS).target("SITE", "1")
+                    .with("mobileTextOnly", old + " -> " + enabled));
+            notices.siteSettingsChanged(actor, "siteLogo");
+            log.info("모바일 상단 로고 캐릭터 숨기기를 바꿨다 operatorId={} enabled={}", actor.operatorId(), enabled);
+        }
+        return library(row);
+    }
+
     // ── 안쪽: 묶음 입력 ──
 
     private static String nameOf(SiteLogoBundleRequest body, Map<String, MessageRef> errors) {
@@ -506,7 +529,8 @@ public class SiteLogoLibraryService {
                         r.isYearly(), r.getHolidayName(), Long.toString(r.getBundleId())))
                 .toList();
         return new SiteLogoLibraryResponse(bundleViews, new SiteLogoLibraryResponse.Rules(Long.toString(row.getLogoDefaultBundleId()), anniversaries,
-                new SiteLogoLibraryResponse.Gender(idText(row.getLogoMaleBundleId()), idText(row.getLogoFemaleBundleId())), row.getHolidayLogoStyle()));
+                new SiteLogoLibraryResponse.Gender(idText(row.getLogoMaleBundleId()), idText(row.getLogoFemaleBundleId())), row.getHolidayLogoStyle()),
+                row.isLogoMobileTextOnly());
     }
 
     private static String idText(Long id) {

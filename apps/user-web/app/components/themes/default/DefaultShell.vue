@@ -5,17 +5,13 @@
           LEFT  사이드 메뉴가 본문 왼쪽(테마 기본값) · RIGHT 같은 사이드 메뉴가 본문 오른쪽 — 본문과의 구분선은 메뉴 쪽 가장자리에
           TOP   상단 바 아래 가로 메뉴(`AppTopMenu`, 상단 바 아래에 붙는다) — 사이드 메뉴 없음
           TOP_LEFT·TOP_RIGHT  가로 메뉴(운영자가 고른 상단 띠 그룹) + 사이드 메뉴(나머지 그룹) — 나누기는 `UtilMenu.split`
-        최상위 항목(`topItems`): MENU(테마 기본값) = 메뉴 안 · LOGO = 주 색상 바의 로고 옆 흰 글자 링크 줄(`AppLogoLinks`, 데스크톱만).
+        로고 옆 메뉴: 운영자가 메뉴 항목마다 「로고 옆에 두기」를 켠 항목 — 주 색상 바(`AppHeader`)가 로고 옆 흰 글자 링크 줄(`AppLogoLinks`)로 그린다(모바일·데스크톱 한 부품). 없으면 줄 없음.
         `sideMenu=false`(글쓰기)는 사이드 메뉴만 숨긴다(상단 메뉴는 그대로).
         상단 메뉴 폭(`menuWidth`)은 이 셸에서 모양이 같다 — `AppTopMenu` 의 바탕·아래 선이 이미 창 폭이고 칸은 본문 폭 상자 안에서 시작한다.
         메뉴 넘침 표시(`menuOverflow`)는 가로 메뉴 줄(`AppTopMenu`·`AppLogoLinks`)에 그대로 전한다(얇은 스크롤이면 `AppTopMenu` 가 예약 자리만큼 높아 사이드 메뉴의 붙는 높이도 `barOverflow` 로 맞춘다).
         props·slots 계약은 `ThemeShell.types.ts`. 메뉴 알맹이(`AppMenuList`·`AppTopMenu`·`AppLogoLinks`)는 공통 셸 부품이고 여기서는 어디에 놓느냐만 정한다.
     -->
-    <AppHeader :class="inner ? 'max-md:hidden' : ''">
-        <template #links>
-            <AppLogoLinks v-if="topItems === 'LOGO'" :overflow="menuOverflow" class="ml-3 max-md:hidden" />
-        </template>
-    </AppHeader>
+    <AppHeader :class="inner ? 'max-md:hidden' : ''" :links-overflow="menuOverflow" />
     <AppTopMenu v-if="hasBar" :overflow="menuOverflow" />
     <slot name="after-header" />
 

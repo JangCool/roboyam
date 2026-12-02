@@ -9,8 +9,9 @@ import java.util.List;
  *
  * @param bundles 묶음 — 기본 제공 먼저, 그다음 올린 차례
  * @param rules   보이기 규칙(평소 로고·기념일·성별)
+ * @param mobileTextOnly 모바일 상단에서 로고 캐릭터 숨기기(V292) — 켜면 모바일 헤더 로고만 그림의 {@code #wordmark} 보기 자리(글자 부분)로 보인다
  */
-public record SiteLogoLibraryResponse(List<Bundle> bundles, Rules rules) {
+public record SiteLogoLibraryResponse(List<Bundle> bundles, Rules rules, boolean mobileTextOnly) {
 
     /**
      * 묶음 한 벌.

@@ -23,17 +23,20 @@ import com.community.site.dto.SiteLogoUrls;
  * @param genderLogos 성별 규칙의 묶음(V249) — 평소에는 남성·여성 가운데 하나라도 성별 로고가 정해져 있을 때, 기념일에는 성별 로고의 유형에 맞는 그날의 벌(V252)이
  *                 {@code logos} 와 <b>다른 묶음</b>인 성별이 하나라도 있을 때만 있다(아니면 null — 응답에 없다).
  *                 화면이 로그인한 회원의 성별({@code /api/auth/me} 의 {@code user.gender})로 고르고, 그 성별 칸이 null 이면 {@code logos} 를 쓴다
+ * @param logoMobileTextOnly 모바일 상단에서 로고 캐릭터 숨기기(V292 {@code site_settings.logo_mobile_text_only}, menu-logo-side-contract) — 켜면 화면이 모바일 상단 바의 로고 주소에만
+ *                 {@code #wordmark} 를 붙인다. 설정 행이 없으면 false
  */
 public record SiteInfoResponse(String siteName, String tagline, String logoUrl, SiteIconResponse icon, String ogImageUrl,
                                SiteDisplayDefaultsView displayDefaults, BoardDisplayView boardDisplay, String theme, SiteAnalyticsView analytics,
                                SiteOperatorPublicView operator, java.util.List<SiteGradeView> grades, boolean about,
-                               SiteLogoUrls logos, boolean logoNameIncluded, SiteGenderLogosView genderLogos) {
+                               SiteLogoUrls logos, boolean logoNameIncluded, SiteGenderLogosView genderLogos, boolean logoMobileTextOnly) {
 
     /** 성별 묶음 없이 */
     public SiteInfoResponse(String siteName, String tagline, String logoUrl, SiteIconResponse icon, String ogImageUrl,
                             SiteDisplayDefaultsView displayDefaults, BoardDisplayView boardDisplay, String theme, SiteAnalyticsView analytics,
                             SiteOperatorPublicView operator, java.util.List<SiteGradeView> grades, boolean about,
                             SiteLogoUrls logos, boolean logoNameIncluded) {
-        this(siteName, tagline, logoUrl, icon, ogImageUrl, displayDefaults, boardDisplay, theme, analytics, operator, grades, about, logos, logoNameIncluded, null);
+        this(siteName, tagline, logoUrl, icon, ogImageUrl, displayDefaults, boardDisplay, theme, analytics, operator, grades, about, logos, logoNameIncluded, null,
+                false);
     }
 }

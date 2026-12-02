@@ -59,6 +59,9 @@ public final class MenuLimits {
     /** 이름 그림 패스 글자 — 그리기 명령·숫자·공백·쉼표·마침표·빼기만 */
     public static final Pattern NAME_ART_D = Pattern.compile("^[MLHVQCSTZmlhvqcstz0-9 .,-]+$");
 
+    /** 로고 옆 메뉴(V291 {@code logo_order}) — 한 메뉴 묶음에서 최상위 항목 이만큼까지(menu-logo-side-contract) */
+    public static final int LOGO_SIDE_MAX = 5;
+
     /** 게시판이 만들어질 때 자동 추가 폴더를 찾는 그룹 */
     public static final String MAIN_SET = "main";
 

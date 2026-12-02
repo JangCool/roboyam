@@ -11,11 +11,11 @@ import java.util.List;
  * @param menuStyle   메뉴 모양 5칸
  * @param menuBold    메뉴 글자 기본 굵게(V187) — 빠지면(null) 지금 값 유지
  */
-public record SiteThemeMenuRequest(String menuPosition, String topItems, List<String> barGroupIds, String menuWidth, String menuOverflow,
+public record SiteThemeMenuRequest(String menuPosition, List<String> barGroupIds, String menuWidth, String menuOverflow,
                                    SiteThemeMenu.Style menuStyle, Boolean menuBold) {
 
     /** @param currentBold 지금 저장된 메뉴 글자 기본 굵게 — 요청이 {@code menuBold} 를 빼면 이 값 */
     public SiteThemeMenu toMenu(boolean currentBold) {
-        return new SiteThemeMenu(menuPosition, topItems, barGroupIds, menuWidth, menuOverflow, menuStyle, menuBold == null ? currentBold : menuBold);
+        return new SiteThemeMenu(menuPosition, barGroupIds, menuWidth, menuOverflow, menuStyle, menuBold == null ? currentBold : menuBold);
     }
 }

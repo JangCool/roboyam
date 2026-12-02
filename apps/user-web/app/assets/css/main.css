@@ -252,8 +252,8 @@ html[data-theme='naver'] {
     top: calc(var(--shell-header-h) + var(--shell-bar-h) + var(--shell-bar-reserve) + var(--side-menu-gap));
     max-height: calc(100dvh - var(--shell-header-h) - var(--shell-bar-h) - var(--shell-bar-reserve) - 2 * var(--side-menu-gap));
 }
-/* 2단계 — 다음식 로고 옆 링크 줄(최상위 항목 「로고 옆」)은 다음 뉴스 서비스 링크처럼 16px */
-html:is([data-theme='daum'], [data-theme='irobit']) .logo-links a {
+/* 2단계 — 다음식 로고 옆 링크 줄(데스크톱 윗줄 `.site-topbar`)은 다음 뉴스 서비스 링크처럼 16px — 모바일 상단 바(`AppHeader`)의 같은 줄은 테마 공통 크기 그대로 */
+html:is([data-theme='daum'], [data-theme='irobit']) .site-topbar .logo-links a {
     font-size: calc(16px * var(--text-scale, 1) * var(--ui-scale, 1));
 }
 /* 2단계 — 네이버식 사이드 메뉴의 지금 있는 곳: 연한 바탕 위에 본문 쪽 가장자리 3px 주 색상 막대 */

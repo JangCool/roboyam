@@ -92,6 +92,12 @@ export interface MenuEditItem extends MenuEditCommon, MenuEditLink {
     nameStyle: MenuNameStyle;
     /** 이름 그림 — `LOGO` 일 때 항목 창이 [적용] 전에 이름으로 만든다(`useMenuNameArt`). `TEXT` 거나 아직 없으면 null */
     nameArt: MenuNameArt | null;
+    /**
+     * 로고 옆 순서(「로고 옆에 두기」 — menu-logo-side-contract, 서버 `menu_nodes.logo_order`) — null = 로고 옆 아님, 숫자 = 로고 옆 줄의 차례(작을수록 앞).
+     * 최상위 항목(그룹 밖)만 가질 수 있고 한 묶음에 `LIMITS.logoSideMax` 개까지. 편집 중에는 「맨 뒤」(`LOGO_ORDER_LAST`)·빈 번호도 들고 있다가
+     * `normalizeLogoSide` 가 1..n 으로 다시 매긴다(그룹 안으로 옮긴 항목은 지운다). 저장 요청도 같은 차례로 1..n(`toDto`).
+     */
+    logoOrder: number | null;
 }
 
 export type MenuEditNode = MenuEditFolder | MenuEditItem;
@@ -233,7 +239,7 @@ export type MenuProblemCode =
     | 'BADGE_CHARS';
 
 /** 트리 전체의 문제 */
-export type MenuTreeProblem = 'NODES_LIMIT' | 'TABS_LIMIT' | 'AUTO_ADD_MULTI' | 'FOLDER_DEPTH' | 'ITEM_DEPTH';
+export type MenuTreeProblem = 'NODES_LIMIT' | 'TABS_LIMIT' | 'LOGO_SIDE_LIMIT' | 'AUTO_ADD_MULTI' | 'FOLDER_DEPTH' | 'ITEM_DEPTH';
 
 export interface MenuProblems {
     rows: Record<string, Partial<Record<MenuProblemField, MenuProblemCode>>>;
@@ -253,7 +259,12 @@ export default class UtilMenu {
         hrefMax: 2000,
         /** 배지 글자(코드포인트) — 서버 `menu_nodes.badge` */
         badgeMax: 4,
+        /** 로고 옆 항목 수(서버 `MenuLimits.LOGO_SIDE_MAX`) — 한 메뉴 묶음에 이만큼까지 「로고 옆에 두기」를 켤 수 있다 */
+        logoSideMax: 5,
     } as const;
+
+    /** 「로고 옆에 두기」를 막 켠 항목의 임시 순서 — 맨 뒤에 붙는다(`normalizeLogoSide` 가 1..n 으로 다시 매긴다) */
+    static readonly LOGO_ORDER_LAST = Number.MAX_SAFE_INTEGER;
 
     /** 메뉴 그룹 칸 한도 */
     static readonly SET_LIMITS = { keyMin: 2, keyMax: 30, nameMax: 20, nameEnMax: 40, descMax: 100 } as const;
@@ -486,6 +497,7 @@ export default class UtilMenu {
                 shortcut: node.targetType === 'BOARD' && node.shortcut === true,
                 nameStyle: node.nameStyle === 'LOGO' ? 'LOGO' : 'TEXT',
                 nameArt: node.nameStyle === 'LOGO' ? (node.nameArt ?? null) : null,
+                logoOrder: typeof node.logoOrder === 'number' ? node.logoOrder : null,
             };
         });
     }
@@ -532,6 +544,8 @@ export default class UtilMenu {
      */
     static toDto(nodes: MenuEditNode[], placement: MenuPlacement, top: boolean = true): MenuNodeDto[] {
         const side = UtilMenu.isSide(placement);
+        // 로고 옆 순서 — 최상위 항목만, 지금 차례대로 1..n(안쪽 줄은 늘 null)
+        const logoRanks = top && side ? new Map(UtilMenu.logoSideItems(nodes).map((item, index) => [item.key, index + 1])) : new Map<string, number>();
         return nodes.map((node): MenuNodeDto => {
             const common = {
                 id: node.id,
@@ -572,6 +586,7 @@ export default class UtilMenu {
                 // 이름 모양 — 그림은 로고 글꼴 그림일 때만(achu-page-contract)
                 nameStyle: node.nameStyle,
                 nameArt: node.nameStyle === 'LOGO' ? node.nameArt : null,
+                logoOrder: logoRanks.get(node.key) ?? null,
             };
             return item;
         });
@@ -610,6 +625,7 @@ export default class UtilMenu {
             badge: '',
             nameStyle: 'TEXT',
             nameArt: null,
+            logoOrder: null,
         };
     }
 
@@ -971,6 +987,7 @@ export default class UtilMenu {
         }
         if (UtilMenuTree.count(nodes) > UtilMenu.LIMITS.nodes) tree.push('NODES_LIMIT');
         if (tabs > UtilMenu.LIMITS.mobileTabs) tree.push('TABS_LIMIT');
+        if (UtilMenu.isSide(placement) && UtilMenu.logoSideItems(nodes).length > UtilMenu.LIMITS.logoSideMax) tree.push('LOGO_SIDE_LIMIT');
         if (autoAdd > 1) tree.push('AUTO_ADD_MULTI');
         const depth = UtilMenu.depthProblem(nodes);
         if (depth) tree.push(depth);
@@ -1029,6 +1046,66 @@ export default class UtilMenu {
         return UtilMenuTree.flatten(nodes)
             .filter((row) => row.node.kind === 'FOLDER' && UtilMenu.canAddInside(nodes, row.node.key, kind))
             .map((row) => ({ folder: row.node as MenuEditFolder, depth: row.depth }));
+    }
+
+    /**
+     * 로고 옆 항목 — 최상위 항목 중 `logoOrder` 가 있는 것, 그 차례(같으면 트리 차례). 바로가기·그룹 안 항목은 보지 않는다(최상위만 로고 옆에 둘 수 있다).
+     * @param {MenuEditNode[]} nodes - 트리.
+     * @returns {MenuEditItem[]} 로고 옆 줄에 놓일 차례의 항목.
+     */
+    static logoSideItems(nodes: MenuEditNode[]): MenuEditItem[] {
+        return nodes
+            .map((node, index) => ({ node, index }))
+            .filter((entry): entry is { node: MenuEditItem; index: number } => entry.node.kind === 'ITEM' && !entry.node.shortcut && entry.node.logoOrder !== null)
+            .sort((a, b) => a.node.logoOrder! - b.node.logoOrder! || a.index - b.index)
+            .map((entry) => entry.node);
+    }
+
+    /**
+     * 로고 옆 순서를 정리한다 — 최상위 항목은 지금 차례대로 1..n 으로 다시 매기고, 그룹 안(옮겨 들어간) 항목·바로가기의 값은 지운다.
+     * 항목을 그룹 안으로 옮기거나, 「로고 옆에 두기」를 켜고 끄거나, 지운 뒤에 부른다.
+     * @param {MenuEditNode[]} nodes - 트리.
+     * @returns {MenuEditNode[]} 정리한 트리(바뀐 노드만 새 객체).
+     */
+    static normalizeLogoSide(nodes: MenuEditNode[]): MenuEditNode[] {
+        const ranks = new Map(UtilMenu.logoSideItems(nodes).map((item, index) => [item.key, index + 1]));
+        const clearInside = (list: MenuEditNode[]): MenuEditNode[] =>
+            list.map((node) => {
+                if (node.kind === 'FOLDER') return { ...node, children: clearInside(node.children) };
+                return node.logoOrder === null ? node : { ...node, logoOrder: null };
+            });
+        return nodes.map((node) => {
+            if (node.kind === 'FOLDER') return { ...node, children: clearInside(node.children) };
+            const rank = ranks.get(node.key) ?? null;
+            return node.logoOrder === rank ? node : { ...node, logoOrder: rank };
+        });
+    }
+
+    /**
+     * 로고 옆 줄에서 한 칸 앞·뒤로 옮긴다(트리 차례는 그대로).
+     * @param {MenuEditNode[]} nodes - 트리.
+     * @param {string} key - 옮길 항목의 화면 열쇠.
+     * @param {-1 | 1} delta - -1 앞으로 · 1 뒤로.
+     * @returns {MenuEditNode[]} 바뀐 트리(끝이라 못 옮기면 그대로).
+     */
+    static moveLogoSide(nodes: MenuEditNode[], key: string, delta: -1 | 1): MenuEditNode[] {
+        const order = UtilMenu.logoSideItems(nodes).map((item) => item.key);
+        const at = order.indexOf(key);
+        const to = at + delta;
+        if (at < 0 || to < 0 || to >= order.length) return nodes;
+        [order[at], order[to]] = [order[to]!, order[at]!];
+        const ranks = new Map(order.map((k, index) => [k, index + 1]));
+        return nodes.map((node) => (node.kind === 'ITEM' && ranks.has(node.key) ? { ...node, logoOrder: ranks.get(node.key)! } : node));
+    }
+
+    /**
+     * 로고 옆 줄에서 뺀다(「로고 옆에 두기」 끄기) — 나머지는 1..n 으로 다시 매긴다.
+     * @param {MenuEditNode[]} nodes - 트리.
+     * @param {string} key - 뺄 항목의 화면 열쇠.
+     * @returns {MenuEditNode[]} 바뀐 트리.
+     */
+    static removeLogoSide(nodes: MenuEditNode[], key: string): MenuEditNode[] {
+        return UtilMenu.normalizeLogoSide(nodes.map((node) => (node.kind === 'ITEM' && node.key === key ? { ...node, logoOrder: null } : node)));
     }
 
     /**

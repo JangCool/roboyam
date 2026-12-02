@@ -12,7 +12,7 @@ import java.util.Set;
 
 /**
  * 테마별 메뉴 설정의 허용 값·처음 값·테마 기본값 — 서버의 원천이다(site-theme-layout-contract 「필드·검증」).
- * 테마 기본값은 user-web {@code util-theme.ts} 의 {@code THEMES[*]}(menuPosition·topItems·menuWidth·menuOverflow·menuStyle + {@code MENU_STYLE_FALLBACK})와 같은 값이다 —
+ * 테마 기본값은 user-web {@code util-theme.ts} 의 {@code THEMES[*]}(menuPosition·menuWidth·menuOverflow·menuStyle + {@code MENU_STYLE_FALLBACK})와 같은 값이다 —
  * 관리자 화면의 「테마 기본(…)」 안내가 이 값을 받는다. 공개 사이트의 실제 해석은 user-web 이 자기 표로 한다(두 곳을 같이 고친다).
  */
 public final class SiteThemeMenus {
@@ -21,7 +21,6 @@ public final class SiteThemeMenus {
     public static final String THEME = "THEME";
 
     public static final List<String> POSITIONS = List.of("TOP", "LEFT", "RIGHT", "TOP_LEFT", "TOP_RIGHT");
-    public static final List<String> TOP_ITEMS = List.of("LOGO", "MENU");
     public static final List<String> WIDTHS = List.of("CONTENT", "FULL");
     public static final List<String> OVERFLOWS = List.of("SCROLLBAR", "ARROWS");
 
@@ -40,10 +39,10 @@ public final class SiteThemeMenus {
 
     /** 테마 기본값(THEME 없음, 상단 띠 그룹은 늘 빈 목록) */
     private static final Map<String, SiteThemeMenu> DEFAULTS = Map.of(
-            "default", new SiteThemeMenu("LEFT", "MENU", List.of(), "CONTENT", "SCROLLBAR", BASE_STYLE, false),
-            "daum", new SiteThemeMenu("TOP", "MENU", List.of(), "CONTENT", "SCROLLBAR", BASE_STYLE, true),
-            "naver", new SiteThemeMenu("TOP", "LOGO", List.of(), "CONTENT", "SCROLLBAR", BASE_STYLE, false),
-            "irobit", new SiteThemeMenu("TOP_RIGHT", "MENU", List.of(), "FULL", "SCROLLBAR",
+            "default", new SiteThemeMenu("LEFT", List.of(), "CONTENT", "SCROLLBAR", BASE_STYLE, false),
+            "daum", new SiteThemeMenu("TOP", List.of(), "CONTENT", "SCROLLBAR", BASE_STYLE, true),
+            "naver", new SiteThemeMenu("TOP", List.of(), "CONTENT", "SCROLLBAR", BASE_STYLE, false),
+            "irobit", new SiteThemeMenu("TOP_RIGHT", List.of(), "FULL", "SCROLLBAR",
                     new SiteThemeMenu.Style("PICK", "COMPACT", "MENU", "ON", "PLAIN"), false));
 
     private SiteThemeMenus() {
@@ -51,7 +50,7 @@ public final class SiteThemeMenus {
 
     /** 저장한 적 없는 테마의 메뉴 설정 — 칸마다 테마 기본 따름 · 빈 상단 띠 그룹 · 메뉴 글자 기본 굵게는 {@link #MENU_BOLD_THEMES} 만 켬 */
     public static SiteThemeMenu initialOf(String theme) {
-        return new SiteThemeMenu(THEME, THEME, List.of(), THEME, THEME, INITIAL_STYLE, MENU_BOLD_THEMES.contains(theme));
+        return new SiteThemeMenu(THEME, List.of(), THEME, THEME, INITIAL_STYLE, MENU_BOLD_THEMES.contains(theme));
     }
 
     /** 그 테마의 기본값 — 모르는 테마는 기본 테마의 것 */
@@ -70,13 +69,12 @@ public final class SiteThemeMenus {
      * 저장 요청을 검사해 정리한 값으로 — 칸마다 {@code THEME} 또는 허용 값, 상단 띠 그룹은 숫자 ID 글자(중복 제거, {@value #BAR_GROUPS_MAX}개까지).
      * 빠진 칸도 칸 오류다(메뉴 설정 전체를 통째로 받는다) — 켬·끔인 {@code menuBold} 는 부르는 쪽이 빠진 값을 지금 값으로 채워 넘긴다.
      *
-     * @throws ValidationException {@code fields.menuPosition|topItems|barGroupIds|menuWidth|menuOverflow|menuStyle.<칸>}
+     * @throws ValidationException {@code fields.menuPosition|barGroupIds|menuWidth|menuOverflow|menuStyle.<칸>}
      */
     public static SiteThemeMenu check(SiteThemeMenu input) {
         Map<String, MessageRef> fields = new LinkedHashMap<>();
-        SiteThemeMenu in = input == null ? new SiteThemeMenu(null, null, null, null, null, null, false) : input;
+        SiteThemeMenu in = input == null ? new SiteThemeMenu(null, null, null, null, null, false) : input;
         choice(fields, "menuPosition", in.menuPosition(), POSITIONS);
-        choice(fields, "topItems", in.topItems(), TOP_ITEMS);
         List<String> bar = barGroupIds(in.barGroupIds(), fields);
         choice(fields, "menuWidth", in.menuWidth(), WIDTHS);
         choice(fields, "menuOverflow", in.menuOverflow(), OVERFLOWS);
@@ -90,7 +88,7 @@ public final class SiteThemeMenus {
         if (!fields.isEmpty()) {
             throw new ValidationException(fields);
         }
-        return new SiteThemeMenu(in.menuPosition(), in.topItems(), bar, in.menuWidth(), in.menuOverflow(), style, in.menuBold());
+        return new SiteThemeMenu(in.menuPosition(), bar, in.menuWidth(), in.menuOverflow(), style, in.menuBold());
     }
 
     private static void choice(Map<String, MessageRef> fields, String field, String value, List<String> allowed) {

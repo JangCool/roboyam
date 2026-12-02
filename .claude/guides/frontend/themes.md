@@ -2,9 +2,9 @@
 
 ## 1. 역할 및 기본 원칙
 * **테마는 사이트 설정 값 하나**다. 운영자가 고르고, 사용자 개인이 테마를 고르지 않는다.
-* **데스크톱 메뉴 배치**(사용자 결정 2026-10-28, 규칙은 `UtilMenuPosition` 한 곳·`useMenuPosition`). 레이아웃이 계산해 셸에 `menuPosition`·`topItems`·`menuWidth` 로 넘기고, 모든 셸이 모든 배치를 그린다. 모바일은 무관하다.
+* **데스크톱 메뉴 배치**(사용자 결정 2026-10-28, 규칙은 `UtilMenuPosition` 한 곳·`useMenuPosition`). 레이아웃이 계산해 셸에 `menuPosition`·`menuWidth` 로 넘기고, 모든 셸이 모든 배치를 그린다. 모바일은 무관하다.
     * **메뉴 위치**(`TOP`·`LEFT`·`RIGHT`·`TOP_LEFT`·`TOP_RIGHT`) — **회원 보기 설정(`AUTO` 가 아니면) > 운영자 설정(`THEME` 이 아니면) > 테마 기본값**(`THEMES[*].menuPosition` — default `LEFT`, daum·naver `TOP`, irobit `TOP_RIGHT`). 섞인 배치(`TOP_*`)는 운영자가 고른 그룹(`barGroupIds`, 비면 첫 최상위 그룹)만 상단, 나머지는 사이드다.
-    * **최상위 항목 위치**(그룹 밖 항목 — 홈·인기글 …, `LOGO` 로고 옆 링크 줄 · `MENU` 메뉴 안) — 운영자 설정 > 테마 기본값(`THEMES[*].topItems` — naver `LOGO`, default·daum·irobit `MENU`). 회원은 고르지 않는다.
+    * **로고 옆 링크 줄** — 배치 설정이 아니라 메뉴 항목마다 운영자가 「로고 옆에 두기」(`logoOrder`)를 켠다(menu-logo-side-contract). 켠 항목이 있으면 모든 셸과 모바일 상단 바가 그리고, 그 항목은 막대·사이드에서 빠진다. 예전 「최상위 항목 위치」(`topItems`)는 없앴다(2026-12-02).
     * **상단 메뉴 폭**(`CONTENT` 본문 폭 · `FULL` 화면 좌우 끝까지) — 운영자 설정(`THEME` 이 아니면) > 테마 기본값(`THEMES[*].menuWidth` — 지금은 모두 `CONTENT`). 회원은 고르지 않는다. `FULL` 은 상단 메뉴 상자(바탕·테두리)만 창 폭으로 늘리고 **메뉴 항목의 시작은 본문 열 왼쪽 끝 그대로**(로고·본문과 정렬 유지)다. 상단 메뉴가 없는 배치(`LEFT`·`RIGHT`)에서는 셸이 쓰지 않는다.
       다음식 메뉴 카드(`DaumMenuBar` `full`)는 창 폭 흰 띠(반경 0 — `.shell-card[data-menu-width='FULL']`)가 되고, 바탕이 이미 창 폭인 기본 테마 `AppTopMenu`·네이버식 탭 바는 두 값의 모양이 같다.
     * **메뉴가 넘칠 때**(`SCROLLBAR` 줄 아래 얇은 스크롤 · `ARROWS` 줄 양끝 화살표 단추, 사용자 결정 2026-10-28) — 운영자 설정(`THEME` 이 아니면) > 테마 기본값(`THEMES[*].menuOverflow` — 지금은 모두 `SCROLLBAR`). 회원은 고르지 않는다. 레이아웃이 셸에 `menuOverflow` 로 넘기고 셸은 자기 가로 메뉴 줄에 그대로 전한다.
@@ -94,7 +94,7 @@ components/themes/<테마>/      # 그 테마만의 슬롯 컴포넌트: NaverSh
 
 ### 2-5. 새 테마를 추가할 때
 * 지금 테마: `default` · `daum`(다음식) · `naver`(네이버식) · `irobit`(아이로빗 테마) — `utils/util-theme.ts` `THEMES`. 서버 `SiteThemes.IDS` 에도 있어야 운영자가 고를 수 있다(지금 서버에는 `default` 하나 — 관리자 화면은 `irobit` 을 목업으로 덧붙인다). 개발 모드에서만 주소 `?theme=<id>`·`?menu=top|left|right|top-left|top-right|theme`·`?top=logo|menu|theme`·`?bar=<그룹ID,…>|first`·`?width=content|full|theme`·`?overflow=scrollbar|arrows|theme` · 메뉴 모양 `?sidegroups=column|pick|theme`·`?menusize=normal|compact|theme`·`?mobilemenu=picked|menu|theme`·`?sticky=on|off|theme`·`?mheader=brand|plain|theme`(운영자 값 자리) 로 미리 본다(`useTheme`, 탭에 기억).
-* **아이로빗 테마(`irobit`, 사용자 결정 2026-10-28)** = 다음식 겉모양 + 아이로빗 기본 배치. 기본값 `menuPosition: TOP_RIGHT`(흰 메뉴 카드 GNB · 둘째 줄 즐겨찾기 줄(없으면 첫 최상위 그룹 = 기본 즐겨찾기 그룹) · 나머지 그룹은 GNB 탭(`sideGroupStyle: PICK`) — 누른 그룹만 오른쪽 사이드) · `topItems: MENU`(홈·인기글 … 이 GNB 맨 앞) · `menuWidth: FULL`(메뉴 카드가 창 좌우 끝까지) ·
+* **아이로빗 테마(`irobit`, 사용자 결정 2026-10-28)** = 다음식 겉모양 + 아이로빗 기본 배치. 기본값 `menuPosition: TOP_RIGHT`(흰 메뉴 카드 GNB · 둘째 줄 즐겨찾기 줄(없으면 첫 최상위 그룹 = 기본 즐겨찾기 그룹) · 나머지 그룹은 GNB 탭(`sideGroupStyle: PICK`) — 누른 그룹만 오른쪽 사이드) · `menuWidth: FULL`(메뉴 카드가 창 좌우 끝까지) ·
   `menuStyle`(위 「메뉴 모양」 표의 아이로빗 기본 — `menuSize: COMPACT` · 붙이기 · 모바일 메뉴 + 즐겨찾기 두 줄·흰 바). 모두 운영자가 칸마다 바꿀 수 있다.
   **다음식 부품을 재사용한다(복사 금지)**: `THEMES.irobit.slots` 가 daum 과 같은 슬롯 로더(`daumSlots` — `DaumShell`·`DaumPostList`)를 가리키고 홈만 `{ ...daumSlots, home: IrobitHome }` 로 덮으며, `main.css` 의 다음식 값은 `html:is([data-theme='daum'], [data-theme='irobit'])` 로 함께 쓴다. 아이로빗만 바꿀 값은 `main.css` 끝의 `html[data-theme='irobit']` 자리에 역할 변수로 덮는다(홈 가젯: 카드 안 여백 · 머리 아이콘 주 색상 칩 · 작은 「더보기」). 메뉴 모양(모바일 상단 바·붙이기)은 테마 이름이 아니라 설정 속성(`data-mobile-header`·`data-sticky-menu`)에 묶는다.
   **아이로빗 홈**(사용자 결정 2026-10-28 — 「로봇과 AI, 쉽게 풀어 함께 이야기해요」, 뉴스 포털처럼 빽빽하지 않게): 목업 기본 배치(24칸) = 본문 넓은 열 17칸(하이라이트 큰 글 1 + 작은 글 3 · 지금 뜨는 글 순위 6 두 열 · 영상·짤 한 줄 4칸 · 방금 올라온 글 두 열 8줄) + 오른쪽 열 7칸(공동구매 · 인기 소모임). 머리는 막대 대신 아이콘 + 제목(색은 주 색상 하나), 게시판 이름 회색, 구분선·NEW 없음. 목업 배치는 `home-gadget-mock.ts` `irobit()`(관리자 편집기 목업 `home-layout-mock.ts` 와 같은 자리).
@@ -103,7 +103,7 @@ components/themes/<테마>/      # 그 테마만의 슬롯 컴포넌트: NaverSh
   **편집도 실제 화면에서 한다**: 관리자가 「편집」이면 `useAdminPreview().editing` 이 켜져 `GadgetGrid` 가 실제 가젯 위에 손잡이 층(끌기 = 옮기기 · 오른쪽 아래 = 크기 · × = 빼기)을 얹고, 놓은 칸·크기·빼기만 관리자에게 알린다(`irobit:admin-preview-layout`).
   배치 계산(최소 크기·밀기·위로 당기기)과 저장은 관리자 `GadgetLayoutEditor`(배치의 주인)가 하고 바뀐 배치를 다시 보낸다. 관리자 쪽에서 가젯을 흉내 내 그리는 미리보기는 두지 않는다.
   셸·홈 부품은 이 모드를 몰라도 된다(상태만 바뀐다) — 새 테마 설정 칸을 만들면 관리자 메시지 읽기(`UtilAdminPreview.read`·플러그인)에도 한 줄 더한다.
-* 겉모양이 같은 테마는 이렇게 **슬롯 로더와 CSS 선택자를 묶어** 만들고, 기본값(`menuPosition`·`topItems`·`menuWidth`·`menuOverflow`·`menuStyle`)만 다르게 선언한다.
+* 겉모양이 같은 테마는 이렇게 **슬롯 로더와 CSS 선택자를 묶어** 만들고, 기본값(`menuPosition`·`menuWidth`·`menuOverflow`·`menuStyle`)만 다르게 선언한다.
 1. 테마 id 를 정하고 토큰(변수·프리셋)을 채운다.
 2. 달라지는 모양은 2단계 CSS 로 처리한다.
 3. 구조가 달라지는 항목만 슬롯 컴포넌트를 만들고 테마 선언에 한 줄 추가한다. 나머지는 기본 테마가 채운다.

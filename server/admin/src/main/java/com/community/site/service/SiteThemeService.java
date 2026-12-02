@@ -141,7 +141,6 @@ public class SiteThemeService {
     private static Map<String, Object> flat(SiteThemeMenu m) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("menuPosition", m.menuPosition());
-        out.put("topItems", m.topItems());
         out.put("barGroupIds", String.join(",", m.barGroupIds()));
         out.put("menuWidth", m.menuWidth());
         out.put("menuOverflow", m.menuOverflow());
@@ -157,8 +156,8 @@ public class SiteThemeService {
 
     private static SiteThemeResponse view(String current, String menuTheme, SiteThemeMenu menu, String publicUrl) {
         Map<String, SiteThemeMenu> defaults = SiteThemeMenus.allDefaults();
-        return new SiteThemeResponse(current, SiteThemes.IDS, menuTheme, menu.menuPosition(), menu.topItems(), menu.barGroupIds(), menu.menuWidth(),
-                menu.menuOverflow(), menu.style(), menu.menuBold(), pick(defaults, SiteThemeMenu::menuPosition), pick(defaults, SiteThemeMenu::topItems),
+        return new SiteThemeResponse(current, SiteThemes.IDS, menuTheme, menu.menuPosition(), menu.barGroupIds(), menu.menuWidth(),
+                menu.menuOverflow(), menu.style(), menu.menuBold(), pick(defaults, SiteThemeMenu::menuPosition),
                 pick(defaults, SiteThemeMenu::menuWidth), pick(defaults, SiteThemeMenu::menuOverflow), pick(defaults, SiteThemeMenu::style),
                 publicUrl == null || publicUrl.isBlank() ? null : publicUrl);
     }

@@ -8,6 +8,9 @@ export default {
     // 로고 보관함
     libraryTitle: '로고 보관함',
     libraryIntro: '로고 한 벌은 4칸(한글·영문 × 밝은·어두운 바탕용)이에요. 여러 벌을 올려 두고 아래 「보이기 규칙」에서 언제 어떤 로고를 보일지 정해요.',
+    mobileTextOnlyLabel: '모바일 상단에서 로고 캐릭터 숨기기',
+    mobileTextOnlyHelp: '켜면 휴대폰 상단 바에 로고의 글자 부분만 보여요. 직접 올린 로고는 전체가 보일 수 있어요. PC 화면·로그인 화면의 로고는 그대로예요.',
+    mobileTextOnlySaved: '모바일 상단 로고 설정을 저장했어요',
     createButton: '새 로고 올리기',
     loadFailed: '로고 보관함을 불러오지 못했어요',
     badgeDefault: '기본 로고',

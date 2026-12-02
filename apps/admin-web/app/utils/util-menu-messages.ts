@@ -33,7 +33,7 @@ export default class UtilMenuMessages {
     /** 트리 전체 문제 → 문구 */
     static treeProblem(t: Translate, code: MenuTreeProblem): string {
         const L = UtilMenu.LIMITS;
-        return t(`menuConfig.treeProblem.${code}`, { nodes: L.nodes, tabs: L.mobileTabs, folder: L.folderDepth, item: L.itemDepth });
+        return t(`menuConfig.treeProblem.${code}`, { nodes: L.nodes, tabs: L.mobileTabs, logo: L.logoSideMax, folder: L.folderDepth, item: L.itemDepth });
     }
 
     /** 옮기기가 막힌 이유 → 문구 */

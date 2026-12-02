@@ -24,7 +24,6 @@ import UtilMenuPosition, {
     type SiteMenuSetting,
     type SiteMenuStyle,
     type SiteMenuWidthSetting,
-    type SiteTopItemsSetting,
 } from '~/utils/util-menu-position';
 import UtilTheme, { type ThemeId } from '~/utils/util-theme';
 import UtilCacheArea from '~/utils/util-cache-area';
@@ -54,7 +53,6 @@ export default defineNuxtPlugin(async () => {
     // `useTheme` 와 같은 상태 — 운영자 설정 모양 그대로 덮는다(해석은 `useMenuPosition`·`useMenuStyle` 이 테마 기본과 함께 한다)
     const theme = useState<ThemeId | undefined>('site-theme');
     const menu = useState<SiteMenuSetting | undefined>('site-menu-position');
-    const top = useState<SiteTopItemsSetting | undefined>('site-top-items');
     const bar = useState<string[] | undefined>('site-bar-groups');
     const width = useState<SiteMenuWidthSetting | undefined>('site-menu-width');
     const overflow = useState<SiteMenuOverflowSetting | undefined>('site-menu-overflow');
@@ -85,7 +83,6 @@ export default defineNuxtPlugin(async () => {
         theme.value = UtilTheme.normalize(msg.theme);
         if (msg.menu) {
             menu.value = UtilMenuPosition.readSite(msg.menu.menuPosition);
-            top.value = UtilMenuPosition.readSiteTopItems(msg.menu.topItems);
             bar.value = UtilMenuPosition.readBarGroupIds(msg.menu.barGroupIds);
             width.value = UtilMenuPosition.readSiteWidth(msg.menu.menuWidth);
             overflow.value = UtilMenuPosition.readSiteOverflow(msg.menu.menuOverflow);

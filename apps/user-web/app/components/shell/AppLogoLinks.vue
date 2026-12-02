@@ -1,6 +1,7 @@
 <template>
     <!--
-        로고 옆 작은 링크 줄(데스크톱) — 최상위 항목(그룹 밖에 놓인 항목 — 홈·인기글 …)을 운영자가 「로고 옆」(`topItems = LOGO`)으로 정했을 때 셸이 로고 다음에 놓는다.
+        로고 옆 작은 링크 줄 — 운영자가 메뉴 관리에서 「로고 옆에 두기」를 켠 최상위 항목(`logoOrder` 차례, menu-logo-side-contract). 항목이 없으면 아무것도 그리지 않는다.
+        모바일 상단 바(`AppHeader` — 테마 공통)와 데스크톱 셸(기본 = 같은 `AppHeader`, 다음식·네이버식 = 자기 윗줄)이 로고 다음에 놓는다. 공지 띠 규칙(`useNoticeInBar`)은 적용하지 않는다(늘 보인다).
         데이터는 다른 메뉴와 같은 `useMenuItems('logo')`(`UtilMenu.split` 의 `logo` 몫), 링크는 `AppMenuLink`, 지금 있는 곳은 `aria-current="page"` + 굵은 글자.
         흐린 글자·진한 글자는 `text-muted-color`·`text-color` 라 흰 윗줄에서는 일반 색, 주 색상 바(`.app-nav`, 기본 테마) 위에서는 흰 글자다. 사이 구분선은 글자색을 옅게 쓴다.
         이름의 글자 색·굵게·배지는 다른 메뉴와 같은 `AppMenuItemLabel`(좁은 줄이라 작은 배지 `compact`). 고른 글자 색은 지금 있는 곳·hover 에서도 유지된다.
@@ -43,7 +44,7 @@ const { bar } = useMenuItems('logo');
 /** 링크 줄(`AppScrollRow`)과 그 안의 스크롤 상자 — 지금 있는 곳 가운데로 끌어오기가 쓴다 */
 const { row, scroller } = useScrollRowRef();
 
-/** 링크 줄 — 로고 몫은 최상위 항목뿐이라 제목 없는 구역의 항목들이다 */
+/** 링크 줄 — 로고 몫은 최상위 항목뿐이라 제목 없는 구역의 항목들이다(`UtilMenu.split` 이 logoOrder 차례로 준다) */
 const rows = computed(() => bar.value.flatMap((section) => section.entries.flatMap((entry) => (entry.kind === 'item' ? [entry.row] : []))));
 
 // 지금 있는 곳이 화면 밖이면 가운데로 끌어온다(다른 가로 메뉴와 같은 방식)

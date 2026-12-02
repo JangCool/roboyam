@@ -8,6 +8,8 @@
         로그인이 필요한 앱 화면을 고르면 보이는 대상을 「로그인」으로 바꿔 준다(모두·비로그인으로는 저장할 수 없다).
         목록에서 고른 화면을 「주소 직접 입력」으로 바꾸면 이름이 필수가 되므로, 이름이 비었으면 그 화면 이름을 채운다. [적용]은 트리(저장 전)에만 반영한다.
         바로가기(`shortcut`)는 연결 게시판을 바꿀 수 없다 — 종류 바꾸기·대상 고르기 대신 게시판과 원래 자리만 보이고, 모바일 탭 칸이 없다(이름·영문명·보이기·보이는 대상·구분선은 고친다).
+        로고 옆에 두기(SIDE 그룹, 바로가기 제외 — menu-logo-side-contract): 최상위 항목(넣을 곳 「맨 위」)일 때만 켤 수 있고, 그룹 안이면 안내 한 줄. 켜면 로고 옆 줄의 맨 뒤에 붙는다
+          (순서는 트리 위 「로고 옆 메뉴」 목록에서 바꾼다). 한 그룹에 `LIMITS.logoSideMax` 개까지 — 다 찼으면 꺼진 항목은 켤 수 없다.
     -->
     <Dialog :visible="visible" modal :draggable="false" :header="header" :style="{ width: 'min(36rem, calc(100vw - 2rem))' }" @update:visible="(v: boolean) => emit('update:visible', v)">
         <!-- ① 연결 종류 -->
@@ -127,6 +129,14 @@
                 <p class="m-0 text-xs text-muted-color">{{ t('menuConfig.mobileTabHelp', { n: tabCount + (form.mobileTab ? 1 : 0), max: UtilMenu.LIMITS.mobileTabs }) }}</p>
             </div>
 
+            <div v-if="side && !form.shortcut" class="flex flex-col gap-1">
+                <div class="flex items-center gap-2">
+                    <ToggleSwitch v-model="logoSide" :input-id="`${formId}-logo`" :disabled="!topLevel || (logoSideFull && !logoSide)" data-testid="menu-logo-side" />
+                    <label :for="`${formId}-logo`" class="text-sm" :class="topLevel ? 'cursor-pointer' : 'text-muted-color'">{{ t('menuConfig.field.logoSide') }}</label>
+                </div>
+                <p class="m-0 text-xs text-muted-color">{{ logoSideHelp }}</p>
+            </div>
+
             <MenuDividerField v-if="side" v-model="form.divider" :top-level="topLevel" />
         </form>
 
@@ -157,6 +167,8 @@ interface Props {
     linked: Map<string, MenuLinkedTarget>;
     /** 이 항목을 뺀 모바일 탭 수 */
     tabCount?: number;
+    /** 이 항목을 뺀 로고 옆 항목 수 */
+    logoSideCount?: number;
     /** 고칠 항목이 최상위인가(구분선은 최상위만) — 추가할 때는 넣을 곳으로 정한다 */
     editTopLevel?: boolean;
     /** 바로가기를 고칠 때 원래 자리 안내(「원래 자리: 커뮤니티」) — 그 밖에는 빈 글자 */
@@ -165,7 +177,7 @@ interface Props {
     serverErrors?: Record<string, string>;
 }
 
-const props = withDefaults(defineProps<Props>(), { item: null, parents: () => [], parentKey: '', tabCount: 0, editTopLevel: true, shortcutOrigin: '', serverErrors: () => ({}) });
+const props = withDefaults(defineProps<Props>(), { item: null, parents: () => [], parentKey: '', tabCount: 0, logoSideCount: 0, editTopLevel: true, shortcutOrigin: '', serverErrors: () => ({}) });
 const emit = defineEmits<{ (e: 'update:visible', value: boolean): void; (e: 'save', item: MenuEditItem, parentKey: string | null): void }>();
 
 const { t } = useI18n();
@@ -210,6 +222,20 @@ const typeDef = computed(() => (form.value ? UtilMenu.typeOf(form.value.targetTy
 const currentKind = computed(() => (form.value ? UtilMenu.kindOf(form.value.targetType) : undefined));
 const needsLabel = computed(() => form.value?.targetType === 'PATH' || form.value?.targetType === 'URL');
 const tabsFull = computed(() => props.tabCount >= UtilMenu.LIMITS.mobileTabs);
+const logoSideFull = computed(() => props.logoSideCount >= UtilMenu.LIMITS.logoSideMax);
+/** 로고 옆에 두기 — 켜면 원래 순서(이미 로고 옆이던 항목) 또는 맨 뒤, 끄면 null */
+const logoSide = computed<boolean>({
+    get: () => topLevel.value && form.value?.logoOrder != null,
+    set: (on) => {
+        if (form.value) form.value.logoOrder = on ? (props.item?.logoOrder ?? UtilMenu.LOGO_ORDER_LAST) : null;
+    },
+});
+const logoSideHelp = computed(() => {
+    if (!topLevel.value) return t('menuConfig.logoSideTopOnly');
+    const max = UtilMenu.LIMITS.logoSideMax;
+    if (logoSideFull.value && !logoSide.value) return t('menuConfig.logoSideFull', { max });
+    return t('menuConfig.logoSideHelp', { n: props.logoSideCount + (logoSide.value ? 1 : 0), max });
+});
 const targetName = computed(() => (form.value ? UtilMenuMessages.targetName(t, form.value, props.ctx, localizedName) : ''));
 const followHelp = computed(() => (needsLabel.value ? '' : targetName.value ? t('menuConfig.followHelp', { name: targetName.value }) : t('menuConfig.followHelpEmpty')));
 const audienceNote = computed(() => (audienceChanged.value ? t('menuConfig.audienceAuto') : ''));
@@ -350,6 +376,8 @@ async function apply() {
             badge: value.badge.trim(),
             minGrade: value.audience === 'GRADE_MIN' ? value.minGrade : null,
             mobileTab: side.value && value.mobileTab && !value.shortcut,
+            // 로고 옆은 SIDE 그룹의 최상위 항목만(그룹 안에 넣으면 끈다)
+            logoOrder: side.value && topLevel.value && !value.shortcut ? value.logoOrder : null,
             newTab: value.targetType === 'PATH' || value.targetType === 'URL' ? value.newTab : false,
             nameArt: built,
         },

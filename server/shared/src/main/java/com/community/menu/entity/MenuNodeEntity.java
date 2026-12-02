@@ -68,6 +68,9 @@ public class MenuNodeEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private String nameArt;
 
+    /** 로고 옆 메뉴 순서 — null = 로고 옆 아님, 1부터(최상위 항목만, V291) */
+    private Integer logoOrder;
+
     protected MenuNodeEntity() {
     }
 
@@ -102,6 +105,8 @@ public class MenuNodeEntity {
         boolean art = node.drawsNameArt();
         entity.nameStyle = art ? MenuNode.NAME_STYLE_LOGO : MenuNode.NAME_STYLE_TEXT;
         entity.nameArt = art ? MenuSettingsJson.writeNameArt(node.nameArt()) : null;
+        // 로고 옆은 최상위 항목만(DB CHECK ck_menu_nodes_logo_order)
+        entity.logoOrder = node.isItem() && parentId == null ? node.logoOrder() : null;
         return entity;
     }
 
@@ -109,7 +114,7 @@ public class MenuNodeEntity {
     public MenuNode toNode() {
         return new MenuNode(id, kind, label, nameEn, visible, audience, minGrade, collapsible, collapsed, autoAdd, targetType, targetId, targetKey,
                 MenuSettingsJson.read(settings), mobileTab, java.util.List.of(), divider, linkClick, shortcut, textColor, bold, badge, nameStyle,
-                MenuSettingsJson.readNameArt(nameArt));
+                MenuSettingsJson.readNameArt(nameArt), logoOrder);
     }
 
     public Long getId() {

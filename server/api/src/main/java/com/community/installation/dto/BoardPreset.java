@@ -116,12 +116,14 @@ public record BoardPreset(String id, String name, String nameEn, String descript
      *       — 등급 키는 설치마다 달라 {@code GRADE_MIN} 은 받지 않는다).</li>
      *   <li>항목의 이름 모양(V258): {@code nameStyle}(비우면 {@code TEXT} · {@code LOGO}) · {@code nameArt}({@code LOGO} 면 필수 — {@code {d, w, h, em, sw}}, 관리자 화면이 만드는 것과 같은 개구체 패스를
      *       미리 굳혀 둔다). 폴더는 쓰지 않는다.</li>
+     *   <li>로고 옆 메뉴(V291): {@code logoOrder}(비우면 로고 옆 아님, 1 이상) — 최상위 항목만, 5개까지. 폴더·폴더 안 항목은 쓰지 않는다.</li>
      *   <li>공통: {@code visible}(비우면 보임).</li>
      * </ul>
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record MenuEntry(String type, String key, String slug, String label, String nameEn, String audience, Boolean visible, Boolean mobileTab,
-                            Boolean autoAdd, Boolean collapsible, Boolean collapsed, List<MenuEntry> children, String nameStyle, MenuNameArt nameArt) {
+                            Boolean autoAdd, Boolean collapsible, Boolean collapsed, List<MenuEntry> children, String nameStyle, MenuNameArt nameArt,
+                            Integer logoOrder) {
 
         public static final String FOLDER = "FOLDER";
         public static final String BUILTIN = "BUILTIN";

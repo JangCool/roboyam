@@ -18,7 +18,7 @@
             {{ t('shell.skipToContent') }}
         </a>
 
-        <component :is="shell" :inner="inner" :side-menu="sideMenu" :menu-position="menuPosition" :top-items="topItems" :menu-width="menuWidth" :menu-overflow="menuOverflow">
+        <component :is="shell" :inner="inner" :side-menu="sideMenu" :menu-position="menuPosition" :menu-width="menuWidth" :menu-overflow="menuOverflow">
             <!-- 헤더 아래(테마가 놓는 자리) — 정지 중 안내(7-2, design 20-system 3)는 기간 정지·영구 정지 계정에만 보이고 제재 안내(`/sanction`)로 이어 준다(모바일은 상단 탭 위).
                  상단 가로 탭은 모바일 전용이고, 이메일 인증 전 안내는 로그인은 됐지만 글·댓글·추천·쪽지는 인증 뒤에 할 수 있다는 안내다 -->
             <template #after-header>
@@ -91,7 +91,7 @@ const meMenu = computed(() => {
 const { theme } = useTheme();
 const shell = computed(() => UtilTheme.resolve(theme.value, 'shell'));
 /** 데스크톱 메뉴 배치 — 위치(회원 보기 설정 > 운영자 설정 > 테마 기본값)·최상위 항목 위치·상단 메뉴 폭(운영자 > 테마 기본)(`useMenuPosition`). 각 배치의 모양은 셸이 정한다 */
-const { position: menuPosition, topItems, menuWidth, menuOverflow } = useMenuPosition();
+const { position: menuPosition, menuWidth, menuOverflow } = useMenuPosition();
 
 // 게시판 목록(색 점 판정·기본 메뉴·허브·글쓰기가 쓴다)과 메뉴(`GET /api/menu` — 메뉴·탭·허브가 모두 쓴다)는 앱이 열릴 때 한 번 받는다.
 // 실패해도 화면은 뜬다(메뉴를 못 받으면 게시판 목록으로 기본 메뉴를 그리고 다시 시도가 보인다). 로그인·로그아웃으로 사용자가 바뀌면 `useMenu` 가 메뉴를 다시 받는다

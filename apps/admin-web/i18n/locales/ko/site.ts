@@ -149,10 +149,6 @@ export default {
     menuPositionTopLeft: '상단 + 사이드 왼쪽',
     menuPositionTopRight: '상단 + 사이드 오른쪽',
     // 최상위 항목 위치 — 그룹 밖에 놓인 항목(홈·인기글 …). 회원은 고르지 않는다
-    topItemsLabel: '최상위 항목 위치',
-    topItemsHint: '그룹 밖에 놓인 메뉴 항목(홈·인기글 등)을 PC 화면의 로고 옆 링크 줄에 둘지, 메뉴 안에 둘지 정해요. 모바일 화면에는 적용되지 않아요.',
-    topItemsLogo: '로고 옆',
-    topItemsMenu: '메뉴 안',
     // 상단 메뉴 폭 — 상단 메뉴가 있는 배치에서만 쓰인다. 회원은 고르지 않는다
     menuWidthLabel: '상단 메뉴 폭',
     menuWidthHint: 'PC 화면의 상단 메뉴를 본문 폭으로 둘지, 화면 좌우 끝까지 늘릴지 정해요. 메뉴 항목은 늘려도 본문 왼쪽 끝에 맞춰 시작해요. 상단 메뉴가 있는 메뉴 위치에서만 적용되고, 모바일 화면에는 적용되지 않아요.',

@@ -4,7 +4,7 @@ import type { MenuBoardRef, MenuDivider, MenuGroupNode, MenuItemNode, MenuNameAr
 import UtilBoard from '~/utils/util-board';
 import type { ColorStyle } from '~/utils/util-board';
 import UtilColor from '~/utils/util-color';
-import type { MenuBarScope, TopItemsPosition } from '~/utils/util-menu-position';
+import type { MenuBarScope } from '~/utils/util-menu-position';
 
 /**
  * 메뉴 규칙 — 햄버거(모바일)·왼쪽/오른쪽 사이드 메뉴(세로)·상단 메뉴(가로)·모바일 상단 탭·`/boards` 모음이 **같은 트리·같은 판정**을 쓰도록 한 곳에 둔다.
@@ -107,16 +107,15 @@ export interface MenuBarSection {
  */
 export type MenuScope = 'all' | 'bar' | 'side' | 'logo';
 
-/** 데스크톱 메뉴 배치 — 최상위 항목 위치 + 상단 막대 범위(`UtilMenuPosition.barScope`) */
+/** 데스크톱 메뉴 배치 — 상단 막대 범위(`UtilMenuPosition.barScope`). 로고 옆은 배치가 아니라 항목마다 정한다(`MenuItemNode.logoOrder`) */
 export interface MenuLayout {
-    topItems: TopItemsPosition;
     bar: MenuBarScope;
 }
 
 /** 나눈 결과 — 각 자리가 그릴 노드(원래 트리의 노드를 그대로 쓴다) */
 export interface MenuSplit {
-    /** 로고 옆 작은 링크 줄 — 최상위 항목(`topItems = LOGO` 일 때만) */
-    logo: MenuNode[];
+    /** 로고 옆 작은 링크 줄 — 운영자가 「로고 옆에 두기」를 켠 최상위 항목(`logoOrder` 차례) */
+    logo: MenuItemNode[];
     /** 상단 막대 */
     bar: MenuNode[];
     /** 사이드 메뉴 */
@@ -272,6 +271,8 @@ function readNode(raw: unknown, depth: number): MenuNode | null {
             bold: raw.bold === true,
             badge: readBadge(raw.badge),
             nameArt: readNameArt(raw.nameArt),
+            // 최상위 항목만 의미가 있다(서버가 그룹 안 항목에는 주지 않는다) — 나눌 때 최상위만 본다(`UtilMenu.split`)
+            logoOrder: typeof raw.logoOrder === 'number' && Number.isFinite(raw.logoOrder) ? raw.logoOrder : null,
         };
     }
     return null;
@@ -539,7 +540,7 @@ export default class UtilMenu {
      * @param {readonly MenuNode[]} nodes - 메뉴 트리.
      * @returns {MenuItemNode[]} 최상위 항목들.
      */
-    static topItems(nodes: readonly MenuNode[]): MenuItemNode[] {
+    static rootItems(nodes: readonly MenuNode[]): MenuItemNode[] {
         return nodes.filter((node): node is MenuItemNode => node.kind === 'ITEM');
     }
 
@@ -570,6 +571,7 @@ export default class UtilMenu {
 
     /**
      * 모바일 상단 탭에 올릴 항목 — 서버가 준 ID 순서 그대로, 트리에서 찾지 못한 ID 는 건너뛴다(화면이 순서를 다시 계산하지 않는다).
+     * 로고 옆 항목(logoOrder 있음)은 상단 바 로고 옆 줄에 이미 있으므로 건너뛴다(menu-logo-side-contract — 모바일 첫 줄에 다시 나오지 않는다).
      * @param {readonly MenuNode[]} nodes - 메뉴 트리.
      * @param {readonly string[]} ids - `mobileTabs` — 탭 항목의 ID 배열.
      * @returns {MenuItemNode[]} 탭 항목들.
@@ -579,7 +581,7 @@ export default class UtilMenu {
         const out: MenuItemNode[] = [];
         for (const id of ids) {
             const item = byId.get(id);
-            if (item) out.push(item);
+            if (item && item.logoOrder === null) out.push(item);
         }
         return out;
     }
@@ -717,7 +719,8 @@ export default class UtilMenu {
 
     /**
      * 데스크톱 메뉴 배치에 따라 트리를 로고 옆 · 상단 막대 · 사이드로 나눈다 — 모든 셸·메뉴 부품이 이 한 규칙을 쓴다(`useMenuItems(scope)`).
-     * - 최상위 항목(그룹 밖에 놓인 항목 — 홈·인기글 …): `LOGO` 면 로고 옆에만, `MENU` 면 메뉴 안(상단 막대가 있으면 막대, 없으면 사이드).
+     * - 로고 옆: 운영자가 「로고 옆에 두기」를 켠 최상위 항목(`logoOrder` 있음)만, `logoOrder` 차례(같으면 트리 차례). 이 항목은 막대·사이드에 다시 나오지 않는다(menu-logo-side-contract).
+     * - 나머지 최상위 항목(그룹 밖에 놓인 항목 — 홈·인기글 …): 메뉴 안(상단 막대가 있으면 막대, 없으면 사이드).
      * - 최상위 그룹: `ALL` 이면 모두 막대, `NONE` 이면 모두 사이드, 그룹 ID 목록이면 고른 그룹은 막대·나머지는 사이드.
      *   고른 ID 가 비었거나 지금 트리에 없는 ID 뿐이면 **첫 최상위 그룹 하나**를 막대에 둔다.
      * - 막대는 **언제나 트리 차례 그대로**다(사용자 결정 2026-10-29 — 차례의 주인은 메뉴 관리. 섞인 배치에서도 항목을 앞에 모으지 않는다: 그룹 뒤에 둔 항목은 막대에서도 그룹 뒤).
@@ -727,9 +730,9 @@ export default class UtilMenu {
      * @returns {MenuSplit} 자리별 노드.
      */
     static split(nodes: readonly MenuNode[], layout: MenuLayout): MenuSplit {
-        const items = nodes.filter((node) => node.kind === 'ITEM');
-        const logo = layout.topItems === 'LOGO' ? items : [];
-        const inMenu = layout.topItems === 'LOGO' ? nodes.filter((node) => node.kind === 'GROUP') : [...nodes];
+        const logo = UtilMenu.logoItems(nodes);
+        const logoIds = new Set(logo.map((item) => item.id));
+        const inMenu = nodes.filter((node) => !logoIds.has(node.id));
         if (layout.bar === 'ALL') return { logo, bar: inMenu, side: [] };
         if (layout.bar === 'NONE') return { logo, bar: [], side: inMenu };
 
@@ -740,9 +743,31 @@ export default class UtilMenu {
         const barIds = new Set(barGroups.map((group) => group.id));
         return {
             logo,
-            bar: nodes.filter((node) => (node.kind === 'ITEM' ? layout.topItems === 'MENU' : barIds.has(node.id))),
+            bar: inMenu.filter((node) => node.kind === 'ITEM' || barIds.has(node.id)),
             side: groups.filter((group) => !barIds.has(group.id)),
         };
+    }
+
+    /**
+     * 로고 옆 항목 — 최상위 항목 중 `logoOrder` 가 있는 것, `logoOrder` 차례(같으면 트리 차례). 그룹 안 항목은 보지 않는다(서버도 최상위만 허락한다).
+     * @param {readonly MenuNode[]} nodes - 메뉴 트리.
+     * @returns {MenuItemNode[]} 로고 옆 항목(없으면 빈 목록).
+     */
+    static logoItems(nodes: readonly MenuNode[]): MenuItemNode[] {
+        return nodes
+            .filter((node): node is MenuItemNode => node.kind === 'ITEM' && node.logoOrder !== null)
+            .map((item, index) => ({ item, index }))
+            .sort((a, b) => a.item.logoOrder! - b.item.logoOrder! || a.index - b.index)
+            .map(({ item }) => item);
+    }
+
+    /**
+     * 로고 옆 항목을 뺀 트리 — 모바일 첫 줄·격자처럼 「로고 옆 항목은 다시 나오지 않는」 자리가 쓴다. 그룹 안은 그대로(로고 옆은 최상위만).
+     * @param {readonly MenuNode[]} nodes - 메뉴 트리.
+     * @returns {MenuNode[]} 로고 옆 항목을 뺀 최상위 노드들.
+     */
+    static withoutLogoItems(nodes: readonly MenuNode[]): MenuNode[] {
+        return nodes.filter((node) => node.kind !== 'ITEM' || node.logoOrder === null);
     }
 
     /**

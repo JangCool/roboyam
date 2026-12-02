@@ -4,7 +4,7 @@
         메뉴 위치(`menuPosition`, 레이아웃이 정한다): TOP(테마 기본값) = 윗줄 아래 흰 메뉴 카드(GNB · 즐겨찾기 줄, `DaumMenuBar`) ·
           LEFT·RIGHT = 메뉴 카드를 빼고 본문 옆에 흰 카드 모양 세로 메뉴(`AppSideMenu` + `shell-card`, 폭 176, 창 위 16px 에 붙고 안에서 스크롤) ·
           TOP_LEFT·TOP_RIGHT = 메뉴 카드(운영자가 고른 상단 띠 그룹) + 세로 메뉴(나머지 그룹) — 나누기는 `UtilMenu.split`.
-        최상위 항목(`topItems`): MENU(테마 기본값) = 메뉴 안 · LOGO = 로고 옆 서비스 링크 자리의 링크 줄(`AppLogoLinks`, 다음식은 16px — `main.css`).
+        로고 옆 메뉴: 운영자가 메뉴 항목마다 「로고 옆에 두기」를 켠 항목 — 로고 옆 서비스 링크 자리의 링크 줄(`AppLogoLinks`, 다음식은 16px — `main.css`). 없으면 줄 없음.
         모바일(md 미만)은 테마 공통 — 기본 상단 바(`AppHeader`, 안쪽 화면이면 숨김)를 그대로 쓰고 이 윗줄·카드는 숨는다. 하단 탭·드로어·상단 탭은 레이아웃이 그린다.
         props·slots 계약은 `ThemeShell.types.ts`. `sideMenu=false`(글쓰기)는 사이드 메뉴만 숨기고 상단 메뉴는 그대로 둔다.
         값(바탕·카드·선·탭 글자색·폭 1264 — PC 실제 1200)은 역할 변수로 읽고 `main.css` 의 다음식 값(`html:is([data-theme='daum'], [data-theme='irobit'])`)이 채운다.
@@ -21,8 +21,8 @@
                 <NuxtLink to="/" class="site-brand flex min-w-0 items-center rounded text-xl font-bold focus-visible:outline-2 focus-visible:outline-primary" :aria-label="t('shell.homeLink', { site: siteLabel })">
                     <SiteBrand />
                 </NuxtLink>
-                <!-- 서비스 링크 자리(다음 뉴스의 로고 옆 링크) — 최상위 항목이 「로고 옆」일 때 그 링크 줄 -->
-                <AppLogoLinks v-if="topItems === 'LOGO'" :overflow="menuOverflow" class="ml-3" />
+                <!-- 서비스 링크 자리(다음 뉴스의 로고 옆 링크) — 로고 옆 메뉴가 있을 때 그 링크 줄(없으면 부품이 그리지 않는다) -->
+                <AppLogoLinks :overflow="menuOverflow" class="ml-3" />
                 <span class="flex-1" />
                 <AppHeaderActions />
             </div>

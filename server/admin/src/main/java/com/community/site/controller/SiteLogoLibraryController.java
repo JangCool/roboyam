@@ -4,6 +4,7 @@ import com.community.permission.annotation.RequirePermission;
 import com.community.permission.dto.AdminActor;
 import com.community.permission.entity.Permission;
 import com.community.site.dto.request.SiteLogoBundleRequest;
+import com.community.site.dto.request.SiteLogoMobileTextOnlyRequest;
 import com.community.site.dto.request.SiteLogoNameInLogoRequest;
 import com.community.site.dto.request.SiteLogoRulesRequest;
 import com.community.site.dto.response.SiteLogoLibraryResponse;
@@ -57,6 +58,13 @@ public class SiteLogoLibraryController {
     @PutMapping("/bundles/{id}/name-in-logo")
     public ApiResponse<SiteLogoLibraryResponse> changeNameInLogo(@PathVariable String id, @RequestBody(required = false) SiteLogoNameInLogoRequest body, AdminActor actor) {
         return ApiResponse.success(service.changeNameInLogo(actor, id, body));
+    }
+
+    /** 「모바일 상단에서 로고 캐릭터 숨기기」를 켜고 끈다 — 본문 {@code {enabled}}(빠지면 400 {@code fields.enabled}) */
+    @RequirePermission(Permission.SITE_MANAGE)
+    @PutMapping("/mobile-text-only")
+    public ApiResponse<SiteLogoLibraryResponse> changeMobileTextOnly(@RequestBody(required = false) SiteLogoMobileTextOnlyRequest body, AdminActor actor) {
+        return ApiResponse.success(service.changeMobileTextOnly(actor, body));
     }
 
     /** 보이기 규칙(평소 로고·기념일·성별·기념일 로고 유형)을 통째로 저장한다 */

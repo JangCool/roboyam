@@ -2,7 +2,8 @@
     <!--
         테마 하나의 메뉴 설정 — 테마 화면(`pages/settings/theme/[[tab]].vue`)의 「메뉴 설정」 탭이 쓴다(사용자 결정 2026-10-28: 메뉴 설정은 테마마다 따로, 테마 아래).
         구획 둘, **저장 단추는 구획마다 따로**다.
-          ① 메뉴 배치(`menu-layout`) — 메뉴 위치 · 최상위 항목 위치 · 상단 메뉴 폭 · 메뉴가 넘칠 때 · 기본 즐겨찾기 그룹(메뉴 위치와 상관없이 늘 보인다, 예전 「상단 띠에 둘 그룹」 — 고른 그룹의 게시판이 기본 즐겨찾기 줄에, 나머지는 사이드·모바일 격자에. 공개 메뉴 `main` 의 최상위 그룹 — 메뉴 관리 API, `layout.read` 없으면 안내만).
+          ① 메뉴 배치(`menu-layout`) — 메뉴 위치 · 상단 메뉴 폭 · 메뉴가 넘칠 때 · 기본 즐겨찾기 그룹(메뉴 위치와 상관없이 늘 보인다, 예전 「상단 띠에 둘 그룹」 — 고른 그룹의 게시판이 기본 즐겨찾기 줄에, 나머지는 사이드·모바일 격자에. 공개 메뉴 `main` 의 최상위 그룹 — 메뉴 관리 API, `layout.read` 없으면 안내만).
+          (예전 「최상위 항목 위치」는 없앴다 — 로고 옆은 메뉴 관리의 항목별 「로고 옆에 두기」, menu-logo-side-contract 2026-12-02)
             공개 사이트 메뉴 위치는 회원 보기 설정 > 이 값 > 테마 기본 순.
           ② 메뉴 모양(`menu-style`) 5칸: 사이드 그룹 · 상단 메뉴 크기 · 모바일 상단 메뉴 · 메뉴 붙이기 · 모바일 상단 바 모양(값 목록 `SITE_MENU_STYLE_VALUES`).
             예전 「상단 메뉴 그룹 표시」(`menuGroupStyle`)·「메뉴 설명 줄」(`menuDescription`)은 게시판 즐겨찾기로 메뉴 둘째 줄이 바뀌어 없앴다(서버 칸도 함께 뺐다, 2026-12-01)
@@ -42,19 +43,6 @@
                     </div>
                     <p :id="`${menuGroupId}-hint`" class="m-0 text-xs text-muted-color">{{ t('site.menuPositionHint') }}</p>
                     <p v-if="menuError" :id="`${menuGroupId}-msg`" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ menuError }}</p>
-                </div>
-
-                <!-- 최상위 항목 위치 — 그룹 밖에 놓인 항목(홈·인기글 …)을 로고 옆 링크 줄에 둘지, 메뉴 안에 둘지 -->
-                <div class="flex flex-col gap-1.5">
-                    <span :id="topGroupId" class="text-sm font-medium">{{ t('site.topItemsLabel') }}</span>
-                    <div role="radiogroup" :aria-labelledby="topGroupId" :aria-describedby="`${topGroupId}-hint`" class="flex flex-wrap gap-x-5 gap-y-2" data-testid="site-top-items">
-                        <label v-for="option in topOptions" :key="option.value" class="flex items-center gap-2 text-sm" :class="canManage && !layoutSaving ? 'cursor-pointer' : ''">
-                            <RadioButton v-model="topInput" :value="option.value" :name="`${topGroupId}-top`" :disabled="!canManage || layoutSaving" />
-                            <span>{{ option.label }}</span>
-                            <Tag v-if="option.value === saved.topItems" :value="t('site.themeCurrent')" severity="secondary" />
-                        </label>
-                    </div>
-                    <p :id="`${topGroupId}-hint`" class="m-0 text-xs text-muted-color">{{ t('site.topItemsHint') }}</p>
                 </div>
 
                 <!-- 상단 메뉴 폭 — 상단 메뉴가 있는 배치에서만 의미가 있다 -->
@@ -200,8 +188,6 @@ import type {
     SiteMenuWidthSetting,
     SiteThemeMenuPosition,
     SiteThemeResponse,
-    SiteTopItemsPosition,
-    SiteTopItemsSetting,
 } from '~/composables/site/api/useSiteSettingsApi.types';
 import { SITE_MENU_STYLE_VALUES } from '~/composables/site/api/useSiteSettingsApi.types';
 import type { SiteThemeMenuFields } from '~/composables/site/api/useSiteSettingsApi.types';
@@ -244,9 +230,6 @@ const menuInput = ref<SiteMenuPositionSetting>('THEME');
 /** 서버가 거절한 메뉴 위치 문구(`fields.menuPosition`, 서버 후보) — 다른 것을 고르면 지운다 */
 const menuError = ref('');
 const menuGroupId = useId();
-/** 최상위 항목 위치 고르기(THEME = 테마 기본 따름) */
-const topInput = ref<SiteTopItemsSetting>('THEME');
-const topGroupId = useId();
 /** 상단 메뉴 폭 고르기(THEME = 테마 기본 따름) */
 const widthInput = ref<SiteMenuWidthSetting>('THEME');
 const widthGroupId = useId();
@@ -274,7 +257,6 @@ const layoutChanged = computed(
     () =>
         saved.value !== null &&
         (menuInput.value !== saved.value.menuPosition ||
-            topInput.value !== saved.value.topItems ||
             widthInput.value !== saved.value.menuWidth ||
             overflowInput.value !== saved.value.menuOverflow ||
             !sameIds(barInput.value, saved.value.barGroupIds)),
@@ -299,11 +281,6 @@ function positionName(position: SiteThemeMenuPosition): string {
     return t(POSITION_KEYS[position]);
 }
 
-/** 최상위 항목 위치 이름 */
-function topItemsName(position: SiteTopItemsPosition): string {
-    return t(position === 'LOGO' ? 'site.topItemsLogo' : 'site.topItemsMenu');
-}
-
 /** 상단 메뉴 폭 이름 */
 function widthName(width: SiteMenuWidth): string {
     return t(width === 'FULL' ? 'site.menuWidthFull' : 'site.menuWidthContent');
@@ -324,16 +301,6 @@ const menuOptions = computed<{ value: SiteMenuPositionSetting; label: string }[]
         { value: 'RIGHT', label: positionName('RIGHT') },
         { value: 'TOP_LEFT', label: positionName('TOP_LEFT') },
         { value: 'TOP_RIGHT', label: positionName('TOP_RIGHT') },
-    ];
-});
-
-/** 최상위 항목 위치 고르기 */
-const topOptions = computed<{ value: SiteTopItemsSetting; label: string }[]>(() => {
-    const fallback = saved.value?.themeTopItemsDefaults[props.theme];
-    return [
-        { value: 'THEME', label: themeOption(fallback && topItemsName(fallback)) },
-        { value: 'LOGO', label: topItemsName('LOGO') },
-        { value: 'MENU', label: topItemsName('MENU') },
     ];
 });
 
@@ -440,7 +407,6 @@ const styleFields = computed(() => {
 
 function fillLayout(res: SiteThemeResponse): void {
     menuInput.value = res.menuPosition;
-    topInput.value = res.topItems;
     widthInput.value = res.menuWidth;
     overflowInput.value = res.menuOverflow;
     barInput.value = [...res.barGroupIds];
@@ -477,7 +443,6 @@ function body(base: SiteThemeResponse, section: 'layout' | 'style') {
     const barGroupIds = barGroups.value.length ? bar.filter((v) => known.has(v)) : [...bar];
     return {
         menuPosition: section === 'layout' ? menuInput.value : base.menuPosition,
-        topItems: section === 'layout' ? topInput.value : base.topItems,
         barGroupIds,
         menuWidth: section === 'layout' ? widthInput.value : base.menuWidth,
         menuOverflow: section === 'layout' ? overflowInput.value : base.menuOverflow,
@@ -535,7 +500,6 @@ watch(() => layoutChanged.value || styleChanged.value, (value) => emit('dirty', 
 watch(
     () => ({
         menuPosition: menuInput.value,
-        topItems: topInput.value,
         barGroupIds: [...barInput.value],
         menuWidth: widthInput.value,
         menuOverflow: overflowInput.value,
@@ -549,6 +513,6 @@ watch(
 );
 
 function emitSaved(res: SiteThemeResponse): void {
-    emit('saved', { menuPosition: res.menuPosition, topItems: res.topItems, barGroupIds: [...res.barGroupIds], menuWidth: res.menuWidth, menuOverflow: res.menuOverflow, menuStyle: { ...res.menuStyle }, menuBold: res.menuBold });
+    emit('saved', { menuPosition: res.menuPosition, barGroupIds: [...res.barGroupIds], menuWidth: res.menuWidth, menuOverflow: res.menuOverflow, menuStyle: { ...res.menuStyle }, menuBold: res.menuBold });
 }
 </script>

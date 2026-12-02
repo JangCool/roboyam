@@ -191,7 +191,7 @@ public class PublicSiteService implements CacheReloader {
                 // 등급 목록(V196) — 이 사본(20초)과 지문(ETag)에 함께 든다. 등급 저장 뒤 길어야 사본 시간만큼 늦게 보인다
                 grades == null ? List.of() : grades.findAllOrdered().stream()
                         .map(g -> new SiteGradeView(g.getGradeKey(), g.getLabel(), g.getLevel(), g.getSprite())).toList(),
-                aboutHtml != null, logos, logoNameIncluded, genderLogos);
+                aboutHtml != null, logos, logoNameIncluded, genderLogos, found.map(SiteSettingEntity::isLogoMobileTextOnly).orElse(false));
         SiteThemeResponse themeView = themeView(theme, themeMenus.findById(theme).map(SiteThemeMenuEntity::toMenu).orElseGet(() -> SiteThemeMenus.initialOf(theme)));
         WebManifestResponse manifest = manifest(siteName, tagline, display.language(), icon.orElse(null));
         boolean ogCustom = customOg.isPresent();
@@ -219,7 +219,7 @@ public class PublicSiteService implements CacheReloader {
     /** 지금 테마 + 그 테마의 메뉴 설정(운영자 값 — 칸마다 THEME 또는 값, 저장한 적 없으면 모두 THEME · 메뉴 글자 기본 굵게는 테마의 처음 값) */
     private static SiteThemeResponse themeView(String theme, SiteThemeMenu m) {
         SiteThemeMenu.Style s = m.style();
-        return new SiteThemeResponse(theme, m.menuPosition(), m.topItems(), m.barGroupIds(), m.menuWidth(), m.menuOverflow(),
+        return new SiteThemeResponse(theme, m.menuPosition(), m.barGroupIds(), m.menuWidth(), m.menuOverflow(),
                 s.sideGroupStyle(), s.menuSize(), s.mobileMenu(), s.stickyMenu(), s.mobileHeader(), m.menuBold());
     }
 

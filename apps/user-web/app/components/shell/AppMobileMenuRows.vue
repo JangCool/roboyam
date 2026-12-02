@@ -1,7 +1,8 @@
 <template>
     <!--
         모바일 메뉴 + 즐겨찾기 두 줄(운영자 설정 「모바일 상단 메뉴」 `MENU` > 테마 기본 — 아이로빗 기본) — 운영자가 고른 「모바일 탭」 대신 데스크톱 메뉴와 같은 구조로 그린다.
-          첫 줄: 최상위 항목(인기글·공지 … — 하단 탭에 있는 홈·최신글·커뮤니티·소모임 등은 뺀다, `useBottomTabs`)은 링크, 사이드 몫 그룹(커뮤니티·소모임 …)은 이름 칸 — 데스크톱 첫 줄과 같다. 구분선(`divider`)도 데스크톱처럼 긋는다.
+          첫 줄: 최상위 항목(인기글 … — 하단 탭에 있는 홈·최신글·커뮤니티·소모임 등은 뺀다, `useBottomTabs`)은 링크, 사이드 몫 그룹(커뮤니티·소모임 …)은 이름 칸 — 데스크톱 첫 줄과 같다. 구분선(`divider`)도 데스크톱처럼 긋는다.
+            로고 옆 항목(운영자 「로고 옆에 두기」 — 아이로빗은 「공지」)은 상단 바의 로고 옆 줄(`AppHeader` › `AppLogoLinks`)에 있으므로 첫 줄에서 뺀다(menu-logo-side-contract).
             그룹 칸은 「누르면 가는 곳」(`group.path`)이 있으면 그곳으로 가는 링크(간 뒤 그 그룹을 연다), 없으면 그 그룹을 고르는 단추(다시 누르면 닫는다) — 고른 그룹이 아래 격자에 펼쳐진다.
           둘째 줄 = 즐겨찾기 줄(`docs/features/board-favorites-contract.md`): 회원이 담은 게시판(☆, 회원이 정한 차례) — 없으면(비회원·모두 뺀 회원) 기본 즐겨찾기 그룹(사이트 테마 메뉴 설정 `barGroupIds` — 메뉴 위치와 무관, 서버 기본 목록과 같은 규칙)의 게시판. 방금 담은 칸은 맨 앞에서 약 1초 노랗게.
             예전의 「그룹을 누르면 둘째 줄이 그 그룹 칸으로 바뀌기」와 메뉴 설명 줄은 없앴다(게시판 즐겨찾기 계약 「세션 정리 결정」).
@@ -183,10 +184,6 @@ function groupDivider(key: string): MenuDivider | null {
     return nodes.value.find((node) => node.id === key)?.divider ?? null;
 }
 
-/** 홈 항목 — 하단 탭에 있어도 첫 줄 맨 왼쪽(공지 앞)에 남긴다(사용자 결정 2026-11-12) */
-function isHome(node: MenuItemRow['node']): boolean {
-    return node.type === 'BUILTIN' && node.key === 'HOME';
-}
 
 /** 하단 탭에 있는 그룹(소모임 …)은 첫 줄·격자에서 뺀다 — 커뮤니티 묶음은 남긴다(사용자 결정 2026-11-12) */
 function keepGroup(group: MenuGroupNode | null): boolean {
@@ -195,14 +192,19 @@ function keepGroup(group: MenuGroupNode | null): boolean {
 
 /**
  * 첫 줄 — 최상위 항목(그룹 밖 항목)과 사이드 몫 그룹 이름을 메뉴 트리 차례대로(2026-11-12 — 예전엔 항목 먼저). 상단 띠 몫 그룹은 첫 줄에 두지 않는다(데스크톱과 같게).
- * 하단 탭(숏컷)에 있는 항목·그룹(최신글·소모임 …)은 이 줄에서 뺀다 — 홈(맨 왼쪽)과 커뮤니티 묶음(트리 차례대로 홈 오른쪽)은 남긴다(사용자 결정 2026-11-12) — 기준은 하단 탭 목록 하나(`useBottomTabs().covers`, 사용자 결정 2026-11-06 — 데스크톱 메뉴는 그대로)
+ * 하단 탭(숏컷)에 있는 항목·그룹(홈·최신글·소모임 …)은 이 줄에서 뺀다 — 커뮤니티 묶음만 남긴다 — 기준은 하단 탭 목록 하나(`useBottomTabs().covers`, 사용자 결정 2026-11-06 — 데스크톱 메뉴는 그대로).
+ * 예전에 홈만 맨 왼쪽에 남기던 예외(2026-11-12)는 없앴다(2026-12-02 — 홈도 하단 탭에 있다).
+ * 로고 옆 항목(`logoOrder` 있음)도 뺀다 — 상단 바 로고 옆 줄에 이미 있다. 전체 트리(`useMenuItems()`)를 쓰므로 여기서 직접 거른다.
+ * 공지 띠 규칙(`useNoticeInBar` — 띠가 켜지면 공지 칸을 뺀다)은 이 줄에만 적용되고, 로고 옆 줄의 공지는 띠와 상관없이 늘 보인다.
  */
 const tabs = computed<FirstTab[]>(() => {
     const items = allBar.value
         .filter((section) => section.title === null)
         .flatMap<FirstTab>((section) =>
             section.entries.flatMap<FirstTab>((entry) =>
-                entry.kind === 'item' && !noticeInBar.hidden(entry.row.node) && (isHome(entry.row.node) || !inBottomTabs(entry.row.node)) ? [{ kind: 'item', key: entry.key, row: entry.row, divider: entry.row.node.divider ?? null }] : [],
+                entry.kind === 'item' && entry.row.node.logoOrder === null && !noticeInBar.hidden(entry.row.node) && !inBottomTabs(entry.row.node)
+                    ? [{ kind: 'item', key: entry.key, row: entry.row, divider: entry.row.node.divider ?? null }]
+                    : [],
             ),
         );
     const groups = sidePick.groups.value
@@ -210,17 +212,13 @@ const tabs = computed<FirstTab[]>(() => {
         .map<FirstTab>((section) => ({ kind: 'group', key: section.key, group: section.group, title: section.title ?? '', titleEn: section.titleEn, divider: groupDivider(section.key) }));
     // 메뉴 관리의 트리 차례 그대로 섞어 놓는다 — 항목을 앞에 모으지 않는다(사용자 결정 2026-11-12 「홈 옆에 팁·강좌·사용기」 — 데스크톱 막대와 같은 규칙)
     const order = new Map(nodes.value.map((node, index) => [node.id, index]));
-    // 홈을 맨 앞에, 그 뒤는 트리 차례 — 홈 · 인기글 · 커뮤니티 · 팁·강좌·사용기 …(사용자 2026-11-12 「커뮤니티 인기글 위치 바꿔」)
-    const at = (tab: FirstTab) => {
-        if (tab.kind === 'item' && isHome(tab.row.node)) return -1;
-        return order.get(tab.kind === 'item' ? tab.row.node.id : tab.key) ?? Number.MAX_SAFE_INTEGER;
-    };
+    const at = (tab: FirstTab) => order.get(tab.kind === 'item' ? tab.row.node.id : tab.key) ?? Number.MAX_SAFE_INTEGER;
     return [...items, ...groups].sort((a, b) => at(a) - at(b));
 });
 
 /**
  * 첫 줄에서 밑줄을 그을 칸 하나(같은 줄에서 밑줄은 하나만 — 데스크톱과 같다) — 고른 그룹 → 지금 있는 곳이 든 사이드 그룹 → 지금 있는 최상위 항목.
- * 예: 홈에서 「커뮤니티」를 누르면 밑줄이 홈에서 커뮤니티로 옮겨 간다.
+ * 예: 인기글에서 「커뮤니티」를 누르면 밑줄이 인기글에서 커뮤니티로 옮겨 간다.
  */
 const underlineKey = computed<string | null>(
     () => sidePick.picked.value ?? sidePick.activeKey.value ?? tabs.value.find((tab) => tab.kind === 'item' && tab.row.here)?.key ?? null,

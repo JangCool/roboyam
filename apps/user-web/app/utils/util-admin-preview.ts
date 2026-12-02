@@ -96,7 +96,6 @@ export interface AdminPreviewMessage {
     theme: string;
     menu: {
         menuPosition: unknown;
-        topItems: unknown;
         barGroupIds: unknown;
         menuWidth: unknown;
         menuOverflow: unknown;

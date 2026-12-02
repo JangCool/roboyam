@@ -1,19 +1,12 @@
 <template>
-    <!-- 상단 바 오른쪽 계정 부분 — 검색 · 알림 종 · 쪽지 아이콘 · 로그인·가입 또는 계정 메뉴. 모든 테마의 셸(기본 `AppHeader`·다음식·네이버식 윗줄)이 같이 쓴다.
+    <!-- 상단 바 오른쪽 계정 부분 — 야간 모드 · 알림 종 · 쪽지 아이콘 · 로그인·가입 또는 계정 메뉴. 모든 테마의 셸(기본 `AppHeader`·다음식·네이버식 윗줄)이 같이 쓴다.
+         검색 돋보기는 없앴다(모바일·데스크톱·모든 테마 — 사용자 결정 2026-12-02 「검색 자체가 부하」, menu-logo-side-contract). `/search` 화면과 메뉴의 검색 항목(BUILTIN `SEARCH`)은 그대로다.
          알림 종은 모바일·데스크톱 모두(사용자 요청 2026-11-06). 쪽지 아이콘은 데스크톱에만 있다(모바일은 내 정보의 "쪽지함" 줄, design 01-shell 6).
-         모바일(사용자 결정 2026-11-06): 검색 · 야간 모드 · 알림 종(로그인 전엔 「로그인」 단추). 데스크톱도 검색 · 야간 모드 · 알림 종 · 쪽지 · 계정(2026-11-07) — 모바일 계정 메뉴는 상단 바 오른쪽 끝 내 정보 아이콘(`AppHeader`, 2026-11-11 — ☰ 자리)이 맡는다.
+         모바일: 야간 모드 · 알림 종(로그인 전엔 「로그인」 단추). 데스크톱도 야간 모드 · 알림 종 · 쪽지 · 계정(2026-11-07) — 모바일 계정 메뉴는 상단 바 오른쪽 끝 내 정보 아이콘(`AppHeader`, 2026-11-11 — ☰ 자리)이 맡는다.
          야간 모드는 잠깐 메뉴 서랍으로 옮겼다가 같은 날 상단 바로 되돌렸다(사용자 결정 — 자주 쓴다).
          모바일은 단추 사이 간격 없이 붙인다(360px 폭에서 아이콘 포함 로고 자리를 남긴다).
          주 색상 바(`.app-nav`) 안에 두면 글자·hover·단추가 바 색 기준으로 뒤집히고, 흰·회색 바탕(테마의 윗줄)에 두면 일반 색이다(`main.css`) -->
     <div class="flex shrink-0 items-center md:gap-1">
-        <NuxtLink
-            to="/search"
-            class="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-surface-800"
-            :aria-label="t('common.search')"
-        >
-            <i class="pi pi-search text-lg" aria-hidden="true" />
-        </NuxtLink>
-
         <!-- 다크·라이트 바꾸기 — 모바일·데스크톱 모두 알림 종 바로 왼쪽(모바일 2026-11-05 · 11-06 상단 바, 데스크톱 2026-11-07 사용자 요청) -->
         <ColorSchemeToggle />
 

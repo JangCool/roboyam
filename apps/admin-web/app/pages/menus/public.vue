@@ -11,6 +11,8 @@
         바로가기(다른 묶음에도 보이기, 2026-11-08 목업): 게시판 항목 줄의 [다른 묶음에도 보이기] → 묶음(폴더) 고르기 → 그 묶음 끝에 바로가기 항목. 원래 자리 묶음·이미 있는 묶음은 고를 수 없다.
           바로가기는 「바로가기 · 원래 자리: ○○」, 진짜 자리는 「다른 묶음에도 있음 (○○)」. 바로가기를 지우면 바로가기만, 진짜 자리를 지우면 그 바로가기도 함께(묻고) 지운다.
           바로가기는 폴더 안에만 — 최상위로 끌어 옮기기는 막는다. 서버 연결됨(2026-11-08, 계약 `docs/features/menu-shortcut-contract.md`) — 바로가기 오류(`nodes[i]….targetId` 등)도 그 줄 아래에 선다.
+        로고 옆 메뉴(SIDE 그룹, menu-logo-side-contract 2026-12-02): 항목 창의 「로고 옆에 두기」(최상위 항목만, 그룹당 5개) + 트리 위 「로고 옆 메뉴」 순서 목록(`MenuLogoSideList` — 위·아래·빼기).
+          트리 초안의 `logoOrder` 로 들고 있다가 트리와 함께 저장한다. 항목을 폴더 안으로 옮기면 로고 옆에서 빠진다(`UtilMenu.normalizeLogoSide`).
     -->
     <div class="flex min-w-0 flex-col gap-4">
         <PageTitle :title="t('menuConfig.publicTitle')" :subtitle="t('menuConfig.publicSubtitle')">
@@ -88,6 +90,8 @@
                                     <p class="m-0 text-xs tabular-nums text-muted-color">{{ UtilMenuMessages.counter(t, nodeCount, side ? tabCount : null) }}</p>
                                     <Message v-for="code in problems.tree" :key="code" severity="error" variant="simple" size="small" :closable="false">{{ UtilMenuMessages.treeProblem(t, code) }}</Message>
 
+                                    <MenuLogoSideList v-if="side" :items="logoSideRows" :readonly="readonly || saving" @move="moveLogoSide" @remove="removeLogoSide" />
+
                                     <EmptyState v-if="!draft.length" icon="pi pi-bars" :title="t('menuConfig.treeEmpty')" :description="readonly ? '' : t('menuConfig.treeEmptyBody')">
                                         <Button v-if="!readonly" type="button" :label="t('menuConfig.addItem')" icon="pi pi-plus" @click="openItem(null, '')" />
                                     </EmptyState>
@@ -152,6 +156,7 @@
             :ctx="ctx"
             :linked="linked"
             :tab-count="itemTabCount"
+            :logo-side-count="itemLogoSideCount"
             :edit-top-level="isTopLevel(itemTarget)"
             :shortcut-origin="itemTarget ? shortcutOriginOf(itemTarget) : ''"
             :server-errors="itemTarget ? (serverRows[itemTarget.key] ?? {}) : {}"
@@ -329,7 +334,21 @@ function checkMove(key: string, action: MenuMoveAction): string | null {
 
 function onMove(key: string, action: MenuMoveAction) {
     const { tree: next } = UtilMenu.tryMove(draft.value, key, action);
-    if (next) draft.value = next;
+    // 폴더 안으로 들어간 항목은 로고 옆에서 뺀다
+    if (next) draft.value = UtilMenu.normalizeLogoSide(next);
+}
+
+// ── 로고 옆 메뉴 ─
+
+/** 로고 옆 줄의 차례대로 놓인 항목 — 순서 목록이 그린다 */
+const logoSideRows = computed(() => UtilMenu.logoSideItems(draft.value).map((item) => ({ key: item.key, name: UtilMenuMessages.nodeName(t, item, ctx.value, localizedName).text })));
+
+function moveLogoSide(key: string, delta: -1 | 1) {
+    draft.value = UtilMenu.moveLogoSide(draft.value, key, delta);
+}
+
+function removeLogoSide(key: string) {
+    draft.value = UtilMenu.removeLogoSide(draft.value, key);
 }
 
 // ── 미연결 게시판 ─
@@ -381,6 +400,8 @@ const itemParents = computed(() => parentOptions('ITEM'));
 /** 고칠 노드가 최상위 줄인가(구분선은 최상위만) */
 const isTopLevel = (node: MenuEditNode | null) => node !== null && draft.value.some((n) => n.key === node.key);
 const itemTabCount = computed(() => tabCount.value - (itemTarget.value?.mobileTab ? 1 : 0));
+/** 고칠 항목을 뺀 로고 옆 항목 수 */
+const itemLogoSideCount = computed(() => UtilMenu.logoSideItems(draft.value).filter((item) => item.key !== itemTarget.value?.key).length);
 
 function openFolder(folder: MenuEditFolder | null, parentKey: string) {
     folderTarget.value = folder;
@@ -418,6 +439,8 @@ function onFolderSave(folder: MenuEditFolder, parentKey: string | null) {
 
 function onItemSave(item: MenuEditItem, parentKey: string | null) {
     place(item, parentKey);
+    // 막 켠 로고 옆 항목(맨 뒤 임시 순서)·끈 항목을 1..n 으로 다시 매긴다
+    draft.value = UtilMenu.normalizeLogoSide(draft.value);
 }
 
 // ── 바로가기(다른 묶음에도 보이기) ─
@@ -525,7 +548,7 @@ async function removeNode(node: MenuEditNode) {
     }
     let next = UtilMenuTree.remove(draft.value, node.key);
     for (const key of orphans) next = UtilMenuTree.remove(next, key);
-    draft.value = next;
+    draft.value = UtilMenu.normalizeLogoSide(next);
 }
 
 // ── 저장 ─

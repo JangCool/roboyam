@@ -149,10 +149,6 @@ export default {
     menuPositionTopLeft: 'Top + left side',
     menuPositionTopRight: 'Top + right side',
     // Top-level item position — menu items placed outside any group (Home, Popular …). Members do not choose this
-    topItemsLabel: 'Top-level item position',
-    topItemsHint: 'Choose whether menu items outside any group (Home, Popular and so on) sit in a link row next to the logo or inside the menu on wide screens. It does not apply on mobile screens.',
-    topItemsLogo: 'Next to the logo',
-    topItemsMenu: 'Inside the menu',
     // Top menu width — used only when the layout has a top menu. Members do not choose this
     menuWidthLabel: 'Top menu width',
     menuWidthHint: 'Choose whether the top menu on wide screens stays as wide as the content or stretches to both edges of the screen. Menu items still start at the left edge of the content. It applies only to menu positions with a top menu, and not on mobile screens.',

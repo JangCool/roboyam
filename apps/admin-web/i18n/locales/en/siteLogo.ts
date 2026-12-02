@@ -8,6 +8,9 @@ export default {
     // Logo library
     libraryTitle: 'Logo library',
     libraryIntro: 'A logo set has 4 slots (Korean and English, each for light and dark backgrounds). Keep several sets here and choose when to show each one under "Display rules" below.',
+    mobileTextOnlyLabel: 'Hide the logo character on the mobile top bar',
+    mobileTextOnlyHelp: 'When on, only the text part of the logo shows in the top bar on phones. Logos you uploaded may still show in full. The logo on PC and on the sign-in screen stays the same.',
+    mobileTextOnlySaved: 'Mobile top bar logo setting saved',
     createButton: 'Upload new logo',
     loadFailed: 'Could not load the logo library',
     badgeDefault: 'Default logo',

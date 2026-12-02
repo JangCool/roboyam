@@ -14,7 +14,8 @@
 ## 필드·검증
 - 테마 id: 서버 `SiteThemes.IDS` = `default` · `daum` · `naver` · `irobit`(보일 순서 — user-web `THEMES` 와 같은 id. user-web 객체의 키 차례는 default·daum·irobit·naver 지만 화면은 id 로만 찾는다).
 - 메뉴 설정(테마마다, 칸마다 `THEME` = 테마 기본 따름 — 테마 기본값 표는 user-web `util-theme.ts` `THEMES[*]`):
-  - 배치: `menuPosition` TOP·LEFT·RIGHT·TOP_LEFT·TOP_RIGHT · `topItems` LOGO·MENU · `barGroupIds`(공개 메뉴 main 의 최상위 폴더 ID — 섞인 배치에서만, 비면 첫 그룹) · `menuWidth` CONTENT·FULL · `menuOverflow` SCROLLBAR·ARROWS
+  - 배치: `menuPosition` TOP·LEFT·RIGHT·TOP_LEFT·TOP_RIGHT · `barGroupIds`(공개 메뉴 main 의 최상위 폴더 ID — 섞인 배치에서만, 비면 첫 그룹) · `menuWidth` CONTENT·FULL · `menuOverflow` SCROLLBAR·ARROWS
+  - 로고 옆 = 메뉴 항목별 `logoOrder`(menu-logo-side-contract) — 테마 메뉴 설정의 「최상위 항목 위치」(`topItems`)는 없앴다(2026-12-02).
   - 모양(5칸): `sideGroupStyle` COLUMN·PICK · `menuSize` NORMAL·COMPACT · `mobileMenu` PICKED·MENU · `stickyMenu` ON·OFF · `mobileHeader` BRAND·PLAIN
     - 예전 `menuGroupStyle` TABS·INLINE · `menuDescription` ON·OFF 는 게시판 즐겨찾기 「설정 정리」로 없앴다 — 서버 칸 정리 1단계(V278 NOT NULL 해제·코드 제거, 요청 키는 무시·응답에서 빠짐), 2단계 V279 칸 삭제 예정.
   - 공개 사이트 메뉴 위치 = 회원 보기 설정(`AUTO` 아니면) > 이 값 > 테마 기본. 나머지 칸은 회원이 고르지 않는다.
@@ -27,10 +28,10 @@
 ## API (서버 구현 2026-10-29 — 마이그레이션 shared V105)
 | 주소 | 권한 | 요청 → 응답 |
 |---|---|---|
-| `GET /api/admin/site/theme?forTheme=` | `site.read` | → `SiteThemeResponse` `{ theme, themes, menuTheme, menuPosition, topItems, barGroupIds, menuWidth, menuOverflow, menuStyle{5칸}, themeMenuDefaults, themeTopItemsDefaults, themeMenuWidthDefaults, themeMenuOverflowDefaults, themeMenuStyleDefaults, publicUrl }`(`publicUrl` = 사이트 공개 주소, 없으면 null — 「운영 배포」) — 메뉴 칸은 `forTheme`(없으면 지금 테마) 것, `menuTheme` 가 그 테마. 목록 밖 `forTheme` 은 `400 fields.forTheme` |
+| `GET /api/admin/site/theme?forTheme=` | `site.read` | → `SiteThemeResponse` `{ theme, themes, menuTheme, menuPosition, barGroupIds, menuWidth, menuOverflow, menuStyle{5칸}, themeMenuDefaults, themeMenuWidthDefaults, themeMenuOverflowDefaults, themeMenuStyleDefaults, publicUrl }`(`publicUrl` = 사이트 공개 주소, 없으면 null — 「운영 배포」) — 메뉴 칸은 `forTheme`(없으면 지금 테마) 것, `menuTheme` 가 그 테마. 목록 밖 `forTheme` 은 `400 fields.forTheme` |
 | `PUT /api/admin/site/theme` (CSRF) | `site.manage` | `{ theme }` → 같은 모양(새 테마의 메뉴 칸) · `400 fields.theme`·`fields.site` — 사이트 테마만 바꾼다 |
-| `PUT /api/admin/site/themes/{id}/menu` (CSRF) | `site.manage` | `{ menuPosition, topItems, barGroupIds, menuWidth, menuOverflow, menuStyle{5칸} }`(칸 전부) → 같은 모양(그 테마의 메뉴 칸) · 모르는 테마 `404` · `400 fields.menuPosition`…`fields.menuStyle.<칸>`(빠짐·목록 밖 「목록에서 골라 주세요」), `fields.barGroupIds`(숫자 ID 글자 아님 · 20개 넘음) |
-| `GET /api/site/theme` (공개) | — | → `{ theme, menuPosition, topItems, barGroupIds, menuWidth, menuOverflow, sideGroupStyle, menuSize, mobileMenu, stickyMenu, mobileHeader, menuBold }` — **지금 테마**의 운영자 값(칸마다 `THEME` 또는 값). 사본·캐시·전파는 `/api/site/info` 와 같다(서버 사본 20초, 브라우저는 `no-cache` + ETag 로 매번 확인) |
+| `PUT /api/admin/site/themes/{id}/menu` (CSRF) | `site.manage` | `{ menuPosition, barGroupIds, menuWidth, menuOverflow, menuStyle{5칸} }`(칸 전부) → 같은 모양(그 테마의 메뉴 칸) · 모르는 테마 `404` · `400 fields.menuPosition`…`fields.menuStyle.<칸>`(빠짐·목록 밖 「목록에서 골라 주세요」), `fields.barGroupIds`(숫자 ID 글자 아님 · 20개 넘음) |
+| `GET /api/site/theme` (공개) | — | → `{ theme, menuPosition, barGroupIds, menuWidth, menuOverflow, sideGroupStyle, menuSize, mobileMenu, stickyMenu, mobileHeader, menuBold }` — **지금 테마**의 운영자 값(칸마다 `THEME` 또는 값). 사본·캐시·전파는 `/api/site/info` 와 같다(서버 사본 20초, 브라우저는 `no-cache` + ETag 로 매번 확인) |
 | `GET /api/admin/home-layouts/{theme}` | `site.read` | → `HomeLayoutView` `{ theme, layout{columns, items[{gadgetId,x,y,w,h}]}, gadgets[{id,type,title,desktop,mobile,config}], updatedAt, updatedBy }`(`config` 는 공구 가젯만 `{count, sort}` — 저장 값, 없으면 5 · DEADLINE, 다른 종류 null) — 저장한 적 없으면 테마 기본 배치 + `updatedAt/updatedBy: null` |
 | `GET /api/admin/home-layouts/{theme}/defaults` | `site.read` | → `{ layout, gadgets }` 테마 기본 배치(저장 안 함) |
 | `PUT /api/admin/home-layouts/{theme}` (CSRF) | `site.manage` | `{ layout{columns, items}, gadgets[{id, type, title, config?}] }` → `HomeLayoutView`(공구 가젯 `config{count, sort}` 는 보내면 그 값으로 바꾸고 설정의 다른 칸은 그대로, 없으면 그대로, 다른 종류는 무시) · 모르는 테마 `404` · `400` 칸: `layout.columns` · `gadgets`(30개 한도) · `gadgets[i].id`(비었음·겹침) · `gadgets[i].type`·`.title`(새 가젯만, 1~40자) · `gadgets[i].config.count`(1~10)·`.config.sort`(3종, 공구 가젯만) · `layout.items[i]`(없는 가젯·두 번째 자리·격자 밖·종류별 최소 크기 미만) · `layout.items`(자리 없는 가젯·겹침) |

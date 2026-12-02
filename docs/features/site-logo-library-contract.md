@@ -85,6 +85,10 @@
 - 관리자 API(JSON 본문): `POST …/bundles`·`PUT …/bundles/{id}` 에 `style`(선택 — 없으면 올릴 때 `CHARACTER`, 고칠 때 그대로, 둘 밖이면 400 `VALIDATION` `fields.style`). 응답 묶음의 `style` 은 유효 유형이라 늘 값이 있다. 기본 제공 묶음은 고치기 자체가 409 라 유형도 못 바꾼다. 감사는 기존 `SITE_LOGO_BUNDLE_CREATE`(`style`)·`SITE_LOGO_BUNDLE_UPDATE`(`style: 옛 -> 새`)에 값만 더했다.
 - 쓰임: 기념일 로고 유형이 `AUTO` 일 때 기준 로고(기본 로고·성별 로고)가 올린 묶음이어도 유형이 `WORDMARK` 면 글자 벌을 보인다. 규칙이 올린 묶음을 직접 가리키면 유형과 무관하게 그 묶음 그대로.
 
+### 모바일 상단 정리 (2026-12-02, 정본 `menu-logo-side-contract.md`)
+- 기본 제공 「캐릭터 로고」 한글판(밝은·어두운)에서 작은 「IROBIT」을 뺐다 — `robotikon/logo/build.mjs`(평소 로고는 작은 글자 없음, 기념일 날짜는 그대로), `#wordmark` 보기 자리는 「아이로빗」 폭(`51 0 101 40`, 전체 `0 0 158 40`). 앱 `public/brand/irobit-logo-ko-*.svg`·`install-presets/brand/logo-ko-*.svg`·묶음 id 1 의 `ko_light_svg`·`ko_dark_svg`(shared V292)를 같이 바꿨다. 영문판·글자 로고·기념일 로고는 그대로.
+- 「모바일 상단에서 로고 캐릭터 숨기기」 `site_settings.logo_mobile_text_only`(V292, 기본 끔) — 관리자 `GET …/logo-library` 응답 최상위 `mobileTextOnly`, `PUT /api/admin/site/logo-library/mobile-text-only` `{ enabled }`(빠지면 400 `fields.enabled`, site.manage, 감사 `SITE_LOGO_RULES_UPDATE` 값 `mobileTextOnly`) → 보관함 전체. 공개 `/api/site/info` 의 `logoMobileTextOnly`.
+
 ## 미확정
 - 설치 구성이 아이로빗이 아니어도(구조만·다른 구성) 기본 로고가 「캐릭터 로고」(아이로빗 그림)로 시작한다 — 예전에는 그런 사이트는 이름 글자만 보였다(V246 은 아이로빗 구성에만 넣었다).
 - 성별 수집에 따른 약관·개인정보 처리방침 문구(수집 항목 추가) — 법무 확인.

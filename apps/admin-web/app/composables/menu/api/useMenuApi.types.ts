@@ -135,6 +135,11 @@ export interface MenuItemDto extends MenuNodeBase {
     nameStyle?: MenuNameStyle;
     /** 이름 그림 — `LOGO` 일 때 저장 전에 화면이 이름으로 만들어 보낸다(`useMenuNameArt`). `TEXT` 면 null */
     nameArt?: MenuNameArt | null;
+    /**
+     * 로고 옆 순서(서버 `menu_nodes.logo_order`, V291 — menu-logo-side-contract) — null = 로고 옆 아님, 1..n = 로고 옆 줄의 차례.
+     * 최상위 항목만(폴더·폴더 안 항목은 400 `logoOrder`), 묶음당 5개까지(넘으면 400). 서버가 (logoOrder, 트리 차례)로 1..n 으로 다시 매겨 저장한다. 옛 응답이면 없음 = null
+     */
+    logoOrder: number | null;
 }
 
 /**

@@ -18,6 +18,7 @@
           규칙을 저장하면 기념일 줄 id 가 새로 매겨져 온다. 기본 로고 묶음의 한글·밝은 칸은 관리자 화면 상단 로고이기도 해서 저장 뒤 바로 맞춘다(`setSiteLogoUrl`).
           쉬는 날 목록은 휴일 관리 표(`useHolidayApi().year`)를 쓰고, 못 받거나 비면 고를 것이 없다는 안내를 보인다.
         권한: 조회 `site.read`, 변경 `site.manage` — 없으면 올리기·고치기·저장이 사라지고 보기만 한다. 다른 구획과 따로 읽고 저장한다.
+        「모바일 상단에서 로고 캐릭터 숨기기」(menu-logo-side-contract): 보관함 소개 아래 켜기/끄기 하나 + 그 값만 보내는 [저장](「이름 포함」과 같은 관례 — `PUT …/mobile-text-only`). 규칙 초안과 따로 저장된다.
     -->
     <AppGadget :title="t('siteLogo.libraryTitle')">
         <template v-if="canManage && saved" #actions>
@@ -32,6 +33,27 @@
 
         <div v-else class="flex flex-col gap-3">
             <p class="text-xs leading-relaxed text-muted-color">{{ t('siteLogo.libraryIntro') }}</p>
+
+            <!-- 모바일 상단에서 로고 캐릭터 숨기기 — 켜면 휴대폰 상단 바의 로고만 글자 부분(기본 캐릭터 로고의 「아이로빗」). [저장]이 이 값만 보낸다 -->
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-(--line) px-3 py-2.5" data-testid="site-logo-mobile-text-only">
+                <ToggleSwitch v-model="mobileTextOnly" :input-id="mobileTextOnlyId" :disabled="!canManage || mobileTextOnlySaving" :aria-describedby="`${mobileTextOnlyId}-help`" />
+                <div class="flex min-w-40 flex-1 flex-col gap-0.5">
+                    <label :for="mobileTextOnlyId" class="text-sm" :class="canManage ? 'cursor-pointer' : ''">{{ t('siteLogo.mobileTextOnlyLabel') }}</label>
+                    <p :id="`${mobileTextOnlyId}-help`" class="text-xs text-muted-color">{{ t('siteLogo.mobileTextOnlyHelp') }}</p>
+                    <p v-if="mobileTextOnlyError" role="alert" class="text-xs text-red-600 dark:text-red-400">{{ mobileTextOnlyError }}</p>
+                </div>
+                <Button
+                    v-if="canManage"
+                    type="button"
+                    :label="t('common.save')"
+                    icon="pi pi-check"
+                    size="small"
+                    class="ml-auto shrink-0"
+                    :loading="mobileTextOnlySaving"
+                    :disabled="mobileTextOnly === saved.mobileTextOnly"
+                    @click="saveMobileTextOnly"
+                />
+            </div>
 
             <!--
                 세 묶음 — 기본 로고(기본 제공 2) · 기념일 로고(처음엔 접혀 있다 — 펼치면 고른 유형의 벌만) · 올린 로고. 모두 같은 줄 형식.
@@ -321,6 +343,8 @@ function formatDate(ymd: string): string {
 }
 
 function fill(res: SiteLogoLibraryResponse): void {
+    // 모바일 글자 로고 켜기/끄기는 따로 저장한다 — 처음 읽을 때만 서버 값으로 채우고, 규칙을 저장해도 아직 저장하지 않은 켜기/끄기는 그대로 둔다
+    if (!saved.value) mobileTextOnly.value = res.mobileTextOnly;
     saved.value = res;
     draft.value = UtilSiteLogoRule.copy(res.rules);
     formError.value = '';
@@ -634,6 +658,31 @@ async function saveNameInLogo(nameInLogo: boolean): Promise<void> {
         bundleError.value = toApiError(e).message;
     } finally {
         bundleBusy.value = false;
+    }
+}
+
+/* ── 모바일 상단에서 로고 캐릭터 숨기기 ── */
+
+/** 화면의 켜기/끄기(저장 전 포함) — [저장]이 이 값만 보낸다 */
+const mobileTextOnly = ref(false);
+const mobileTextOnlySaving = ref(false);
+const mobileTextOnlyError = ref('');
+const mobileTextOnlyId = useId();
+
+async function saveMobileTextOnly(): Promise<void> {
+    if (mobileTextOnlySaving.value || !canManage.value || !saved.value) return;
+    mobileTextOnlySaving.value = true;
+    mobileTextOnlyError.value = '';
+    try {
+        // 묶음 목록·저장된 규칙만 바꾼다 — 저장하지 않은 규칙 초안은 그대로 둔다
+        const res = await api.changeMobileTextOnly(mobileTextOnly.value);
+        saved.value = res;
+        mobileTextOnly.value = res.mobileTextOnly;
+        toast.success(t('siteLogo.mobileTextOnlySaved'));
+    } catch (e) {
+        mobileTextOnlyError.value = toApiError(e).message;
+    } finally {
+        mobileTextOnlySaving.value = false;
     }
 }
 

@@ -56,6 +56,9 @@ public class SiteSettingEntity {
      */
     private String holidayLogoStyle;
 
+    /** 모바일 상단에서 로고 캐릭터 숨기기(V292) — 켜면 모바일 헤더 로고만 그림의 {@code #wordmark} 보기 자리(글자 부분)로 보인다(menu-logo-side-contract) */
+    private boolean logoMobileTextOnly;
+
     /** 사이트 아이콘의 버전 토큰(저장소 키 {@code site-icon/{버전}/…}). 없으면(null) 기본 아이콘 */
     private String iconToken;
 
@@ -175,6 +178,21 @@ public class SiteSettingEntity {
     /** 기념일 로고 유형을 바꾼다(허용 값인지는 부르는 쪽이 확인했다 — 바꾼 사람·때는 함께 부르는 {@link #changeLogoRules} 가 남긴다) */
     public void changeHolidayLogoStyle(String style) {
         this.holidayLogoStyle = style;
+    }
+
+    /** 모바일 상단에서 로고 캐릭터 숨기기를 바꾼다 — 같은 값이면 아무것도 바꾸지 않고 false */
+    public boolean changeLogoMobileTextOnly(boolean enabled, long operatorId, Instant now) {
+        if (this.logoMobileTextOnly == enabled) {
+            return false;
+        }
+        this.logoMobileTextOnly = enabled;
+        this.updatedBy = operatorId;
+        this.updatedAt = now;
+        return true;
+    }
+
+    public boolean isLogoMobileTextOnly() {
+        return logoMobileTextOnly;
     }
 
     /** 기념일 로고 유형 — 칸은 NOT NULL 이지만 비어 읽히면 「평소 로고에 맞춤」으로 본다 */

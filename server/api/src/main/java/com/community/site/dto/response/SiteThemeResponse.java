@@ -10,6 +10,6 @@ import java.util.List;
  * @param barGroupIds 섞인 배치에서 상단 띠에 둘 최상위 그룹 ID — 비면 첫 그룹
  * @param menuBold    메뉴 막대 글자 기본 굵게(V187) — 끄면 얇고 메뉴 항목의 「굵게」만 굵다
  */
-public record SiteThemeResponse(String theme, String menuPosition, String topItems, List<String> barGroupIds, String menuWidth, String menuOverflow,
+public record SiteThemeResponse(String theme, String menuPosition, List<String> barGroupIds, String menuWidth, String menuOverflow,
                                 String sideGroupStyle, String menuSize, String mobileMenu, String stickyMenu, String mobileHeader, boolean menuBold) {
 }

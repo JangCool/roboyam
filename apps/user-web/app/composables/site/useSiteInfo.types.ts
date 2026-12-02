@@ -32,6 +32,8 @@ export interface SiteInfo {
     logos: SiteLogoSet;
     /** 로고 그림에 사이트 이름이 들어 있음(옆 이름 글자 숨김) — `true` 일 때만 켬 */
     logoNameIncluded: boolean;
+    /** 모바일 상단에서 로고 캐릭터 숨기기 — `true` 일 때만 켬(모바일 상단 바의 로고만 글자 부분, `SiteBrand`) */
+    logoMobileTextOnly: boolean;
     /**
      * 성별 규칙의 로고 묶음(`site-logo-library-contract.md`) — 기념일이 안 걸린 날이고 성별 묶음이 정해져 있을 때만 있다(아니면 null).
      * 로그인 회원의 성별이 남성·여성이고 그쪽 값이 있으면 `SiteBrand` 가 위 `logos`·`logoNameIncluded` 대신 이것을 쓴다.

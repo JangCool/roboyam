@@ -1,10 +1,10 @@
 /**
- * 데스크톱 메뉴 배치 규칙 — 메뉴 위치와 최상위 항목 위치를 **한 곳에서** 정한다. 상태도 요청도 없다(공유 상태 연결은 `useMenuPosition`).
+ * 데스크톱 메뉴 배치 규칙 — 메뉴 위치·폭·넘침·모양을 **한 곳에서** 정한다. 상태도 요청도 없다(공유 상태 연결은 `useMenuPosition`).
  *
  * 메뉴 위치(사용자 결정 2026-10-28): **회원 개인 선택(보기 설정) > 운영자 설정(사이트 테마 구획) > 테마 기본값(`UtilTheme.menuDefault`)**.
  *  - 값: `TOP` 상단 · `LEFT`/`RIGHT` 사이드 · `TOP_LEFT`/`TOP_RIGHT` 상단 + 사이드(섞인 배치 — 운영자가 고른 그룹(`barGroupIds`)은 상단, 나머지는 사이드).
  *  - 회원 값 `AUTO` 는 「사이트 설정 따름」, 운영자 값 `THEME` 은 「테마 기본 따름」이다.
- * 최상위 항목 위치(운영자만, 회원은 고르지 않는다): `LOGO` 로고 옆 작은 링크 줄 · `MENU` 메뉴 안. 운영자 `THEME` 이면 테마 기본값(`UtilTheme.topItemsDefault`).
+ * 로고 옆 작은 링크 줄은 메뉴 항목마다 운영자가 고른다(`logoOrder` — menu-logo-side-contract, 예전 테마 「최상위 항목 위치」는 2026-12-02 에 없앴다).
  * 상단 메뉴 폭(운영자만, 사용자 결정 2026-10-28): `CONTENT` 본문 폭 · `FULL` 화면 좌우 끝까지(메뉴 상자의 바탕·테두리만 늘고 항목 시작은 본문 열 왼쪽 끝 그대로).
  *   운영자 `THEME` 이면 테마 기본값(`UtilTheme.menuWidthDefault`, 지금은 모두 `CONTENT`). 상단 메뉴가 없는 배치(`LEFT`·`RIGHT`)에서는 셸이 쓰지 않는다.
  * 메뉴가 넘칠 때(운영자만, 사용자 결정 2026-10-28): `SCROLLBAR` 줄 아래 얇은 스크롤 표시 · `ARROWS` 줄 양끝 화살표 단추 — 가로 메뉴 줄(`AppScrollRow`)이 넘칠 때만 보인다.
@@ -23,12 +23,6 @@ export type SiteMenuSetting = 'THEME' | MenuPosition;
 
 /** 회원 보기 설정 값 — `AUTO` 는 사이트(운영자·테마) 값을 따른다 */
 export type MemberMenuSetting = 'AUTO' | MenuPosition;
-
-/** 최상위 항목(제목 없는 구역 — 홈·인기글 …) 위치 — 로고 옆 · 메뉴 안 */
-export type TopItemsPosition = 'LOGO' | 'MENU';
-
-/** 운영자의 최상위 항목 위치 값 — `THEME` 은 테마 기본값을 따른다 */
-export type SiteTopItemsSetting = 'THEME' | TopItemsPosition;
 
 /** 상단 메뉴(상단 막대·메뉴 카드·탭 바) 폭 — 본문 폭 · 화면 전체 */
 export type MenuWidth = 'CONTENT' | 'FULL';
@@ -78,7 +72,6 @@ export default class UtilMenuPosition {
     static readonly POSITIONS: readonly MenuPosition[] = ['TOP', 'LEFT', 'RIGHT', 'TOP_LEFT', 'TOP_RIGHT'];
     static readonly SITE_SETTINGS: readonly SiteMenuSetting[] = ['THEME', ...UtilMenuPosition.POSITIONS];
     static readonly MEMBER_SETTINGS: readonly MemberMenuSetting[] = ['AUTO', ...UtilMenuPosition.POSITIONS];
-    static readonly SITE_TOP_ITEMS: readonly SiteTopItemsSetting[] = ['THEME', 'LOGO', 'MENU'];
     static readonly SITE_WIDTHS: readonly SiteMenuWidthSetting[] = ['THEME', 'CONTENT', 'FULL'];
     static readonly SITE_OVERFLOWS: readonly SiteMenuOverflowSetting[] = ['THEME', 'SCROLLBAR', 'ARROWS'];
 
@@ -86,8 +79,6 @@ export default class UtilMenuPosition {
     static readonly SITE_DEFAULT: SiteMenuSetting = 'THEME';
     /** 회원 값의 기본 — 사이트 설정 따름 */
     static readonly MEMBER_DEFAULT: MemberMenuSetting = 'AUTO';
-    /** 운영자 최상위 항목 위치의 기본 — 테마 기본 따름 */
-    static readonly SITE_TOP_ITEMS_DEFAULT: SiteTopItemsSetting = 'THEME';
     /** 운영자 상단 메뉴 폭의 기본 — 테마 기본 따름 */
     static readonly SITE_WIDTH_DEFAULT: SiteMenuWidthSetting = 'THEME';
     /** 운영자 메뉴 넘침 값의 기본 — 테마 기본 따름 */
@@ -104,16 +95,6 @@ export default class UtilMenuPosition {
         if (member !== 'AUTO') return member;
         if (site !== 'THEME') return site;
         return themeDefault;
-    }
-
-    /**
-     * 지금 쓸 최상위 항목 위치 — 운영자 값(THEME 이 아니면) → 테마 기본값.
-     * @param {SiteTopItemsSetting} site - 운영자 설정 값.
-     * @param {TopItemsPosition} themeDefault - 현재 테마의 기본값.
-     * @returns {TopItemsPosition} 최상위 항목 위치.
-     */
-    static resolveTopItems(site: SiteTopItemsSetting, themeDefault: TopItemsPosition): TopItemsPosition {
-        return site === 'THEME' ? themeDefault : site;
     }
 
     /**
@@ -152,15 +133,6 @@ export default class UtilMenuPosition {
      */
     static readMember(value: unknown): MemberMenuSetting {
         return UtilMenuPosition.MEMBER_SETTINGS.find((v) => v === value) ?? UtilMenuPosition.MEMBER_DEFAULT;
-    }
-
-    /**
-     * 운영자의 최상위 항목 위치를 읽는다 — 없거나 모르는 값이면 `THEME`.
-     * @param {unknown} value - 후보 값.
-     * @returns {SiteTopItemsSetting} 운영자 값.
-     */
-    static readSiteTopItems(value: unknown): SiteTopItemsSetting {
-        return UtilMenuPosition.SITE_TOP_ITEMS.find((v) => v === value) ?? UtilMenuPosition.SITE_TOP_ITEMS_DEFAULT;
     }
 
     /**
@@ -203,17 +175,6 @@ export default class UtilMenuPosition {
     }
 
     /**
-     * 개발 미리보기 주소 값(`?top=logo|menu|theme`)을 운영자 최상위 항목 위치로 — 모르는 값이면 null.
-     * @param {string | null} value - 주소의 `top` 값.
-     * @returns {SiteTopItemsSetting | null} 운영자 값 자리에 쓸 값.
-     */
-    static topItemsFromPreview(value: string | null): SiteTopItemsSetting | null {
-        if (!value) return null;
-        const upper = value.trim().toUpperCase();
-        return UtilMenuPosition.SITE_TOP_ITEMS.find((v) => v === upper) ?? null;
-    }
-
-    /**
      * 개발 미리보기 주소 값(`?width=content|full|theme`)을 운영자 상단 메뉴 폭으로 — 모르는 값이면 null.
      * @param {string | null} value - 주소의 `width` 값.
      * @returns {SiteMenuWidthSetting | null} 운영자 값 자리에 쓸 값.
@@ -246,7 +207,7 @@ export default class UtilMenuPosition {
     );
 
     /**
-     * 지금 쓸 메뉴 모양 — 칸마다 운영자 값(THEME 이 아니면) → 테마 기본값(`resolveTopItems`·`resolveWidth` 와 같은 규칙).
+     * 지금 쓸 메뉴 모양 — 칸마다 운영자 값(THEME 이 아니면) → 테마 기본값(`resolveWidth` 와 같은 규칙).
      * @param {SiteMenuStyle} site - 운영자 값.
      * @param {MenuStyle} themeDefault - 현재 테마의 기본값(`UtilTheme.menuStyleDefault`).
      * @returns {MenuStyle} 해석된 메뉴 모양.

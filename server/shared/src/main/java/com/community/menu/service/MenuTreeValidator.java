@@ -33,6 +33,8 @@ import org.springframework.stereotype.Component;
  *       대문자로) · 배지({@code badge} — 앞뒤 공백 정리, 비면 없음, 4자까지, 제어 문자 금지).</li>
  *   <li>이름 모양(V258, 항목만): {@code nameStyle} 은 빠지면 {@code TEXT}, 목록 밖은 400({@code nameStyle}). {@code LOGO} 면 그림 필수({@code nameArt})·모양 검사
  *       ({@code nameArt.d}·{@code .w}·{@code .h}·{@code .em}·{@code .sw} — {@link MenuRules#nameArtProblems}), {@code TEXT} 면 그림을 버린다. 폴더는 늘 {@code TEXT}(받은 값은 버린다).</li>
+ *   <li>로고 옆 순서(V291 {@code logoOrder}, menu-logo-side-contract): 최상위 항목만 — 폴더·폴더 안 항목에 값이 오면 400({@code logoOrder}), 1 미만도 400.
+ *       한 묶음에 {@link MenuLimits#LOGO_SIDE_MAX}개까지(넘으면 {@code nodes}). 통과하면 (logoOrder, 트리 차례)로 1..n 으로 다시 매긴다.</li>
  *   <li>트리: 노드 ≤ 80 · 모바일 탭 ≤ 10 · 자동 추가 폴더 하나 — 새로 켠 폴더가 하나면 이미 켜져 있던 것을 끄고, 새로 켠 것이 둘 이상이면 400.</li>
  *   <li>바로가기({@code shortcut}, menu-shortcut-contract): {@code BOARD} 항목만({@code targetType}) · 모바일 탭 없음({@code mobileTab}) ·
  *       「그룹 안에서 한 번」에 세지 않는다(진짜 자리끼리만). 칸 {@code targetId} 에 — 같은 그룹에 같은 게시판의 진짜 자리가 없음({@code SHORTCUT_ORIGIN_MISSING}) ·
@@ -71,6 +73,9 @@ public class MenuTreeValidator {
         if (walk.tabs > MenuLimits.MOBILE_TABS) {
             walk.errors.putIfAbsent("nodes", new MessageRef("menu.tree.tabsLimit", String.valueOf(MenuLimits.MOBILE_TABS)));
         }
+        if (walk.logoSide > MenuLimits.LOGO_SIDE_MAX) {
+            walk.errors.putIfAbsent("nodes", new MessageRef("menu.tree.logoSideLimit", String.valueOf(MenuLimits.LOGO_SIDE_MAX)));
+        }
         List<MenuNode> fresh = walk.autoAddFolders.stream().filter(f -> f.id() == null || !Boolean.TRUE.equals(storedAutoAdd.get(f.id()))).toList();
         if (fresh.size() > 1 || (fresh.isEmpty() && walk.autoAddFolders.size() > 1)) {
             walk.errors.putIfAbsent("nodes", new MessageRef("menu.tree.autoAddMulti"));
@@ -80,7 +85,27 @@ public class MenuTreeValidator {
         }
         if (walk.autoAddFolders.size() > 1) {
             MenuNode keep = fresh.get(0);
-            return keepOnlyAutoAdd(out, keep);
+            out = keepOnlyAutoAdd(out, keep);
+        }
+        return renumberLogoOrder(out);
+    }
+
+    /** 로고 옆 순서를 (logoOrder, 트리 차례)로 줄 세워 1..n 으로 다시 매긴다 — 빈 번호·같은 번호도 받는다. 최상위 항목만 값을 가진다(검사를 마친 트리) */
+    private static List<MenuNode> renumberLogoOrder(List<MenuNode> nodes) {
+        List<Integer> marked = new ArrayList<>();
+        for (int i = 0; i < nodes.size(); i++) {
+            if (nodes.get(i).logoOrder() != null) {
+                marked.add(i);
+            }
+        }
+        if (marked.isEmpty()) {
+            return nodes;
+        }
+        marked.sort(java.util.Comparator.<Integer>comparingInt(i -> nodes.get(i).logoOrder()).thenComparingInt(i -> i));
+        List<MenuNode> out = new ArrayList<>(nodes);
+        for (int rank = 0; rank < marked.size(); rank++) {
+            int index = marked.get(rank);
+            out.set(index, nodes.get(index).withLogoOrder(rank + 1));
         }
         return out;
     }
@@ -109,6 +134,8 @@ public class MenuTreeValidator {
         final MenuValidationContext context;
         final boolean side;
         int tabs;
+        /** 로고 옆 순서가 있는 최상위 항목 수 */
+        int logoSide;
 
         Walk(MenuValidationContext context) {
             this.context = context;
@@ -151,6 +178,19 @@ public class MenuTreeValidator {
                 fieldErrors.add("textColor", MenuRules.textColorProblem(textColor));
                 fieldErrors.add("badge", MenuRules.badgeProblem(node.badge()));
                 String badge = MenuRules.stripToNull(node.badge());
+                // 로고 옆 순서(V291) — 최상위 항목만, 1 이상. 정리(1..n 다시 매기기)는 트리를 다 본 뒤 validate 에서
+                Integer logoOrder = node.logoOrder();
+                if (logoOrder != null) {
+                    if (node.isFolder() || depth != 1) {
+                        fieldErrors.add("logoOrder", new MessageRef("menu.logoOrder.topLevel"));
+                        logoOrder = null;
+                    } else if (logoOrder < 1) {
+                        fieldErrors.add("logoOrder", new MessageRef("menu.logoOrder.min"));
+                        logoOrder = null;
+                    } else {
+                        logoSide++;
+                    }
+                }
                 if (node.isFolder()) {
                     // 글자 색은 폴더를 만들 때 붙인다 — 자동 추가 하나로 줄이기(keepOnlyAutoAdd)가 폴더를 같은 객체로 찾는다
                     out.add(folder(node, path, depth, fieldErrors, label, nameEn, audience, minGrade, divider, textColor, badge));
@@ -166,7 +206,8 @@ public class MenuTreeValidator {
                     }
                     out.add(item(node, path, prefix, depth, fieldErrors, label, nameEn, audience, minGrade)
                             .withDivider(divider).withStyle(textColor, node.bold(), badge)
-                            .withNameArt(nameArt == null ? MenuNode.NAME_STYLE_TEXT : MenuNode.NAME_STYLE_LOGO, nameArt));
+                            .withNameArt(nameArt == null ? MenuNode.NAME_STYLE_TEXT : MenuNode.NAME_STYLE_LOGO, nameArt)
+                            .withLogoOrder(logoOrder));
                 }
             }
             return out;

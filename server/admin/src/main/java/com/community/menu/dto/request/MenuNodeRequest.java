@@ -19,9 +19,11 @@ import tools.jackson.databind.JsonNode;
  * @param badge       이름 옆 배지 글자 — 앞뒤 공백 정리, 빈 값 = 없음, 4자 초과·제어 문자 400 {@code badge}
  * @param nameStyle   이름 모양(V258, 항목만) {@code TEXT}(빠지면 이것) · {@code LOGO}. 목록 밖 400 {@code nameStyle}. 폴더는 무시한다
  * @param nameArt     이름 그림 {@code {d, w, h, em, sw}} — {@code LOGO} 면 필수(400 {@code nameArt}·{@code nameArt.d} 등), {@code TEXT} 면 버린다
+ * @param logoOrder   로고 옆 메뉴 순서(V291) — null·빠짐 = 로고 옆 아님, 1 이상 = 로고 옆. 최상위 항목만(폴더·폴더 안 항목은 400 {@code logoOrder}), 묶음당
+ *                    5개까지(넘으면 400 {@code nodes}). 빈 번호·같은 번호도 받아 (logoOrder, 트리 차례)로 1..n 으로 다시 매겨 저장한다
  */
 public record MenuNodeRequest(String id, String kind, String label, String nameEn, Boolean visible, String audience, String minGrade, Boolean collapsible,
                               Boolean collapsed, Boolean autoAdd, List<MenuNodeRequest> children, String targetType, String targetId, String targetKey,
                               JsonNode settings, Boolean mobileTab, String divider, String linkClick, Boolean shortcut,
-                              String textColor, Boolean bold, String badge, String nameStyle, MenuNameArt nameArt) {
+                              String textColor, Boolean bold, String badge, String nameStyle, MenuNameArt nameArt, Integer logoOrder) {
 }

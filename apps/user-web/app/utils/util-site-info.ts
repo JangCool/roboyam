@@ -146,6 +146,8 @@ export default class UtilSiteInfo {
             logos: UtilSiteInfo.cleanLogos(raw.logos, raw.logoUrl),
             // 「이름 포함」 — `true` 만 켬(칸이 없는 옛 서버·다른 값은 이름 글자를 보인다)
             logoNameIncluded: raw.logoNameIncluded === true,
+            // 모바일 상단에서 로고 캐릭터 숨기기 — `true` 만 켬(옛 서버·다른 값은 로고 전체)
+            logoMobileTextOnly: raw.logoMobileTextOnly === true,
             genderLogos: UtilSiteInfo.cleanGenderLogos(raw.genderLogos),
             icon: UtilSiteInfo.cleanIcon(raw.icon),
             // 서버 값(`H24`·`YMD_DASH` 등)은 공유 레이어의 표시 값과 같은 이름이라 변환 없이 검사만 한다

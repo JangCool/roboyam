@@ -20,7 +20,7 @@ public class SiteThemeMenuEntity {
     private String theme;
 
     private String menuPosition;
-    private String topItems;
+    // top_items 칸(최상위 항목 위치)은 V291 에서 지웠다 — 메뉴 항목별 로고 옆(menu_nodes.logo_order)으로 바뀜
     /** 상단 띠 그룹 ID 를 쉼표로 이은 글자(빈 글자 = 없음) */
     private String barGroupIds;
     private String menuWidth;
@@ -57,7 +57,6 @@ public class SiteThemeMenuEntity {
 
     private void apply(SiteThemeMenu menu, long operatorId, Instant now) {
         menuPosition = menu.menuPosition();
-        topItems = menu.topItems();
         barGroupIds = String.join(",", menu.barGroupIds());
         menuWidth = menu.menuWidth();
         menuOverflow = menu.menuOverflow();
@@ -73,7 +72,7 @@ public class SiteThemeMenuEntity {
 
     public SiteThemeMenu toMenu() {
         List<String> bar = barGroupIds == null || barGroupIds.isEmpty() ? List.of() : Arrays.asList(barGroupIds.split(","));
-        return new SiteThemeMenu(menuPosition, topItems, bar, menuWidth, menuOverflow,
+        return new SiteThemeMenu(menuPosition, bar, menuWidth, menuOverflow,
                 new SiteThemeMenu.Style(sideGroupStyle, menuSize, mobileMenu, stickyMenu, mobileHeader), menuBold);
     }
 

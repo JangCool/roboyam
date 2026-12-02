@@ -21,6 +21,7 @@ import UtilSiteLogo from '~/utils/util-site-logo';
  *   - `PUT  /api/admin/site/logo-library/rules` `SiteLogoRules`(기본 로고·기념일 줄 차례대로·성별·기념일 로고 유형 `holidayStyle`)  (`site.manage`)
  *       `holidayStyle`(`AUTO`|`CHARACTER`|`WORDMARK`)은 응답의 `rules` 안에 오고 요청 본문 최상위로 보낸다. 응답에 없으면 `AUTO` 로 본다(`normalize`). 칸 오류는 `fields.holidayStyle`.
  *       기념일 줄은 통째로 갈아 끼운다 — 요청의 줄 `id` 는 쓰이지 않고 응답에 새 id 가 온다(화면은 응답으로 다시 채운다). 줄 수 한도 50.
+ *   - `PUT  /api/admin/site/logo-library/mobile-text-only` `{ enabled }` — 「모바일 상단에서 로고 캐릭터 숨기기」만(menu-logo-side-contract). 응답 최상위 `mobileTextOnly`  (`site.manage`)
  *   - 묶음 삭제 API 는 없다(올린 로고는 보관 — 사용자 결정). 묶음 id 는 숫자 글자다(기본 제공 `"1"`·`"2"` — 화면은 id 가 아니라 `builtIn` 으로 가린다).
  *   - 400 VALIDATION `fields.name` · `cells`(한 칸 이상) · `cells.koLight`…(파일·SVG 검사) · `defaultBundleId` · `anniversaries[i].name|mode|startDate|endDate|holidayName|bundleId` · `gender.male|female` · 403 PERMISSION_DENIED
  */
@@ -30,15 +31,16 @@ const PATH = {
     bundle: (id: string) => `/api/admin/site/logo-library/bundles/${encodeURIComponent(id)}`,
     nameInLogo: (id: string) => `/api/admin/site/logo-library/bundles/${encodeURIComponent(id)}/name-in-logo`,
     rules: '/api/admin/site/logo-library/rules',
+    mobileTextOnly: '/api/admin/site/logo-library/mobile-text-only',
 };
 
-/** 서버 응답 → 화면 모양. `rules.holidayStyle` 이 없거나 모르는 값이면 `AUTO` */
+/** 서버 응답 → 화면 모양. `rules.holidayStyle` 이 없거나 모르는 값이면 `AUTO`, `mobileTextOnly` 가 없으면(옛 서버) false */
 function normalize(res: SiteLogoLibraryRawResponse): SiteLogoLibraryResponse {
     const value = res.rules.holidayStyle;
     const holidayStyle: SiteLogoHolidayStyle = value === 'CHARACTER' || value === 'WORDMARK' ? value : 'AUTO';
     // 묶음 유형이 없으면(옛 서버의 올린 묶음) 캐릭터 로고로 본다
     const bundles = res.bundles.map((bundle) => ({ ...bundle, style: bundle.style === 'WORDMARK' ? ('WORDMARK' as const) : ('CHARACTER' as const) }));
-    return { bundles, rules: { ...res.rules, holidayStyle } };
+    return { bundles, rules: { ...res.rules, holidayStyle }, mobileTextOnly: res.mobileTextOnly === true };
 }
 
 export function useSiteLogoLibraryApi() {
@@ -88,6 +90,9 @@ export function useSiteLogoLibraryApi() {
         /** 묶음의 「로고에 사이트 이름이 들어 있음」만 바꾼다 — 기본 제공 묶음도 된다(그림·이름은 그대로) */
         changeNameInLogo: async (id: string, nameInLogo: boolean): Promise<SiteLogoLibraryResponse> =>
             normalize(await client.put<SiteLogoLibraryRawResponse>(PATH.nameInLogo(id), { nameInLogo })),
+
+        /** 「모바일 상단에서 로고 캐릭터 숨기기」만 바꾼다 — 묶음·규칙은 그대로 */
+        changeMobileTextOnly: async (enabled: boolean): Promise<SiteLogoLibraryResponse> => normalize(await client.put<SiteLogoLibraryRawResponse>(PATH.mobileTextOnly, { enabled })),
 
         /** 보이기 규칙(기본 로고·기념일·성별·기념일 로고 유형)을 통째로 저장한다 — 응답의 기념일 줄 id 는 새로 매겨진다 */
         saveRules: async (rules: SiteLogoRules): Promise<SiteLogoLibraryResponse> => normalize(await client.put<SiteLogoLibraryRawResponse>(PATH.rules, rules)),

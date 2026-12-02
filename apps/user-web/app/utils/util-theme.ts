@@ -1,6 +1,6 @@
 import { defineAsyncComponent, type AsyncComponentLoader, type Component } from 'vue';
 import UtilBootSplash from '~/utils/util-boot-splash';
-import UtilMenuPosition, { type MenuOverflow, type MenuPosition, type MenuStyle, type MenuWidth, type TopItemsPosition } from '~/utils/util-menu-position';
+import UtilMenuPosition, { type MenuOverflow, type MenuPosition, type MenuStyle, type MenuWidth } from '~/utils/util-menu-position';
 
 /**
  * 테마 레지스트리와 슬롯 찾기 규칙 — 규약은 `.claude/guides/frontend/themes.md`. 상태도 요청도 없다(현재 테마 값은 `useTheme`).
@@ -28,8 +28,6 @@ type SlotLoader = AsyncComponentLoader<Component>;
 interface ThemeDeclaration {
     /** 메뉴 위치 기본값 — 운영자가 「테마 기본」, 회원이 「자동」일 때 쓴다(`UtilMenuPosition.resolve`). 각 위치의 모양은 그 테마의 셸이 정한다 */
     menuPosition: MenuPosition;
-    /** 최상위 항목(홈·인기글 …) 위치 기본값 — 운영자가 「테마 기본」일 때 쓴다(`UtilMenuPosition.resolveTopItems`) */
-    topItems: TopItemsPosition;
     /** 상단 메뉴 폭 기본값 — 운영자가 「테마 기본」일 때 쓴다(`UtilMenuPosition.resolveWidth`). 아이로빗만 `FULL`(창 좌우 끝까지), 나머지는 `CONTENT`(본문 폭) */
     menuWidth: MenuWidth;
     /** 가로 메뉴 줄이 넘칠 때의 표시 기본값 — 운영자가 「테마 기본」일 때 쓴다(`UtilMenuPosition.resolveOverflow`). 지금은 모든 테마가 `SCROLLBAR`(줄 아래 얇은 스크롤) */
@@ -59,7 +57,6 @@ const daumSlots: Partial<Record<string, SlotLoader>> = {
 const THEMES = {
     default: {
         menuPosition: 'LEFT',
-        topItems: 'MENU',
         menuWidth: 'CONTENT',
         menuOverflow: 'SCROLLBAR',
         slots: {
@@ -75,7 +72,6 @@ const THEMES = {
     /** 다음식 — 페이지 바탕 위 윗줄 + 흰 메뉴 카드(GNB·LNB), 왼쪽 메뉴 없음 */
     daum: {
         menuPosition: 'TOP',
-        topItems: 'MENU',
         menuWidth: 'CONTENT',
         menuOverflow: 'SCROLLBAR',
         slots: daumSlots,
@@ -89,7 +85,6 @@ const THEMES = {
     irobit: {
         // 사이드 그룹(커뮤니티·소모임 …)은 첫 줄 탭으로 올리고 누른 그룹만 오른쪽 사이드에(`sideGroupStyle: 'PICK'`) — 메뉴 카드는 한 단계 작게(`menuSize: 'COMPACT'`)
         menuPosition: 'TOP_RIGHT',
-        topItems: 'MENU',
         // 상단 메뉴 카드는 창 좌우 끝까지(사용자 결정 2026-10-28)
         menuWidth: 'FULL',
         menuOverflow: 'SCROLLBAR',
@@ -107,7 +102,6 @@ const THEMES = {
     /** 네이버식(뉴스 언론사 홈) — 흰 윗줄 + 주 색상 탭 바, 왼쪽 메뉴 없음 */
     naver: {
         menuPosition: 'TOP',
-        topItems: 'LOGO',
         menuWidth: 'CONTENT',
         // 탭 바가 넘치면 아래 스크롤바 대신 양끝 ‹ › 단추(사용자 2026-11-08) — 운영자 설정 「메뉴 넘침 표시」를 고르면 그 값이 이긴다
         menuOverflow: 'ARROWS',
@@ -166,15 +160,6 @@ export default class UtilTheme {
      */
     static menuDefault(themeId: ThemeId): MenuPosition {
         return THEMES[themeId].menuPosition;
-    }
-
-    /**
-     * 테마의 최상위 항목 위치 기본값.
-     * @param {ThemeId} themeId - 테마.
-     * @returns {TopItemsPosition} 기본값(네이버식 = LOGO, 기본·다음식·아이로빗 = MENU).
-     */
-    static topItemsDefault(themeId: ThemeId): TopItemsPosition {
-        return THEMES[themeId].topItems;
     }
 
     /**

@@ -4,14 +4,12 @@ import UtilMenuPosition, {
     type SiteMenuSetting,
     type SiteMenuStyle,
     type SiteMenuWidthSetting,
-    type SiteTopItemsSetting,
 } from '~/utils/util-menu-position';
 import UtilTheme, { type ThemeId } from '~/utils/util-theme';
 
 /** 개발 미리보기로 고른 값을 이 탭에 기억하는 저장 키(sessionStorage) */
 const PREVIEW_THEME_KEY = 'irobit:theme-preview';
 const PREVIEW_MENU_KEY = 'irobit:menu-preview';
-const PREVIEW_TOP_KEY = 'irobit:top-items-preview';
 const PREVIEW_BAR_KEY = 'irobit:bar-groups-preview';
 const PREVIEW_WIDTH_KEY = 'irobit:menu-width-preview';
 const PREVIEW_OVERFLOW_KEY = 'irobit:menu-overflow-preview';
@@ -56,14 +54,14 @@ function readBarPreview(value: string | null): string[] | null {
  * 사이트 테마(운영자가 고른 값 하나)와 운영자의 데스크톱 메뉴 배치 값을 읽는다 — 셸 레이아웃(`layouts/default.vue`)이 슬롯 컴포넌트를 고르고, 플러그인(`plugins/01.site-theme.client.ts`)이 루트 `data-theme` 에 붙인다.
  * 서버와 말하는 것은 `useThemeApi` 다. 테마는 사용자 개인이 바꾸지 않는다 → `.claude/guides/frontend/themes.md`. 배치의 최종 값(회원 > 운영자 > 테마 기본)은 `useMenuPosition` 이 정한다.
  *
- * - `undefined` = 아직 안 물어봄. 그동안 `theme` 은 기본 테마, `siteMenu`·`siteTopItems`·`siteMenuWidth`·`siteMenuOverflow` 는 `THEME`(테마 기본 따름), `siteBarGroupIds` 는 빈 목록이다.
+ * - `undefined` = 아직 안 물어봄. 그동안 `theme` 은 기본 테마, `siteMenu`·`siteMenuWidth`·`siteMenuOverflow` 는 `THEME`(테마 기본 따름), `siteBarGroupIds` 는 빈 목록이다.
  * - 못 받거나 모르는 값이어도 던지지 않고 기본값으로 둔다(앱을 막지 않는다).
  * - 개발 모드에서만 미리 본다: `?theme=<id>`(서버 `SiteThemes.IDS` 가 아직 `default` 하나 — `daum`·`naver`·`irobit` 은 여기로 본다) · `?menu=top|left|right|top-left|top-right|theme` ·
- *   `?top=logo|menu|theme`(최상위 항목 위치) · `?bar=<그룹ID>,<그룹ID>`(상단 띠 그룹, `?bar=first` 는 첫 그룹 폴백) · `?width=content|full|theme`(상단 메뉴 폭) ·
+ *   `?bar=<그룹ID>,<그룹ID>`(상단 띠 그룹, `?bar=first` 는 첫 그룹 폴백) · `?width=content|full|theme`(상단 메뉴 폭) ·
  *   `?overflow=scrollbar|arrows|theme`(메뉴가 넘칠 때의 표시) · 메뉴 모양 `?sidegroups=column|pick|theme` · `?menusize=normal|compact|theme` ·
  *   `?mobilemenu=picked|menu|theme` · `?sticky=on|off|theme` · `?mheader=brand|plain|theme`. 미리보기가 있어도 서버에는 물어보고, 미리보기 값이 그 칸만 대신한다.
  *
- * @returns `theme` 지금 테마 id(항상 값이 있다) · `siteMenu`·`siteTopItems`·`siteBarGroupIds`·`siteMenuWidth`·`siteMenuOverflow` 운영자 배치 값 · `siteMenuStyle` 운영자 메뉴 모양 값(해석은 `useMenuStyle`) ·
+ * @returns `theme` 지금 테마 id(항상 값이 있다) · `siteMenu`·`siteBarGroupIds`·`siteMenuWidth`·`siteMenuOverflow` 운영자 배치 값 · `siteMenuStyle` 운영자 메뉴 모양 값(해석은 `useMenuStyle`) ·
  *   `siteMenuBold` 메뉴 막대 글자 기본 굵게(V187 — 켬·끔) ·
  *   `ensureLoaded()` 아직 안 받았으면 받는다(앱 시작 때 플러그인이 한 번 부른다).
  */
@@ -71,11 +69,9 @@ export function useTheme() {
     const api = useThemeApi();
     const state = useState<ThemeId | undefined>('site-theme', () => undefined);
     const menuState = useState<SiteMenuSetting | undefined>('site-menu-position', () => undefined);
-    const topState = useState<SiteTopItemsSetting | undefined>('site-top-items', () => undefined);
     const barState = useState<string[] | undefined>('site-bar-groups', () => undefined);
     const theme = computed<ThemeId>(() => state.value ?? UtilTheme.DEFAULT_ID);
     const siteMenu = computed<SiteMenuSetting>(() => menuState.value ?? UtilMenuPosition.SITE_DEFAULT);
-    const siteTopItems = computed<SiteTopItemsSetting>(() => topState.value ?? UtilMenuPosition.SITE_TOP_ITEMS_DEFAULT);
     const siteBarGroupIds = computed<readonly string[]>(() => barState.value ?? []);
     const widthState = useState<SiteMenuWidthSetting | undefined>('site-menu-width', () => undefined);
     const siteMenuWidth = computed<SiteMenuWidthSetting>(() => widthState.value ?? UtilMenuPosition.SITE_WIDTH_DEFAULT);
@@ -91,7 +87,6 @@ export function useTheme() {
         if (state.value !== undefined) return;
         let serverTheme: ThemeId = UtilTheme.DEFAULT_ID;
         let serverMenu: SiteMenuSetting = UtilMenuPosition.SITE_DEFAULT;
-        let serverTop: SiteTopItemsSetting = UtilMenuPosition.SITE_TOP_ITEMS_DEFAULT;
         let serverBar: string[] = [];
         let serverWidth: SiteMenuWidthSetting = UtilMenuPosition.SITE_WIDTH_DEFAULT;
         let serverOverflow: SiteMenuOverflowSetting = UtilMenuPosition.SITE_OVERFLOW_DEFAULT;
@@ -101,7 +96,6 @@ export function useTheme() {
             const res = await api.current();
             serverTheme = UtilTheme.normalize(res.theme);
             serverMenu = UtilMenuPosition.readSite(res.menuPosition);
-            serverTop = UtilMenuPosition.readSiteTopItems(res.topItems);
             serverBar = UtilMenuPosition.readBarGroupIds(res.barGroupIds);
             serverWidth = UtilMenuPosition.readSiteWidth(res.menuWidth);
             serverOverflow = UtilMenuPosition.readSiteOverflow(res.menuOverflow);
@@ -113,7 +107,6 @@ export function useTheme() {
         if (import.meta.dev) {
             state.value = devPreview('theme', PREVIEW_THEME_KEY, (v) => (UtilTheme.isThemeId(v) ? v : null)) ?? serverTheme;
             menuState.value = devPreview('menu', PREVIEW_MENU_KEY, UtilMenuPosition.fromPreview) ?? serverMenu;
-            topState.value = devPreview('top', PREVIEW_TOP_KEY, UtilMenuPosition.topItemsFromPreview) ?? serverTop;
             barState.value = devPreview('bar', PREVIEW_BAR_KEY, readBarPreview, (ids) => (ids.length ? ids.join(',') : 'first')) ?? serverBar;
             widthState.value = devPreview('width', PREVIEW_WIDTH_KEY, UtilMenuPosition.widthFromPreview) ?? serverWidth;
             overflowState.value = devPreview('overflow', PREVIEW_OVERFLOW_KEY, UtilMenuPosition.overflowFromPreview) ?? serverOverflow;
@@ -128,7 +121,6 @@ export function useTheme() {
         }
         state.value = serverTheme;
         menuState.value = serverMenu;
-        topState.value = serverTop;
         barState.value = serverBar;
         widthState.value = serverWidth;
         overflowState.value = serverOverflow;
@@ -136,5 +128,5 @@ export function useTheme() {
         boldState.value = serverBold;
     }
 
-    return { theme, siteMenu, siteTopItems, siteBarGroupIds, siteMenuWidth, siteMenuOverflow, siteMenuStyle, siteMenuBold, ensureLoaded };
+    return { theme, siteMenu, siteBarGroupIds, siteMenuWidth, siteMenuOverflow, siteMenuStyle, siteMenuBold, ensureLoaded };
 }
