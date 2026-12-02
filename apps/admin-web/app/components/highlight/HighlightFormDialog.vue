@@ -21,7 +21,7 @@
             <section class="flex flex-col gap-2" :aria-labelledby="`${formId}-post`">
                 <h3 :id="`${formId}-post`" class="text-sm font-medium">{{ t('highlight.postLabel') }}</h3>
                 <!-- 글 칸 — 제목은 폭을 다 쓰고, 구분선 아래 단추는 칸 오른쪽 아래(사용자 2026-12-02) -->
-                <div v-if="form.post" class="flex flex-col gap-1.5 rounded-lg border border-(--line) px-3 py-2">
+                <div v-if="form.post" class="flex flex-col gap-2.5 rounded-lg border border-(--line) px-3 py-3">
                     <ContentPostCell :post="form.post">
                         <Tag v-if="form.post.state !== 'PUBLIC'" :value="t('highlight.postNotPublic')" severity="danger" class="text-[11px]!" />
                     </ContentPostCell>
@@ -48,10 +48,10 @@
                     <p v-if="searchError" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ searchError }}</p>
                     <p v-else-if="searched && results.length === 0" class="m-0 text-xs text-muted-color">{{ t('highlight.searchEmpty') }}</p>
                     <ul v-if="results.length" class="m-0 flex max-h-64 list-none flex-col divide-y divide-(--line) overflow-y-auto rounded-lg border border-(--line) p-0">
-                        <li v-for="post in results" :key="post.id" class="flex flex-col gap-1.5 px-3 py-2">
-                            <ContentPostCell :post="post" compact />
-                            <Divider class="m-0!" />
-                            <Button type="button" :label="t('highlight.choosePost')" size="small" severity="secondary" variant="outlined" class="self-end whitespace-nowrap" @click="choosePost(post)" />
+                        <!-- 검색 결과 줄 — 제목 왼쪽 · 「고르기」 오른쪽(사용자 2026-12-02 「예전처럼 우측 버튼」) -->
+                        <li v-for="post in results" :key="post.id" class="flex items-center gap-3 px-3 py-2.5">
+                            <ContentPostCell :post="post" compact class="min-w-0 flex-1" />
+                            <Button type="button" :label="t('highlight.choosePost')" size="small" severity="secondary" variant="outlined" class="shrink-0 whitespace-nowrap" @click="choosePost(post)" />
                         </li>
                     </ul>
                 </template>
