@@ -30,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
  * 하이라이트 대표 이미지({@code HIGHLIGHT_IMAGE}, 권한 highlight.manage — 하이라이트 만들기·고치기의 {@code imageFileId} 로 지정한다. 같은 검사·다시 만들기, 키 {@code highlight/{버전}/image.{확장자}}),
  * 팝업 그림({@code SITE_POPUP_IMAGE}, 권한 popup.manage — 팝업 만들기·고치기의 {@code imageFileId} 로 지정한다. 하이라이트와 같은 검사·다시 만들기, 키 {@code site-popup/{버전}/image.{확장자}}, V162).
  * 올린 파일은 {@code PENDING} 장부 행과 저장소 파일이 되고, 로고로 지정하기({@code PUT /api/admin/site/logo})까지는 아무 데도 쓰이지 않는다(공개 주소도 알려 주지 않는다).
+ * 광고 가젯의 대신 보일 그림({@code GADGET_IMAGE}, 권한 layout.settings — 홈·가젯 페이지 배치 저장의 {@code config.fallback.imageFileId} 로 쓴다. 하이라이트와 같은 검사·다시 만들기, 키 {@code gadget-image/{버전}/image.{확장자}}, V287).
  * 지정하지 않고 둔 파일은 「올리다 만 파일 정리」 배치({@code file-orphan-cleanup})가 지운다.
  * 글의 대표 썸네일 그림({@code POST_THUMBNAIL}, 권한 post.manage — list-thumbnail-contract 「2단계」)은 이 용도만 <b>공개 사이트 글 이미지와 같은 검사·한도</b>(10MB, JPEG·PNG·WebP·GIF,
  * 긴 변 2048 · 목록 썸네일 함께 — shared {@link PostImageUploads#storeThumbnailByOperator})이고, {@code PUT /api/admin/posts/{id}/thumbnail} 의 {@code fileId} 로 정한다.
@@ -44,6 +45,8 @@ public class FileUploadService {
     static final String HIGHLIGHT_KEY_PREFIX = "highlight/";
     /** 팝업 그림의 저장소 키 머리 — {@code site-popup/{버전}/image.{png|jpg|webp}} */
     static final String SITE_POPUP_KEY_PREFIX = "site-popup/";
+    /** 광고 가젯 대신 보일 그림의 저장소 키 머리 — {@code gadget-image/{버전}/image.{png|jpg|webp}} */
+    static final String GADGET_IMAGE_KEY_PREFIX = "gadget-image/";
 
     private final LogoImageProcessor logoProcessor;
     private final SiteImageFiles imageFiles;
@@ -95,6 +98,7 @@ public class FileUploadService {
         LogoImageProcessor.Processed processed = switch (purpose) {
             case HIGHLIGHT_IMAGE -> logoProcessor.process(data, "highlight.image.type", "highlight.image.size");
             case SITE_POPUP_IMAGE -> logoProcessor.process(data, "sitePopup.image.type", "sitePopup.image.size");
+            case GADGET_IMAGE -> logoProcessor.process(data, "highlight.image.type", "highlight.image.size"); // 문구는 하이라이트와 같다(PNG·JPG·GIF·WEBP · nMB)
             default -> logoProcessor.process(data);
         };
 
@@ -103,6 +107,7 @@ public class FileUploadService {
         String key = switch (purpose) {
             case HIGHLIGHT_IMAGE -> HIGHLIGHT_KEY_PREFIX + version + "/image." + extension;
             case SITE_POPUP_IMAGE -> SITE_POPUP_KEY_PREFIX + version + "/image." + extension;
+            case GADGET_IMAGE -> GADGET_IMAGE_KEY_PREFIX + version + "/image." + extension;
             default -> SiteMediaKeys.logo(version, extension);
         };
         imageFiles.writeAll(Map.of(key, processed.data()));
@@ -138,6 +143,7 @@ public class FileUploadService {
             case SITE_POPUP_IMAGE -> Permission.POPUP_MANAGE;
             case HIGHLIGHT_IMAGE -> Permission.HIGHLIGHT_MANAGE;
             case POST_THUMBNAIL -> Permission.POST_MANAGE;
+            case GADGET_IMAGE -> Permission.LAYOUT_SETTINGS;
             case POST_IMAGE, BIZ_AD_IMAGE, GROUP_IMAGE -> throw new IllegalStateException("글 이미지·사업자 광고 이미지·소모임 대표 이미지는 관리자 앱에서 올리지 않는다");
             case GADGET_ICON -> throw new IllegalStateException("가젯 제목 아이콘은 GadgetIconUploadService 가 올린다");
         };

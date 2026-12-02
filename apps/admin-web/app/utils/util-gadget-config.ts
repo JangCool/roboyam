@@ -1,4 +1,8 @@
 import type {
+    AdFallbackConfig,
+    AdFallbackKind,
+    AdFallbackSource,
+    AdWhenEmpty,
     HomeAdBannerType,
     HomeBoardScope,
     GadgetConfig,
@@ -18,6 +22,7 @@ import UtilGadgetStyle from '~/utils/util-gadget-style';
 import UtilHighlight from '~/utils/util-highlight';
 import UtilTag from '~/utils/util-tag';
 import { HIGHLIGHT_PLACE_HOME } from '~/composables/content/api/useHighlightApi.types';
+import type { FilePurpose } from '~/composables/media/api/useFileApi.types';
 
 /** 가젯이 놓인 자리 — 홈 · 가젯 페이지 · 게시판 레이아웃(고를 수 있는 대상 게시판 범위가 다르다: `FOLDER` 는 페이지에서만, `BOARD` 는 게시판 레이아웃에서만) */
 export type GadgetPlace = 'HOME' | 'PAGE' | 'BOARD';
@@ -73,6 +78,17 @@ const QUICK_KINDS: readonly HomeQuickLinkKind[] = ['ALL', 'POPULAR', 'LATEST', '
 /** 보일 차례 */
 const AD_BANNER_TYPES: readonly HomeAdBannerType[] = ['WIDE_BANNER', 'STRIP_BANNER', 'SQUARE_BANNER', 'SMALL_BANNER', 'HALF_BANNER'];
 const AD_KINDS: readonly string[] = ['AD', 'AD_TEXT_LINE'];
+/** 광고 배너가 없을 때(보일 차례 — 첫 값이 처음 값) · 대신 보일 내용 종류(사이트 소개가 첫째) · 글 하나 고르는 곳 — ad-gadget-fallback-contract */
+const AD_WHEN_EMPTY: readonly AdWhenEmpty[] = ['HIDE', 'KEEP', 'FALLBACK'];
+const AD_FALLBACK_KINDS: readonly AdFallbackKind[] = ['ABOUT', 'IMAGE', 'TEXT', 'POST'];
+const AD_FALLBACK_SOURCES: readonly AdFallbackSource[] = ['HIGHLIGHT', 'NOTICE'];
+/** 안내 문구 글자 한도 · 누르면 갈 곳 글자 한도 */
+const AD_FALLBACK_TEXT_MAX = 40;
+const AD_FALLBACK_HREF_MAX = 500;
+/**
+ * 대신 보일 그림 배너를 올리는 파일 쓰임 — 서버 `GADGET_IMAGE`(권한 `layout.settings`, 검사는 하이라이트 대표 이미지와 같음: PNG·JPG·GIF·WEBP 2MB).
+ */
+const AD_FALLBACK_IMAGE_PURPOSE: FilePurpose = 'GADGET_IMAGE';
 /** 마우스 올림 효과 칸(`hover`, 기본 켬 — 사용자 2026-11-10)이 있는 종류 — 누르면 가는 항목이 있는 것(안내 글·광고 2종은 없다). 서버 `GadgetConfigs.HOVER_KINDS`·user-web `UtilGadget.hoverOn` 과 같다 */
 const HOVER_KINDS: readonly string[] = ['HIGHLIGHT', 'POST_LIST', 'BOARD_CARDS', 'GALLERY', 'GROUPS', 'GROUP_BUY', 'HOT_DEALS', 'QUICK_LINKS', 'ADULT_POSTS'];
 
@@ -132,6 +148,27 @@ function stable(value: unknown): string {
     return JSON.stringify(value ?? null);
 }
 
+/**
+ * 대신 보일 내용 읽기 — 종류가 모르는 값이면 사이트 소개, 그 종류가 쓰는 칸만 남긴다(편집 중에는 다른 종류 칸도 들고 있다가 저장할 때 여기서 덜어 낸다)
+ * @param {unknown} raw - 받은 값.
+ * @returns {AdFallbackConfig} 대신 보일 내용.
+ */
+function readFallback(raw: unknown): AdFallbackConfig {
+    const f = obj(raw);
+    const kind = oneOf(f.kind, AD_FALLBACK_KINDS, 'ABOUT');
+    const href = typeof f.href === 'string' && f.href.trim() !== '' ? f.href.slice(0, AD_FALLBACK_HREF_MAX) : null;
+    switch (kind) {
+        case 'IMAGE':
+            return { kind, imageFileId: typeof f.imageFileId === 'string' && f.imageFileId !== '' ? f.imageFileId : typeof f.imageFileId === 'number' ? String(f.imageFileId) : null, href };
+        case 'TEXT':
+            return { kind, text: typeof f.text === 'string' ? f.text.slice(0, AD_FALLBACK_TEXT_MAX) : '', href };
+        case 'POST':
+            return { kind, source: oneOf(f.source, AD_FALLBACK_SOURCES, 'HIGHLIGHT') };
+        default:
+            return { kind };
+    }
+}
+
 /** 바로가기 한 항목 읽기 — 모르는 종류는 null(뺀다). 이름은 12자로 자른다 */
 function readLink(raw: unknown): HomeQuickLink | null {
     const it = obj(raw);
@@ -182,6 +219,13 @@ export default class UtilGadgetConfig {
     static readonly NOTICE_MAX = NOTICE_MAX;
     static readonly NOTICE_FORMATS: readonly ('PLAIN' | 'BULLETS')[] = ['PLAIN', 'BULLETS'];
     static readonly AD_BANNER_TYPES = AD_BANNER_TYPES;
+    /** 광고 배너가 없을 때 · 대신 보일 내용 종류 · 글 하나 고르는 곳 · 안내 문구 한도 · 그림 올리기 쓰임(ad-gadget-fallback-contract) */
+    static readonly AD_WHEN_EMPTY = AD_WHEN_EMPTY;
+    static readonly AD_FALLBACK_KINDS = AD_FALLBACK_KINDS;
+    static readonly AD_FALLBACK_SOURCES = AD_FALLBACK_SOURCES;
+    static readonly AD_FALLBACK_TEXT_MAX = AD_FALLBACK_TEXT_MAX;
+    static readonly AD_FALLBACK_HREF_MAX = AD_FALLBACK_HREF_MAX;
+    static readonly AD_FALLBACK_IMAGE_PURPOSE = AD_FALLBACK_IMAGE_PURPOSE;
 
     /**
      * 광고 가젯인가(`AD`·`AD_TEXT_LINE`) — 새로 넣을 때 처음 꾸미기를 싣는다
@@ -282,6 +326,7 @@ export default class UtilGadgetConfig {
                 break;
             case 'AD':
                 out.adType = 'WIDE_BANNER';
+                out.whenEmpty = 'HIDE';
                 break;
             case 'AD_TEXT_LINE':
                 out.look = 'BAND';
@@ -377,6 +422,9 @@ export default class UtilGadgetConfig {
                 break;
             case 'AD':
                 out.adType = oneOf(c.adType, AD_BANNER_TYPES, 'WIDE_BANNER');
+                // 광고가 없을 때 — 값 없는 옛 가젯은 숨기기. 대신 보일 내용은 FALLBACK 일 때만 싣는다(ad-gadget-fallback-contract)
+                out.whenEmpty = oneOf(c.whenEmpty, AD_WHEN_EMPTY, 'HIDE');
+                if (out.whenEmpty === 'FALLBACK') out.fallback = readFallback(c.fallback);
                 break;
             case 'AD_TEXT_LINE':
                 out.look = c.look === 'CARD' ? 'CARD' : 'BAND';
@@ -406,6 +454,52 @@ export default class UtilGadgetConfig {
         if (!out) return null;
         if (out.items) out.items = out.items.map((it) => ({ ...it, label: it.label.trim(), value: it.value === null ? null : it.value.trim() }));
         if (typeof out.text === 'string') out.text = out.text.trim();
+        if (out.fallback) {
+            const f = out.fallback;
+            if (typeof f.text === 'string') f.text = f.text.trim();
+            if (typeof f.href === 'string') f.href = f.href.trim() || null;
+        }
+        return out;
+    }
+
+    /**
+     * 대신 보일 내용 읽기(종류가 쓰는 칸만, 모르는 종류는 사이트 소개) — 설정 창이 「대신 보일 내용」을 다시 고를 때 저장된 값을 되살린다
+     * @param {unknown} raw - 받은 `fallback`(없으면 사이트 소개).
+     * @returns {AdFallbackConfig} 대신 보일 내용.
+     */
+    static fallbackOf(raw: unknown): AdFallbackConfig {
+        return readFallback(raw);
+    }
+
+    /**
+     * 대신 보일 내용의 「누르면 갈 곳」으로 쓸 수 있는가 — 사이트 안 경로(`isSitePath`) 또는 `https://` 주소(공백 없음, 500자 이하)
+     * @param {string} value - 주소.
+     * @returns {boolean} 쓸 수 있으면 true.
+     */
+    static isFallbackHref(value: string): boolean {
+        if (value.length > AD_FALLBACK_HREF_MAX) return false;
+        if (value.startsWith('/')) return UtilGadgetConfig.isSitePath(value);
+        if (!/^https:\/\/[^\s\\]+$/i.test(value)) return false;
+        try {
+            return new URL(value).protocol === 'https:';
+        } catch {
+            return false;
+        }
+    }
+
+    /**
+     * 광고 배너의 대신 보일 내용에서 적용 전에 막을 문제 — 그림 배너는 그림, 안내 문구는 1자 이상, 누르면 갈 곳은 비우거나 쓸 수 있는 주소(`isFallbackHref`)
+     * @param {GadgetConfig | null} config - 편집 중 설정.
+     * @returns {('fallbackImageRequired' | 'fallbackTextRequired' | 'fallbackHrefInvalid')[]} 문구 키(`homeLayout.<키>`) — 없으면 빈 배열.
+     */
+    static fallbackProblems(config: GadgetConfig | null): ('fallbackImageRequired' | 'fallbackTextRequired' | 'fallbackHrefInvalid')[] {
+        const f = config?.whenEmpty === 'FALLBACK' ? config.fallback : undefined;
+        if (!f) return [];
+        const out: ('fallbackImageRequired' | 'fallbackTextRequired' | 'fallbackHrefInvalid')[] = [];
+        if (f.kind === 'IMAGE' && !f.imageFileId) out.push('fallbackImageRequired');
+        if (f.kind === 'TEXT' && !(f.text ?? '').trim()) out.push('fallbackTextRequired');
+        const href = (f.href ?? '').trim();
+        if ((f.kind === 'IMAGE' || f.kind === 'TEXT') && href !== '' && !UtilGadgetConfig.isFallbackHref(href)) out.push('fallbackHrefInvalid');
         return out;
     }
 

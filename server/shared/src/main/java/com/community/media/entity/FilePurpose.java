@@ -29,5 +29,11 @@ public enum FilePurpose {
      * 글쓴이({@code POST /api/images/thumbnails})나 운영자({@code POST /api/admin/files}, 권한 post.manage)가 올리고, 대표 썸네일로 정하면 그 글에 IN_USE({@code post_id}).
      * 바꾸거나 자동으로 되돌리면 PENDING 으로 돌아가 정리 배치가 지운다. 글 본문 이미지({@link #POST_IMAGE})와 용도를 나눠 「첫 이미지」·본문 동기화가 건드리지 않게 한다
      */
-    POST_THUMBNAIL
+    POST_THUMBNAIL,
+
+    /**
+     * 광고 가젯의 「광고가 없을 때」 대신 보일 그림(PNG·JPG·GIF·WEBP — GIF 는 첫 장면 PNG, 하이라이트 대표 이미지와 같은 검사·다시 만들기 2MB) — 저장소 키 {@code gadget-image/{버전}/image.{확장자}}.
+     * 운영자가 올리고({@code POST /api/admin/files} purpose GADGET_IMAGE, 권한 layout.settings — V287) 가젯 저장의 {@code config.fallback.imageFileId} 로 쓰이면 IN_USE(ad-gadget-fallback-contract)
+     */
+    GADGET_IMAGE
 }

@@ -68,6 +68,7 @@ public final class CacheCatalog {
             gadget("GROUPS", 300, SHARED_WITH_MEMBER_OVERLAY, List.of(THEME, GROUPS)),
             gadget("GROUP_BUY", 60, SHARED, List.of(THEME, GROUP_BUYS)),
             gadget("HOT_DEALS", 60, SHARED_WITH_MEMBER_OVERLAY, List.of(THEME, HOTDEALS, HOTDEAL_SETTINGS)),
+            gadget("AD", 120, SHARED, List.of(THEME, HIGHLIGHTS, NOTICES)),
             // 설정 사본 — 예전에 서버마다 직접 만든 메모리 사본(TTL_SECONDS)을 옮긴 것(기본 TTL 은 그때 값)
             copy(CacheNames.SITE_INFO, SETTINGS_COPY, 20, true, API, List.of(area("/"), area("/"), server()), List.of(GENERAL, THEME)),
             copy(CacheNames.SITE_NOTICE_BAR, SETTINGS_COPY, 20, true, API, List.of(area("/")), List.of(GENERAL)),

@@ -5,7 +5,8 @@
               공동구매 — 보일 개수(1~10) · 정렬 / 핫딜(`HOT_DEALS`) — 핫딜 게시판(비우면 전체) · 개수(1~10) · 정렬(최신·인기·마감 임박) / 글 목록 — 대상 게시판 · 개수(1~30) · 정렬 · 인기일 때 기간 탭 · 태그 탭(최대 8개 — ↑↓ 차례 · 추천 `usePopularTags` 눌러 넣기 · 직접 입력, post-tags-contract) + 보기 모양(줄 모양·열·사진·제목 줄·맨 위 글·줄 간격·구분선·줄 정보·추천 표시·NEW·HOT·모바일 쪽 넘기기) /
               갤러리 — 대상 게시판 · 개수(1~24) / 게시판 카드 — 카드로 보일 게시판 · 카드마다 글 수 · 열 수 · 카드 머리 /
               하이라이트 — 개수(1~6) · 큰 글 · 사진 · 좁은 칸 모양(노출할 글은 「하이라이트 관리」) / 인기 소모임 — 개수(1~6) / 바로가기 — 모양 · 항목(12개까지) / 안내 글 — 글(300자) · 모양 /
-              광고 배너 — 배너 유형(넓은·띠·네모·작은) / 한 줄 광고 — 줄 수(1~5) (광고 2종은 저장을 편집기가 막는다) /
+              광고 배너 — 배너 유형(넓은·띠·네모·작은) · 광고가 없을 때(숨기기 · 자리 비워 두기 · 대신 보일 내용 — 사이트 소개 · 그림 배너 · 안내 문구 · 글 하나, ad-gadget-fallback-contract.
+                「숨기기」가 아니면 「노출」 탭의 옛 「비었을 때」 칸은 잠근다) / 한 줄 광고 — 줄 수(1~5) (광고 2종은 저장을 편집기가 막는다) /
               19금 전용(`ADULT_POSTS` — adult-board-contract) — 성인 전용 게시판(비우면 전체, 선택지는 게시판 목록의 `adultOnly`) · 보일 글 수(1~30), 목록형·본인인증 성인에게만
           · 「모양」 제목(1~40자) · 부제 · 아이콘 · 머리 모양 · 제목 크기·색 · 카드 모양·색 · 카드 아래 여백(`style` — `UtilGadgetStyle`) · 마우스 올림 효과(항목이 있는 종류만 — 값은 `config.hover`, 기본 켬)
           · 「노출」 PC/모바일(둘 다 끌 수 없다) · 모바일 접기(머리 숨김이면 못 고름) · 비었을 때(자리 남기기 · 안내 · 안내 문구)
@@ -538,6 +539,118 @@
                                 <small :id="`${uid}-adtype-hint`" class="text-xs text-muted-color">{{ t('homeLayout.adTypeHint') }}</small>
                             </div>
 
+                            <!-- 광고 배너 — 광고가 없을 때(숨기기 · 자리 비워 두기 · 대신 보일 내용, ad-gadget-fallback-contract) -->
+                            <fieldset v-if="gadget.type === 'AD'" class="m-0 flex flex-col gap-2 border-0 p-0" data-testid="gadget-ad-when-empty">
+                                <legend class="mb-1.5 p-0 text-sm font-medium">{{ t('homeLayout.adWhenEmpty') }}</legend>
+                                <label
+                                    v-for="mode in UtilGadgetConfig.AD_WHEN_EMPTY"
+                                    :key="mode"
+                                    :for="`${uid}-adwe-${mode}`"
+                                    class="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5"
+                                    :class="adWhenEmptyModel === mode ? 'border-primary bg-primary-50 dark:bg-primary-950/40' : 'border-(--line)'"
+                                >
+                                    <RadioButton v-model="adWhenEmptyModel" :input-id="`${uid}-adwe-${mode}`" :value="mode" :name="`${uid}-adwe`" class="mt-0.5" :data-testid="`gadget-ad-when-empty-${mode}`" />
+                                    <span class="flex min-w-0 flex-col gap-0.5">
+                                        <span class="text-sm font-semibold">{{ t(`homeLayout.adWhenEmpty_${mode}`) }}</span>
+                                        <span class="text-xs leading-relaxed text-muted-color">{{ t(`homeLayout.adWhenEmptyHint_${mode}`) }}</span>
+                                    </span>
+                                </label>
+                            </fieldset>
+
+                            <!-- 대신 보일 내용 — 「대신 보일 내용」을 고르면 펼친다 -->
+                            <section v-if="gadget.type === 'AD' && adFallback" class="flex flex-col gap-3 rounded-lg border border-(--line) p-3.5" :aria-labelledby="`${uid}-fb-title`" data-testid="gadget-ad-fallback">
+                                <h3 :id="`${uid}-fb-title`" class="m-0 text-sm font-semibold">{{ t('homeLayout.fallbackTitle') }}</h3>
+                                <SelectButton
+                                    v-model="adFallbackKindModel"
+                                    :options="optionsOf(UtilGadgetConfig.AD_FALLBACK_KINDS, 'fallbackKind')"
+                                    option-label="label"
+                                    option-value="value"
+                                    :allow-empty="false"
+                                    size="small"
+                                    :aria-label="t('homeLayout.fallbackKindLabel')"
+                                    class="self-start"
+                                    data-testid="gadget-ad-fallback-kind"
+                                />
+
+                                <!-- 사이트 소개 — 올릴 것 없음 -->
+                                <p v-if="adFallback.kind === 'ABOUT'" class="m-0 text-xs leading-relaxed text-muted-color" data-testid="gadget-ad-fallback-about">{{ t('homeLayout.fallbackAboutNote') }}</p>
+
+                                <!-- 그림 배너 — 그림 올리기 + 누르면 갈 곳 -->
+                                <div v-if="adFallback.kind === 'IMAGE'" class="flex flex-col gap-1.5">
+                                    <span :id="`${uid}-fb-img`" class="text-sm font-medium">{{ t('homeLayout.fallbackImage') }}</span>
+                                    <div class="flex flex-wrap items-start gap-3">
+                                        <span class="grid h-14 w-52 max-w-full shrink-0 place-items-center overflow-hidden rounded-md border border-dashed border-(--line) bg-surface-50 text-xs text-muted-color dark:bg-surface-800">
+                                            <img v-if="fallbackPreview && !fallbackBroken" :src="fallbackPreview" alt="" class="size-full object-cover" @error="fallbackBroken = true" />
+                                            <template v-else-if="adFallback.imageFileId">{{ t('homeLayout.fallbackImageSaved') }}</template>
+                                            <template v-else>{{ t('homeLayout.fallbackImageEmpty') }}</template>
+                                        </span>
+                                        <Button
+                                            type="button"
+                                            :label="t('homeLayout.fallbackImageUpload')"
+                                            icon="pi pi-upload"
+                                            size="small"
+                                            variant="outlined"
+                                            :loading="fallbackUploading"
+                                            :aria-describedby="`${uid}-fb-img-hint`"
+                                            data-testid="gadget-ad-fallback-upload"
+                                            @click="pickFallbackImage"
+                                        />
+                                        <input ref="fallbackInput" type="file" :accept="UtilHighlight.IMAGE_ACCEPT" class="hidden" tabindex="-1" :aria-label="t('homeLayout.fallbackImageUpload')" @change="onFallbackImage" />
+                                    </div>
+                                    <small :id="`${uid}-fb-img-hint`" class="text-xs text-muted-color">{{ t('homeLayout.fallbackImageHint') }}</small>
+                                    <p v-if="fallbackImageError || fallbackProblem('fallbackImageRequired')" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">
+                                        {{ fallbackImageError || fallbackProblem('fallbackImageRequired') }}
+                                    </p>
+                                </div>
+
+                                <!-- 안내 문구 — 40자 -->
+                                <div v-if="adFallback.kind === 'TEXT'" class="flex flex-col gap-1">
+                                    <label :for="`${uid}-fb-text`" class="text-sm font-medium">{{ t('homeLayout.fallbackText') }}</label>
+                                    <InputText
+                                        v-model="adFallbackTextModel"
+                                        :id="`${uid}-fb-text`"
+                                        :maxlength="UtilGadgetConfig.AD_FALLBACK_TEXT_MAX"
+                                        :placeholder="t('homeLayout.fallbackTextPlaceholder')"
+                                        :invalid="Boolean(fallbackProblem('fallbackTextRequired'))"
+                                        :aria-describedby="`${uid}-fb-text-hint`"
+                                        fluid
+                                        data-testid="gadget-ad-fallback-text"
+                                    />
+                                    <small :id="`${uid}-fb-text-hint`" class="text-xs text-muted-color">{{ t('homeLayout.fallbackTextHint', { count: adFallbackTextModel.length, max: UtilGadgetConfig.AD_FALLBACK_TEXT_MAX }) }}</small>
+                                    <p v-if="fallbackProblem('fallbackTextRequired')" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ fallbackProblem('fallbackTextRequired') }}</p>
+                                </div>
+
+                                <!-- 누르면 갈 곳 — 그림 배너 · 안내 문구 -->
+                                <div v-if="adFallback.kind === 'IMAGE' || adFallback.kind === 'TEXT'" class="flex flex-col gap-1">
+                                    <label :for="`${uid}-fb-href`" class="text-sm font-medium">{{ t('homeLayout.fallbackHref') }}</label>
+                                    <InputText
+                                        v-model="adFallbackHrefModel"
+                                        :id="`${uid}-fb-href`"
+                                        :maxlength="UtilGadgetConfig.AD_FALLBACK_HREF_MAX"
+                                        :placeholder="t('homeLayout.fallbackHrefPlaceholder')"
+                                        :invalid="Boolean(fallbackProblem('fallbackHrefInvalid'))"
+                                        :aria-describedby="`${uid}-fb-href-hint`"
+                                        class="font-mono"
+                                        fluid
+                                        data-testid="gadget-ad-fallback-href"
+                                    />
+                                    <small :id="`${uid}-fb-href-hint`" class="text-xs text-muted-color">{{ t('homeLayout.fallbackHrefHint') }}</small>
+                                    <p v-if="fallbackProblem('fallbackHrefInvalid')" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ fallbackProblem('fallbackHrefInvalid') }}</p>
+                                </div>
+
+                                <!-- 글 하나 — 하이라이트에서 자동 / 최신 공지 -->
+                                <fieldset v-if="adFallback.kind === 'POST'" class="m-0 flex flex-col gap-2 border-0 p-0">
+                                    <legend class="mb-1 p-0 text-sm font-medium">{{ t('homeLayout.fallbackSource') }}</legend>
+                                    <div v-for="source in UtilGadgetConfig.AD_FALLBACK_SOURCES" :key="source" class="flex items-center gap-2">
+                                        <RadioButton v-model="adFallbackSourceModel" :input-id="`${uid}-fb-src-${source}`" :value="source" :name="`${uid}-fb-src`" :data-testid="`gadget-ad-fallback-source-${source}`" />
+                                        <label :for="`${uid}-fb-src-${source}`" class="cursor-pointer text-sm">{{ t(`homeLayout.fallbackSource_${source}`) }}</label>
+                                    </div>
+                                    <small class="text-xs leading-relaxed text-muted-color">{{ t('homeLayout.fallbackPostNote') }}</small>
+                                </fieldset>
+
+                                <p class="m-0 text-xs text-muted-color">{{ t('homeLayout.fallbackNoAdMark') }}</p>
+                            </section>
+
                             <!-- 한 줄 광고 — 모양(글 보기처럼 띠 · 가젯 카드) -->
                             <div v-if="gadget.type === 'AD_TEXT_LINE'" class="flex flex-col gap-1">
                                 <span :id="`${uid}-tlook`" class="text-sm font-medium">{{ t('homeLayout.textLineLook') }}</span>
@@ -682,22 +795,24 @@
 
                             <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
                                 <legend class="mb-1.5 p-0 text-sm font-medium">{{ t('homeLayout.whenEmpty') }}</legend>
+                                <!-- 광고 배너는 「내용」 탭의 「광고가 없을 때」가 먼저 — 「숨기기」일 때만 이 칸(자리 남기기 + 광고 문의 안내)을 쓴다 -->
+                                <p v-if="gadget.type === 'AD'" class="m-0 text-xs leading-relaxed text-muted-color" data-testid="gadget-ad-empty-note">{{ t(emptyLocked ? 'homeLayout.adEmptyLocked' : 'homeLayout.adEmptyLegacy') }}</p>
                                 <div class="flex items-center gap-2">
-                                    <ToggleSwitch v-model="look.empty.keep" :input-id="`${uid}-keep`" />
-                                    <label :for="`${uid}-keep`" class="cursor-pointer text-sm">{{ t('homeLayout.emptyKeep') }}</label>
+                                    <ToggleSwitch v-model="look.empty.keep" :input-id="`${uid}-keep`" :disabled="emptyLocked" />
+                                    <label :for="`${uid}-keep`" class="cursor-pointer text-sm" :class="emptyLocked ? 'opacity-60' : ''">{{ t('homeLayout.emptyKeep') }}</label>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <ToggleSwitch v-model="look.empty.message" :input-id="`${uid}-msg`" :disabled="!look.empty.keep" />
-                                    <label :for="`${uid}-msg`" class="cursor-pointer text-sm" :class="look.empty.keep ? '' : 'opacity-60'">{{ t('homeLayout.emptyMessage') }}</label>
+                                    <ToggleSwitch v-model="look.empty.message" :input-id="`${uid}-msg`" :disabled="emptyLocked || !look.empty.keep" />
+                                    <label :for="`${uid}-msg`" class="cursor-pointer text-sm" :class="!emptyLocked && look.empty.keep ? '' : 'opacity-60'">{{ t('homeLayout.emptyMessage') }}</label>
                                 </div>
                                 <div class="flex flex-col gap-1">
-                                    <label :for="`${uid}-etext`" class="text-sm" :class="look.empty.keep && look.empty.message ? '' : 'opacity-60'">{{ t('homeLayout.emptyText') }}</label>
+                                    <label :for="`${uid}-etext`" class="text-sm" :class="!emptyLocked && look.empty.keep && look.empty.message ? '' : 'opacity-60'">{{ t('homeLayout.emptyText') }}</label>
                                     <InputText
                                         v-model="look.empty.text"
                                         :id="`${uid}-etext`"
                                         :maxlength="UtilGadgetStyle.EMPTY_TEXT_MAX"
                                         :placeholder="t('homeLayout.emptyTextPlaceholder')"
-                                        :disabled="!look.empty.keep || !look.empty.message"
+                                        :disabled="emptyLocked || !look.empty.keep || !look.empty.message"
                                         class="w-full sm:w-80"
                                     />
                                 </div>
@@ -717,7 +832,18 @@
 </template>
 
 <script setup lang="ts">
-import type { GadgetConfig, GadgetStyle, HomeLayoutGadget, HomePostMeta, HomeQuickLink, HomeQuickLinkKind } from '~/composables/home/api/useHomeLayoutApi.types';
+import type {
+    AdFallbackConfig,
+    AdFallbackKind,
+    AdFallbackSource,
+    AdWhenEmpty,
+    GadgetConfig,
+    GadgetStyle,
+    HomeLayoutGadget,
+    HomePostMeta,
+    HomeQuickLink,
+    HomeQuickLinkKind,
+} from '~/composables/home/api/useHomeLayoutApi.types';
 import type { GadgetPageBoard } from '~/composables/page/api/useGadgetPageApi.types';
 import type { GadgetPlace } from '~/utils/util-gadget-config';
 import UtilGadgetConfig from '~/utils/util-gadget-config';
@@ -727,6 +853,7 @@ import UtilHighlightMessages from '~/utils/util-highlight-messages';
 import type { TagProblem } from '~/utils/util-tag';
 import UtilTag from '~/utils/util-tag';
 import { HIGHLIGHT_PLACE_HOME } from '~/composables/content/api/useHighlightApi.types';
+import { ApiError } from '~/composables/common/useApiClient';
 
 /** [적용]으로 넘기는 값 — 꾸미기·내용은 바뀌었을 때만(null 이면 편집 중인 값 그대로) */
 export interface GadgetSettingsPatch {
@@ -779,7 +906,7 @@ function serverTabOf(key: string): TabKey {
     return 'content';
 }
 /** 칸 아래에 붙이는 서버 오류(제목 · 노출 · 바로가기 항목 이름·값) — 나머지는 탭 위 한 줄 */
-const SERVER_INLINE = /^(title|desktop|mobile|config\.items\[\d+\]\.(label|value))$/;
+const SERVER_INLINE = /^(title|desktop|mobile|config\.items\[\d+\]\.(label|value)|config\.fallback\.(imageFileId|text|href))$/;
 const serverTabs = computed(() => new Set(Object.keys(props.serverErrors ?? {}).map(serverTabOf)));
 const serverList = computed(() => Object.entries(props.serverErrors ?? {}).filter(([k]) => !SERVER_INLINE.test(k)).map(([, m]) => m));
 function serverError(key: string): string {
@@ -875,6 +1002,123 @@ const hotDealBoardsModel = computed<unknown[]>({
         if (draft.value) draft.value.boards = value.map(String).slice(0, UtilGadgetConfig.BOARD_PICK_MAX);
     },
 });
+
+/* ── 광고 배너 — 광고가 없을 때 · 대신 보일 내용(ad-gadget-fallback-contract) ── */
+
+const fileApi = useFileApi();
+
+/**
+ * 광고가 없을 때 — 처음 HIDE. 「대신 보일 내용」을 고르면 저장된 값(관리자 응답의 `fallback` — 숨기기로 바꿔도 서버가 남겨 둔다), 없으면 사이트 소개로 채운다.
+ * 종류를 바꿔도 다른 종류 칸은 편집 중에 들고 있다 — 저장 때 덜어 낸다(`UtilGadgetConfig.finish`)
+ */
+const adWhenEmptyModel = computed<AdWhenEmpty>({
+    get: () => draft.value?.whenEmpty ?? 'HIDE',
+    set: (value) => {
+        if (!draft.value) return;
+        draft.value.whenEmpty = value;
+        if (value === 'FALLBACK' && !draft.value.fallback) draft.value.fallback = UtilGadgetConfig.fallbackOf(props.gadget?.config?.fallback);
+    },
+});
+/** 펼칠 대신 보일 내용 — 「대신 보일 내용」일 때만 */
+const adFallback = computed<AdFallbackConfig | null>(() => (draft.value?.whenEmpty === 'FALLBACK' ? (draft.value.fallback ?? null) : null));
+/** 광고 배너의 옛 「비었을 때」 칸(「노출」 탭)은 「숨기기」일 때만 쓴다 */
+const emptyLocked = computed(() => props.gadget?.type === 'AD' && adWhenEmptyModel.value !== 'HIDE');
+
+const adFallbackKindModel = computed<AdFallbackKind>({
+    get: () => adFallback.value?.kind ?? 'ABOUT',
+    set: (value) => {
+        const f = adFallback.value;
+        if (!f) return;
+        f.kind = value;
+        if (value === 'POST' && !f.source) f.source = 'HIGHLIGHT';
+    },
+});
+const adFallbackTextModel = computed<string>({
+    get: () => adFallback.value?.text ?? '',
+    set: (value) => {
+        if (adFallback.value) adFallback.value.text = (value ?? '').slice(0, UtilGadgetConfig.AD_FALLBACK_TEXT_MAX);
+    },
+});
+const adFallbackHrefModel = computed<string>({
+    get: () => adFallback.value?.href ?? '',
+    set: (value) => {
+        if (adFallback.value) adFallback.value.href = value ?? '';
+    },
+});
+const adFallbackSourceModel = computed<AdFallbackSource>({
+    get: () => adFallback.value?.source ?? 'HIGHLIGHT',
+    set: (value) => {
+        if (adFallback.value) adFallback.value.source = value;
+    },
+});
+
+const fallbackProblems = computed(() => (props.gadget?.type === 'AD' ? UtilGadgetConfig.fallbackProblems(draft.value) : []));
+/** 대신 보일 내용 칸의 문제 문구 — [적용]을 누른 뒤에만, 없으면 지난 저장 실패의 서버 문구(`config.fallback.<칸>`) */
+function fallbackProblem(key: 'fallbackImageRequired' | 'fallbackTextRequired' | 'fallbackHrefInvalid'): string {
+    if (submitted.value && fallbackProblems.value.includes(key)) return t(`homeLayout.${key}`);
+    const field = key === 'fallbackImageRequired' ? 'imageFileId' : key === 'fallbackTextRequired' ? 'text' : 'href';
+    return serverError(`config.fallback.${field}`);
+}
+
+/* 그림 배너 — 고르는 즉시 올리고(쓰임은 `UtilGadgetConfig.AD_FALLBACK_IMAGE_PURPOSE`) 받은 파일 ID 를 설정에 넣는다(저장은 편집기 저장 줄) */
+const fallbackInput = ref<HTMLInputElement | null>(null);
+const fallbackUploading = ref(false);
+const fallbackImageError = ref('');
+const fallbackBroken = ref(false);
+/** 미리보기 — 방금 올린 그림의 브라우저 임시 주소, 없으면 관리자 응답이 준 저장된 그림 주소(`fallback.imageUrl` — 있을 때만) */
+const fallbackPreview = ref<string | null>(null);
+let fallbackObjectUrl: string | null = null;
+
+function releaseFallbackPreview(): void {
+    if (fallbackObjectUrl) URL.revokeObjectURL(fallbackObjectUrl);
+    fallbackObjectUrl = null;
+}
+
+watch(
+    () => props.visible,
+    (open) => {
+        if (!open) return;
+        releaseFallbackPreview();
+        fallbackImageError.value = '';
+        fallbackBroken.value = false;
+        const raw = props.gadget?.config?.fallback as { imageUrl?: unknown } | undefined;
+        fallbackPreview.value = typeof raw?.imageUrl === 'string' && raw.imageUrl !== '' ? raw.imageUrl : null;
+    },
+    { immediate: true },
+);
+
+function pickFallbackImage(): void {
+    if (!fallbackUploading.value) fallbackInput.value?.click();
+}
+
+async function onFallbackImage(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // 같은 파일을 다시 고를 수 있게 비운다
+    input.value = '';
+    if (!file || !adFallback.value) return;
+    fallbackImageError.value = '';
+    const problem = UtilHighlight.imageProblem(file);
+    if (problem) {
+        fallbackImageError.value = UtilHighlightMessages.imageProblem(t, problem);
+        return;
+    }
+    fallbackUploading.value = true;
+    try {
+        const { fileId } = await fileApi.upload(file, UtilGadgetConfig.AD_FALLBACK_IMAGE_PURPOSE);
+        releaseFallbackPreview();
+        fallbackObjectUrl = URL.createObjectURL(file);
+        fallbackPreview.value = fallbackObjectUrl;
+        fallbackBroken.value = false;
+        if (adFallback.value) adFallback.value.imageFileId = fileId;
+    } catch (e) {
+        fallbackImageError.value = e instanceof ApiError ? (e.fields?.file ?? e.fields?.purpose ?? e.message) : t('homeLayout.fallbackImageFailed');
+    } finally {
+        fallbackUploading.value = false;
+    }
+}
+
+onBeforeUnmount(releaseFallbackPreview);
 
 /** 이름은 광고 일정표·신청 건과 같은 문구 */
 const textLineLookOptions = computed(() => (['BAND', 'CARD'] as const).map((value) => ({ value, label: t(`homeLayout.textLineLookOption.${value}`) })));
@@ -1150,7 +1394,7 @@ const showError = computed(() => (submitted.value && !desktop.value && !mobile.v
 const titleShown = computed(() => titleError.value || serverError('title'));
 const showShown = computed(() => showError.value || serverError('desktop') || serverError('mobile'));
 
-const contentInvalid = computed(() => Boolean(boardError.value) || linkProblems.value.length > 0);
+const contentInvalid = computed(() => Boolean(boardError.value) || linkProblems.value.length > 0 || fallbackProblems.value.length > 0 || fallbackUploading.value);
 const lookInvalid = computed(() => Boolean(titleError.value));
 const showInvalid = computed(() => Boolean(showError.value));
 

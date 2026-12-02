@@ -176,6 +176,14 @@ final class GadgetPatches {
      */
     static ObjectNode config(String type, JsonNode raw, JsonNode current, GadgetConfigs.Place place, Predicate<String> boardExists, Predicate<String> dealBoard,
                              String path, Map<String, MessageRef> fields) {
+        return config(type, raw, current, place, boardExists, dealBoard, id -> Optional.empty(), path, fields);
+    }
+
+    /**
+     * @param imageFile 광고 가젯 대신 보일 그림의 파일 번호 → {@code {imageFileId, imageUrl}}(용도 GADGET_IMAGE 인 파일이 있을 때) — 보낸 주소는 믿지 않고 이것으로 채운다
+     */
+    static ObjectNode config(String type, JsonNode raw, JsonNode current, GadgetConfigs.Place place, Predicate<String> boardExists, Predicate<String> dealBoard,
+                             Function<String, Optional<ObjectNode>> imageFile, String path, Map<String, MessageRef> fields) {
         if (!GadgetConfigs.settable(type) || raw == null || raw.isNull()) {
             return null;
         }
@@ -321,7 +329,10 @@ final class GadgetPatches {
                 }
                 option(raw, out, "format", GadgetConfigs.NOTICE_FORMATS, at, opt, fields);
             }
-            case GadgetKinds.AD -> option(raw, out, "adType", GadgetConfigs.AD_TYPES, at, opt, fields);
+            case GadgetKinds.AD -> {
+                option(raw, out, "adType", GadgetConfigs.AD_TYPES, at, opt, fields);
+                adWhenEmpty(raw, current, imageFile, base, out, fields);
+            }
             case GadgetKinds.ADULT_POSTS -> {
                 // 19금 전용 가젯(adult-board-contract) — 성인 전용 게시판 slug 0~20(비면 모두)
                 if (present(raw, "boards")) {
@@ -338,6 +349,96 @@ final class GadgetPatches {
             }
         }
         return fields.size() > errors || out.isEmpty() ? null : out;
+    }
+
+    /**
+     * 광고 가젯의 「광고가 없을 때」(ad-gadget-fallback-contract) — {@code whenEmpty} HIDE·KEEP·FALLBACK, {@code fallback} 은 덮은 결과가 FALLBACK 일 때만 보고 저장한다
+     * (다른 값이면 보낸 {@code fallback} 은 버린다 — 저장된 것은 그대로 남아 FALLBACK 으로 돌아오면 다시 쓴다). FALLBACK 인데 보낸 것도 저장된 것도 없으면 {@code config.fallback}.
+     * 보낸 {@code fallback} 은 통째로 바꾼다(안쪽 칸을 합치지 않는다).
+     *
+     * <ul>
+     *   <li>{@code kind} ABOUT·IMAGE·TEXT·POST(틀리면 {@code config.fallback.kind})</li>
+     *   <li>IMAGE: {@code imageFileId} 올린 GADGET_IMAGE 파일(틀리면 {@code config.fallback.imageFileId}) · {@code href} 선택</li>
+     *   <li>TEXT: {@code text} 앞뒤 공백을 떼고 1~{@value GadgetConfigs#FALLBACK_TEXT_MAX}자 · 제어 문자 없음(틀리면 {@code config.fallback.text}) · {@code href} 선택</li>
+     *   <li>POST: {@code source} HIGHLIGHT·NOTICE(틀리면 {@code config.fallback.source})</li>
+     *   <li>{@code href}: 비우면(없음 · null · 빈 글자) 누를 수 없음, 있으면 사이트 안 주소({@code /…}, {@code //} 금지) 또는 {@code https://}(틀리면 {@code config.fallback.href})</li>
+     * </ul>
+     */
+    private static void adWhenEmpty(JsonNode raw, JsonNode current, Function<String, Optional<ObjectNode>> imageFile, String base, ObjectNode out,
+                                    Map<String, MessageRef> fields) {
+        String opt = "homeLayout.gadget.config.option";
+        option(raw, out, "whenEmpty", GadgetConfigs.WHEN_EMPTY, base.substring(0, base.length() - 1), opt, fields);
+        if (fields.containsKey(base + "whenEmpty")) {
+            return;
+        }
+        String whenEmpty = out.has("whenEmpty") ? out.get("whenEmpty").asString() : GadgetConfigs.adWhenEmpty(current);
+        if (!GadgetConfigs.WHEN_EMPTY_FALLBACK.equals(whenEmpty)) {
+            return;
+        }
+        if (!present(raw, "fallback")) {
+            if (GadgetConfigs.adFallback(current) == null) {
+                fields.put(base + "fallback", new MessageRef("homeLayout.gadget.config.fallback"));
+            }
+            return;
+        }
+        JsonNode sent = raw.get("fallback");
+        String at = base + "fallback.";
+        String kind = sent.isObject() ? HomeLayoutJson.text(sent, "kind", null) : null;
+        if (kind == null || !GadgetConfigs.FALLBACK_KINDS.contains(kind)) {
+            fields.put(at + "kind", new MessageRef(opt));
+            return;
+        }
+        int errors = fields.size();
+        ObjectNode fb = HomeLayoutJson.object().put("kind", kind);
+        switch (kind) {
+            case GadgetConfigs.FALLBACK_IMAGE -> {
+                String fileId = HomeLayoutJson.text(sent, "imageFileId", null);
+                Optional<ObjectNode> found = fileId != null && GadgetStyles.FILE_ID.matcher(fileId).matches() ? imageFile.apply(fileId) : Optional.empty();
+                if (found.isPresent()) {
+                    fb.setAll(found.get());
+                } else {
+                    fields.put(at + "imageFileId", new MessageRef("homeLayout.gadget.config.fallbackImage"));
+                }
+                fallbackHref(sent, fb, at, fields);
+            }
+            case GadgetConfigs.FALLBACK_TEXT -> {
+                String text = sent.path("text").isString() ? sent.get("text").asString().strip() : "";
+                if (text.isEmpty() || length(text) > GadgetConfigs.FALLBACK_TEXT_MAX || text.chars().anyMatch(Character::isISOControl)) {
+                    fields.put(at + "text", new MessageRef("homeLayout.gadget.config.fallbackText", String.valueOf(GadgetConfigs.FALLBACK_TEXT_MAX)));
+                } else {
+                    fb.put("text", text);
+                }
+                fallbackHref(sent, fb, at, fields);
+            }
+            case GadgetConfigs.FALLBACK_POST -> {
+                String source = HomeLayoutJson.text(sent, "source", null);
+                if (source == null || !GadgetConfigs.FALLBACK_SOURCES.contains(source)) {
+                    fields.put(at + "source", new MessageRef(opt));
+                } else {
+                    fb.put("source", source);
+                }
+            }
+            default -> {
+            }
+        }
+        if (fields.size() == errors) {
+            out.set("fallback", fb);
+        }
+    }
+
+    /** 대신 보일 내용의 {@code href} — 비우면 null(누를 수 없음), 있으면 사이트 안 주소 또는 https 주소 */
+    private static void fallbackHref(JsonNode sent, ObjectNode fb, String at, Map<String, MessageRef> fields) {
+        JsonNode v = sent.get("href");
+        if (v == null || v.isNull() || v.isString() && v.asString().isBlank()) {
+            fb.putNull("href");
+            return;
+        }
+        String href = v.isString() ? GadgetConfigs.fallbackHref(v.asString()) : null;
+        if (href == null) {
+            fields.put(at + "href", new MessageRef("homeLayout.gadget.config.fallbackHref"));
+        } else {
+            fb.put("href", href);
+        }
     }
 
     /** 대상 게시판 {@code boardScope}·{@code boardIds} — 범위는 그 자리에서 고를 수 있는 것만, 직접 고르기(PICK)는 덮은 결과에 게시판이 1~20개 */

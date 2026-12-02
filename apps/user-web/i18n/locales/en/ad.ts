@@ -7,6 +7,13 @@ export default {
     textLinesLabel: 'Ads',
     inquiryDefault: 'Advertise in this spot',
     inquiryLink: 'Advertise with us',
+    // Shown instead when there is no ad (banner gadget — ad-gadget-fallback-contract, no “Ad” label)
+    fallbackAboutCta: 'About the site',
+    fallbackAboutTagline: 'AI and robots — small stories we make together',
+    fallbackAboutLink: 'About {site}',
+    fallbackImageLink: 'Open the banner link',
+    fallbackPostHighlight: 'Recommended',
+    fallbackPostNotice: 'Notice',
     hotdealMark: 'Deal',
     hotdealTopLabel: 'Sponsored deals',
     hotdealCategoryLabel: 'Sponsored deals in {name}',

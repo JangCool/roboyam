@@ -16,6 +16,27 @@ export type TipsGadgetKind = 'TIPS_HEADLINE' | 'TIPS_LATEST' | 'TIPS_POPULAR' | 
 /** 광고 일정표 유형(`AdType`) 중 배너 다섯 */
 export type HomeAdBannerType = 'WIDE_BANNER' | 'STRIP_BANNER' | 'SQUARE_BANNER' | 'SMALL_BANNER' | 'HALF_BANNER';
 
+/** 광고 배너 가젯(`AD`)에 걸린 광고가 없을 때 — 숨기기(기본 · 값 없는 옛 가젯도) · 자리 비워 두기 · 대신 보일 내용(ad-gadget-fallback-contract) */
+export type AdWhenEmpty = 'HIDE' | 'KEEP' | 'FALLBACK';
+/** 대신 보일 내용 종류 — 사이트 소개 배너(올릴 그림 없음) · 그림 배너 · 안내 문구 · 글 하나(자동) */
+export type AdFallbackKind = 'ABOUT' | 'IMAGE' | 'TEXT' | 'POST';
+/** 글 하나(`POST`)를 고르는 곳 — 그 화면 하이라이트 곳에서 아직 안 보인 것 · 최신 공지 1개 */
+export type AdFallbackSource = 'HIGHLIGHT' | 'NOTICE';
+
+/**
+ * 대신 보일 내용(`whenEmpty: FALLBACK` 일 때만 저장) — 종류마다 쓰는 칸만 보낸다(`UtilGadgetConfig.normalize`).
+ *   · `IMAGE` `imageFileId`(파일 API 로 올린 그림) + `href` · `TEXT` `text`(1~40자) + `href` · `POST` `source` · `ABOUT` 칸 없음
+ *   · `href` 는 사이트 안 경로(`/…`) 또는 `https://…` — 비우면(null) 누를 수 없다
+ *   · 관리자 응답이 저장된 그림의 주소(`imageUrl`)를 함께 주면 설정 창이 미리보기로만 쓴다(보내지 않는다 — 서버 결과에 맞춰 확인할 칸)
+ */
+export interface AdFallbackConfig {
+    kind: AdFallbackKind;
+    imageFileId?: string | null;
+    href?: string | null;
+    text?: string;
+    source?: AdFallbackSource;
+}
+
 /** 공구 가젯 정렬 — 마감 임박 순(기본) · 새로 시작한 순 · 참여 많은 순(사용자 결정 2026-10-29) */
 export type HomeGroupBuySort = 'DEADLINE' | 'NEWEST' | 'POPULAR';
 
@@ -67,7 +88,7 @@ export interface HomeQuickLink {
  *   · `BOARD_CARDS` `boardScope`·`boardIds`(카드로 보일 게시판) · `perBoard`(카드마다 제목 수 1~10) · `cardHead`(카드 머리·「게시판 가기」 보이기, 기본 켬) + `columns` AUTO·2·3 · `outline`·`dividers`(카드 외곽선·줄 구분선, 기본 끔) · `leadPlaceholder`(사진 없는 대표 글에 「이미지 없음」 자리, 기본 켬)
  *   · `HIGHLIGHT` `count` 1~6 · `lead` HERO·NONE · `thumbs` ALL·FIRST·NONE · `showAuthor`(작성자 보이기, 기본 켬) · `narrow` DEFAULT·LIST(좁은 칸 모양, 처음 DEFAULT) / `GROUPS` `count` 1~6 /
  *     `QUICK_LINKS` `shape` PILL·TAB · `items`(12개까지) / `NOTICE_TEXT` `text`(0~300자) · `format` PLAIN·BULLETS
- *   · `AD` `adType`(HomeAdBannerType, 처음 값 WIDE_BANNER) / `AD_TEXT_LINE` `count` 1~5(처음 값 3) — 서버 칸 후보
+ *   · `AD` `adType`(HomeAdBannerType, 처음 값 WIDE_BANNER) · `whenEmpty`(HIDE·KEEP·FALLBACK, 처음 HIDE) · `fallback`(FALLBACK 일 때만 — `AdFallbackConfig`) / `AD_TEXT_LINE` `count` 1~5(처음 값 3) — 서버 칸 후보
  *   · 공통 `hover`(마우스 올림 효과, 기본 켬 — 항목이 있는 종류만: 안내 글·광고 2종 제외, ⚙ 「모양」 탭)
  * 관리자 응답은 그 종류의 표 칸 전부(저장 값, 없으면 처음 값 — 서버 `GadgetConfigs.view`)를 준다. 게시판 본문(`BOARD_BODY`)은 null.
  */
@@ -125,6 +146,9 @@ export interface GadgetConfig {
     text?: string;
     format?: 'PLAIN' | 'BULLETS';
     adType?: HomeAdBannerType;
+    /** 광고 배너(`AD`) — 광고가 없을 때(처음 HIDE) · 대신 보일 내용(FALLBACK 일 때만, ad-gadget-fallback-contract) */
+    whenEmpty?: AdWhenEmpty;
+    fallback?: AdFallbackConfig;
     /** 한 줄 광고 가젯 모양 — BAND 글 보기 한 줄 광고처럼(기본) · CARD 가젯 카드 */
     look?: 'BAND' | 'CARD';
 }

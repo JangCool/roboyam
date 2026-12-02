@@ -8,7 +8,7 @@ import type {
     PostInlinePosition,
     WingScreen,
 } from '~/composables/ad/api/usePublicAdApi.types';
-import type { AdGadgetData, AdPlacement } from '~/composables/ad/usePublicAds.types';
+import type { AdFallback, AdGadgetData, AdPlacement } from '~/composables/ad/usePublicAds.types';
 import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
 
 export interface AdFrame {
@@ -218,7 +218,17 @@ export default class UtilAd {
     static gadgetData(data: unknown): AdGadgetData {
         const d = obj(data);
         const adsense = d.adsense && typeof d.adsense === 'object' ? (d.adsense as AdGadgetData['adsense']) : null;
-        return { ads: Array.isArray(d.ads) ? (d.ads as PublicAd[]) : null, placement: PLACEMENTS.find((p) => p === d.placement) ?? 'HOME', adsense, adsenseKey: typeof d.adsenseKey === 'string' ? d.adsenseKey : '' };
+        // 광고가 없을 때 — `useAdGadgets` 가 `UtilAdFallback.read` 로 읽어 실은 값을 그대로 넘긴다(대신 보일 내용은 FALLBACK 일 때만)
+        const whenEmpty = d.whenEmpty === 'KEEP' || d.whenEmpty === 'FALLBACK' ? d.whenEmpty : 'HIDE';
+        const fallback = whenEmpty === 'FALLBACK' && d.fallback && typeof d.fallback === 'object' ? (d.fallback as AdFallback) : null;
+        return {
+            ads: Array.isArray(d.ads) ? (d.ads as PublicAd[]) : null,
+            placement: PLACEMENTS.find((p) => p === d.placement) ?? 'HOME',
+            adsense,
+            adsenseKey: typeof d.adsenseKey === 'string' ? d.adsenseKey : '',
+            whenEmpty: fallback || whenEmpty !== 'FALLBACK' ? whenEmpty : 'HIDE',
+            fallback,
+        };
     }
 
     /** 기본은 한 줄 광고 — 띠 배너 12:1 은 모바일 360px 에서 높이 약 30px 라 읽기 어렵다 */

@@ -29,4 +29,31 @@ export interface AdGadgetData {
     adsense?: AdSenseUnitSpec | null;
     /** 광고가 오지 않았을 때 접은 표시 키(`useAdSense().markUnfilled`) */
     adsenseKey?: string;
+    /** 배너 가젯(`AD`)에 보일 광고가 없을 때 — 읽은 값(`UtilAdFallback.read`, 대신 보일 내용을 못 그리면 HIDE). 없으면 HIDE */
+    whenEmpty?: AdWhenEmpty;
+    /** `whenEmpty: FALLBACK` 일 때 그릴 대신 보일 내용 — 그 밖에는 null */
+    fallback?: AdFallback | null;
 }
+
+/** 배너 가젯(`AD`)에 보일 광고가 없을 때 — 숨기기(기본) · 자리 비워 두기 · 대신 보일 내용(ad-gadget-fallback-contract) */
+export type AdWhenEmpty = 'HIDE' | 'KEEP' | 'FALLBACK';
+
+/** 대신 보일 글 하나 — 서버가 고른 글(하이라이트에서 아직 안 보인 것 · 최신 공지) */
+export interface AdFallbackPost {
+    id: string;
+    title: string;
+    /** 대표 그림 — 없으면 null(상자 칸은 사진 자리 없이 제목만) */
+    imageUrl: string | null;
+}
+
+/**
+ * 대신 보일 내용(읽은 값) — 서버 응답의 모양은 `UtilAdFallback.read` 한 곳에서만 읽는다.
+ *   · `ABOUT` 사이트 소개 배너(사이트 로고·이름·한 줄 소개 → `/about`) · `IMAGE` 운영자가 올린 그림 + 누르면 갈 곳 ·
+ *     `TEXT` 안내 문구(1~40자) + 누르면 갈 곳 · `POST` 서버가 고른 글 하나(`source` 하이라이트 · 공지)
+ *   · `href` 는 사이트 안 경로(`/…`) 또는 `https://…` — null 이면 누를 수 없다
+ */
+export type AdFallback =
+    | { kind: 'ABOUT' }
+    | { kind: 'IMAGE'; imageUrl: string; href: string | null }
+    | { kind: 'TEXT'; text: string; href: string | null }
+    | { kind: 'POST'; source: 'HIGHLIGHT' | 'NOTICE'; post: AdFallbackPost };

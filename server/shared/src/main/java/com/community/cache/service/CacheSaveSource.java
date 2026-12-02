@@ -36,7 +36,7 @@ public enum CacheSaveSource {
     /** 오픈소스 라이선스 안내 문구·직접 추가 항목 저장 */
     OSS_NOTICE_SAVE(CacheNames.OSS_NOTICE),
     /** 공지 관리(전체 공지·공지 글) 저장 — 공지 띠의 「공지 게시판」 줄도 같은 글이다 */
-    NOTICE_SAVE(CacheNames.NOTICE_GLOBAL, CacheNames.SITE_NOTICE_BAR),
+    NOTICE_SAVE(CacheNames.NOTICE_GLOBAL, CacheNames.SITE_NOTICE_BAR, CacheNames.GADGET_AD),
     /** 게시판 설정 저장 — 게시판 사본과, 게시판 이름·색·노출 규칙을 담은 메뉴·글 목록 */
     BOARD_SAVE(boardAndLists()),
     /** 게시판 기본 설정 저장 — 게시판 사본 · 사이트 정보의 목록 표시 기본값 · 글 목록 */
@@ -58,7 +58,7 @@ public enum CacheSaveSource {
     /** 포인트 정책 저장 */
     POINT_POLICY_SAVE(CacheNames.POINT_POLICY),
     /** 하이라이트 저장 */
-    HIGHLIGHT_SAVE(CacheNames.GADGET_HIGHLIGHT, CacheNames.BOARDS_RECOMMENDED),
+    HIGHLIGHT_SAVE(CacheNames.GADGET_HIGHLIGHT, CacheNames.BOARDS_RECOMMENDED, CacheNames.GADGET_AD),
     /** 인기글 설정·제외 저장 */
     POPULAR_SAVE(CacheNames.HOME_POPULAR, CacheNames.GADGET_POST_LIST),
     /** 운영자가 글을 숨기거나 지웠다(게시글 관리·신고 처리 등) — 글 목록 계열 */

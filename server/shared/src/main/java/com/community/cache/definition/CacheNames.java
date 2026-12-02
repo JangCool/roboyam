@@ -23,6 +23,8 @@ public final class CacheNames {
     public static final String GADGET_GROUPS = "gadget.GROUPS";
     public static final String GADGET_GROUP_BUY = "gadget.GROUP_BUY";
     public static final String GADGET_HOT_DEALS = "gadget.HOT_DEALS";
+    /** 광고 가젯의 「광고가 없을 때」 대신 보일 내용(ad-gadget-fallback-contract — 글 하나 자동은 하이라이트·최신 공지를 읽는다) */
+    public static final String GADGET_AD = "gadget.AD";
     // 설정 사본
     public static final String SITE_INFO = "site.info";
     public static final String SITE_NOTICE_BAR = "site.noticeBar";
