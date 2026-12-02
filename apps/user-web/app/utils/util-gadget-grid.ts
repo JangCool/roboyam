@@ -6,7 +6,7 @@ import UtilHomeLayout from '#layers/home-layout/utils/util-home-layout';
  *
  *  - **모양(mode)**: `full` 운영자 배치 그대로(데스크톱 lg 이상 + 홈 폭 52rem 이상) · `half` 태블릿 파생 배치(칸 수 반 — md 이상, 또는 데스크톱이지만 사이드 메뉴 때문에 홈 폭이 좁을 때) · `stack` 한 열(차례는 공유 레이어 `UtilHomeStack.order` — md 미만, 또는 홈 폭 36rem 미만).
  *  - **px 배치**: 상자 높이 = `boxHeight`, 위 끝 = 읽는 순서에서 앞선 가젯 중 열이 겹치는 것들의 아래 끝 + 16px(`place`). 숨긴 가젯의 자리는 저절로 메워진다.
- *  - **같은 줄 맞추기**: 같은 y·같은 h 로 나란히 둔 가젯은 상자 높이 중 가장 큰 값으로 함께 맞추고, 위 끝도 맞춘다(위 열 길이가 다르면 짧은 열 아래는 빈 공간으로 남긴다 — 가젯을 늘리지 않는다, 2026-12-02).
+ *  - **같은 줄 맞추기**: 같은 y·같은 h 로 나란히 둔 가젯은 상자 높이 중 가장 큰 값으로 함께 맞추고, 위 끝도 맞춘다(위 열 길이가 다르면 짧은 열의 맨 아래 가젯을 늘려 붙여 아래 끝을 맞춘다 — 2026-11-15, 12-02 잠깐 없앴다가 사용자 「최신글과 아추·아이로빗·핫딜 합친 크기가 일치해야」로 되살림. 가젯 높이는 늘 꽉 찬 높이라 늘어나는 양은 작다).
  *    (격자는 칸 높이가 아니라 카드 내용 높이를 재므로, 그 줄에서 가장 긴 가젯의 내용이 줄면 그 줄도 다시 준다)
  *  - **꽉 찬 높이**(사용자 2026-12-02 「데이터(행)이 없어도 데이터가 다 꽉 찬 상태일 때의 높이」): 개수 설정이 있는 목록 가젯(하이라이트·핫딜·글 목록·공구·소모임·갤러리·게시판 카드)은
  *    모자란 줄을 보이지 않는 자리 줄(`UtilGadgetGhost` — `full`·`half` 만, 한 열 `stack` 은 아님)로 그려 잰 내용 높이가 늘 「설정 개수만큼 찼을 때」다. 그래서 운영자 h 가 작게 잡혀 있어도 줄이 빠져 짧아지지 않는다.
@@ -152,8 +152,19 @@ export default class UtilGadgetGrid {
         /** 같은 줄(같은 y·h) 가젯들의 함께 쓰는 위 끝 */
         const groupTops = new Map<string, number>();
         const ordered = UtilHomeLayout.byReadingOrder(items);
-        // 짧게 끝난 열의 맨 아래 가젯을 늘려 붙이던 것(2026-11-15)은 없앴다 — 가젯은 정한 높이(내용이 길면 내용)만큼만 그리고, 모자란 만큼은 그 아래 빈 공간으로 둔다
-        // (사용자 2026-12-02 「핫딜 영역은 늘어나지 말고 늘어나는 영역이 빈 공간으로 있어야지」). 같은 줄(같은 y·h) 가젯끼리 높이·위 끝을 맞추는 것은 그대로.
+        /**
+         * 위 끝보다 짧게 끝난 열을 늘려 붙인다 — 이 가젯 폭 안에 든 열의 맨 아래 가젯(그 아래에 열이 겹치는 다른 가젯이 없는 것)을 모자란 만큼 늘린다.
+         * 같은 줄 가젯이 위 끝을 맞출 때와, 여러 열에 걸친 가젯(본문 전체 폭 띠 배너 등)이 긴 열 아래에서 시작할 때 짧은 열에 빈틈이 생기지 않게(2026-11-15 홈 핫딜 배치) — 카드는 칸을 채운다(`[&>*]:grow`).
+         */
+        const fillAbove = (it: HomeLayoutItem, top: number) => {
+            // 바로 위 가젯(열이 겹치는 것 중 그 아래에 열이 겹치는 다른 가젯이 없는 것)이 모두 이 가젯 폭 안일 때만 — 일부만 걸친 가젯(오른쪽 열에 반쯤 걸친 공동구매 등) 아래에서 다른 열을 늘리지 않게
+            const floor = placed.filter((p) => overlapsX(p, it) && !placed.some((q) => q !== p && overlapsX(q, p) && q.top > p.top));
+            if (floor.some((p) => p.x < it.x || p.x + p.w > it.x + it.w)) return;
+            for (const p of floor) {
+                const gap = top - (p.top + p.height + UtilHomeLayout.GAP);
+                if (gap > 0) p.height += gap;
+            }
+        };
         for (const it of ordered) {
             const group = groups.get(rowKey(it))!;
             const aligned = group.size > 1;
@@ -164,6 +175,7 @@ export default class UtilGadgetGrid {
                 if (!groupTops.has(key)) groupTops.set(key, Math.max(...ordered.filter((m) => rowKey(m) === key).map(columnTop)));
                 top = Math.max(top, groupTops.get(key)!);
             }
+            fillAbove(it, top);
             placed.push({ ...it, top, height: aligned ? group.height : own(it), aligned });
         }
         return placed;
