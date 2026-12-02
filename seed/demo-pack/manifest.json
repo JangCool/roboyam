@@ -1,17 +1,17 @@
 {
   "format": 1,
   "preset": "IROBIT",
-  "builtAt": "2026-12-02T06:28:17.045Z",
+  "builtAt": "2026-12-02T06:44:17.045Z",
   "source": {
-    "sharedVersion": "289",
+    "sharedVersion": "290",
     "database": "irobit_demo_build"
   },
   "operatorIds": [
-    "121497958498603008"
+    "121501979502350336"
   ],
   "dataKey": "1:Nkfi1vUhkXnb6dM1b8wzSxEbPhDjKWCqih4IwYR9o34=",
   "data": "data.json.gz",
-  "dataSha256": "d30e523b1be0ae205f120593d2ea1784275326d7ca06eac6c7784d94588c5e1c",
+  "dataSha256": "ae2a7a488ac6d4d82b228fbeac238efce68ab46b1e405da430f32a0d015d02d4",
   "patches": [
     "0001-member-titles-featured-posts.sql",
     "0002-trials-purchase-sources.mjs",
@@ -20,7 +20,8 @@
     "0005-operator-roles.sql",
     "0006-operator-roles-permission-split.sql",
     "0007-board-split-ai-robot-it.sql",
-    "0008-tips-lecture-review-split.sql"
+    "0008-tips-lecture-review-split.sql",
+    "0009-reviewer-title-no-board.sql"
   ],
   "counts": {
     "users": 53,
