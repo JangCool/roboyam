@@ -7,3 +7,6 @@ export type GuestCaptchaStatus = 'idle' | 'checking' | 'verified' | 'failed';
 export interface GuestCaptchaSolution extends CaptchaChallenge {
     number: number;
 }
+
+/** 제출 전에 막는 자동입력 방지 문제 — 작업 증명을 아직 못 풀었다(`PENDING`) · 글자 확인이 켜졌는데 입력이 비었다(`TEXT_REQUIRED`) */
+export type GuestCaptchaProblem = 'PENDING' | 'TEXT_REQUIRED';

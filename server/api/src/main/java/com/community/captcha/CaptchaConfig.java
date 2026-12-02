@@ -34,15 +34,34 @@ public class CaptchaConfig {
             new SecureRandom().nextBytes(random);
             return random;
         });
-        return new PowCaptchaChallenges(key, props.pow().maxNumber(), props.pow().ttl(), Clock.systemUTC(), new SecureRandom());
+        return new PowCaptchaChallenges(key, props.pow().maxNumber(), props.pow().ttl(), Clock.systemUTC(), new SecureRandom(), textImages(props));
+    }
+
+    /**
+     * 글자 그림(guest-text-captcha-contract) — 켜져 있으면 기동 때 한 장 그려 본다(ImageIO 첫 적재를 미리 하고, headless 에서 그릴 수 있는지 확인).
+     * 그리지 못하면 오류 로그를 남기고 글자 확인 없이(작업 증명만) 돈다 — 문제 받기가 통째로 실패해 비회원 쓰기가 막히는 것보다 낫다.
+     */
+    private static CaptchaTextImages textImages(CaptchaProperties props) {
+        if (!Boolean.TRUE.equals(props.text().enabled())) {
+            log.info("자동입력 방지: 보이는 글자 확인 꺼짐(irobit.captcha.text.enabled=false)");
+            return null;
+        }
+        CaptchaTextImages images = new CaptchaTextImages();
+        try {
+            images.create(new SecureRandom());
+        } catch (RuntimeException | LinkageError e) {
+            log.error("자동입력 방지: 글자 그림을 만들지 못해 보이는 글자 확인 없이 작업 증명만으로 검증한다", e);
+            return null;
+        }
+        return images;
     }
 
     @Bean
     public CaptchaVerifier captchaVerifier(CaptchaProperties props, PowCaptchaChallenges challenges, CaptchaRedemptions redemptions, SafeHttpClient http) {
         return switch (props.provider()) {
             case POW -> {
-                log.info("자동입력 방지: 자체 작업 증명(ALTCHA v1 SHA-256, maxnumber {}, 유효 {}, 최소 {}) + 함정 칸으로 검증한다",
-                        props.pow().maxNumber(), props.pow().ttl(), props.pow().minSolve());
+                log.info("자동입력 방지: 자체 작업 증명(ALTCHA v1 SHA-256, maxnumber {}, 유효 {}, 최소 {}) + 함정 칸 + 보이는 글자({})로 검증한다",
+                        props.pow().maxNumber(), props.pow().ttl(), props.pow().minSolve(), challenges.textEnabled() ? "켜짐" : "꺼짐");
                 yield new PowCaptchaVerifier(challenges, props.pow().minSolve(), redemptions, Clock.systemUTC());
             }
             case TURNSTILE -> {

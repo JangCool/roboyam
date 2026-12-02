@@ -9,9 +9,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param provider        검증 방식 — {@link Provider#POW}(기본) · {@link Provider#TURNSTILE}(명시했을 때만) · {@link Provider#NONE}(검증 안 함, 시험용)
  * @param turnstileSecret Cloudflare Turnstile 비밀키(환경 변수 {@code TURNSTILE_SECRET_KEY}) — {@code provider: TURNSTILE} 일 때만 쓴다. 로그·응답에 싣지 않는다
  * @param pow             작업 증명(ALTCHA v1) 설정
+ * @param text            보이는 글자 그림 + 입력(docs/features/guest-text-captcha-contract.md)
  */
 @ConfigurationProperties(prefix = "irobit.captcha")
-public record CaptchaProperties(Provider provider, String turnstileSecret, Pow pow) {
+public record CaptchaProperties(Provider provider, String turnstileSecret, Pow pow, Text text) {
 
     public enum Provider {
         /** 자체 작업 증명(ALTCHA v1, SHA-256) + 함정 칸 + 너무 빠른 제출 거절 */
@@ -25,6 +26,7 @@ public record CaptchaProperties(Provider provider, String turnstileSecret, Pow p
     public CaptchaProperties {
         provider = provider == null ? Provider.POW : provider;
         pow = pow == null ? new Pow(null, null, null) : pow;
+        text = text == null ? new Text(null) : text;
     }
 
     /**
@@ -47,8 +49,18 @@ public record CaptchaProperties(Provider provider, String turnstileSecret, Pow p
         }
     }
 
+    /**
+     * @param enabled 보이는 글자 확인을 켜는가(기본 true) — 끄면 문제의 {@code text} 가 {@code null} 이고 토큰의 글자를 검증하지 않는다
+     */
+    public record Text(Boolean enabled) {
+
+        public Text {
+            enabled = enabled == null ? Boolean.TRUE : enabled;
+        }
+    }
+
     @Override
     public String toString() {
-        return "CaptchaProperties[provider=" + provider + ", turnstileSecret=(감춤), pow=" + pow + "]";
+        return "CaptchaProperties[provider=" + provider + ", turnstileSecret=(감춤), pow=" + pow + ", text=" + text + "]";
     }
 }

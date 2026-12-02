@@ -72,6 +72,13 @@ export default {
     captchaFailed: '자동입력 방지 확인에 실패했어요.',
     captchaRetry: '다시 확인',
     captchaRequired: '자동입력 방지 확인을 기다려 주세요.',
+    captchaTextImage: '자동입력 방지 글자 그림',
+    captchaTextLabel: '자동입력 방지 글자 입력',
+    captchaTextPlaceholder: '위 글자 입력',
+    captchaTextPlaceholderShort: '글자 입력',
+    captchaTextChange: '다른 글자로 바꾸기',
+    captchaTextReload: '다시',
+    captchaTextRequired: '자동입력 방지 글자를 입력해 주세요.',
 
     // 신고
     report: '신고',

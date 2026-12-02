@@ -233,8 +233,11 @@ public class PostWriteService {
 
         String passwordHash = null;
         if (actor.guest()) {
-            if (Boolean.TRUE.equals(sec.guestCaptchaRequired()) && !captcha.verify(body.guest().captchaToken(), ip)) {
-                throw ValidationException.of("guest.captchaToken", new MessageRef("board.guest.captcha.failed"));
+            if (Boolean.TRUE.equals(sec.guestCaptchaRequired())) {
+                CaptchaVerifier.Outcome captchaOutcome = captcha.outcome(body.guest().captchaToken(), ip);
+                if (captchaOutcome != CaptchaVerifier.Outcome.PASSED) { // 글자만 틀림은 따로 알린다(guest-text-captcha-contract)
+                    throw ValidationException.of("guest.captchaToken", new MessageRef(captchaOutcome.messageKey()));
+                }
             }
             passwordHash = passwords.hash(body.guest().password());
         }

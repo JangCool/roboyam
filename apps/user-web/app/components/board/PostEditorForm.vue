@@ -215,6 +215,7 @@
             @update:name="patch({ guestName: $event })"
             @update:password="patch({ guestPassword: $event })"
             @update:captcha-token="patch({ captchaToken: $event })"
+            @update:captcha-problem="captchaProblem = $event"
         />
 
         </div>
@@ -234,6 +235,7 @@
 import type { RichEditorMediaState, RichImageUploader, RichQuickPickerTab } from '#layers/rich-editor/components/RichEditor.types';
 import type { RichPasteSource } from '#layers/rich-editor/utils/util-rich-paste-source';
 import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
+import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 import type { PostBoardOption, PostFixedTarget, PostFormValues } from '~/components/board/PostEditorForm.types';
 import UtilBoard from '~/utils/util-board';
 import UtilPost from '~/utils/util-post';
@@ -402,7 +404,9 @@ const titleProblem = computed(() => UtilPost.titleProblem(props.modelValue.title
 const contentProblem = computed(() => UtilPost.contentProblem(props.modelValue.content, props.modelValue.contentFormat));
 const nameProblem = computed(() => (props.guestMode ? UtilPost.guestNameProblem(props.modelValue.guestName, props.board.guestRules) : null));
 const passwordProblem = computed(() => (props.guestMode ? UtilPost.guestPasswordProblem(props.modelValue.guestPassword, props.board.guestRules) : null));
-const captchaMissing = computed(() => props.guestMode && props.board.guestRules.captchaRequired && !props.modelValue.captchaToken);
+/** 자동입력 방지 문제(작업 증명 기다리기 · 글자 입력 비었음) — `BoardGuestFields` 가 올려 준다 */
+const captchaProblem = ref<GuestCaptchaProblem | null>(props.guestMode && props.board.guestRules.captchaRequired ? 'PENDING' : null);
+const captchaMissing = computed(() => props.guestMode && props.board.guestRules.captchaRequired && (captchaProblem.value !== null || !props.modelValue.captchaToken));
 
 const titleError = computed(() => props.fieldErrors.title || (tried.value ? UtilPostMessages.title(t, titleProblem.value) : ''));
 /** 이모티콘 토큰이 한 본문 한도(20개)를 넘었다 — 판정은 서버(`400 VALIDATION`), 화면은 미리 막는다 */
@@ -424,7 +428,7 @@ const contentError = computed(
 );
 const guestNameError = computed(() => props.fieldErrors['guest.name'] || (tried.value ? UtilPostMessages.guestName(t, nameProblem.value, props.board.guestRules) : ''));
 const guestPasswordError = computed(() => props.fieldErrors['guest.password'] || (tried.value ? UtilPostMessages.guestPassword(t, passwordProblem.value, props.board.guestRules) : ''));
-const captchaError = computed(() => props.fieldErrors['guest.captchaToken'] || (tried.value && captchaMissing.value ? t('post.captchaRequired') : ''));
+const captchaError = computed(() => props.fieldErrors['guest.captchaToken'] || (tried.value && captchaMissing.value ? UtilPostMessages.guestCaptcha(t, captchaProblem.value ?? 'PENDING') : ''));
 
 const linkWarning = computed(() =>
     UtilPostMessages.links(
