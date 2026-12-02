@@ -20,11 +20,13 @@
             <!-- 대상 글 -->
             <section class="flex flex-col gap-2" :aria-labelledby="`${formId}-post`">
                 <h3 :id="`${formId}-post`" class="text-sm font-medium">{{ t('highlight.postLabel') }}</h3>
-                <!-- 글 칸 — 제목은 폭을 다 쓰고, 단추는 칸 오른쪽 아래(사용자 2026-12-02) -->
+                <!-- 글 칸 — 제목은 폭을 다 쓰고, 구분선 아래 단추는 칸 오른쪽 아래(사용자 2026-12-02) -->
                 <div v-if="form.post" class="flex flex-col gap-1.5 rounded-lg border border-(--line) px-3 py-2">
                     <ContentPostCell :post="form.post">
                         <Tag v-if="form.post.state !== 'PUBLIC'" :value="t('highlight.postNotPublic')" severity="danger" class="text-[11px]!" />
                     </ContentPostCell>
+                    <!-- 제목과 단추 줄 사이 구분선(사용자 2026-12-02) -->
+                    <Divider v-if="!item" class="m-0!" />
                     <Button v-if="!item" type="button" :label="t('highlight.changePost')" size="small" severity="secondary" variant="outlined" class="self-end whitespace-nowrap" :disabled="saving" @click="clearPost" />
                 </div>
                 <p v-if="item" class="m-0 text-xs text-muted-color">{{ t('highlight.postFixed') }}</p>
@@ -48,6 +50,7 @@
                     <ul v-if="results.length" class="m-0 flex max-h-64 list-none flex-col divide-y divide-(--line) overflow-y-auto rounded-lg border border-(--line) p-0">
                         <li v-for="post in results" :key="post.id" class="flex flex-col gap-1.5 px-3 py-2">
                             <ContentPostCell :post="post" compact />
+                            <Divider class="m-0!" />
                             <Button type="button" :label="t('highlight.choosePost')" size="small" severity="secondary" variant="outlined" class="self-end whitespace-nowrap" @click="choosePost(post)" />
                         </li>
                     </ul>
