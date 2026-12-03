@@ -38,6 +38,18 @@ export default {
     codeBlock: 'Code block',
     link: 'Link',
     horizontalRule: 'Divider',
+    table: 'Table',
+    tableMenu: {
+        insert: 'Insert table (2 columns × 3 rows)',
+        rowBefore: 'Add row above',
+        rowAfter: 'Add row below',
+        colBefore: 'Add column left',
+        colAfter: 'Add column right',
+        deleteRow: 'Delete row',
+        deleteColumn: 'Delete column',
+        headerColumn: 'Toggle label column (gray)',
+        deleteTable: 'Delete table',
+    },
     image: 'Insert image (JPG, PNG, GIF, WebP)',
     youtube: 'Insert YouTube video',
 

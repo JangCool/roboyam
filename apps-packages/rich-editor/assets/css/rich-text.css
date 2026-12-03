@@ -1,7 +1,7 @@
 /*
  * 본문(리치 텍스트) 모양 — 글 보기·댓글 보기의 서버 HTML(`v-html`)과 에디터(TipTap)가 **같은 모양**을 쓴다(쓰는 대로 보인다).
  * `v-html` 로 그려진 것과 에디터 안 요소는 컴포넌트 스타일(scoped)이 닿지 않아 전역 클래스 하나로 둔다. 층(@layer) 밖 규칙이라 Tailwind 기본값(목록 점 없음 등)을 이긴다.
- * community `layers/rich-editor/app/assets/css/rich-text.css` 에서 아이로빗 에디터가 만드는 것만 남겼다(표·작업 목록·형광펜·첨자·이모티콘·GIF 정지는 뺐다).
+ * community `layers/rich-editor/app/assets/css/rich-text.css` 에서 아이로빗 에디터가 만드는 것만 남겼다(작업 목록·형광펜·첨자·이모티콘·GIF 정지는 뺐다 — 표는 2026-12-03 다시 넣음).
  * 색은 PrimeVue 토큰(`--p-*`)을 써서 다크 모드(`html[data-color-scheme='dark']`)를 따라간다.
  */
 
@@ -106,6 +106,65 @@
     margin: 1.5em 0;
     border: 0;
     border-top: 1px solid var(--p-content-border-color);
+}
+
+/*
+ * 표(고급 에디터) — 한글 양식처럼 본문 폭을 채우고, 「항목 | 내용」의 항목 칸(뒤에 td 가 오는 th)은 글자 폭만큼만 차지한다.
+ * 칸 합치기·너비 조절은 없다(서버가 colspan·style 을 받지 않는다). 칸이 많으면 글자가 줄을 바꾼다.
+ */
+.rich-text table {
+    width: 100%;
+    margin: 1em 0;
+    border-collapse: collapse;
+    table-layout: auto;
+}
+
+.rich-text th,
+.rich-text td {
+    min-width: 3em;
+    padding: 0.45em 0.7em;
+    border: 1px solid color-mix(in srgb, var(--p-text-color) 22%, transparent);
+    vertical-align: top;
+    text-align: left;
+}
+
+.rich-text th {
+    background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+    font-weight: 600;
+}
+
+.rich-text th:has(+ td) {
+    width: 1%;
+    white-space: nowrap;
+}
+
+/* 항목 칸 없이 칸 하나뿐인 줄 — 양식의 「길게 쓰는 칸」(`| |`). 표의 height 는 최소 높이처럼 늘어난다 */
+.rich-text tr > td:only-child {
+    height: 4.5em;
+}
+
+.rich-text th > p,
+.rich-text td > p {
+    margin: 0;
+}
+
+.rich-text th > p + p,
+.rich-text td > p + p {
+    margin-top: 0.4em;
+}
+
+/* 에디터에서 여러 칸을 고른 모양(prosemirror-tables) */
+.rich-text .selectedCell {
+    background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+}
+
+.rich-text.ProseMirror .tableWrapper {
+    margin: 1em 0;
+    overflow-x: auto;
+}
+
+.rich-text.ProseMirror .tableWrapper > table {
+    margin: 0;
 }
 
 /* 배경색만 있는 글은 어두운 글자로 그려 밝은 배경 위에서 읽히게 한다(다크 모드 포함). 글자색이 같이 있으면 인라인 color 가 이긴다 */

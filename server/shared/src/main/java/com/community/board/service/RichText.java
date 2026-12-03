@@ -26,7 +26,7 @@ import org.springframework.web.util.HtmlUtils;
  * <ul>
  *   <li><b>간단</b>(글·댓글): {@code p br strong em u s a ul ol li blockquote}. 링크는 http·https·mailto 만, 저장할 때 {@code target="_blank"}
  *       {@code rel="nofollow noopener noreferrer"} 를 늘 붙인다.</li>
- *   <li><b>고급</b>(글만): 간단 + {@code h2 h3 hr code pre} + 이미지 표식 {@code <img data-image-id="숫자">}(주소·크기는 서버가 채운다 — {@link #expandImages})
+ *   <li><b>고급</b>(글만): 간단 + {@code h2 h3 hr code pre} + 표 {@code table tbody tr th td}(속성 없음) + 이미지 표식 {@code <img data-image-id="숫자">}(주소·크기는 서버가 채운다 — {@link #expandImages})
  *       + 이미지 묶음 {@code <figure data-align data-width><img data-image-id alt><figcaption>글자</figcaption></figure>}({@link #figures} — 정렬·크기는 정해진 값만, 캡션은 서식 없는 글자 200자까지)
  *       + 글자색·배경색 {@code span}({@code style} 의 {@code color}·{@code background-color} 중 팔레트 값만, 그 밖은 버리고 남는 것이 없으면 span 을 벗긴다)
  *       + YouTube 표식 {@code <div data-youtube-id="11자"></div>}(iframe 은 저장하지 않는다 — 화면이 ID 로 youtube-nocookie 를 그린다).</li>
@@ -97,7 +97,7 @@ public final class RichText {
     private static final Pattern TAG = Pattern.compile("<[^>]*>");
     private static final Pattern TRAILING_EMPTY_PARAGRAPHS = Pattern.compile("(?:<p></p>|<p><br\\s*/?></p>|\\s)+$");
     private static final Pattern LEADING_EMPTY_PARAGRAPHS = Pattern.compile("^(?:<p></p>|<p><br\\s*/?></p>|\\s)+");
-    private static final Pattern BREAK = Pattern.compile("(?i)<br\\s*/?>|<hr\\s*/?>|</(?:p|li|blockquote|h2|h3|pre|div|figcaption)>");
+    private static final Pattern BREAK = Pattern.compile("(?i)<br\\s*/?>|<hr\\s*/?>|</(?:p|li|blockquote|h2|h3|pre|div|figcaption|th|td|tr)>");
 
     private static final PolicyFactory SIMPLE = base().toFactory();
 
@@ -105,6 +105,8 @@ public final class RichText {
 
     private static final PolicyFactory ADVANCED = video(base()
             .allowElements("h2", "h3", "hr", "code", "pre")
+            // 표 — 칸 합치기·너비(colspan·rowspan·style·colgroup)는 받지 않는다. thead 없이 tbody 하나(에디터가 만드는 꼴)
+            .allowElements("table", "tbody", "tr", "th", "td")
             .allowElements(colorSpan(), "span")
             .allowAttributes("style").onElements("span")
             .allowElements(imageMarker(), "img")
