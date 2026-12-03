@@ -2,6 +2,7 @@ package com.community.board.dto.response;
 
 import com.community.board.dto.BoardDefaultsValues;
 import com.community.board.dto.BoardPolicyValues;
+import com.community.board.dto.WriteTemplate;
 import java.util.List;
 
 /**
@@ -20,11 +21,15 @@ import java.util.List;
  * @param detailList       글 상세 아래 게시판 목록 OFF · LIST(기본) · COMPACT(V224 — 게시판마다의 값·사이트 기본 없음, {@code diffCount} 에 세지 않는다)
  * @param adultOnly        성인 전용 게시판(V226 — 게시판마다의 값·사이트 기본 없음, {@code diffCount} 에 세지 않는다, adult-board-contract)
  * @param listEmoji        목록 이모지(V257 — 게시판마다의 값, 없으면 null = 게시판 이름 첫 글자, {@code diffCount} 에 세지 않는다, mobile-home-list-contract)
+ * @param writeTemplate    글 양식 한 칸(V153 — 호환용, 늘 {@code writeTemplates} 맨 앞 본문, 없으면 null)
+ * @param writeTemplates   글 양식 목록 {@code [{key,name,content}]}(V297 — write-templates-contract, 순서 = 보이는 순서, 맨 앞 = 새 글 기본), 없으면 빈 목록. {@code diffCount} 에 세지 않는다
+ * @param suggestedTags    추천 태그(V297, 적은 차례), 없으면 빈 목록. {@code diffCount} 에 세지 않는다
  */
 public record BoardDetailView(String id, String slug, String name, String nameEn, String description, String kind, String layout, boolean viewToggle,
                               String color, boolean allowAdult, boolean investmentNotice, boolean active, long postCount, String writeLock, String introText,
                               String writeGuideText, String writeTemplate, List<String> gadgetExclusions, BoardPolicyValues policy, List<BoardPrefixView> prefixes,
                               BoardDefaultsValues defaults, int diffCount, List<BoardGadgetView> gadgets, String groupCategoryId,
                               String groupCategoryName, boolean adsHidden, String secretMode, boolean statusEnabled, String chipPosition,
-                              String authorMode, String prefixStyle, String detailList, boolean adultOnly, String listEmoji) {
+                              String authorMode, String prefixStyle, String detailList, boolean adultOnly, String listEmoji,
+                              List<WriteTemplate> writeTemplates, List<String> suggestedTags) {
 }

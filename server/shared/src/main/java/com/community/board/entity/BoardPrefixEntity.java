@@ -25,6 +25,8 @@ public class BoardPrefixEntity {
     private String color;
     /** AI 연애상담소 말머리(V274, 고유 말머리만) — 이 말머리 글에 상담사 AI 가 답한다(ai-love-counsel-contract). 관리자 게시판 저장({@link #change})은 건드리지 않는다 */
     private boolean counsel;
+    /** 기본 글 양식(V297, 고유·공통 모두) — 그 게시판 {@code write_templates} 의 key, 없으면 null. 글쓰기에서 이 말머리를 고르면 그 양식을 채운다 */
+    private String templateKey;
     private boolean active;
     private int sortOrder;
     private Instant createdAt;
@@ -84,6 +86,15 @@ public class BoardPrefixEntity {
         this.updatedAt = now;
     }
 
+    /** 기본 글 양식을 바꾼다(V297 — 그 게시판 양식의 key 인지는 부르는 쪽이 확인, null = 없음). 같으면 아무것도 하지 않는다 */
+    public void changeTemplateKey(String templateKey, Instant now) {
+        if (java.util.Objects.equals(this.templateKey, templateKey)) {
+            return;
+        }
+        this.templateKey = templateKey;
+        this.updatedAt = now;
+    }
+
     /** 켜고 끈다(공통 말머리) */
     public void changeActive(boolean active, Instant now) {
         this.active = active;
@@ -124,6 +135,11 @@ public class BoardPrefixEntity {
 
     public boolean isCounsel() {
         return counsel;
+    }
+
+    /** 기본 글 양식 key(V297) — 없으면 null */
+    public String getTemplateKey() {
+        return templateKey;
     }
 
     public boolean isActive() {

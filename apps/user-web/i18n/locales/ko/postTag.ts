@@ -29,4 +29,5 @@ export default {
     suggestPopular: '이 게시판에서 많이 쓴 태그',
     suggestAdd: '{name} 태그 넣기',
     suggestReplaced: '이미 있는 태그 「#{name}」로 넣었어요 (띄어쓰기·대소문자만 달라요)',
+    suggestPicked: '추천 태그',
 };

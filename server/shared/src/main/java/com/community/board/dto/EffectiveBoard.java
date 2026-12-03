@@ -55,6 +55,8 @@ import java.util.Set;
  * @param listEmoji          목록 이모지(게시판 값 그대로 — V257, mobile-home-list-contract). 없으면 null(화면이 게시판 이름 첫 글자를 쓴다)
  * @param postJjalAllowed    글 본문에 짤 토큰을 새로 넣을 수 있는가(게시판 값 ?? 기본값, 기본 true — V261, my-jjal-contract 「게시판별 사용」). 이미지 칸과 따로다
  * @param commentJjalAllowed 댓글에 짤 토큰을 새로 넣을 수 있는가(게시판 값 ?? 기본값, 기본 true — V261)
+ * @param writeTemplates     글 양식 목록(게시판 값 그대로 — V297, write-templates-contract). 맨 앞이 새 글 기본, 없으면 빈 목록. {@code writeTemplate} 은 맨 앞 본문(호환)
+ * @param suggestedTags      추천 태그(게시판 값 그대로 — V297), 없으면 빈 목록
  */
 public record EffectiveBoard(long id, String slug, String name, String nameEn, String description, String kind, String layout, boolean viewToggle,
                              String color, boolean allowAdult, boolean investmentNotice, boolean active, int sortOrder, String writeLock, String introText,
@@ -69,9 +71,12 @@ public record EffectiveBoard(long id, String slug, String name, String nameEn, S
                              String prefixStyle, boolean authorThumbnailEnabled, boolean tagsEnabled, String detailList, boolean detailFeedTabsPc,
                              boolean detailFeedTabsMobile, boolean prefixRequired, boolean tagRequired, boolean adultOnly,
                              boolean sourcesEnabled, boolean indexable, boolean searchable, boolean inHome, String purchaseSourceMode,
-                             boolean trialReviewsEnabled, String listEmoji, boolean postJjalAllowed, boolean commentJjalAllowed) {
+                             boolean trialReviewsEnabled, String listEmoji, boolean postJjalAllowed, boolean commentJjalAllowed,
+                             List<WriteTemplate> writeTemplates, List<String> suggestedTags) {
 
     public EffectiveBoard {
+        writeTemplates = writeTemplates == null ? List.of() : List.copyOf(writeTemplates);
+        suggestedTags = suggestedTags == null ? List.of() : List.copyOf(suggestedTags);
         secretMode = secretMode == null ? BoardFields.SECRET_OFF : secretMode;
         chipPosition = chipPosition == null ? BoardFields.CHIP_ABOVE : chipPosition;
         authorMode = authorMode == null ? BoardFields.AUTHOR_NICKNAME : authorMode;

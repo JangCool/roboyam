@@ -20,6 +20,15 @@ export interface PrefixView {
     adultOnly?: boolean;
     /** AI 연애상담소 말머리(연애·결혼 게시판 「AI 상담소」 — ai-love-counsel-contract) — 고르면 목록에 「이번 주 상담 순위」, 글쓰기에 개인정보 경고, 글 보기에 AI 상담 칸. 옛 응답은 `undefined` = false */
     counsel?: boolean;
+    /** 이 말머리의 기본 글 양식(`BoardDetail.writeTemplates[].key`, write-templates-contract) — 글쓰기에서 말머리를 고르면 본문이 비었거나 양식 그대로일 때 이 양식으로 채운다. null = 없음 */
+    templateKey: string | null;
+}
+
+/** 게시판 글 양식 하나(write-templates-contract) — 이름(20자) + 평문 본문(2,000자) */
+export interface BoardWriteTemplate {
+    key: string;
+    name: string;
+    content: string;
 }
 
 export interface BoardView {
@@ -337,8 +346,12 @@ export interface BoardDetail extends BoardView {
     introText: string | null;
     /** 글쓰기 안내문 — 평문, null = 없음 */
     writeGuideText: string | null;
-    /** 글 양식 — 새 글 본문에 미리 채우는 평문(V153), null = 없음. 옛 서버 응답에는 칸이 없을 수 있다 */
+    /** 글 양식(V153) — 호환용(= `writeTemplates[0].content`), null = 없음. 정본은 `writeTemplates` */
     writeTemplate?: string | null;
+    /** 글 양식 여러 개(최대 8, 순서 = 배열 순서 — 맨 위가 새 글 처음 본문), 없으면 빈 배열. 비어 있고 `writeTemplate` 만 있으면 그것 하나로 본다(옛 서버 — `UtilPost.writeTemplates`) */
+    writeTemplates: BoardWriteTemplate[];
+    /** 운영자가 미리 정한 추천 태그(최대 10), 없으면 빈 배열 — 쓴 태그 추천이 모자란 자리를 글쓰기 태그 칸 추천 칩으로 채운다 */
+    suggestedTags: string[];
     /** 신고 기능 사용(관리자 신고 정책 `reportEnabled`) */
     reportEnabled: boolean;
     /**

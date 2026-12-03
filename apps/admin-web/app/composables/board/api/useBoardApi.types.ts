@@ -380,6 +380,15 @@ export interface BoardPrefix {
     active: boolean;
     /** 쓰는 글(삭제 포함)·임시저장 수 — 0 이어야 지울 수 있다 */
     usageCount: number;
+    /** 기본 글 양식(`BoardDetail.writeTemplates[].key`) — 글쓰기에서 이 말머리를 고르면 본문이 비었거나 양식 그대로일 때 이 양식으로 채운다. null = 없음(write-templates-contract) */
+    templateKey: string | null;
+}
+
+/** 게시판 글 양식 하나(write-templates-contract) — `key` 는 영숫자·`-`·`_` 1~40자(게시판 안에서 유일, 새 양식은 화면이 만든다), 이름 1~20자, 평문 본문 1~2,000자 */
+export interface BoardWriteTemplate {
+    key: string;
+    name: string;
+    content: string;
 }
 
 /** `GET /api/admin/boards/by-slug/{slug}` · `GET /api/admin/boards/{id}` — 게시판 설정 화면 한 번에 */
@@ -422,8 +431,12 @@ export interface BoardDetail extends BoardRef {
     introText: string | null;
     /** 글쓰기 안내문 — 위와 같다 */
     writeGuideText: string | null;
-    /** 글 양식 — 새 글 본문에 미리 채우는 평문(2,000자, V153). null = 없음(옛 서버 응답에는 칸이 없을 수 있다) */
+    /** 글 양식(V153) — 호환용, 서버가 `writeTemplates[0].content`(없으면 null)로 맞춘다. 정본은 `writeTemplates` */
     writeTemplate?: string | null;
+    /** 글 양식 여러 개(최대 8, 순서 = 배열 순서 — 맨 위가 새 글 기본). 없으면 빈 배열 */
+    writeTemplates: BoardWriteTemplate[];
+    /** 운영자 추천 태그(최대 10, 글 태그 규칙으로 정리됨) — 쓴 태그가 쌓이기 전까지 글쓰기 추천 칩에 보인다. 없으면 빈 배열 */
+    suggestedTags: string[];
     /** 「가젯 노출 금지」로 고른 가젯 키(`gadgets[].key`, 목록 순서) — 게시판마다의 값(기본 설정에서 물려받지 않고 `diffCount` 에 세지 않는다) */
     gadgetExclusions: string[];
     /** 비밀글(게시판마다의 값 — `diffCount` 에 세지 않는다). 설정을 바꿔도 이미 쓴 글의 비밀 여부는 그대로다 */
@@ -461,6 +474,8 @@ export interface BoardPrefixSaveItem {
     /** 표시색 — null 자동 · 13색 이름 · `#RRGGBB`(서버가 정리한다) */
     color: BoardDisplayColor | null;
     active: boolean;
+    /** 기본 글 양식 key — 저장 뒤 `writeTemplates` 의 key 만(없는 key 면 400 `prefixes[i].templateKey`). null = 없음 */
+    templateKey: string | null;
 }
 
 /**
@@ -469,7 +484,10 @@ export interface BoardPrefixSaveItem {
  * - 지우기 `{id, remove: true}` — 쓰는 글이 있으면 409 `PREFIX_IN_USE`, 체험단(`TRIAL`)이면 400 `fields.commonPrefixes`
  * - 다시 넣기 `{id: null, common, active}` — 그 게시판에 없을 때만. 이미 있거나 `TRIAL`·모르는 키면 400 `fields.commonPrefixes`
  */
-export type BoardCommonPrefixSaveItem = { id: string; active: boolean } | { id: string; remove: true } | { id: null; common: BoardCommonPrefix; active: boolean };
+export type BoardCommonPrefixSaveItem =
+    | { id: string; active: boolean; templateKey: string | null }
+    | { id: string; remove: true }
+    | { id: null; common: BoardCommonPrefix; active: boolean; templateKey: string | null };
 
 /**
  * `PUT /api/admin/boards/{id}` — 기본 정보 + 정책 + 말머리를 **한 트랜잭션**으로 저장한다. 응답은 `BoardDetail`.
@@ -497,8 +515,13 @@ export interface BoardSaveRequest {
     writeLock: BoardWriteLock | null;
     introText: string | null;
     writeGuideText: string | null;
-    /** 글 양식 — 빈 글자면 지운다(null 이면 서버가 그대로 둔다) */
-    writeTemplate: string;
+    /**
+     * 글 양식 여러 개 — `null` 이면 그대로, 배열이면 전체 교체(최대 8). 서버가 `writeTemplate`(호환 칸)을 첫 양식 본문으로 맞추므로 `writeTemplate` 은 보내지 않는다.
+     * 오류 칸 `writeTemplates` · `writeTemplates[i].name` · `writeTemplates[i].content`. 바꾸려면 `board.settings`
+     */
+    writeTemplates: BoardWriteTemplate[] | null;
+    /** 운영자 추천 태그 — `null` 이면 그대로(최대 10, 서버가 글 태그 규칙으로 정리·중복 제거·금칙어 검사). 오류 칸 `suggestedTags` · `suggestedTags[i]`. 바꾸려면 `board.settings` */
+    suggestedTags: string[] | null;
     policy: BoardPolicy;
     commonPrefixes: BoardCommonPrefixSaveItem[];
     prefixes: BoardPrefixSaveItem[];

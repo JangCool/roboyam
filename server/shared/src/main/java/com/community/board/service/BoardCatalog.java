@@ -107,7 +107,7 @@ public class BoardCatalog implements CacheReloader {
         for (BoardPrefixEntity p : prefixes.findAll()) {
             prefixMap.computeIfAbsent(p.getBoardId(), k -> new ArrayList<>())
                     .add(new BoardPrefixInfo(p.getId(), p.getName(), p.isStaffOnly(), p.isAdultOnly(), p.getCommonKey(), p.getColor(), p.isActive(), p.getSortOrder(),
-                            p.isCounsel()));
+                            p.isCounsel(), p.getTemplateKey()));
         }
         prefixMap.values().forEach(list -> list.sort(Comparator.comparingInt(BoardPrefixInfo::sortOrder).thenComparingLong(BoardPrefixInfo::id)));
 
@@ -176,7 +176,9 @@ public class BoardCatalog implements CacheReloader {
                 // 목록 이모지(V257) — 게시판 값 그대로
                 b.getListEmoji(),
                 // 본문 짤 허용 · 댓글 짤 허용(V261) — 게시판 값 ?? 기본값
-                or(p.postJjalAllowed(), d.postJjalAllowed()), or(p.commentJjalAllowed(), d.commentJjalAllowed()));
+                or(p.postJjalAllowed(), d.postJjalAllowed()), or(p.commentJjalAllowed(), d.commentJjalAllowed()),
+                // 글 양식 목록 · 추천 태그(V297) — 게시판 값 그대로
+                b.getWriteTemplates(), b.getSuggestedTags());
     }
 
     private static <T> T or(T value, T fallback) {

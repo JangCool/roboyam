@@ -158,7 +158,7 @@ public class PublicBoardService {
                 deal == null ? null : new DealRulesView(deal.priceMaxWon(), deal.discountWarnPercent(), deal.autoExpireDays(), deal.hotLikeThreshold()),
                 v.secretMode(), v.statusEnabled(), v.chipPosition(), v.authorMode(), v.prefixStyle(), b.authorThumbnailEnabled(), b.tagsEnabled(),
                 v.detailList(), v.detailFeedTabsPc(), v.detailFeedTabsMobile(), v.prefixRequired(), v.tagRequired(), v.adultOnly(), b.sourcesEnabled(), b.indexable(), pointTier, b.purchaseSourceMode(),
-                b.trialReviewsEnabled(), b.postJjalAllowed(), b.commentJjalAllowed());
+                b.trialReviewsEnabled(), b.postJjalAllowed(), b.commentJjalAllowed(), b.writeTemplates(), b.suggestedTags());
     }
 
     /**
@@ -191,7 +191,7 @@ public class PublicBoardService {
 
     static BoardView view(EffectiveBoard b) {
         List<PrefixView> prefixes = b.activePrefixes().stream()
-                .map(p -> new PrefixView(Long.toString(p.id()), p.name(), p.staffOnly(), p.common(), p.color(), p.adultOnly(), p.counsel()))
+                .map(p -> new PrefixView(Long.toString(p.id()), p.name(), p.staffOnly(), p.common(), p.color(), p.adultOnly(), p.counsel(), p.templateKey()))
                 .toList();
         return new BoardView(Long.toString(b.id()), b.slug(), b.name(), b.nameEn(), b.description(), b.investmentNotice(),
                 BoardFields.STAFF.equals(b.writeMin()), b.writeMin(), b.commentMin(), b.writeLock(), b.imageUploadAllowed(), b.postEditor(), b.commentEditor(), b.layout(),

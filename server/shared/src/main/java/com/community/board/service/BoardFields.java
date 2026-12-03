@@ -162,6 +162,14 @@ public final class BoardFields {
     public static final int TEXT_MAX = 500;
     /** 글 양식(`boards.write_template`)의 보이는 글자 수 상한(V153) */
     public static final int TEMPLATE_MAX = 2000;
+    /** 게시판 글 양식 최대 수(V297 {@code boards.write_templates}) */
+    public static final int WRITE_TEMPLATES_MAX = 8;
+    /** 글 양식 이름 최대 글자 수(코드 포인트) */
+    public static final int TEMPLATE_NAME_MAX = 20;
+    /** 글 양식 열쇠 — 영숫자·{@code -}·{@code _} 1~40자(V297 {@code ck_board_prefixes_template_key} 와 같다) */
+    public static final Pattern TEMPLATE_KEY = Pattern.compile("^[A-Za-z0-9_-]{1,40}$");
+    /** 추천 태그 최대 수(V297 {@code boards.suggested_tags}) */
+    public static final int SUGGESTED_TAGS_MAX = 10;
     public static final int PREFIX_NAME_MAX = 20;
     /** 사용 중인 고유 말머리 최대 수 */
     public static final int PREFIX_ACTIVE_MAX = 15;

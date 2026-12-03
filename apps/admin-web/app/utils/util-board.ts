@@ -23,6 +23,7 @@ import type {
     BoardSecretMode,
     BoardAuthorMode,
     BoardWriteLock,
+    BoardWriteTemplate,
 } from '~/composables/board/api/useBoardApi.types';
 import { BOARD_MIN_GUEST, BOARD_POLICY_FIELDS } from '~/composables/board/api/useBoardApi.types';
 import UtilColor from '~/utils/util-color';
@@ -105,6 +106,8 @@ export interface BoardPrefixForm {
     color: BoardDisplayColor | null;
     active: boolean;
     usageCount: number;
+    /** 기본 글 양식 key(`BoardDetailForm.writeTemplates[].key`) — null = 없음 */
+    templateKey: string | null;
 }
 
 /**
@@ -118,6 +121,8 @@ export interface BoardCommonPrefixForm {
     active: boolean;
     usageCount: number;
     removed: boolean;
+    /** 기본 글 양식 key — null = 없음 */
+    templateKey: string | null;
 }
 
 /** 게시판 설정 화면의 입력(기본 정보 + 정책 + 말머리) */
@@ -144,8 +149,10 @@ export interface BoardDetailForm {
     writeLock: BoardWriteLock | null;
     introText: string;
     writeGuideText: string;
-    /** 글 양식 — 새 글 본문에 미리 채우는 평문 */
-    writeTemplate: string;
+    /** 글 양식 여러 개(맨 위 = 새 글 기본, 최대 8 — write-templates-contract) */
+    writeTemplates: BoardWriteTemplate[];
+    /** 운영자 추천 태그(최대 10, 글 태그 규칙 `UtilTag`) */
+    suggestedTags: string[];
     /** 가젯 노출 금지로 고른 가젯 키 — 게시판마다의 값(기본값 따름 없음) */
     gadgetExclusions: string[];
     /** 「이 게시판에 광고 숨김」 — 게시판마다의 값(기본값 따름 없음) */
@@ -369,6 +376,10 @@ export default class UtilBoard {
     static readonly TEXT_MAX = 500;
     /** 글 양식의 보이는 글자 수 상한(서버 `BoardFields.TEMPLATE_MAX`) */
     static readonly TEMPLATE_MAX = 2000;
+    /** 글 양식 최대 수 · 양식 이름 최대 글자 수 · 운영자 추천 태그 최대 수(write-templates-contract) */
+    static readonly TEMPLATES_MAX = 8;
+    static readonly TEMPLATE_NAME_MAX = 20;
+    static readonly SUGGESTED_TAGS_MAX = 10;
     static readonly PREFIX_NAME_MAX = 20;
     /** 사용 중인 고유 말머리 최대 수 */
     static readonly PREFIX_ACTIVE_MAX = 15;
@@ -779,7 +790,8 @@ export default class UtilBoard {
             writeLock: detail.writeLock,
             introText: detail.introText ?? '',
             writeGuideText: detail.writeGuideText ?? '',
-            writeTemplate: detail.writeTemplate ?? '',
+            writeTemplates: detail.writeTemplates.map((x) => ({ key: x.key, name: x.name, content: x.content })),
+            suggestedTags: [...detail.suggestedTags],
             // 서버가 아직 주지 않으면(새 칸을 서버보다 먼저 배포한 경우) 빈 목록
             gadgetExclusions: [...(detail.gadgetExclusions ?? [])],
             // 옛 서버 응답에 칸이 없으면 끔
@@ -790,8 +802,10 @@ export default class UtilBoard {
             // 옛 서버 응답에 칸이 없으면 닉네임
             authorMode: detail.authorMode ?? 'NICKNAME',
             policy: UtilBoard.policyFormOf(detail.policy),
-            commonPrefixes: detail.prefixes.flatMap((p) => (p.common ? [{ id: p.id, common: p.common, staffOnly: p.staffOnly, active: p.active, usageCount: p.usageCount, removed: false }] : [])),
-            prefixes: detail.prefixes.flatMap((p) => (p.common ? [] : [{ key: p.id, id: p.id, name: p.name, staffOnly: p.staffOnly, adultOnly: p.adultOnly, color: p.color, active: p.active, usageCount: p.usageCount }])),
+            commonPrefixes: detail.prefixes.flatMap((p) => (p.common ? [{ id: p.id, common: p.common, staffOnly: p.staffOnly, active: p.active, usageCount: p.usageCount, removed: false, templateKey: p.templateKey }] : [])),
+            prefixes: detail.prefixes.flatMap((p) =>
+                p.common ? [] : [{ key: p.id, id: p.id, name: p.name, staffOnly: p.staffOnly, adultOnly: p.adultOnly, color: p.color, active: p.active, usageCount: p.usageCount, templateKey: p.templateKey }],
+            ),
         };
     }
 
@@ -799,19 +813,23 @@ export default class UtilBoard {
      * 입력 → 저장 요청(숫자 칸이 틀렸으면 null).
      * @param {BoardDetailForm} form - 입력.
      * @param {BoardKind} [kind] - 게시판 종류 — 운영 설정(비밀글·처리 상태)을 받지 않는 종류(핫딜·직접홍보)면 두 칸을 null(그대로)로 보낸다(서버 `400 board.ops.generalOnly` 를 피한다).
+     * @param {BoardDetail} [saved] - 읽은 값 — 주면 글 양식·추천 태그가 그대로일 때 null(그대로)로 보낸다(그 칸 권한이 없는 운영자의 저장이 막히지 않게).
      * @returns {BoardSaveRequest | null} 저장 요청.
      */
-    static toSaveRequest(form: BoardDetailForm, kind?: BoardKind): BoardSaveRequest | null {
+    static toSaveRequest(form: BoardDetailForm, kind?: BoardKind, saved?: BoardDetail): BoardSaveRequest | null {
         const opsOn = kind === undefined || UtilBoard.opsAllowed(kind);
         const policy = UtilBoard.toPolicy(form.policy);
         if (!policy) return null;
+        const writeTemplates = form.writeTemplates.map((x): BoardWriteTemplate => ({ key: x.key, name: x.name.trim(), content: x.content.replace(/\r\n?/g, '\n') }));
+        const templatesSame = saved !== undefined && JSON.stringify(writeTemplates) === JSON.stringify(saved.writeTemplates.map((x) => ({ key: x.key, name: x.name, content: x.content })));
+        const tagsSame = saved !== undefined && JSON.stringify(form.suggestedTags) === JSON.stringify(saved.suggestedTags);
         return {
             name: form.name.trim(),
             nameEn: form.nameEn.trim() || null,
             description: form.description.trim(),
             layout: form.layout,
             viewToggle: form.viewToggle,
-            // 「사이트 기본 따르기」는 빈 글자로 보낸다(null 은 서버가 「그대로」로 읽는다 — writeTemplate 과 같은 규칙)
+            // 「사이트 기본 따르기」는 빈 글자로 보낸다(null 은 서버가 「그대로」로 읽는다 — listEmoji 와 같은 규칙)
             chipPosition: form.chipPosition ?? '',
             // 말머리 모양도 같은 규칙 — 「사이트 기본 따르기」는 빈 글자
             prefixStyle: form.prefixStyle ?? '',
@@ -826,16 +844,19 @@ export default class UtilBoard {
             writeLock: form.writeLock,
             introText: UtilBoard.normalizeText(form.introText),
             writeGuideText: UtilBoard.normalizeText(form.writeGuideText),
-            // 비우면 빈 글자를 보내 지운다(null 은 서버가 「그대로」로 읽는다)
-            writeTemplate: UtilBoard.normalizeText(form.writeTemplate) ?? '',
+            // 글 양식 여러 개 — 배열이면 전체 교체(서버가 호환 칸 `writeTemplate` 을 첫 양식 본문으로 맞춘다), 그대로면 null
+            writeTemplates: templatesSame ? null : writeTemplates,
+            suggestedTags: tagsSame ? null : [...form.suggestedTags],
             policy,
             commonPrefixes: form.commonPrefixes.flatMap((p): BoardCommonPrefixSaveItem[] => {
                 // 다시 넣기 — 체험단은 다시 넣을 수 없다(화면이 단추를 주지 않는다 — 서버도 400)
-                if (p.id === null) return p.common === 'TRIAL' ? [] : [{ id: null, common: p.common, active: p.active }];
-                return [p.removed ? { id: p.id, remove: true } : { id: p.id, active: p.active }];
+                if (p.id === null) return p.common === 'TRIAL' ? [] : [{ id: null, common: p.common, active: p.active, templateKey: p.templateKey }];
+                return [p.removed ? { id: p.id, remove: true } : { id: p.id, active: p.active, templateKey: p.templateKey }];
             }),
             // 말머리 색 — 13색 이름 또는 대문자 #RRGGBB(게시판 표시색과 같은 정리, 서버가 다시 정리한다)
-            prefixes: form.prefixes.map((p): BoardPrefixSaveItem => ({ id: p.id, name: p.name.trim(), staffOnly: p.staffOnly, adultOnly: form.allowAdult && p.adultOnly, color: UtilBoard.normalizeColor(p.color), active: p.active })),
+            prefixes: form.prefixes.map(
+                (p): BoardPrefixSaveItem => ({ id: p.id, name: p.name.trim(), staffOnly: p.staffOnly, adultOnly: form.allowAdult && p.adultOnly, color: UtilBoard.normalizeColor(p.color), active: p.active, templateKey: p.templateKey }),
+            ),
             gadgetExclusions: [...form.gadgetExclusions],
             adsHidden: form.adsHidden,
             secretMode: opsOn ? form.secretMode : null,
@@ -883,17 +904,26 @@ export default class UtilBoard {
             (['name', 'nameEn', 'description', 'layout', 'viewToggle', 'chipPosition', 'prefixStyle', 'detailList', 'color', 'listEmoji', 'allowAdult', 'adultOnly', 'investmentNotice', 'authorMode'] as const).reduce((sum, k) => sum + diff(form[k], base[k]), 0) +
             // 상세 탭 PC·휴대폰 표시는 정책 칸이지만 기본 정보 구획(글 상세 아래 목록 옆)에 둔다
             policyDiff(['detailFeedTabsPc', 'detailFeedTabsMobile']);
-        const prefix = diff(form.commonPrefixes, base.commonPrefixes) + diff(form.prefixes.map(UtilBoard.prefixKey), base.prefixes.map(UtilBoard.prefixKey));
+        // 말머리 — 공통 묶음 1칸 + 고유 묶음 1칸 + 기본 양식을 바꾼 말머리마다 1칸
+        const withoutTemplate = ({ templateKey: _t, ...rest }: BoardCommonPrefixForm) => rest;
+        const baseOwnTemplate = new Map(base.prefixes.map((p) => [p.key, p.templateKey]));
+        const baseCommonTemplate = new Map(base.commonPrefixes.map((p) => [p.common, p.templateKey]));
+        const templateLinks = form.prefixes.filter((p) => p.templateKey !== (baseOwnTemplate.get(p.key) ?? null)).length + form.commonPrefixes.filter((p) => p.templateKey !== (baseCommonTemplate.get(p.common) ?? null)).length;
+        const prefix = diff(form.commonPrefixes.map(withoutTemplate), base.commonPrefixes.map(withoutTemplate)) + diff(form.prefixes.map(UtilBoard.prefixKey), base.prefixes.map(UtilBoard.prefixKey)) + templateLinks;
+        // 글 양식 — 차례마다 1칸(이름·본문·자리 바뀜)
+        let templates = 0;
+        for (let i = 0; i < Math.max(form.writeTemplates.length, base.writeTemplates.length); i++) templates += diff(form.writeTemplates[i] ?? null, base.writeTemplates[i] ?? null);
         return {
             basic,
             write: policyDiff(['writeMin', 'commentMin', 'postEditor', 'imageUploadAllowed', 'postJjalAllowed', 'commentEditor', 'commentJjalAllowed', 'prefixRequired', 'tagRequired', 'sourcesEnabled', 'purchaseSourceMode', 'trialReviewsEnabled']) + diff(form.writeLock, base.writeLock) + diff(form.secretMode, base.secretMode) + diff(form.statusEnabled, base.statusEnabled),
             prefix,
-            guide: diff(form.introText, base.introText) + diff(form.writeGuideText, base.writeGuideText) + diff(form.writeTemplate, base.writeTemplate),
+            guide: diff(form.introText, base.introText) + diff(form.writeGuideText, base.writeGuideText) + templates,
             // inHome 은 화면에서 다루지 않는다(가젯 노출 금지가 대신한다) — 가젯 선택은 순서 없이 묶음으로 1칸
             exposure:
                 policyDiff(['listSize', 'pinnedMax', 'indexable', 'searchable']) + diff(UtilBoard.gadgetKey(form.gadgetExclusions), UtilBoard.gadgetKey(base.gadgetExclusions)) + diff(form.adsHidden, base.adsHidden),
             protect: policyDiff(['pointMode', 'pointMinLengthApplied', 'commentProtectMin', 'commentProtectEdit', 'commentProtectDelete', 'commentProtectDelayMinutes', 'commentGuestDelayMinutes', 'staffHiddenNotice']),
-            reaction: policyDiff(['debateEnabled', 'pollEnabled', 'authorThumbnailEnabled', 'tagsEnabled', 'commentDislikeEnabled', 'commentLikeLabel', 'commentDislikeLabel', 'pinRequestReviewers']),
+            // 추천 태그는 태그 쓰기 옆 — 묶음 하나로 1칸
+            reaction: policyDiff(['debateEnabled', 'pollEnabled', 'authorThumbnailEnabled', 'tagsEnabled', 'commentDislikeEnabled', 'commentLikeLabel', 'commentDislikeLabel', 'pinRequestReviewers']) + diff(form.suggestedTags, base.suggestedTags),
             staff: policyDiff(['managerMax', 'staffPostDailyLimit', 'staffCommentDailyLimit', 'staffSanctionDailyLimit']),
         };
     }
@@ -1025,7 +1055,7 @@ export default class UtilBoard {
 
     /** 다시 넣는 공통 말머리 행 — 켜진 채, 운영진 전용은 공통 규칙 그대로(공지만) */
     static newCommonPrefix(common: BoardCommonPrefix): BoardCommonPrefixForm {
-        return { id: null, common, staffOnly: common === 'NOTICE', active: true, usageCount: 0, removed: false };
+        return { id: null, common, staffOnly: common === 'NOTICE', active: true, usageCount: 0, removed: false, templateKey: null };
     }
 
     /** 이 공통 말머리를 지울 수 있는가 — 체험단은 못 지우고, 있는 말머리는 쓰는 글이 없어야 한다(서버가 최종 판정 — 409 `PREFIX_IN_USE`) */
@@ -1035,7 +1065,19 @@ export default class UtilBoard {
 
     /** 새 고유 말머리 행 */
     static newPrefix(seq: number): BoardPrefixForm {
-        return { key: `new-${seq}`, id: null, name: '', staffOnly: false, adultOnly: false, color: null, active: true, usageCount: 0 };
+        return { key: `new-${seq}`, id: null, name: '', staffOnly: false, adultOnly: false, color: null, active: true, usageCount: 0, templateKey: null };
+    }
+
+    /**
+     * 새 글 양식의 key — `t-` + 짧은 무작위 글자(영숫자, 서버 규칙 영숫자·`-`·`_` 1~40자). 이미 있는 key 와 겹치면 다시 뽑는다.
+     * @param {readonly string[]} taken - 지금 양식들의 key.
+     * @returns {string} 새 key.
+     */
+    static newTemplateKey(taken: readonly string[]): string {
+        for (;;) {
+            const key = `t-${Math.random().toString(36).slice(2, 10)}`;
+            if (key.length > 2 && !taken.includes(key)) return key;
+        }
     }
 
     /** 배열에서 한 칸 옮긴 새 배열 */

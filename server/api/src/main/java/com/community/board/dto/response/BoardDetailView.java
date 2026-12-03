@@ -1,5 +1,6 @@
 package com.community.board.dto.response;
 
+import com.community.board.dto.WriteTemplate;
 import com.community.hotdeal.dto.response.DealRulesView;
 
 import java.util.List;
@@ -11,7 +12,9 @@ import java.util.List;
  * @param commentMinGradeLabel {@code commentMin} 이 등급 키일 때 그 등급의 이름, 아니면 null
  * @param introText            게시판 안내문(평문), 없으면 null
  * @param writeGuideText       글쓰기 안내문(평문), 없으면 null
- * @param writeTemplate        글 양식(평문 — 새 글 본문에 미리 채운다, V153), 없으면 null
+ * @param writeTemplate        글 양식 한 칸(V153 — 호환용, 늘 {@code writeTemplates} 맨 앞 본문), 없으면 null
+ * @param writeTemplates       글 양식 목록 {@code [{key,name,content}]}(V297 — write-templates-contract, 순서대로 · 맨 앞 = 새 글 처음 본문), 없으면 빈 목록. 말머리 {@code prefixes[].templateKey} 가 key 를 가리킨다
+ * @param suggestedTags        운영자 추천 태그(V297, 적은 차례 · 최대 10), 없으면 빈 목록
  * @param reportEnabled        신고 기능 사용(관리자 신고 정책)
  * @param debateEnabled        글쓴이가 자기 글에 찬반 토론을 열 수 있는가(유효 정책, {@link BoardView#debateEnabled()} 와 같다)
  * @param pollEnabled          글쓴이가 자기 글에 투표를 붙일 수 있는가(유효 정책, {@link BoardView#pollEnabled()} 와 같다)
@@ -51,5 +54,5 @@ public record BoardDetailView(String id, String slug, String name, String nameEn
                               boolean authorThumbnailEnabled, boolean tagsEnabled, String detailList, boolean detailFeedTabsPc, boolean detailFeedTabsMobile,
                               boolean prefixRequired, boolean tagRequired, boolean adultOnly, boolean sourcesEnabled, boolean indexable,
                               BoardPointTierView pointTier, String purchaseSourceMode, boolean trialReviewsEnabled,
-                              boolean postJjalAllowed, boolean commentJjalAllowed) {
+                              boolean postJjalAllowed, boolean commentJjalAllowed, List<WriteTemplate> writeTemplates, List<String> suggestedTags) {
 }

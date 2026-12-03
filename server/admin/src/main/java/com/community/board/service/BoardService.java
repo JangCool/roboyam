@@ -5,19 +5,23 @@ import com.community.audit.dto.AuditEvent;
 import com.community.audit.entity.AuditResult;
 import com.community.audit.service.AuditLogService;
 import com.community.board.dto.BoardPolicyValues;
+import com.community.board.dto.BoardSecurityValues;
 import com.community.board.dto.NewBoard;
+import com.community.board.dto.WriteTemplate;
 import com.community.board.dto.request.BoardActiveRequest;
 import com.community.board.dto.request.BoardCommonPrefixSaveRequest;
 import com.community.board.dto.request.BoardCreateRequest;
 import com.community.board.dto.request.BoardOrderRequest;
 import com.community.board.dto.request.BoardPrefixSaveRequest;
 import com.community.board.dto.request.BoardSaveRequest;
+import com.community.board.dto.request.BoardWriteTemplateSaveRequest;
 import com.community.board.dto.response.BoardDetailView;
 import com.community.board.dto.response.BoardListItemView;
 import com.community.board.dto.response.BoardListResponse;
 import com.community.board.entity.BoardEntity;
 import com.community.board.entity.BoardGadget;
 import com.community.board.entity.BoardPrefixEntity;
+import com.community.board.entity.BoardSecuritySettingEntity;
 import com.community.board.exception.BoardHasGroupsException;
 import com.community.board.exception.BoardHasPostsException;
 import com.community.board.exception.BoardInvestmentNoticeLockedException;
@@ -29,6 +33,7 @@ import com.community.board.exception.BoardSlugDuplicateException;
 import com.community.board.repository.master.BoardContentQueries;
 import com.community.board.repository.master.BoardPrefixRepository;
 import com.community.board.repository.master.BoardRepository;
+import com.community.board.repository.master.BoardSecuritySettingRepository;
 import com.community.grade.entity.GradeEntity;
 import com.community.grade.repository.master.GradeRepositoryQDSL;
 import com.community.group.entity.GroupCategoryEntity;
@@ -39,6 +44,7 @@ import com.community.permission.dto.AdminActor;
 import com.community.permission.entity.Permission;
 import com.community.permission.exception.PermissionDeniedException;
 import com.community.permission.service.AccessDeniedRecorder;
+import com.community.post.service.PostTags;
 import com.community.zconfiguration.exception.ValidationException;
 import com.community.zconfiguration.id.SnowflakeIdGenerator;
 import com.community.zconfiguration.message.MessageRef;
@@ -91,6 +97,12 @@ import org.springframework.transaction.annotation.Transactional;
  *       핫딜 게시판은 설치 프리셋과 같은 길({@link BoardCreator} — 19금 끔, 가젯 노출 금지 인기글, 비회원 글쓰기 없음)에 글쓰기 최소 자격을 첫 등급 바로 위 등급으로 정해 만든다
  *       (등급이 하나 이하면 STAFF — 저장 검사 {@code board.policy.dealGrade} 와 맞게). 종류는 만든 뒤 바꿀 수 없다(저장 요청에 종류 칸이 없다). 소모임 분류({@code groupCategoryId})는 소모임 게시판만 받고
  *       {@code group.settings} 도 필요하며, 같은 트랜잭션으로 그 분류 끝에 할당한다(docs/features/group-contract.md).</li>
+ *   <li>글 양식 여러 개 · 말머리 기본 양식 · 추천 태그(V297 — write-templates-contract): {@code writeTemplates}(null 그대로, 최대 8 — 안내문 묶음 {@code board.settings}) ·
+ *       {@code suggestedTags}(null 그대로, 글 태그 규칙·띄어쓰기/대소문자 무시 중복 제거·새로 넣은 태그 금지어 검사, 최대 10 — 정책 묶음 {@code board.settings}) ·
+ *       말머리 {@code templateKey}(말머리 묶음 {@code board.manage} — 저장 뒤 양식에 없는 key 면 400 {@code prefixes[i].templateKey}·{@code commonPrefixes[i].templateKey}).
+ *       말머리를 보내지 않으면 지운 양식을 가리키던 연결은 서버가 없음으로 정리한다(양식 변경의 뒤처리라 말머리 권한을 보지 않는다).
+ *       호환 칸 {@code write_template} 은 맨 앞 양식 본문으로 맞추고, 예전 요청 칸 {@code writeTemplate} 만 오면 맨 앞 양식 본문만 바꾼다.
+ *       감사 {@code BOARD_UPDATE} before/after 의 {@code writeTemplates}(이름 목록 — 본문은 남기지 않는다) · {@code suggestedTags} · {@code prefixTemplates}(말머리 이름=양식 key).</li>
  *   <li>감사 기록은 바뀐 값만 before/after 로 남긴다.</li>
  * </ul>
  */
@@ -112,10 +124,12 @@ public class BoardService {
     private final MenuBoardLinker menu;
     private final GroupCategoryService groupCategories;
     private final GroupRepository groups;
+    private final BoardSecuritySettingRepository security;
 
     public BoardService(BoardRepository boards, BoardPrefixRepository prefixes, BoardContentQueries content, BoardCreator creator, BoardViews views,
                         GradeRepositoryQDSL grades, SnowflakeIdGenerator ids, AuditLogService audit, AccessDeniedRecorder denied,
-                        MenuBoardLinker menu, GroupCategoryService groupCategories, GroupRepository groups) {
+                        MenuBoardLinker menu, GroupCategoryService groupCategories, GroupRepository groups, BoardSecuritySettingRepository security) {
+        this.security = security;
         this.boards = boards;
         this.prefixes = prefixes;
         this.content = content;
@@ -265,10 +279,13 @@ public class BoardService {
         List<BoardPrefixEntity> currentOwn = current.stream().filter(p -> !p.isCommon()).toList();
         Map<Long, BoardPrefixEntity> commonById = new LinkedHashMap<>();
         current.stream().filter(BoardPrefixEntity::isCommon).forEach(p -> commonById.put(p.getId(), p));
+        Set<String> templateKeys = new HashSet<>();
+        in.templates.forEach(t -> templateKeys.add(t.key()));
         if (in.prefixes == null) {
-            // 말머리 목록이 없으면 고유 말머리를 그대로 둔다(모두 지우라는 뜻으로 읽지 않는다)
+            // 말머리 목록이 없으면 고유 말머리를 그대로 둔다(모두 지우라는 뜻으로 읽지 않는다) — 기본 양식 연결만, 지운 양식을 가리키면 없음으로 정리한다
             in.prefixes = currentOwn.stream()
-                    .map(p -> new BoardPrefixSaveRequest(Long.toString(p.getId()), p.getName(), p.isStaffOnly(), p.getColor(), p.isActive(), p.isAdultOnly())).toList();
+                    .map(p -> new BoardPrefixSaveRequest(Long.toString(p.getId()), p.getName(), p.isStaffOnly(), p.getColor(), p.isActive(), p.isAdultOnly(),
+                            keptTemplateKey(p.getTemplateKey(), templateKeys))).toList();
         }
 
         // 1) 바뀐 부분의 권한
@@ -290,7 +307,8 @@ public class BoardService {
         boolean settingsChanged = diff(before, after, "writeLock", board.getWriteLock(), in.writeLock)
                 | diff(before, after, "introText", board.getIntroText(), in.introText)
                 | diff(before, after, "writeGuideText", board.getWriteGuideText(), in.writeGuideText)
-                | (in.writeTemplateGiven && diff(before, after, "writeTemplate", board.getWriteTemplate(), in.writeTemplate))
+                | diffTemplates(before, after, board.getWriteTemplates(), in.templates)
+                | diff(before, after, "suggestedTags", board.getSuggestedTags(), in.suggestedTags)
                 | diff(before, after, "gadgetExclusions", gadgetNames(board.getGadgetExclusions()), gadgetNames(in.gadgetExclusions))
                 | diff(before, after, "adsHidden", board.isAdsHidden(), in.adsHidden)
                 | diff(before, after, "secretMode", board.getSecretMode(), in.secretMode)
@@ -309,11 +327,21 @@ public class BoardService {
             }
         }
         CommonChanges common = commonChanges(commonById, request.commonPrefixes());
+        // 말머리 기본 양식(V297) — 저장 뒤 공통 말머리 연결: 줄이 온 것은 그 값, 안 온 것은 지금 값(지운 양식이면 없음)
+        Map<Long, String> commonTemplate = new LinkedHashMap<>();
+        commonById.values().stream().filter(p -> !common.removed.contains(p.getId()))
+                .forEach(p -> commonTemplate.put(p.getId(), common.templateKeys.containsKey(p.getId()) ? common.templateKeys.get(p.getId())
+                        : keptTemplateKey(p.getTemplateKey(), templateKeys)));
+        Map<Long, BoardPrefixEntity> ownCurrentById = new HashMap<>();
+        currentOwn.forEach(p -> ownCurrentById.put(p.getId(), p));
+        boolean linkChanged = explicitLinkChange(in.prefixes, ownCurrentById, commonById, commonTemplate, common, templateKeys);
         boolean prefixChanged = diff(before, after, "commonPrefixes", activeCommon(commonById.values()), common.activeKeys(commonById.values()))
                 | diff(before, after, "commonPrefixKeys", commonKeys(commonById.values()), common.presentKeys(commonById.values()))
                 | diff(before, after, "prefixes", ownSummary(currentOwn), requestSummary(in.prefixes))
                 | common.problem != null; // 거절할 공통 말머리 요청도 말머리 변경으로 보고 권한부터 본다
-        requirePermissions(actor, board, basicChanged || prefixChanged, settingsChanged, limitChanged);
+        // 연결 감사(말머리 이름=양식 key, 이름 차례) — 지운 양식 때문에 끊긴 연결만 바뀐 것은 양식 변경(안내문 묶음)으로 보고 말머리 권한을 따로 보지 않는다
+        diff(before, after, "prefixTemplates", currentLinks(current), requestLinks(in.prefixes, commonById, commonTemplate, common));
+        requirePermissions(actor, board, basicChanged || prefixChanged || linkChanged, settingsChanged, limitChanged);
 
         // 2) 입력 검사
         List<GradeEntity> gradeList = grades.findAllOrdered();
@@ -343,9 +371,21 @@ public class BoardService {
         if (BoardRules.length(in.writeGuideText) > BoardFields.TEXT_MAX) {
             invalid.put("writeGuideText", new MessageRef("board.text.length", String.valueOf(BoardFields.TEXT_MAX)));
         }
-        if (BoardRules.length(in.writeTemplate) > BoardFields.TEMPLATE_MAX) {
-            invalid.put("writeTemplate", new MessageRef("board.text.length", String.valueOf(BoardFields.TEMPLATE_MAX)));
+        if (in.legacyTemplate) {
+            // 예전 화면의 글 양식 한 칸 — 맨 앞 양식 본문만 바뀌었다
+            if (!in.templates.isEmpty() && BoardRules.length(in.templates.get(0).content()) > BoardFields.TEMPLATE_MAX) {
+                invalid.put("writeTemplate", new MessageRef("board.text.length", String.valueOf(BoardFields.TEMPLATE_MAX)));
+            }
+        } else if (in.templatesGiven) {
+            checkTemplates(in.templates, invalid);
         }
+        if (in.suggestedTagsProblem != null) {
+            invalid.put("suggestedTags", in.suggestedTagsProblem);
+        } else if (in.suggestedTagsGiven) {
+            blockedSuggestedTag(board.getSuggestedTags(), in.suggestedTags)
+                    .ifPresent(tag -> invalid.put("suggestedTags", new MessageRef("board.suggestedTags.blocked", tag)));
+        }
+        checkCommonTemplateKeys(common, templateKeys, invalid);
         BoardRules.check(newPolicy, policySpecs(), "policy.", true, gradeKeys, BoardFields.guestAllowed(board.getKind()), invalid);
         if (BoardFields.KIND_DEAL.equals(board.getKind()) && !gradeList.isEmpty() && gradeList.get(0).getGradeKey().equals(in.policy.writeMin())) {
             invalid.putIfAbsent("policy.writeMin", new MessageRef("board.policy.dealGrade"));
@@ -357,7 +397,7 @@ public class BoardService {
         if (in.adultOnly && !BoardFields.KIND_GENERAL.equals(board.getKind())) {
             invalid.put("adultOnly", new MessageRef("board.adultOnly.generalOnly"));
         }
-        checkPrefixes(in.prefixes, currentOwn, in.allowAdult || in.adultOnly, invalid);
+        checkPrefixes(in.prefixes, currentOwn, in.allowAdult || in.adultOnly, templateKeys, invalid);
         if (common.problem != null) {
             invalid.put("commonPrefixes", common.problem);
         }
@@ -435,8 +475,11 @@ public class BoardService {
         Instant now = Instant.now();
         board.changeBasic(in.name, in.nameEn, in.description, in.layout, in.viewToggle, in.color, in.allowAdult, in.investmentNotice);
         board.changeGuides(in.writeLock, in.introText, in.writeGuideText);
-        if (in.writeTemplateGiven) {
-            board.changeWriteTemplate(in.writeTemplate);
+        if (!board.getWriteTemplates().equals(in.templates)) {
+            board.changeWriteTemplates(in.templates); // 호환 칸 write_template 도 맨 앞 본문으로
+        }
+        if (!board.getSuggestedTags().equals(in.suggestedTags)) {
+            board.changeSuggestedTags(in.suggestedTags);
         }
         board.changeGadgetExclusions(in.gadgetExclusions);
         board.changeAdsHidden(in.adsHidden);
@@ -455,11 +498,18 @@ public class BoardService {
             if (!common.removed.contains(p.getId()) && active != p.isActive()) {
                 p.changeActive(active, now);
             }
+            if (commonTemplate.containsKey(p.getId())) {
+                p.changeTemplateKey(commonTemplate.get(p.getId()), now);
+            }
         }
         removed.forEach(prefixes::delete);
         // 다시 넣는 공통 말머리 — 게시판을 만들 때와 같은 이름·운영진 전용(공지)·정렬(공통 순서 1~4)
-        common.added.forEach((key, active) -> prefixes.persist(BoardPrefixEntity.common(ids.nextId(), board.getId(), key, BoardFields.COMMON_PREFIX_NAMES.get(key),
-                active, BoardFields.COMMON_PREFIXES.indexOf(key) + 1, now)));
+        common.added.forEach((key, active) -> {
+            BoardPrefixEntity added = BoardPrefixEntity.common(ids.nextId(), board.getId(), key, BoardFields.COMMON_PREFIX_NAMES.get(key),
+                    active, BoardFields.COMMON_PREFIXES.indexOf(key) + 1, now);
+            added.changeTemplateKey(common.addedTemplateKeys.get(key), now);
+            prefixes.persist(added);
+        });
         Map<Long, BoardPrefixEntity> ownById = new HashMap<>();
         currentOwn.forEach(p -> ownById.put(p.getId(), p));
         int order = 10;
@@ -471,13 +521,16 @@ public class BoardService {
             boolean active = !Boolean.FALSE.equals(item.active());
             Long id = BoardRules.parseId(item.id());
             if (id == null) {
-                prefixes.persist(BoardPrefixEntity.own(ids.nextId(), board.getId(), name, staffOnly, adultOnly, item.color(), active, order++, now));
+                BoardPrefixEntity created = BoardPrefixEntity.own(ids.nextId(), board.getId(), name, staffOnly, adultOnly, item.color(), active, order++, now);
+                created.changeTemplateKey(item.templateKey(), now);
+                prefixes.persist(created);
             } else {
                 BoardPrefixEntity prefix = ownById.get(id);
                 if (adultOnly && !prefix.isAdultOnly()) {
                     newlyAdult.add(id);
                 }
                 prefix.change(name, staffOnly, adultOnly, item.color(), active, order++, now);
+                prefix.changeTemplateKey(item.templateKey(), now);
             }
         }
         flushOrDuplicated();
@@ -581,9 +634,17 @@ public class BoardService {
         String writeLock;
         String introText;
         String writeGuideText;
-        /** 글 양식 — 요청에 칸이 없으면(null) 바꾸지 않는다(`writeTemplateGiven = false`) */
-        String writeTemplate;
-        boolean writeTemplateGiven;
+        /** 저장 뒤 글 양식 목록(V297) — 요청에 {@code writeTemplates} 가 없으면 지금 값(예전 칸 {@code writeTemplate} 만 오면 맨 앞 양식 본문만 바꾼 값). 줄은 앞뒤 공백을 뗀 key·이름, 본문은 줄바꿈 정리(비면 null) */
+        List<WriteTemplate> templates;
+        /** 요청에 {@code writeTemplates} 가 왔다(줄마다 검사한다) */
+        boolean templatesGiven;
+        /** 예전 칸 {@code writeTemplate} 만 왔다 */
+        boolean legacyTemplate;
+        /** 저장 뒤 추천 태그(V297) — 요청에 없거나 틀리면 지금 값 */
+        List<String> suggestedTags;
+        boolean suggestedTagsGiven;
+        /** 추천 태그 정리 오류(400 {@code suggestedTags}), 없으면 null */
+        MessageRef suggestedTagsProblem;
         BoardPolicyValues policy;
         List<BoardPrefixSaveRequest> prefixes;
         /** 고를 가젯(enum 순서·중복 없음 — 모르는 값은 빼고 {@link #gadgetUnknown}) */
@@ -636,12 +697,13 @@ public class BoardService {
         in.writeLock = request.writeLock() == null || request.writeLock().isBlank() ? null : request.writeLock();
         in.introText = BoardRules.normalizeText(request.introText());
         in.writeGuideText = BoardRules.normalizeText(request.writeGuideText());
-        in.writeTemplateGiven = request.writeTemplate() != null;
-        in.writeTemplate = BoardRules.normalizeText(request.writeTemplate());
+        normalizeTemplates(board, request, in);
+        normalizeSuggestedTags(board, request.suggestedTags(), in);
         in.policy = request.policy() == null ? board.policy() : request.policy();
-        // 말머리 색 정리(V195 — 13색 키 · 직접 고른 #rrggbb 소문자 · 빈 값 = 자동)
+        // 말머리 색 정리(V195 — 13색 키 · 직접 고른 #rrggbb 소문자 · 빈 값 = 자동), 기본 양식 key 는 앞뒤 공백을 떼고 비면 없음(V297)
         in.prefixes = request.prefixes() == null ? null : request.prefixes().stream().filter(Objects::nonNull)
-                .map(p -> new BoardPrefixSaveRequest(p.id(), p.name(), p.staffOnly(), BoardFields.normalizePrefixColor(p.color()), p.active(), p.adultOnly())).toList();
+                .map(p -> new BoardPrefixSaveRequest(p.id(), p.name(), p.staffOnly(), BoardFields.normalizePrefixColor(p.color()), p.active(), p.adultOnly(),
+                        BoardRules.stripToNull(p.templateKey()))).toList();
         if (request.gadgetExclusions() == null) {
             in.gadgetExclusions = board.getGadgetExclusions();
         } else {
@@ -652,6 +714,205 @@ public class BoardService {
             in.gadgetExclusions = List.copyOf(wanted);
         }
         return in;
+    }
+
+    // ── 글 양식 여러 개 · 말머리 기본 양식 · 추천 태그(V297 — write-templates-contract) ─────────────────
+
+    /**
+     * 저장 뒤 글 양식 목록. {@code writeTemplates} 가 오면 그것(줄 정리만 — 검사는 {@link #checkTemplates}), 예전 칸 {@code writeTemplate} 만 오면 맨 앞 양식 본문만 바꾼다
+     * (비우면 맨 앞 양식을 지우고, 양식이 없으면 「기본」 하나를 만든다 — V297 이 옮긴 모양), 둘 다 없으면 지금 값.
+     */
+    private static void normalizeTemplates(BoardEntity board, BoardSaveRequest request, Input in) {
+        List<WriteTemplate> current = board.getWriteTemplates();
+        if (request.writeTemplates() != null) {
+            in.templatesGiven = true;
+            List<WriteTemplate> items = new ArrayList<>();
+            for (BoardWriteTemplateSaveRequest t : request.writeTemplates()) {
+                items.add(t == null ? new WriteTemplate("", "", null)
+                        : new WriteTemplate(BoardRules.strip(t.key()), BoardRules.strip(t.name()), BoardRules.normalizeText(t.content())));
+            }
+            in.templates = List.copyOf(items);
+            return;
+        }
+        if (request.writeTemplate() != null) {
+            in.legacyTemplate = true;
+            String content = BoardRules.normalizeText(request.writeTemplate());
+            List<WriteTemplate> next = new ArrayList<>(current);
+            if (content == null) {
+                if (!next.isEmpty()) {
+                    next.remove(0);
+                }
+            } else if (next.isEmpty()) {
+                next.addAll(WriteTemplate.fromLegacy(content));
+            } else {
+                next.set(0, new WriteTemplate(next.get(0).key(), next.get(0).name(), content));
+            }
+            in.templates = List.copyOf(next);
+            return;
+        }
+        in.templates = current;
+    }
+
+    /** 추천 태그 — 글 태그 규칙({@link PostTags})으로 정리하고, 띄어쓰기·대소문자만 다르면 처음 것 하나(적은 차례). 틀리면 지금 값 + 오류 */
+    private static void normalizeSuggestedTags(BoardEntity board, List<String> raw, Input in) {
+        in.suggestedTags = board.getSuggestedTags();
+        if (raw == null) {
+            return;
+        }
+        in.suggestedTagsGiven = true;
+        PostTags.Result r = PostTags.normalize(raw.stream().filter(Objects::nonNull).toList(), Integer.MAX_VALUE);
+        if (!r.ok()) {
+            in.suggestedTagsProblem = new MessageRef(r.error(), String.valueOf(PostTags.NAME_MAX));
+            return;
+        }
+        Map<String, String> byCompact = new LinkedHashMap<>();
+        r.tags().forEach(tag -> byCompact.putIfAbsent(PostTags.compact(PostTags.key(tag)), tag));
+        if (byCompact.size() > BoardFields.SUGGESTED_TAGS_MAX) {
+            in.suggestedTagsProblem = new MessageRef("post.tags.tooMany", String.valueOf(BoardFields.SUGGESTED_TAGS_MAX));
+            return;
+        }
+        in.suggestedTags = List.copyOf(byCompact.values());
+    }
+
+    /** 양식 목록 검사 — 개수 {@code writeTemplates}, 줄마다 {@code writeTemplates[i].key|name|content} */
+    private static void checkTemplates(List<WriteTemplate> items, Map<String, MessageRef> invalid) {
+        if (items.size() > BoardFields.WRITE_TEMPLATES_MAX) {
+            invalid.put("writeTemplates", new MessageRef("board.template.tooMany", String.valueOf(BoardFields.WRITE_TEMPLATES_MAX)));
+        }
+        Map<String, Integer> keys = new HashMap<>();
+        Map<String, Integer> names = new HashMap<>();
+        for (WriteTemplate t : items) {
+            keys.merge(t.key(), 1, Integer::sum);
+            if (!t.name().isEmpty()) {
+                names.merge(t.name().toLowerCase(Locale.ROOT), 1, Integer::sum);
+            }
+        }
+        for (int i = 0; i < items.size(); i++) {
+            WriteTemplate t = items.get(i);
+            String path = "writeTemplates[" + i + "]";
+            if (!BoardFields.TEMPLATE_KEY.matcher(t.key()).matches()) {
+                invalid.put(path + ".key", new MessageRef("board.template.key.format"));
+            } else if (keys.get(t.key()) > 1) {
+                invalid.put(path + ".key", new MessageRef("board.template.key.duplicate"));
+            }
+            if (t.name().isEmpty()) {
+                invalid.put(path + ".name", new MessageRef("board.template.name.required"));
+            } else if (BoardRules.length(t.name()) > BoardFields.TEMPLATE_NAME_MAX || BoardRules.hasControl(t.name()) || t.name().indexOf('\n') >= 0) {
+                invalid.put(path + ".name", new MessageRef("board.template.name.length", String.valueOf(BoardFields.TEMPLATE_NAME_MAX)));
+            } else if (names.get(t.name().toLowerCase(Locale.ROOT)) > 1) {
+                invalid.put(path + ".name", new MessageRef("board.template.name.duplicate"));
+            }
+            if (t.content() == null) {
+                invalid.put(path + ".content", new MessageRef("board.template.content.required"));
+            } else if (BoardRules.length(t.content()) > BoardFields.TEMPLATE_MAX) {
+                invalid.put(path + ".content", new MessageRef("board.template.content.length", String.valueOf(BoardFields.TEMPLATE_MAX)));
+            }
+        }
+    }
+
+    /**
+     * 새로 넣은 추천 태그 중 금지어에 걸리는 첫 태그(글 태그와 같은 금지어 설정 — 거부 방식이면 걸린 것, 가림 방식이면 가려지는 것). 이미 있던 태그는 다시 보지 않는다
+     * (금지어를 나중에 더해도 다른 칸 저장을 막지 않게).
+     */
+    private java.util.Optional<String> blockedSuggestedTag(List<String> currentTags, List<String> tags) {
+        Set<String> kept = new HashSet<>(PostTags.keys(currentTags));
+        List<String> added = tags.stream().filter(tag -> !kept.contains(PostTags.key(tag))).toList();
+        if (added.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        BoardSecurityValues sec = security.findById(BoardSecuritySettingEntity.ROW_ID).map(BoardSecuritySettingEntity::values).orElse(null);
+        if (sec == null) {
+            return java.util.Optional.empty();
+        }
+        return added.stream().filter(tag -> ContentRules.blockedWord(sec, tag).isPresent() || !tag.equals(ContentRules.mask(sec, tag))).findFirst();
+    }
+
+    /** 공통 말머리 줄의 기본 양식 key 검사 — 저장 뒤 양식에 없으면 {@code commonPrefixes[i].templateKey} */
+    private static void checkCommonTemplateKeys(CommonChanges common, Set<String> templateKeys, Map<String, MessageRef> invalid) {
+        common.requestedTemplateKeys.forEach((index, key) -> {
+            if (!templateKeys.contains(key)) {
+                invalid.put("commonPrefixes[" + index + "].templateKey", new MessageRef("board.prefix.templateKey.unknown"));
+            }
+        });
+    }
+
+    /** 말머리를 보내지 않았을 때의 연결 — 저장 뒤 양식에 그 key 가 있으면 그대로, 없으면 없음 */
+    private static String keptTemplateKey(String key, Set<String> templateKeys) {
+        return key != null && templateKeys.contains(key) ? key : null;
+    }
+
+    /**
+     * 말머리 기본 양식 연결을 요청이 바꾸는가(말머리 묶음 {@code board.manage} 를 볼 변경) — 지운 양식을 가리키던 연결을 없음으로 바꾸는 것은 양식 변경의 뒤처리라 세지 않는다.
+     */
+    private static boolean explicitLinkChange(List<BoardPrefixSaveRequest> own, Map<Long, BoardPrefixEntity> ownCurrent, Map<Long, BoardPrefixEntity> commonById,
+                                              Map<Long, String> commonTemplate, CommonChanges common, Set<String> templateKeys) {
+        for (BoardPrefixSaveRequest item : own) {
+            Long id = BoardRules.parseId(item.id());
+            BoardPrefixEntity prefix = id == null ? null : ownCurrent.get(id);
+            if (linkChanged(prefix == null ? null : prefix.getTemplateKey(), item.templateKey(), templateKeys)) {
+                return true;
+            }
+        }
+        for (Map.Entry<Long, String> entry : commonTemplate.entrySet()) {
+            if (linkChanged(commonById.get(entry.getKey()).getTemplateKey(), entry.getValue(), templateKeys)) {
+                return true;
+            }
+        }
+        return common.addedTemplateKeys.values().stream().anyMatch(Objects::nonNull);
+    }
+
+    private static boolean linkChanged(String oldKey, String newKey, Set<String> templateKeys) {
+        if (Objects.equals(oldKey, newKey)) {
+            return false;
+        }
+        return newKey != null || templateKeys.contains(oldKey);
+    }
+
+    /** 지금 연결(말머리 이름=양식 key, 이름 차례) — 감사 {@code prefixTemplates} */
+    private static List<String> currentLinks(List<BoardPrefixEntity> current) {
+        List<String> out = new ArrayList<>();
+        current.stream().filter(p -> p.getTemplateKey() != null).forEach(p -> out.add(p.getName() + "=" + p.getTemplateKey()));
+        out.sort(null);
+        return out;
+    }
+
+    /** 저장 뒤 연결(말머리 이름=양식 key, 이름 차례) — 감사 {@code prefixTemplates} */
+    private static List<String> requestLinks(List<BoardPrefixSaveRequest> own, Map<Long, BoardPrefixEntity> commonById, Map<Long, String> commonTemplate,
+                                             CommonChanges common) {
+        List<String> out = new ArrayList<>();
+        commonTemplate.forEach((id, key) -> {
+            if (key != null) {
+                out.add(commonById.get(id).getName() + "=" + key);
+            }
+        });
+        common.addedTemplateKeys.forEach((commonKey, key) -> {
+            if (key != null && common.added.containsKey(commonKey)) {
+                out.add(BoardFields.COMMON_PREFIX_NAMES.get(commonKey) + "=" + key);
+            }
+        });
+        own.stream().filter(p -> p.templateKey() != null).forEach(p -> out.add(BoardRules.strip(p.name()) + "=" + p.templateKey()));
+        out.sort(null);
+        return out;
+    }
+
+    /**
+     * 양식 목록이 바뀌었으면 감사 before/after 에 이름 목록을 담고 true — 본문 내용은 남기지 않는다. 이름이 같고 본문만 바뀐 양식은 after 에 {@code [edited]}, 새 key 는 {@code [new]}.
+     */
+    private static boolean diffTemplates(Map<String, Object> before, Map<String, Object> after, List<WriteTemplate> oldList, List<WriteTemplate> newList) {
+        if (oldList.equals(newList)) {
+            return false;
+        }
+        Map<String, WriteTemplate> oldByKey = new HashMap<>();
+        oldList.forEach(t -> oldByKey.put(t.key(), t));
+        before.put("writeTemplates", oldList.stream().map(WriteTemplate::name).toList());
+        after.put("writeTemplates", newList.stream().map(t -> {
+            WriteTemplate old = oldByKey.get(t.key());
+            if (old == null) {
+                return t.name() + " [new]";
+            }
+            return Objects.equals(old.content(), t.content()) ? t.name() : t.name() + " [edited]";
+        }).toList());
+        return true;
     }
 
     private void requirePermissions(AdminActor actor, BoardEntity board, boolean manage, boolean settings, boolean limit) {
@@ -671,8 +932,9 @@ public class BoardService {
         }
     }
 
-    /** 고유 말머리 검사 — 이름(비었나·길이·공통 이름 포함 중복)·색·모르는 id → {@code prefixes[i].…} */
-    private static void checkPrefixes(List<BoardPrefixSaveRequest> items, List<BoardPrefixEntity> currentOwn, boolean allowAdult, Map<String, MessageRef> invalid) {
+    /** 고유 말머리 검사 — 이름(비었나·길이·공통 이름 포함 중복)·색·모르는 id·기본 양식 key(저장 뒤 양식에 없음) → {@code prefixes[i].…} */
+    private static void checkPrefixes(List<BoardPrefixSaveRequest> items, List<BoardPrefixEntity> currentOwn, boolean allowAdult, Set<String> templateKeys,
+                                      Map<String, MessageRef> invalid) {
         Set<Long> ownIds = new HashSet<>();
         currentOwn.forEach(p -> ownIds.add(p.getId()));
         Map<String, Integer> seen = new HashMap<>();
@@ -708,6 +970,9 @@ public class BoardService {
             if (Boolean.TRUE.equals(item.adultOnly()) && !allowAdult) {
                 invalid.put(path + ".adultOnly", new MessageRef("board.prefix.adultOnly.needsAdult")); // 19금 허용 게시판에서만(adult-content-contract)
             }
+            if (item.templateKey() != null && !templateKeys.contains(item.templateKey())) {
+                invalid.put(path + ".templateKey", new MessageRef("board.prefix.templateKey.unknown")); // 그 게시판 양식의 key 만(V297)
+            }
         }
     }
 
@@ -736,10 +1001,12 @@ public class BoardService {
         Set<String> present = new HashSet<>();
         commonById.values().forEach(p -> present.add(p.getCommonKey()));
         Map<String, Boolean> added = new HashMap<>();
-        for (BoardCommonPrefixSaveRequest item : items) {
+        for (int index = 0; index < items.size(); index++) {
+            BoardCommonPrefixSaveRequest item = items.get(index);
             if (item == null) {
                 continue;
             }
+            String templateKey = BoardRules.stripToNull(item.templateKey());
             Long id = BoardRules.parseId(item.id());
             if (id != null) {
                 BoardPrefixEntity prefix = commonById.get(id);
@@ -752,8 +1019,15 @@ public class BoardService {
                     } else {
                         out.removed.add(id); // 같이 온 active 보다 지우기가 이긴다
                     }
-                } else if (item.active() != null) {
+                    continue;
+                }
+                if (item.active() != null) {
                     out.wanted.put(id, item.active());
+                }
+                // 기본 양식(V297) — 줄이 오면 그 값(null = 없음)
+                out.templateKeys.put(id, templateKey);
+                if (templateKey != null) {
+                    out.requestedTemplateKeys.put(index, templateKey);
                 }
                 continue;
             }
@@ -769,6 +1043,10 @@ public class BoardService {
                 out.reject(new MessageRef("board.commonPrefix.exists"));
             } else {
                 added.put(key, !Boolean.FALSE.equals(item.active()));
+                out.addedTemplateKeys.put(key, templateKey);
+                if (templateKey != null) {
+                    out.requestedTemplateKeys.put(index, templateKey);
+                }
             }
         }
         BoardFields.COMMON_PREFIXES.stream().filter(added::containsKey).forEach(key -> out.added.put(key, added.get(key)));
@@ -781,6 +1059,12 @@ public class BoardService {
         final Set<Long> removed = new LinkedHashSet<>();
         /** 다시 넣을 키 → 켬 여부(공통 순서) */
         final Map<String, Boolean> added = new LinkedHashMap<>();
+        /** 줄이 온 기존 공통 말머리 id → 기본 양식 key(V297, null = 없음) */
+        final Map<Long, String> templateKeys = new HashMap<>();
+        /** 다시 넣을 키 → 기본 양식 key(null = 없음) */
+        final Map<String, String> addedTemplateKeys = new HashMap<>();
+        /** 요청 줄 차례 → 보낸 기본 양식 key(비지 않은 것만 — {@code commonPrefixes[i].templateKey} 검사) */
+        final Map<Integer, String> requestedTemplateKeys = new LinkedHashMap<>();
         MessageRef problem;
 
         void reject(MessageRef ref) {

@@ -169,7 +169,11 @@
                 />
             </template>
             <template #aside>
-                <span class="text-xs text-muted-color tabular-nums">{{ contentLength.toLocaleString() }} / {{ UtilPost.CONTENT_MAX.toLocaleString() }}</span>
+                <!-- 화면이 본문 라벨 줄에 덧붙이는 도구(글쓰기의 「양식」 단추) — 글자 수 왼쪽 -->
+                <span class="flex items-center gap-2">
+                    <slot name="contentTools" />
+                    <span class="text-xs text-muted-color tabular-nums">{{ contentLength.toLocaleString() }} / {{ UtilPost.CONTENT_MAX.toLocaleString() }}</span>
+                </span>
             </template>
         </LabeledField>
 

@@ -2,6 +2,7 @@ package com.community.board.service;
 
 import com.community.board.dto.BoardPolicyValues;
 import com.community.board.dto.NewBoard;
+import com.community.board.dto.WriteTemplate;
 import com.community.board.entity.BoardEntity;
 import com.community.board.repository.master.BoardRepository;
 import com.community.grade.entity.GradeEntity;
@@ -73,7 +74,7 @@ public class OpsBoardSeeder {
                     Set.of(OpsBoardPreset.COMMON_ACTIVE), own);
             BoardEntity board = creator.create(input, ++order, operatorId, now, false);
             board.changeGuides(null, spec.introText(), null);
-            board.changeWriteTemplate(spec.writeTemplate());
+            board.changeWriteTemplates(WriteTemplate.fromLegacy(spec.writeTemplate())); // V168 값을 V297 이 옮긴 모양과 같게(양식 하나 「기본」)
             board.changeGadgetExclusions(OpsBoardPreset.GADGET_EXCLUSIONS);
             board.changeAdsHidden(true);
             board.changeOps(spec.secretMode(), true);

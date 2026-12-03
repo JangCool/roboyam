@@ -187,4 +187,9 @@ export default {
     statusActorOperator: 'Operator',
     statusActorBoardStaff: 'Board moderators',
     statusActorGroupStaff: 'Group moderators',
+    templateButton: 'Template',
+    templateDefault: 'Default',
+    templateReplaceTitle: 'Switch to the "{name}" template?',
+    templateReplaceMessage: 'What you have written will be replaced.',
+    templateReplaceConfirm: 'Replace',
 };

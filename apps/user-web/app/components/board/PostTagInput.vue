@@ -9,6 +9,7 @@
           · 넣을 때 띄어쓰기·대소문자만 다른 기존 태그가 있으면 그 모양으로 넣고 칸 아래에 알린다(서버도 저장 때 같은 규칙으로 맞춘다 — `PostTagStore#replace`).
           · 칸이 비었으면 「이 게시판에서 많이 쓴 태그」 칩(넣지 않은 것 위 8개) — 누르면 넣는다.
         받기에 실패하면 추천 없이 지금처럼 쓴다.
+        **운영자 추천 태그**(`fallbackTags` — 게시판 `suggestedTags`, write-templates-contract): 쓴 태그가 모자라면 빈 칸 칩의 남은 자리를 이것으로 채운다(쓴 태그가 하나도 없으면 머리 글자가 「추천 태그」).
     -->
     <LabeledField :label="t('postTag.label')" :hint="required ? t('postTag.requiredHint', { max }) : t('postTag.optional', { max })" :error="shownError" :help="t('postTag.help', { len: UtilPostTag.LEN_MAX })" data-testid="post-tags">
         <template #default="{ id, describedBy, invalid }">
@@ -88,7 +89,7 @@
                 </ul>
                 <!-- 칸이 비었을 때 — 이 게시판에서 많이 쓴 태그(넣지 않은 것) -->
                 <div v-if="popular.length && !text.trim() && modelValue.length < max" class="flex flex-col gap-1.5" data-testid="post-tags-popular">
-                    <span class="text-xs text-muted-color">{{ t('postTag.suggestPopular') }}</span>
+                    <span class="text-xs text-muted-color">{{ suggestions.length ? t('postTag.suggestPopular') : t('postTag.suggestPicked') }}</span>
                     <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
                         <li v-for="s in popular" :key="s.name">
                             <button
@@ -127,9 +128,11 @@ interface Props {
     boardSlug?: string | null;
     /** 태그 필수 게시판(`tagRequired` — 뉴스 게시판 글 규칙) — 라벨 옆 「필수」. 막기·문구는 화면이 `error` 로 준다 */
     required?: boolean;
+    /** 운영자가 미리 정한 추천 태그(게시판 `suggestedTags`) — 쓴 태그 추천이 모자란 자리를 채운다 */
+    fallbackTags?: string[];
 }
 
-const props = withDefaults(defineProps<Props>(), { max: UtilPostTag.MAX, disabled: false, error: '', boardSlug: null, required: false });
+const props = withDefaults(defineProps<Props>(), { max: UtilPostTag.MAX, disabled: false, error: '', boardSlug: null, required: false, fallbackTags: () => [] });
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>();
 
 const { t } = useI18n();
@@ -140,6 +143,8 @@ const listId = useId();
 const SUGGEST_MAX = 6;
 /** 빈 칸일 때 보이는 많이 쓴 태그 수 */
 const POPULAR_MAX = 8;
+/** 쓴 태그가 하나도 없을 때 보이는 운영자 추천 태그 수(운영자가 정하는 최대 수와 같다) */
+const PICKED_MAX = 10;
 
 /** 아직 넣지 않은 글자 */
 const text = ref('');
@@ -202,9 +207,21 @@ const options = computed<SuggestOption[]>(() => {
 /** 추천이 있을 때만(「새 태그로 넣기」 한 줄뿐이면 열지 않는다) */
 const open = computed(() => focused.value && !dismissed.value && options.value.some((o) => o.kind === 'tag'));
 
+/** 빈 칸 칩 — 쓴 태그(많이 쓴 순) 먼저, 남은 자리는 운영자 추천 태그(겹치는 것·쓸 수 없는 것 빼고) */
 const popular = computed(() => {
     const picked = new Set(props.modelValue.map((x) => UtilPostTag.compact(x)));
-    return suggestions.value.filter((s) => !picked.has(UtilPostTag.compact(s.name))).slice(0, POPULAR_MAX);
+    const used = suggestions.value.filter((s) => !picked.has(UtilPostTag.compact(s.name))).slice(0, POPULAR_MAX);
+    const seen = new Set([...picked, ...suggestions.value.map((s) => UtilPostTag.compact(s.name))]);
+    const extra: { name: string }[] = [];
+    const limit = suggestions.value.length ? POPULAR_MAX : PICKED_MAX;
+    for (const raw of props.fallbackTags) {
+        if (used.length + extra.length >= limit) break;
+        const checked = UtilPostTag.check(raw);
+        if (!checked || 'problem' in checked || seen.has(UtilPostTag.compact(checked.tag))) continue;
+        seen.add(UtilPostTag.compact(checked.tag));
+        extra.push({ name: checked.tag });
+    }
+    return [...used, ...extra];
 });
 
 const problemText = computed(() => {
