@@ -211,6 +211,7 @@ public class HotdealUrlDraftAdminService {
         if (!fields.isEmpty()) {
             throw new ValidationException(fields);
         }
+        boolean useAi = body.useAi(); // 없으면 거짓 — AI 없이 초안 만들기가 기본
         List<Long> made = new ArrayList<>();
         List<HotdealUrlDraftEntity> rows = tx.execute(status -> {
             Instant now = now();
@@ -218,7 +219,7 @@ public class HotdealUrlDraftAdminService {
             long tick = 0;
             for (String url : urls) {
                 // 같은 묶음 안에서도 붙인 차례가 목록(최근 만든 순)에 남게 마이크로초씩 민다
-                HotdealUrlDraftEntity row = HotdealUrlDraftEntity.generating(ids.nextId(), url, DealHosts.hostOf(url), board.id(), actor.operatorId(),
+                HotdealUrlDraftEntity row = HotdealUrlDraftEntity.generating(ids.nextId(), url, DealHosts.hostOf(url), board.id(), actor.operatorId(), useAi,
                         now.plus(tick++, ChronoUnit.MICROS));
                 drafts.persist(row);
                 out.add(row);
@@ -227,7 +228,7 @@ public class HotdealUrlDraftAdminService {
             for (Map.Entry<String, HotdealUrlDraftEntity.Snippet> s : snippets.entrySet()) {
                 String url = s.getKey();
                 HotdealUrlDraftEntity row = HotdealUrlDraftEntity.generatingFromSnippet(ids.nextId(), url, DealHosts.hostOf(url), board.id(), actor.operatorId(),
-                        s.getValue(), now.plus(tick++, ChronoUnit.MICROS));
+                        s.getValue(), useAi, now.plus(tick++, ChronoUnit.MICROS));
                 drafts.persist(row);
                 out.add(row);
                 made.add(row.getId());
@@ -624,7 +625,7 @@ public class HotdealUrlDraftAdminService {
                     ? new HotdealUrlDraftView.Published(Long.toString(r.getPublishedPostId()), base == null ? null : base + "/posts/" + r.getPublishedPostId(),
                             r.getPublishedAt()) : null;
             out.add(new HotdealUrlDraftView.Draft(Long.toString(r.getId()), r.getStatus().name(), r.getSourceUrl(), r.getProductHost(), r.getFinalHost(),
-                    r.isAffiliate(), board, author, deal, failure, published, r.getCreatedAt(), r.getUpdatedAt()));
+                    r.isAffiliate(), board, author, deal, failure, published, r.isUseAi(), r.getCreatedAt(), r.getUpdatedAt()));
         }
         return out;
     }

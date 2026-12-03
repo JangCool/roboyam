@@ -4,7 +4,7 @@
  */
 export default {
     title: '주소로 핫딜 쓰기',
-    subtitle: '쇼핑몰 주소나 쿠팡 파트너스 링크를 붙여 넣으면 AI 가 딜 칸과 소개 초안을 만들어요. 검수한 뒤 운영자 계정 이름으로 핫딜 게시판에 올려요.',
+    subtitle: '쇼핑몰 주소나 쿠팡 파트너스 링크를 붙여 넣으면 그림·제목·가격을 채운 초안을 만들어요. AI 초안을 고르면 소개까지 써 줘요. 검수한 뒤 운영자 계정 이름으로 핫딜 게시판에 올려요.',
     refresh: '새로 고침',
     readOnly: '보기만 할 수 있어요(초안 만들기·게시는 핫딜 운영 권한이 필요해요).',
 
@@ -26,6 +26,8 @@ export default {
     boardLabel: '올릴 게시판',
     boardsFailed: '게시판 목록을 받지 못했어요.',
     create: '초안 만들기 ({n}건)',
+    createAi: 'AI 초안 만들기',
+    createAiHelp: '그림·제목·가격에 더해 소개까지 AI 가 써요({n}건).',
     created: '초안 {n}건을 만들고 있어요. 다 되면 검수 대기에 보여요.',
     createFailed: '초안을 만들지 못했어요. {reason}',
 
@@ -86,6 +88,7 @@ export default {
     affiliateNote: '제휴 링크라 게시하면 글 보기 딜 카드 첫 줄에 제휴 고지가 붙어요. 목록의 「제휴·수수료」 배지도 회원 글과 같아요.',
     limitReached: '오늘 게시 상한({max}건)에 닿았어요. 내일 다시 게시하거나 핫딜 설정에서 상한을 바꿔 주세요.',
     generating: '주소를 읽고 소개를 쓰는 중이에요…',
+    generatingPlain: '주소를 읽는 중이에요…',
     failedTitle: '초안을 만들지 못했어요',
     coupangFetchHint: '쿠팡은 페이지 읽기를 막아요 — 파트너스에서 ‘블로그형’(HTML) 코드를 복사해 붙여 주세요.',
     publishedNote: '{at}에 글 #{postId}로 게시했어요.',
@@ -94,6 +97,7 @@ export default {
     deleteRowAria: '{title} 초안 삭제',
     retry: '다시 시도',
     rewrite: 'AI 다시 쓰기',
+    rewriteEmpty: 'AI 소개 쓰기',
     publish: '게시',
     deleteTitle: '이 초안을 지울까요?',
     deleteMessage: '지운 초안은 되돌릴 수 없어요.',
@@ -165,6 +169,7 @@ export default {
         bodyLabel: '소개',
         bodyAiTag: 'AI 초안',
         bodyHelp: 'AI 가 쓴 초안이에요. 사실과 다른 곳은 고쳐 주세요.',
+        bodyEmptyHelp: '소개를 직접 쓰거나 아래 [AI 소개 쓰기]를 눌러 주세요.',
     },
 
     // ── 게시 전 확인 ─

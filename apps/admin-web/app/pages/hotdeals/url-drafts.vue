@@ -1,8 +1,8 @@
 <template>
     <!--
-        핫딜 › 주소로 핫딜 쓰기(`/hotdeals/url-drafts`) — 운영자가 쇼핑몰 주소·쿠팡 파트너스 링크를 붙여 넣으면 AI 가 딜 칸·소개 초안을 만들고, 검수해 운영자 회원 계정(설정 「글쓴이」) 이름으로 기존 핫딜 게시판에 게시한다.
+        핫딜 › 주소로 핫딜 쓰기(`/hotdeals/url-drafts`) — 운영자가 쇼핑몰 주소·쿠팡 파트너스 링크를 붙여 넣으면 그림·제목·가격을 채운 초안을 만들고([AI 초안 만들기]면 소개까지 AI), 검수해 운영자 회원 계정(설정 「글쓴이」) 이름으로 기존 핫딜 게시판에 게시한다.
         서버 호출은 `useHotdealUrlDraftApi`(`/api/admin/hotdeal-url-drafts…`). 회원 화면(핫딜 목록·글 보기)은 바뀌지 않는다.
-        - 위: 여러 줄 주소(한 줄에 하나 — 주소가 아닌 줄은 번호로 알림, 겹친 주소는 한 번) + 올릴 게시판 + [초안 만들기 (N건)]. 만들면 「만드는 중」 줄이 생기고(서버가 비동기로 읽는다),
+        - 위: 여러 줄 주소(한 줄에 하나 — 주소가 아닌 줄은 번호로 알림, 겹친 주소는 한 번) + 올릴 게시판 + [AI 초안 만들기](보조 — `ai: true`, 소개까지 AI) · [초안 만들기 (N건)](주 단추 — `ai: false`, 소개는 비움). 둘 다 같은 검사. 만들면 「만드는 중」 줄이 생기고(서버가 비동기로 읽는다),
           만드는 중이 있는 동안 목록을 2.5초마다 다시 받는다. 서버 칸 오류(`urls`·`urls[i]`·`snippets[i].*`·`boardId`)는 주소 칸·게시판 칸 아래(그 값을 고치면 사라진다).
           쿠팡은 페이지 읽기를 막아(403) 파트너스 「블로그형」(HTML) 코드를 같은 칸에 붙인다 — 화면이 `<a href>`·`<img alt src>`·`<iframe src>` 를 풀어 `snippets` 로 보낸다(주소 줄과 합쳐 최대 10건, 미리 보기는 이름만).
           iframe 코드로만 풀린 건(이름·그림 없음)이 있으면 블로그형 코드를 붙이라고 amber 로 알린다. 쿠팡 주소의 `FETCH_FAILED` 실패 줄(목록·서랍)에는 HTML 코드로 넣으라는 안내를 덧붙인다.
@@ -17,7 +17,8 @@
           [게시]는 막지 않는다 — 누르면 칸 문제·빠진 체크를 칸 옆 빨간 글로 알리고 멈춘다(그 뒤로는 고칠 때마다 다시 본다). 하루 상한이면 안내하고 멈춘다.
           서버 칸 오류(`deal.*`)는 그 칸 아래(그 칸을 고치면 사라진다), 칸이 없는 것(`checks`·`boardId`·링크 판정 `deal.productUrl`)과 그 밖의 서버 오류(금칙어·게시판 제재 등)는 서랍 바닥 한 줄에 서버 문구 그대로.
           그 사이 처리됨·없어짐(`HOTDEAL_DRAFT_STATE_CHANGED`·`NOT_FOUND`)은 토스트 + 목록 다시 받기, 글쓴이 없음(화면이 아는 `author` null 이면 서버를 부르기 전에, 또는 `HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`)은 서랍 위 안내 + 설정 링크 + 토스트(문구만) + 서랍을 맨 위로.
-          게시 성공 → 상태 「게시됨」 + 토스트(글 번호 — 「글 보기」는 서랍. 관리자 토스트에 행동 단추가 없다). [AI 다시 쓰기]는 소개만 새 문장(못 쓰면 토스트), [삭제]는 확인 뒤(되돌릴 수 없다).
+          소개 「AI 초안」 꼬리표는 AI 가 쓴 소개 그대로일 때만(`aiBodies` — AI 초안의 서버 소개 또는 AI 다시 쓰기 결과와 같을 때).
+          게시 성공 → 상태 「게시됨」 + 토스트(글 번호 — 「글 보기」는 서랍. 관리자 토스트에 행동 단추가 없다). [AI 다시 쓰기](소개가 비었으면 「AI 소개 쓰기」)는 소개만 새 문장(못 쓰면 토스트), [삭제]는 확인 뒤(되돌릴 수 없다).
         - 권한: 보기 `hotdeal.read`(메뉴), 만들기·게시·삭제·다시 시도 `hotdeal.manage`(없으면 입력 묶음 대신 읽기 전용 안내 · 서랍 단추 없음). 감추는 것은 편의이고 막는 것은 서버다.
     -->
     <div class="flex min-w-0 flex-col gap-4">
@@ -25,7 +26,7 @@
 
         <!-- 주소 붙여 넣기 -->
         <AppGadget v-if="canManage" :title="t('hotdealDraft.inputTitle')">
-            <form class="flex flex-col gap-3" novalidate @submit.prevent="create">
+            <form class="flex flex-col gap-3" novalidate @submit.prevent="create(false)">
                 <div class="flex flex-col gap-1">
                     <div class="flex items-baseline justify-between gap-2">
                         <label :for="`${uid}-urls`" class="text-sm font-medium">{{ t('hotdealDraft.urlsLabel') }}</label>
@@ -77,7 +78,22 @@
                             <Button type="button" :label="t('common.retry')" size="small" severity="secondary" variant="text" @click="loadBoards" />
                         </p>
                     </div>
-                    <Button type="submit" icon="pi pi-sparkles" :label="t('hotdealDraft.create', { n: lines.total })" :disabled="!canCreate" :loading="creating" class="w-full sm:w-auto" />
+                    <!-- 기본 = [초안 만들기](AI 없이 — 소개는 비운다) · 보조 = [AI 초안 만들기](소개까지 AI). 같은 검사·같은 건수 -->
+                    <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+                        <Button
+                            v-tooltip.bottom="t('hotdealDraft.createAiHelp', { n: lines.total })"
+                            type="button"
+                            icon="pi pi-sparkles"
+                            :label="t('hotdealDraft.createAi')"
+                            severity="secondary"
+                            variant="outlined"
+                            :disabled="!canCreate"
+                            :loading="creatingMode === 'ai'"
+                            class="flex-1 sm:flex-none"
+                            @click="create(true)"
+                        />
+                        <Button type="submit" icon="pi pi-file-edit" :label="t('hotdealDraft.create', { n: lines.total })" :disabled="!canCreate" :loading="creatingMode === 'plain'" class="flex-1 sm:flex-none" />
+                    </div>
                 </div>
             </form>
         </AppGadget>
@@ -244,6 +260,7 @@
             :upload-error="uploadError"
             :has-prev="neighbors.prev !== null"
             :has-next="neighbors.next !== null"
+            :body-by-ai="bodyByAi"
             @publish="publish"
             @delete="openDraftRow && remove(openDraftRow)"
             @retry="retry"
@@ -314,17 +331,19 @@ const snippetsPreview = computed(() => UtilHotdealUrlDraftMessages.snippetsPrevi
 const createRejected = ref<{ text: string; boardId: string; urls: string; board: string } | null>(null);
 const urlsError = computed(() => UtilHotdealUrlDraftMessages.linesError(t, lines.value) || (createRejected.value?.text === urlsText.value ? createRejected.value.urls : ''));
 const boardServerError = computed(() => (createRejected.value?.boardId === boardId.value ? createRejected.value.board : ''));
-const creating = ref(false);
-const canCreate = computed(() => canManage.value && !creating.value && lines.value.total > 0 && !urlsError.value && Boolean(boardId.value));
+/** 만드는 중인 단추 — 기본 [초안 만들기](AI 없이) · [AI 초안 만들기] */
+const creatingMode = ref<'plain' | 'ai' | null>(null);
+const canCreate = computed(() => canManage.value && creatingMode.value === null && lines.value.total > 0 && !urlsError.value && Boolean(boardId.value));
 
-async function create(): Promise<void> {
+/** 초안 만들기 — `ai` 면 서버가 소개까지 AI 로 쓴다, 아니면 소개는 비운다(운영자가 쓰거나 서랍의 [AI 소개 쓰기]) */
+async function create(ai: boolean): Promise<void> {
     if (!canCreate.value) return;
-    creating.value = true;
+    creatingMode.value = ai ? 'ai' : 'plain';
     const sent = [...lines.value.urls];
     const sentSnippets = lines.value.snippets.map((s) => ({ url: s.url, title: s.title, imageUrl: s.imageUrl }));
     try {
         // HTML 코드가 없으면 `snippets` 를 보내지 않는다
-        const made = await api.create({ urls: sent, ...(sentSnippets.length ? { snippets: sentSnippets } : {}), boardId: boardId.value });
+        const made = await api.create({ urls: sent, ...(sentSnippets.length ? { snippets: sentSnippets } : {}), boardId: boardId.value, ai });
         urlsText.value = '';
         createRejected.value = null;
         setTab('PENDING');
@@ -340,7 +359,7 @@ async function create(): Promise<void> {
         // 고른 게시판이 그 사이 꺼졌을 수 있다 — 목록을 다시 받는다
         if (board) void loadBoards();
     } finally {
-        creating.value = false;
+        creatingMode.value = null;
     }
 }
 
@@ -458,6 +477,16 @@ const openId = ref<string | null>(null);
 const forms = ref<Record<string, DraftDealForm>>({});
 const savedForms = ref<Record<string, DraftDealForm>>({});
 const checksById = ref<Record<string, UrlDraftChecks>>({});
+/**
+ * 초안마다 AI 가 마지막으로 쓴 소개 — [AI 초안 만들기]로 만든 초안의 서버 소개(칸을 처음 만들 때) 또는 [AI 다시 쓰기·AI 소개 쓰기] 결과.
+ * 지금 소개가 이 글 그대로면 「AI 초안」 꼬리표·안내를 보인다(운영자가 고치면 사라진다).
+ */
+const aiBodies = ref<Record<string, string>>({});
+const bodyByAi = computed(() => {
+    const id = openId.value;
+    const body = drawerForm.value?.body ?? '';
+    return Boolean(id) && body.trim() !== '' && aiBodies.value[id ?? ''] === body;
+});
 /** [게시]를 한 번 누른 뒤로는 고칠 때마다 칸 문제를 다시 본다 */
 const triedPublish = ref(false);
 /** 칸 문제로 [게시]가 멈춘 상태 — 바닥 한 줄을 남은 문제 수로 고쳐 쓴다 */
@@ -525,6 +554,8 @@ function ensureForm(d: UrlDraft): void {
     if (d.status === 'PENDING' && forms.value[d.id]) return;
     const form = UtilHotdealUrlDraft.toForm(d.deal);
     forms.value = { ...forms.value, [d.id]: form };
+    // AI 초안으로 만든 초안의 소개는 AI 가 쓴 글이다(AI 가 실패해 비었으면 아님)
+    if (d.useAi && form.body.trim()) aiBodies.value = { ...aiBodies.value, [d.id]: form.body };
     savedForms.value = { ...savedForms.value, [d.id]: UtilHotdealUrlDraft.toForm(d.deal) };
 }
 
@@ -681,6 +712,7 @@ function dropRows(ids: readonly string[]): void {
     forms.value = without(forms.value);
     savedForms.value = without(savedForms.value);
     checksById.value = without(checksById.value);
+    aiBodies.value = without(aiBodies.value);
     if (selection.value.some((id) => gone.has(id))) selection.value = selection.value.filter((id) => !gone.has(id));
     if (openId.value && gone.has(openId.value)) drawerOpen.value = false;
 }
@@ -758,7 +790,7 @@ async function retry(): Promise<void> {
     }
 }
 
-/** AI 다시 쓰기 — 소개만 바꾼다(저장은 서랍을 닫거나 게시할 때) */
+/** AI 다시 쓰기(소개가 비었으면 단추 이름 「AI 소개 쓰기」) — 소개만 바꾼다(저장은 서랍을 닫거나 게시할 때). 쓴 소개는 「AI 초안」 꼬리표를 단다 */
 async function rewrite(): Promise<void> {
     const row = openDraftRow.value;
     const form = drawerForm.value;
@@ -768,6 +800,7 @@ async function rewrite(): Promise<void> {
         const { body } = await api.rewrite(row.id, UtilHotdealUrlDraft.toDeal(form));
         const current = forms.value[row.id];
         if (current) forms.value = { ...forms.value, [row.id]: { ...current, body } };
+        aiBodies.value = { ...aiBodies.value, [row.id]: body };
         if (openId.value === row.id) clearServerErrors(['body']);
         revalidate();
         toast.success(t('hotdealDraft.rewritten'));
