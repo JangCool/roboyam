@@ -23,7 +23,8 @@ type Json = Record<string, unknown>;
 const SEARCH_DEPTH = 6;
 
 /**
- * 주소로 핫딜 쓰기 › [페이지 소스] — 운영자가 붙인 상품 페이지 소스(`Ctrl+U` 전체)를 화면에서만 푼다(계약 「페이지 소스로 만들기」). 몰을 가리지 않는 표준 데이터만 읽는다 — 11번가·오늘의집·컬리·쿠팡 상품 페이지가 JSON-LD Product 를 싣는다(2026-12-03 확인).
+ * 주소로 핫딜 쓰기 › [페이지 소스] — 운영자가 붙인 상품 페이지 소스(`Ctrl+U` 전체)를 화면에서만 푼다(계약 「페이지 소스로 만들기」). 몰을 가리지 않는 표준 데이터(JSON-LD·og)를 읽는다 — 11번가·오늘의집·컬리·쿠팡 상품 페이지가 JSON-LD Product 를 싣는다(2026-12-03 확인).
+ * 표준 데이터가 없는 큰 몰만 따로 읽는다: 네이버 스마트스토어·브랜드스토어(`window.__PRELOADED_STATE__` 의 `simpleProductForDetailPage` — `naverStore`).
  * ⚠ 소스에는 운영자 계정 정보가 섞여 있다 — 원본은 서버로 보내지도 저장하지도 않고, 풀어낸 칸만 만들기 요청의 `snippets` 한 건으로 보낸다.
  * `DOMParser` 로 파싱만 하고 문서에 붙이지 않으므로 스크립트·그림을 불러오지 않는다(`DOMParser` 가 없으면 null).
  */
@@ -38,6 +39,8 @@ export default class UtilHotdealPageSource {
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const product = UtilHotdealPageSource.findProduct(doc);
         const offer = product ? UtilHotdealPageSource.firstOffer(product.offers) : null;
+        // JSON-LD 상품이 없을 때만 — 네이버 스토어는 og 이름에 「 : 스토어명」 꼬리가 붙고 가격·주소가 표준 칸에 없다
+        const naver = product ? null : UtilHotdealPageSource.naverStore(html);
 
         const canonical = UtilHotdealPageSource.httpUrl(doc.querySelector('link[rel~="canonical" i]')?.getAttribute('href'));
         const ogUrl = UtilHotdealPageSource.httpUrl(UtilHotdealPageSource.meta(doc, 'og:url'));
@@ -49,12 +52,18 @@ export default class UtilHotdealPageSource {
         const metaOriginalCurrency = UtilHotdealPageSource.meta(doc, 'product:original_price:currency') ?? metaCurrency;
 
         const out: PageSourceProduct = {
-            title: UtilHotdealPageSource.text(product?.name) ?? UtilHotdealPageSource.text(UtilHotdealPageSource.meta(doc, 'og:title')),
-            imageUrl: UtilHotdealPageSource.firstImage(product?.image) ?? UtilHotdealUrlDraft.httpsImageUrl(UtilHotdealPageSource.meta(doc, 'og:image')),
-            dealPrice: (offer && UtilHotdealPageSource.isKrw(offer.priceCurrency) ? UtilHotdealPageSource.won(offer.price) : null) ?? (UtilHotdealPageSource.isKrw(metaCurrency) ? UtilHotdealPageSource.won(metaAmount) : null),
-            normalPrice: (offer ? UtilHotdealPageSource.strikethroughPrice(offer.priceSpecification) : null) ?? (UtilHotdealPageSource.isKrw(metaOriginalCurrency) ? UtilHotdealPageSource.won(metaOriginal) : null),
-            stockState: offer ? UtilHotdealPageSource.stock(offer.availability) : null,
-            productUrl: (offer ? UtilHotdealPageSource.httpUrl(offer.url, base) : null) ?? base,
+            title: UtilHotdealPageSource.text(product?.name) ?? naver?.title ?? UtilHotdealPageSource.text(UtilHotdealPageSource.meta(doc, 'og:title')),
+            imageUrl: UtilHotdealPageSource.firstImage(product?.image) ?? naver?.imageUrl ?? UtilHotdealUrlDraft.httpsImageUrl(UtilHotdealPageSource.meta(doc, 'og:image')),
+            dealPrice:
+                (offer && UtilHotdealPageSource.isKrw(offer.priceCurrency) ? UtilHotdealPageSource.won(offer.price) : null) ??
+                naver?.dealPrice ??
+                (UtilHotdealPageSource.isKrw(metaCurrency) ? UtilHotdealPageSource.won(metaAmount) : null),
+            normalPrice:
+                (offer ? UtilHotdealPageSource.strikethroughPrice(offer.priceSpecification) : null) ??
+                naver?.normalPrice ??
+                (UtilHotdealPageSource.isKrw(metaOriginalCurrency) ? UtilHotdealPageSource.won(metaOriginal) : null),
+            stockState: (offer ? UtilHotdealPageSource.stock(offer.availability) : null) ?? naver?.stockState ?? null,
+            productUrl: (offer ? UtilHotdealPageSource.httpUrl(offer.url, base) : null) ?? naver?.productUrl ?? base,
         };
         const found = out.title !== null || out.imageUrl !== null || out.dealPrice !== null || out.normalPrice !== null || out.productUrl !== null;
         return found ? out : null;
@@ -73,6 +82,91 @@ export default class UtilHotdealPageSource {
         } catch {
             return '';
         }
+    }
+
+    /* ── 네이버 스마트스토어·브랜드스토어 ── */
+
+    /**
+     * 네이버 스토어 상품 — 소스에 JSON-LD·가격 메타·og:url·canonical 이 없고, 상품은 `window.__PRELOADED_STATE__`(JS 객체 글자) 의 `simpleProductForDetailPage` 에 있다(2026-12-03 실제 소스 확인).
+     * 이름 `dispName`(없으면 `name`) · 그림 `representativeImageUrl` · 딜가 `benefitsView.dispDiscountedSalePrice`(즉시 할인 뒤, 쿠폰 전) · 정상가 `dispSalePrice`(딜가보다 클 때만)
+     * · 재고 `productStatusType` OUTOFSTOCK → 품절, SALE 이고 `stockQuantity` > 0 → 있음 · 주소 = `serverLocationPath` 의 경로(`/{스토어}/products/{번호}` — 광고·추적 쿼리는 뗀다) + 호스트(body 에 `brandstore` 면 brand.naver.com, 아니면 smartstore.naver.com).
+     * 스토어 소스가 아니거나 상품 칸을 못 읽으면 null.
+     */
+    private static naverStore(html: string): PageSourceProduct | null {
+        if (!html.includes('__PRELOADED_STATE__')) return null;
+        const p = UtilHotdealPageSource.objectAfter(html, '"simpleProductForDetailPage":');
+        if (!p) return null;
+        const benefits = p.benefitsView !== null && typeof p.benefitsView === 'object' ? (p.benefitsView as Json) : {};
+        const sale = UtilHotdealPageSource.positiveWon(p.dispSalePrice) ?? UtilHotdealPageSource.positiveWon(p.salePrice);
+        const deal = UtilHotdealPageSource.positiveWon(benefits.dispDiscountedSalePrice) ?? UtilHotdealPageSource.positiveWon(benefits.discountedSalePrice) ?? sale;
+        const status = typeof p.productStatusType === 'string' ? p.productStatusType : '';
+        const quantity = typeof p.stockQuantity === 'number' ? p.stockQuantity : null;
+        const stockState: DealStock | null = status === 'OUTOFSTOCK' ? 'SOLD_OUT' : status === 'SALE' && quantity !== null && quantity > 0 ? 'IN_STOCK' : null;
+
+        let productUrl: string | null = null;
+        const path = /"serverLocationPath":("(?:[^"\\]|\\.)*")/.exec(html)?.[1];
+        if (path) {
+            try {
+                const clean = String(JSON.parse(path)).split(/[?#]/)[0] ?? '';
+                if (/^\/[^/]+\/products\/\d+$/.test(clean)) {
+                    const brand = /<body[^>]*class="[^"]*\bbrandstore\b/i.test(html);
+                    productUrl = `https://${brand ? 'brand' : 'smartstore'}.naver.com${clean}`;
+                }
+            } catch {
+                productUrl = null;
+            }
+        }
+        const out = {
+            title: UtilHotdealPageSource.text(p.dispName) ?? UtilHotdealPageSource.text(p.name),
+            imageUrl: UtilHotdealUrlDraft.httpsImageUrl(typeof p.representativeImageUrl === 'string' ? p.representativeImageUrl : null),
+            dealPrice: deal,
+            normalPrice: sale !== null && deal !== null && sale > deal ? sale : null,
+            stockState,
+            productUrl,
+        };
+        return out.title !== null || out.dealPrice !== null || out.productUrl !== null ? out : null;
+    }
+
+    /** 0 보다 큰 정수 원만(네이버 빈 상품 칸은 0 이다) */
+    private static positiveWon(value: unknown): number | null {
+        const n = UtilHotdealPageSource.won(value);
+        return n !== null && n > 0 ? n : null;
+    }
+
+    /**
+     * 글자 안에서 `marker` 바로 뒤의 `{…}` 하나를 떼어 JSON 으로 읽는다 — 따옴표 안의 괄호는 센지 않는다.
+     * JS 객체 글자라 `undefined` 값이 섞일 수 있어, 그대로 못 읽으면 `:undefined` 를 `:null` 로 바꿔 한 번 더 읽는다. 못 읽으면 null.
+     */
+    private static objectAfter(text: string, marker: string): Json | null {
+        const at = text.indexOf(marker);
+        if (at < 0) return null;
+        const start = text.indexOf('{', at + marker.length);
+        if (start < 0 || text.slice(at + marker.length, start).trim() !== '') return null;
+        let depth = 0;
+        let inString = false;
+        for (let i = start; i < text.length; i++) {
+            const c = text[i];
+            if (inString) {
+                if (c === '\\') i++;
+                else if (c === '"') inString = false;
+                continue;
+            }
+            if (c === '"') inString = true;
+            else if (c === '{') depth++;
+            else if (c === '}' && --depth === 0) {
+                const raw = text.slice(start, i + 1);
+                for (const candidate of [raw, raw.replace(/:undefined(?=[,}])/g, ':null')]) {
+                    try {
+                        const value: unknown = JSON.parse(candidate);
+                        if (value !== null && typeof value === 'object' && !Array.isArray(value)) return value as Json;
+                    } catch {
+                        /* 다음 후보 */
+                    }
+                }
+                return null;
+            }
+        }
+        return null;
     }
 
     /* ── JSON-LD ── */
