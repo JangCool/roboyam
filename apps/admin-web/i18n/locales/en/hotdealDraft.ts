@@ -3,7 +3,7 @@
  */
 export default {
     title: 'Deals from links',
-    subtitle: 'Paste store links or Coupang Partners links and AI drafts the deal fields and an intro. Review them, then post to a hot deal board as the operator account.',
+    subtitle: 'Paste store links or Coupang Partners links to create drafts with the image, title and price filled in. Choose AI draft to have the intro written too. Review them, then post to a hot deal board as the operator account.',
     refresh: 'Refresh',
     readOnly: 'View only (creating drafts and posting need the hot deal manage permission).',
 
@@ -25,6 +25,8 @@ export default {
     boardLabel: 'Board',
     boardsFailed: 'Could not load boards.',
     create: 'Create drafts ({n})',
+    createAi: 'Create AI drafts',
+    createAiHelp: 'AI also writes the intro, on top of the image, title and price ({n}).',
     created: 'Creating {n} drafts. They show up under Review when ready.',
     createFailed: 'Could not create drafts. {reason}',
 
@@ -85,6 +87,7 @@ export default {
     affiliateNote: 'This is an affiliate link, so the deal card on the post gets the affiliate notice on its first line. The "Affiliate" badge in lists works as for member posts.',
     limitReached: 'Daily posting limit ({max}) reached. Post again tomorrow or change the limit in hot deal settings.',
     generating: 'Reading the link and writing the intro…',
+    generatingPlain: 'Reading the link…',
     failedTitle: 'Could not create this draft',
     coupangFetchHint: 'Coupang blocks page reading — copy the “Blog” (HTML) code from Coupang Partners and paste it instead.',
     publishedNote: 'Posted as post #{postId} at {at}.',
@@ -93,6 +96,7 @@ export default {
     deleteRowAria: 'Delete draft {title}',
     retry: 'Retry',
     rewrite: 'Rewrite with AI',
+    rewriteEmpty: 'Write intro with AI',
     publish: 'Post',
     deleteTitle: 'Delete this draft?',
     deleteMessage: 'Deleted drafts cannot be restored.',
@@ -164,6 +168,7 @@ export default {
         bodyLabel: 'Intro',
         bodyAiTag: 'AI draft',
         bodyHelp: 'Drafted by AI. Fix anything that is not accurate.',
+        bodyEmptyHelp: 'Write the intro yourself, or press [Write intro with AI] below.',
     },
 
     // ── Pre-post checks ─

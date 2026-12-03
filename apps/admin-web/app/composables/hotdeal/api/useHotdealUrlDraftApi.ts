@@ -17,7 +17,8 @@ import type {
  * 서버 `HotdealUrlDraftAdminController`·`HotdealUrlDraftAdminService`(계약 `docs/features/hotdeal-url-draft-contract.md`). 권한: 조회 `hotdeal.read`, 나머지 `hotdeal.manage`.
  *   - `GET    /api/admin/hotdeal-url-drafts/boards` → 올릴 수 있는 핫딜 게시판(켜짐 · 종류 DEAL)과 켜진 말머리(성인 전용 제외)
  *   - `GET    /api/admin/hotdeal-url-drafts` → `UrlDraftListView`(최근 만든 순 최대 200건 · 탭별 건수는 전체 · 오늘 게시 수 / 하루 상한)
- *   - `POST   /api/admin/hotdeal-url-drafts` `{ urls, snippets?, boardId }`(`urls` + `snippets` 합쳐 1~10건) → **201** 만드는 중 줄들(서버가 커밋 뒤 비동기로 읽고 PENDING/FAILED 로 바꾼다).
+ *   - `POST   /api/admin/hotdeal-url-drafts` `{ urls, snippets?, boardId, ai }`(`urls` + `snippets` 합쳐 1~10건) → **201** 만드는 중 줄들(서버가 커밋 뒤 비동기로 읽고 PENDING/FAILED 로 바꾼다).
+ *     `ai` = 소개까지 AI 로 쓸까(없으면 false — 소개는 빈칸). 응답 초안의 `useAi` 가 그 값(다시 시도도 따른다).
  *     `snippets` = HTML 코드에서 풀어낸 `{ url, title, imageUrl }`(쿠팡처럼 페이지 읽기를 막는 몰 — 링크 판정만 하고 페이지는 읽지 않는다).
  *     칸 오류 `fields.urls`(건수) · `fields."urls[i]"`(앞뒤 공백을 떼고 겹친 줄을 뺀 i번째 주소) · `fields."snippets[i].url|title|imageUrl"` · `fields.boardId`
  *   - `PUT    /api/admin/hotdeal-url-drafts/{id}` `UrlDraftDeal` → 고친 칸 저장(검수 대기만, 아니면 `409 HOTDEAL_DRAFT_STATE_CHANGED`). 칸 모양·길이만 본다(`fields."deal.*"`)
@@ -67,7 +68,7 @@ export function useHotdealUrlDraftApi() {
 
         retry: (id: string): Promise<UrlDraft> => client.post<UrlDraft>(PATH.retry(id)),
 
-        /** AI 다시 쓰기 — 소개만 새 문장(저장하지 않는다 — 고친 칸 값을 보내 그 제목·가격으로 쓴다) */
+        /** AI 다시 쓰기(소개가 비어 있으면 화면 이름 「AI 소개 쓰기」) — 소개만 새 문장(저장하지 않는다 — 고친 칸 값을 보내 그 제목·가격으로 쓴다) */
         rewrite: (id: string, deal: UrlDraftDeal): Promise<{ body: string }> => client.post<{ body: string }>(PATH.rewrite(id), deal),
 
         /** 그림 올리기 — multipart 칸 이름 `file` */

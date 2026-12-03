@@ -14,8 +14,14 @@ public final class HotdealUrlDraftRequest {
     /**
      * 만들기 — 주소 줄({@code urls})과 쿠팡 파트너스 HTML 코드 줄({@code snippets}) 합쳐 1~10건(앞뒤 공백을 떼고 같은 주소는 한 번만 — 둘 사이에서도) · 핫딜 게시판.
      * 둘 다 null·빈 목록이어도 된다(합이 0건이면 {@code fields.urls}).
+     *
+     * @param ai 참이면 AI 소개까지 만든다(보조 단추 [AI 초안 만들기]). null·거짓이면 AI 를 부르지 않고 소개를 비운다(기본 단추 [초안 만들기]) — 줄마다 저장해 다시 시도도 따른다
      */
-    public record Create(List<String> urls, List<Snippet> snippets, String boardId) {
+    public record Create(List<String> urls, List<Snippet> snippets, String boardId, Boolean ai) {
+
+        public boolean useAi() {
+            return Boolean.TRUE.equals(ai);
+        }
     }
 
     /**

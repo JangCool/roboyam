@@ -2,7 +2,8 @@ import type { DealPriceBasis, DealStock } from '~/composables/hotdeal/api/useHot
 
 /**
  * 주소로 핫딜 쓰기(운영자 — `/hotdeals/url-drafts`)가 서버와 주고받는 모양 — 서버 `HotdealUrlDraftView`·`HotdealUrlDraftRequest` 와 이름·칸이 같다(ID 는 글자, 빈 값은 null).
- * 초안 한 건 = 운영자가 붙여 넣은 상품 주소 한 줄. 서버가 주소를 따라가(최종 호스트·제휴 판정 — 기존 회원 핫딜 링크 규칙과 같다) 그림·제목·가격을 읽고 AI 가 소개 초안을 쓴다.
+ * 초안 한 건 = 운영자가 붙여 넣은 상품 주소 한 줄. 서버가 주소를 따라가(최종 호스트·제휴 판정 — 기존 회원 핫딜 링크 규칙과 같다) 그림·제목·가격을 읽는다.
+ * 소개(본문)는 기본으로 비워 두고(운영자가 쓰거나 서랍의 [AI 소개 쓰기]), [AI 초안 만들기](`ai: true`)로 만든 초안만 AI 가 소개까지 쓴다.
  * 운영자가 검수해 게시하면 운영자 회원 계정(설정 「글쓴이」 — 처음에는 비어 있어 핫딜 설정에서 골라야 한다) 이름으로 기존 핫딜 게시판에 글이 된다.
  */
 
@@ -39,7 +40,7 @@ export interface UrlDraftDeal {
     priceBasis: string | null;
     couponNote: string | null;
     prefixId: string | null;
-    /** 소개(본문) — AI 초안, 운영자가 고친다 */
+    /** 소개(본문) — AI 초안으로 만들었으면 AI 가 쓴 글, 아니면 빈칸(운영자가 쓰거나 [AI 소개 쓰기]) */
     body: string;
 }
 
@@ -77,6 +78,8 @@ export interface UrlDraft {
     finalHost: string | null;
     /** 제휴 링크(쿠팡 파트너스 등 — 링크 규칙 AFFILIATE) — 게시하면 글의 제휴 표시가 켜진다 */
     affiliate: boolean;
+    /** [AI 초안 만들기]로 만들었다 — 서버가 소개까지 AI 로 썼다(AI 가 실패하면 빈칸). 다시 시도도 이 값을 따른다 */
+    useAi: boolean;
     board: UrlDraftBoardRef;
     /** 글쓴이 — 게시됨은 게시한 계정, 아니면 지금 설정의 운영자 회원 계정. 설정이 비었으면 null(게시하면 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`) */
     author: UrlDraftAuthor | null;
@@ -120,6 +123,8 @@ export interface UrlDraftCreateRequest {
     /** HTML 코드에서 풀어낸 건(`urls` 와 같은 주소는 없다) — 없으면 보내지 않는다 */
     snippets?: UrlDraftSnippet[];
     boardId: string;
+    /** 소개까지 AI 로 쓸까 — [AI 초안 만들기]면 true, 기본 [초안 만들기]는 false(서버는 없으면 false) */
+    ai: boolean;
 }
 
 /** 게시 전 확인 셋 — 셋 다 true 여야 서버가 받는다 */

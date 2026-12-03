@@ -84,6 +84,9 @@ public class HotdealUrlDraftEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private String snippet;
 
+    /** 만드는 일이 AI 소개를 부를지(shared V299) — 거짓이면 소개를 비운다. 다시 시도도 이 값을 따른다 */
+    private boolean useAi;
+
     protected HotdealUrlDraftEntity() {
     }
 
@@ -100,10 +103,15 @@ public class HotdealUrlDraftEntity {
     public record Resolved(String productHost, String finalHost, List<String> chainHosts, boolean affiliate, Deal deal) {
     }
 
-    /** 운영자가 붙인 주소 한 줄 — 만드는 중으로 */
-    public static HotdealUrlDraftEntity generating(long id, String sourceUrl, String productHost, long boardId, long operatorId, Instant now) {
+    /**
+     * 운영자가 붙인 주소 한 줄 — 만드는 중으로
+     *
+     * @param useAi 만드는 일이 AI 소개를 부를지(거짓이면 소개를 비운다)
+     */
+    public static HotdealUrlDraftEntity generating(long id, String sourceUrl, String productHost, long boardId, long operatorId, boolean useAi, Instant now) {
         HotdealUrlDraftEntity e = new HotdealUrlDraftEntity();
         e.id = id;
+        e.useAi = useAi;
         e.status = HotdealUrlDraftStatus.GENERATING;
         e.sourceUrl = sourceUrl;
         e.productHost = productHost;
@@ -133,8 +141,8 @@ public class HotdealUrlDraftEntity {
 
     /** 쿠팡 파트너스 HTML 코드 한 줄 — 만드는 중으로(원본 값을 담아 둔다. 제목·그림이 둘 다 없어도 코드 줄이다 — 페이지를 읽지 않는다) */
     public static HotdealUrlDraftEntity generatingFromSnippet(long id, String sourceUrl, String productHost, long boardId, long operatorId, Snippet snippet,
-                                                              Instant now) {
-        HotdealUrlDraftEntity e = generating(id, sourceUrl, productHost, boardId, operatorId, now);
+                                                              boolean useAi, Instant now) {
+        HotdealUrlDraftEntity e = generating(id, sourceUrl, productHost, boardId, operatorId, useAi, now);
         Map<String, Object> value = new LinkedHashMap<>();
         value.put("title", snippet.title());
         value.put("imageUrl", snippet.imageUrl());
@@ -313,5 +321,9 @@ public class HotdealUrlDraftEntity {
 
     public String getPublishChecks() {
         return publishChecks;
+    }
+
+    public boolean isUseAi() {
+        return useAi;
     }
 }

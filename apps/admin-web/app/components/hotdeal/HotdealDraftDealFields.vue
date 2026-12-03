@@ -2,7 +2,7 @@
     <!--
         주소로 핫딜 쓰기 서랍의 딜 칸 — user-web 회원 글쓰기 딜 칸(`HotdealDealFields`)과 같은 차례·같은 뜻(admin-web 은 user-web 컴포넌트를 쓸 수 없어 따로 둔다):
           그림(바꾸기·지우기) · 제목 · 쇼핑몰 → 딜가(쿠폰 적용 뒤 실제 결제가·배송비 제외)·정상가(할인율 미리보기 · 경고 문턱 이상 경고) → 배송비 → 마감(비우면 N일 뒤 기간 종료) → 재고
-          → 가격 기준(선택지 + 메모, 해외 직구면 「관부가세 포함」 — 0원 딜·할인율 경고면 필수) → 쿠폰 → 말머리 → 소개(AI 초안).
+          → 가격 기준(선택지 + 메모, 해외 직구면 「관부가세 포함」 — 0원 딜·할인율 경고면 필수) → 쿠폰 → 말머리 → 소개(AI 가 쓴 소개일 때만 「AI 초안」 꼬리표 — 비어 있으면 직접 쓰거나 [AI 소개 쓰기] 도움말).
         링크 칸·제휴 체크는 없다 — 주소는 초안을 만들 때 정해지고 제휴는 링크 규칙이 정한다(서랍 요약에 보인다).
         그리기만 한다: 칸 문제 문구(`errors`)는 부르는 쪽이 [게시]를 누를 때 채우고, 그림 파일은 `pick-image` 로 넘긴다(올리기는 부르는 화면).
     -->
@@ -243,16 +243,17 @@
             <p v-if="errors.prefixId" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ errors.prefixId }}</p>
         </div>
 
-        <!-- 소개(AI 초안) -->
+        <!-- 소개 — 「AI 초안」 꼬리표·안내는 AI 가 쓴 소개일 때만(`bodyByAi`), 비어 있으면 직접 쓰거나 [AI 소개 쓰기]를 누르라는 도움말 -->
         <div class="flex flex-col gap-1">
             <div class="flex flex-wrap items-center gap-2">
                 <label :for="`${uid}-body`" class="text-sm font-medium">{{ t('hotdealDraft.field.bodyLabel') }}</label>
-                <span class="inline-flex items-center justify-center rounded bg-violet-100 px-1.5 py-1 text-[10px] font-semibold leading-none text-violet-800 dark:bg-violet-900/50 dark:text-violet-200"><span class="chip-label">{{ t('hotdealDraft.field.bodyAiTag') }}</span></span>
+                <span v-if="bodyByAi" class="inline-flex items-center justify-center rounded bg-violet-100 px-1.5 py-1 text-[10px] font-semibold leading-none text-violet-800 dark:bg-violet-900/50 dark:text-violet-200"><span class="chip-label">{{ t('hotdealDraft.field.bodyAiTag') }}</span></span>
                 <i v-if="rewriting" class="pi pi-spin pi-spinner text-xs text-muted-color" aria-hidden="true" />
             </div>
             <Textarea :id="`${uid}-body`" :model-value="modelValue.body" rows="8" auto-resize fluid :invalid="Boolean(errors.body)" :disabled="locked || rewriting" @update:model-value="patch({ body: String($event ?? '') })" />
             <p v-if="errors.body" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ errors.body }}</p>
-            <p v-else class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.field.bodyHelp') }}</p>
+            <p v-else-if="bodyByAi" class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.field.bodyHelp') }}</p>
+            <p v-else-if="!locked && !modelValue.body.trim()" class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.field.bodyEmptyHelp') }}</p>
         </div>
     </fieldset>
 </template>
@@ -279,6 +280,8 @@ interface Props {
     uploadError?: string;
     /** AI 다시 쓰기 중 — 소개 칸을 막는다 */
     rewriting?: boolean;
+    /** 지금 소개가 AI 가 쓴 글이다(손대지 않음) — 「AI 초안」 꼬리표·안내를 보인다. 판단은 부르는 화면 */
+    bodyByAi?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -290,6 +293,7 @@ const props = withDefaults(defineProps<Props>(), {
     uploading: false,
     uploadError: '',
     rewriting: false,
+    bodyByAi: false,
 });
 const emit = defineEmits<{
     'update:modelValue': [value: DraftDealForm];

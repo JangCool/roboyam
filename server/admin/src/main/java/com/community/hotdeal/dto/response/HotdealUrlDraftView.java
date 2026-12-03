@@ -42,9 +42,10 @@ public final class HotdealUrlDraftView {
      * 초안 한 건.
      *
      * @param author 게시할(게시한) 글쓴이 — 게시됨은 게시한 계정, 아니면 지금 설정의 계정(설정이 비었으면 null)
+     * @param useAi  AI 소개까지 만드는 초안인지([AI 초안 만들기]로 만든 줄 — 다시 시도도 따른다). 거짓이면 소개를 비운 채 만든다
      */
     public record Draft(String id, String status, String sourceUrl, String productHost, String finalHost, boolean affiliate, BoardRef board, Author author, Deal deal,
-                        Failure failure, Published published, Instant createdAt, Instant updatedAt) {
+                        Failure failure, Published published, boolean useAi, Instant createdAt, Instant updatedAt) {
     }
 
     /**

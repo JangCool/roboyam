@@ -37,7 +37,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       키 {@value #LOCK_KEY} — AI 회원 실행기와 같은 방식)을 잡은 한 곳이 아무도 집지 않았거나 집은 지 {@link #STALE} 지난 만드는 중 줄을 집는다(서버가 죽었거나 풀이 찼다).</li>
  *   <li><b>집기</b>: 줄마다 조건부 UPDATE({@link HotdealUrlDraftQueries#claim}) — 바로 시작과 훑기, 서버 여러 대가 겹쳐도 한 곳만 집는다. 집을 때마다 횟수를 세고
  *       {@value #MAX_ATTEMPTS}번을 넘기면 {@code FETCH_FAILED} 로 끝낸다(읽다 서버가 죽는 줄이 끝없이 돌지 않게).</li>
- *   <li><b>일</b>: 트랜잭션 밖에서 링크 판정·페이지 읽기·그림 사본({@link HotdealUrlDraftReader}) → AI 소개({@link HotdealDraftIntroWriter}, 실패해도 검수 대기) → 짧은 트랜잭션에서
+ *   <li><b>일</b>: 트랜잭션 밖에서 링크 판정·페이지 읽기·그림 사본({@link HotdealUrlDraftReader}) → AI 소개({@link HotdealDraftIntroWriter}, 줄의 {@code use_ai} 가 참일 때만 —
+ *       거짓이면 소개를 비운다. 실패해도 검수 대기) → 짧은 트랜잭션에서
  *       줄을 잠그고 <b>아직 만드는 중이고 내가 집은 그대로일 때만</b> 결과를 쓴다(그사이 다시 시도로 새로 집혔으면 버린다).</li>
  *   <li>일 도중 예외는 로그만 남기고 집은 채로 둔다 — {@link #STALE} 뒤 훑기가 다시 집는다.</li>
  * </ul>
@@ -180,14 +181,15 @@ public class HotdealUrlDraftWorker {
             log.info("주소로 핫딜 쓰기 — 실패 id={} 코드줄={} 까닭={}", id, snippet != null, read.failureCode());
             return true;
         }
+        // AI 없이 만드는 줄(use_ai 거짓 — 기본)은 AI 를 부르지 않고 소개를 비운다(운영자가 쓰거나 서랍의 AI 소개 쓰기로). 다시 시도도 이 줄의 값을 따른다.
         // 제목 없는 코드 줄(그림만)은 AI 에 줄 사실이 없다 — 소개는 비운다(일반 주소 줄은 지금 그대로)
-        String body = snippet != null && read.title() == null ? ""
+        String body = !draft.isUseAi() || (snippet != null && read.title() == null) ? ""
                 : intro.write(new HotdealDraftIntroWriter.Facts(read.title(), read.storeName(), read.price(), null, null, null), now()).orElse("");
         HotdealUrlDraftEntity.Deal deal = new HotdealUrlDraftEntity.Deal(read.title(), read.imageUrl(), read.ogImageId(), read.storeName(), read.price(), null, null,
                 null, null, read.price() == null ? null : "LISTED", false, null, null, null, body);
         save(id, mine, row -> row.resolve(new HotdealUrlDraftEntity.Resolved(read.productHost(), read.finalHost(), read.hosts(), read.affiliate(), deal), now()));
-        log.info("주소로 핫딜 쓰기 — 검수 대기 id={} 코드줄={} 가격읽음={} 그림={} 소개={}", id, snippet != null, read.price() != null, read.ogImageId() != null,
-                !body.isEmpty());
+        log.info("주소로 핫딜 쓰기 — 검수 대기 id={} 코드줄={} AI={} 가격읽음={} 그림={} 소개={}", id, snippet != null, draft.isUseAi(), read.price() != null,
+                read.ogImageId() != null, !body.isEmpty());
         return true;
     }
 

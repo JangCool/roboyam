@@ -4,11 +4,11 @@
         열린 채 다른 줄을 누르면 그 초안으로 바뀐다. 서랍·목록 줄·떠 있는 창 밖을 누르면 닫는다(고친 칸은 부른 화면이 닫힐 때 저장한다).
         머리: 제목(없으면 주소의 호스트) · 이전/다음. 본문 맨 위 요약(`DrawerSummary`): 글쓴이 · 게시판 · 쇼핑몰 → 최종 호스트 · 제휴 링크 · 상태 · 만든 때 + 붙여 넣은 주소 열기.
         상태별 본문:
-          · 만드는 중 — 안내 + 자리표시
+          · 만드는 중 — 안내(AI 초안이면 「소개를 쓰는 중」까지) + 자리표시
           · 검수 대기 — (제휴 링크면 제휴 고지 안내) (하루 상한이면 안내) → 딜 칸(`HotdealDraftDealFields`) → 게시 전 확인 셋(① 평소 판매가보다 쌈(정가 대비 아님) — 참고용 다나와·폴센트 새 창 ② 실제 결제가 ③ 마감)
           · 실패 — 실패 이유(서버 문구) · 게시됨 — 언제 글 몇 번 + 「글 보기」(새 탭 — 사이트 공개 주소가 없으면 글 번호만). 게시됨은 딜 칸을 막은 채 보인다.
           · 검수 대기인데 글쓴이가 없으면(설정이 비었거나 게시가 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`) 맨 위에 안내 + 핫딜 설정 링크. [게시]가 그 까닭으로 멈추면 부른 화면이 토스트를 띄우고 `scrollToTop()` 으로 이 안내를 보인다.
-        바닥: 검수 대기 [삭제] [AI 다시 쓰기] [게시] · 실패 [삭제] [다시 시도] — 권한(`hotdeal.manage`)이 없으면 단추 없이 읽기 전용 안내. [삭제]의 확인 창·호출은 부른 화면이 한다.
+        바닥: 검수 대기 [삭제] [AI 다시 쓰기 — 소개가 비어 있으면 「AI 소개 쓰기」] [게시] · 실패 [삭제] [다시 시도] — 권한(`hotdeal.manage`)이 없으면 단추 없이 읽기 전용 안내. [삭제]의 확인 창·호출은 부른 화면이 한다.
         [게시]는 막지 않는다 — 누르면 부른 화면이 칸 문제·빠진 체크를 칸 옆 빨간 글로 알리고 멈춘다. 서버 호출은 하지 않는다(부른 화면이 한다).
     -->
     <Drawer
@@ -54,7 +54,7 @@
 
             <!-- 만드는 중 -->
             <div v-if="draft.status === 'GENERATING'" class="flex flex-col gap-3 py-2" role="status" aria-busy="true">
-                <p class="m-0 flex items-center gap-2 text-sm text-muted-color"><i class="pi pi-spin pi-spinner" aria-hidden="true" />{{ t('hotdealDraft.generating') }}</p>
+                <p class="m-0 flex items-center gap-2 text-sm text-muted-color"><i class="pi pi-spin pi-spinner" aria-hidden="true" />{{ draft.useAi ? t('hotdealDraft.generating') : t('hotdealDraft.generatingPlain') }}</p>
                 <div class="flex gap-3">
                     <Skeleton width="7rem" height="7rem" />
                     <div class="flex flex-1 flex-col gap-2">
@@ -105,6 +105,7 @@
                     :uploading="uploading"
                     :upload-error="uploadError"
                     :rewriting="rewriting"
+                    :body-by-ai="bodyByAi"
                     @pick-image="(file: File) => emit('pick-image', file)"
                 />
 
@@ -143,7 +144,7 @@
                 <p v-if="!canManage" class="m-0 flex items-center gap-1.5 text-xs text-muted-color"><i class="pi pi-lock" aria-hidden="true" />{{ t('hotdealDraft.readOnly') }}</p>
                 <div v-else-if="pending" class="flex flex-wrap justify-end gap-2">
                     <Button type="button" :label="t('hotdealDraft.delete')" icon="pi pi-trash" size="small" severity="danger" variant="text" :disabled="busy && !deleting" :loading="deleting" @click="emit('delete')" />
-                    <Button type="button" :label="t('hotdealDraft.rewrite')" icon="pi pi-sparkles" size="small" severity="secondary" variant="outlined" :disabled="busy" :loading="rewriting" @click="emit('rewrite')" />
+                    <Button type="button" :label="bodyEmpty ? t('hotdealDraft.rewriteEmpty') : t('hotdealDraft.rewrite')" icon="pi pi-sparkles" size="small" severity="secondary" variant="outlined" :disabled="busy" :loading="rewriting" @click="emit('rewrite')" />
                     <Button type="button" :label="t('hotdealDraft.publish')" icon="pi pi-send" size="small" :disabled="busy && !publishing" :loading="publishing" @click="emit('publish')" />
                 </div>
                 <div v-else class="flex flex-wrap justify-end gap-2">
@@ -192,6 +193,8 @@ interface Props {
     uploadError?: string;
     hasPrev?: boolean;
     hasNext?: boolean;
+    /** 지금 소개가 AI 가 쓴 글이다(손대지 않음) — 「AI 초안」 꼬리표·안내. 판단은 부른 화면 */
+    bodyByAi?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -215,6 +218,7 @@ const props = withDefaults(defineProps<Props>(), {
     uploadError: '',
     hasPrev: false,
     hasNext: false,
+    bodyByAi: false,
 });
 const emit = defineEmits<{
     publish: [];
@@ -234,6 +238,8 @@ const time = useDisplayTime();
 const titleId = useId();
 
 const pending = computed(() => props.draft?.status === 'PENDING');
+/** 소개가 비었다 — [AI 다시 쓰기] 단추 이름을 「AI 소개 쓰기」로(누르면 같은 rewrite) */
+const bodyEmpty = computed(() => !form.value?.body.trim());
 const heading = computed(() => form.value?.title.trim() || props.draft?.deal.title || props.draft?.productHost || t('hotdealDraft.drawerTitle'));
 const danawaUrl = computed(() => UtilHotdealUrlDraft.danawaUrl(form.value?.title || props.draft?.deal.title || ''));
 
