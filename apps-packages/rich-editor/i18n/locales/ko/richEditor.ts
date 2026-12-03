@@ -38,6 +38,18 @@ export default {
     codeBlock: '코드 블록',
     link: '링크',
     horizontalRule: '구분선',
+    table: '표',
+    tableMenu: {
+        insert: '표 넣기 (2칸 × 3줄)',
+        rowBefore: '위에 줄 추가',
+        rowAfter: '아래에 줄 추가',
+        colBefore: '왼쪽에 칸 추가',
+        colAfter: '오른쪽에 칸 추가',
+        deleteRow: '이 줄 지우기',
+        deleteColumn: '이 칸 지우기',
+        headerColumn: '첫 칸 항목 칸(회색) 켜기·끄기',
+        deleteTable: '표 지우기',
+    },
     image: '이미지 넣기 (JPG·PNG·GIF·WebP)',
     youtube: '유튜브 영상 넣기',
 

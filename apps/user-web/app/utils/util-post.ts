@@ -249,25 +249,52 @@ export default class UtilPost {
 
     /**
      * 게시판 글 양식(평문 + 짧은 표기) → 새 글 본문.
-     * 표기(write-templates-contract): `## 제목`(`#`~`###`) 소제목 · `- `/`* ` 글머리 목록(`-` 만 있으면 빈 칸) · `1. ` 번호 목록 · `> ` 안내 인용, 나머지 줄은 한 문단(빈 줄은 빈 문단).
-     * 에디터 게시판은 표기를 서식으로 바꾼다 — 소제목은 `headings`(고급 에디터)면 `h3`, 아니면 굵은 문단. 평문 게시판은 소제목만 `▍제목` 으로 바꾸고 나머지는 그대로.
-     * 글자는 이스케이프한다(양식 속 `<` 는 태그가 아니다).
+     * 표기(write-templates-contract): `## 제목`(`#`~`###`) 소제목 · `- `/`* ` 글머리 목록(`-` 만 있으면 빈 칸) · `1. ` 번호 목록 · `> ` 안내 인용 ·
+     * `| 항목 |` 표 한 줄(회색 항목 칸 + 빈 내용 칸, `| 항목 | 내용 |` 이면 내용도, `| |` 는 테두리만 있는 빈 칸 하나 — 이어진 줄은 한 표), 나머지 줄은 한 문단(빈 줄은 빈 문단).
+     * 에디터 게시판은 표기를 서식으로 바꾼다 — 소제목·표는 `advanced`(고급 에디터)일 때만 `h3`·`table`, 아니면 소제목은 굵은 문단·표 줄은 「**항목**: 」 문단(빈 칸은 빈 문단).
+     * 평문 게시판은 소제목을 `▍제목`, 표 줄을 「항목: 」으로 바꾸고 나머지는 그대로. 글자는 이스케이프한다(양식 속 `<` 는 태그가 아니다).
      * @param {string | null | undefined} template - 게시판 글 양식.
      * @param {ContentFormat} format - 본문 형식.
-     * @param {boolean} headings - 소제목(`h3`)을 쓸 수 있는가(고급 에디터).
+     * @param {boolean} advanced - 고급 에디터인가(소제목 `h3`·표를 쓸 수 있다).
      * @returns {string} 미리 채울 본문(양식이 없으면 빈 글자).
      */
-    static templateContent(template: string | null | undefined, format: ContentFormat, headings = false): string {
+    static templateContent(template: string | null | undefined, format: ContentFormat, advanced = false): string {
         if (!template?.trim()) return '';
         const lines = template.replace(/\r\n?/g, '\n').split('\n');
         const heading = /^#{1,3}\s+(.*)$/;
-        if (format !== 'HTML') return lines.map((line) => line.replace(heading, '▍$1')).join('\n');
+        const tableRow = /^\|(.*)$/;
+        /** `| a | b |` → ['a', 'b'] (맨 끝 `|` 는 있어도 없어도 된다) */
+        const cells = (line: string) => (line.match(tableRow)?.[1] ?? '').replace(/\|\s*$/, '').split('|').map((cell) => cell.trim());
+        if (format !== 'HTML') {
+            return lines
+                .map((line) => {
+                    if (!tableRow.test(line)) return line.replace(heading, '▍$1');
+                    const [label = '', ...rest] = cells(line);
+                    return label ? `${label}: ${rest.join(' ')}` : '';
+                })
+                .join('\n');
+        }
         const escape = (line: string) => line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const item = (text: string) => `<li><p>${text}</p></li>`;
+        const item = (line: string, re: RegExp) => `<li><p>${escape((line.match(re)?.[1] ?? '').trim())}</p></li>`;
+        const listItem = /^[-*](?:\s+(.*))?$/;
+        const numberItem = /^\d+\.(?:\s+(.*))?$/;
+        const quote = /^>(?:\s?(.*))?$/;
         const blocks = [
-            { re: /^[-*](?:\s+(.*))?$/, open: '<ul>', close: '</ul>', wrap: item },
-            { re: /^\d+\.(?:\s+(.*))?$/, open: '<ol>', close: '</ol>', wrap: item },
-            { re: /^>(?:\s?(.*))?$/, open: '<blockquote>', close: '</blockquote>', wrap: (text: string) => `<p>${text}</p>` },
+            { re: listItem, open: '<ul>', close: '</ul>', row: (line: string) => item(line, listItem) },
+            { re: numberItem, open: '<ol>', close: '</ol>', row: (line: string) => item(line, numberItem) },
+            { re: quote, open: '<blockquote>', close: '</blockquote>', row: (line: string) => `<p>${escape((line.match(quote)?.[1] ?? '').trim())}</p>` },
+            {
+                re: tableRow,
+                open: advanced ? '<table><tbody>' : '',
+                close: advanced ? '</tbody></table>' : '',
+                row: (line: string) => {
+                    const [label = '', ...rest] = cells(line).map(escape);
+                    if (!advanced) return label ? `<p><strong>${label}</strong>: ${rest.join(' ')}</p>` : '<p></p>';
+                    if (!label && !rest.some(Boolean)) return '<tr><td><p></p></td></tr>';
+                    const values = rest.length ? rest : [''];
+                    return `<tr><th><p>${label}</p></th>${values.map((v) => `<td><p>${v}</p></td>`).join('')}</tr>`;
+                },
+            },
         ];
         let html = '';
         let open: (typeof blocks)[number] | null = null;
@@ -280,11 +307,11 @@ export default class UtilPost {
             if (block) {
                 if (!open) html += block.open;
                 open = block;
-                html += block.wrap(escape((line.match(block.re)?.[1] ?? '').trim()));
+                html += block.row(line);
                 continue;
             }
             const title = line.match(heading)?.[1]?.trim();
-            if (title !== undefined) html += headings ? `<h3>${escape(title)}</h3>` : `<p><strong>${escape(title)}</strong></p>`;
+            if (title !== undefined) html += advanced ? `<h3>${escape(title)}</h3>` : `<p><strong>${escape(title)}</strong></p>`;
             else html += `<p>${escape(line)}</p>`;
         }
         if (open) html += open.close;

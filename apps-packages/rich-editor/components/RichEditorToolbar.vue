@@ -2,7 +2,7 @@
     <!--
         에디터 도구 모음(community `RichEditorToolbar`) — 수준(`level`)별로 단추를 켜고 끈다. 단추가 많으면 줄을 바꾼다.
           간단: 굵게·기울임·밑줄·취소선 | 글머리 목록·번호 목록·인용 | 링크
-          고급: [제목·글자색·배경색] + 간단 + [코드(인라인·블록)] + [구분선] | [이미지(허용될 때)·유튜브]
+          고급: [제목·글자색·배경색] + 간단 + [코드(인라인·블록)] + [구분선·표] | [이미지(허용될 때)·유튜브]
           문서: [제목] + 간단 + [구분선]
         이미지·유튜브·링크처럼 부모가 해야 하는 일은 이벤트로 올린다. 켜져 있는 서식은 에디터 상태에서 그때그때 읽는다(`@tiptap/vue-3` 가 트랜잭션마다 다시 그리게 한다).
     -->
@@ -30,6 +30,8 @@
 
         <RichEditorToolButton :label="t('richEditor.link')" icon="pi pi-link" toggle :active="is('link') || linkActive" :disabled="off" data-testid="tool-link" @click="emit('link')" />
         <RichEditorToolButton v-if="structured" :label="t('richEditor.horizontalRule')" icon="pi pi-minus" :disabled="off" data-testid="tool-hr" @click="chain((c) => c.setHorizontalRule())" />
+        <!-- 표(고급만) — 넣기는 「항목 | 내용」 2칸 × 3줄(첫 칸이 회색 항목 칸), 표 안에서는 줄·칸 추가·지우기 -->
+        <RichEditorMenuButton v-if="advanced" :label="t('richEditor.table')" icon="pi pi-table" :items="tableItems()" :active="is('table')" :disabled="off" data-testid="tool-table" @select="onTable" />
 
         <template v-if="advanced">
             <span class="mx-0.5 h-5 w-px shrink-0 bg-surface-200 dark:bg-surface-700" aria-hidden="true" />
@@ -124,6 +126,57 @@ function codeItems(): RichMenuItem[] {
 function onCode(key: string) {
     if (key === 'inline') chain((c) => c.toggleCode());
     else chain((c) => c.toggleCodeBlock());
+}
+
+/* ── 표 — 칸 합치기·너비 조절은 없다(서버가 colspan·style 을 받지 않는다) ── */
+function tableItems(): RichMenuItem[] {
+    const can = props.editor?.can();
+    const inTable = is('table');
+    const m = (key: string) => t(`richEditor.tableMenu.${key}`);
+    return [
+        { key: 'insert', label: m('insert'), icon: 'pi pi-table', disabled: inTable || !can?.insertTable({ rows: 3, cols: 2, withHeaderRow: false }) },
+        { key: 'rowBefore', label: m('rowBefore'), icon: 'pi pi-arrow-up', disabled: !inTable || !can?.addRowBefore() },
+        { key: 'rowAfter', label: m('rowAfter'), icon: 'pi pi-arrow-down', disabled: !inTable || !can?.addRowAfter() },
+        { key: 'colBefore', label: m('colBefore'), icon: 'pi pi-arrow-left', disabled: !inTable || !can?.addColumnBefore() },
+        { key: 'colAfter', label: m('colAfter'), icon: 'pi pi-arrow-right', disabled: !inTable || !can?.addColumnAfter() },
+        { key: 'deleteRow', label: m('deleteRow'), icon: 'pi pi-minus-circle', disabled: !inTable || !can?.deleteRow() },
+        { key: 'deleteColumn', label: m('deleteColumn'), icon: 'pi pi-minus-circle', disabled: !inTable || !can?.deleteColumn() },
+        { key: 'headerColumn', label: m('headerColumn'), icon: 'pi pi-bars', disabled: !inTable || !can?.toggleHeaderColumn() },
+        { key: 'deleteTable', label: m('deleteTable'), icon: 'pi pi-trash', disabled: !inTable || !can?.deleteTable() },
+    ];
+}
+
+function onTable(key: string) {
+    switch (key) {
+        case 'insert':
+            // 커서가 첫 칸에 있으니 첫 칸 열을 항목 칸(th)으로 — 「항목 | 내용」 한글 양식 모양
+            chain((c) => c.insertTable({ rows: 3, cols: 2, withHeaderRow: false }).toggleHeaderColumn());
+            break;
+        case 'rowBefore':
+            chain((c) => c.addRowBefore());
+            break;
+        case 'rowAfter':
+            chain((c) => c.addRowAfter());
+            break;
+        case 'colBefore':
+            chain((c) => c.addColumnBefore());
+            break;
+        case 'colAfter':
+            chain((c) => c.addColumnAfter());
+            break;
+        case 'deleteRow':
+            chain((c) => c.deleteRow());
+            break;
+        case 'deleteColumn':
+            chain((c) => c.deleteColumn());
+            break;
+        case 'headerColumn':
+            chain((c) => c.toggleHeaderColumn());
+            break;
+        case 'deleteTable':
+            chain((c) => c.deleteTable());
+            break;
+    }
 }
 
 /* ── 글자색·배경색 — 팔레트에서만. 견본은 항목 글자에 색을 입혀 보여 준다 ── */
