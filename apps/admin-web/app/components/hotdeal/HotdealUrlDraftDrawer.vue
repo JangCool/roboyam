@@ -6,9 +6,9 @@
         상태별 본문:
           · 만드는 중 — 안내 + 자리표시
           · 검수 대기 — (제휴 링크면 제휴 고지 안내) (하루 상한이면 안내) → 딜 칸(`HotdealDraftDealFields`) → 게시 전 확인 셋(① 평소 판매가보다 쌈(정가 대비 아님) — 참고용 다나와·폴센트 새 창 ② 실제 결제가 ③ 마감)
-          · 실패 — 실패 이유(서버 문구) · 게시됨 — 언제 글 몇 번 + 「글 보기」(새 탭 — 사이트 공개 주소가 없으면 글 번호만) · 버림 — 안내. 게시됨·버림은 딜 칸을 막은 채 보인다.
+          · 실패 — 실패 이유(서버 문구) · 게시됨 — 언제 글 몇 번 + 「글 보기」(새 탭 — 사이트 공개 주소가 없으면 글 번호만). 게시됨은 딜 칸을 막은 채 보인다.
           · 검수 대기인데 글쓴이가 없으면(설정이 비었거나 게시가 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`) 맨 위에 안내 + 핫딜 설정 링크.
-        바닥: 검수 대기 [버리기] [AI 다시 쓰기] [게시] · 실패 [버리기] [다시 시도] — 권한(`hotdeal.manage`)이 없으면 단추 없이 읽기 전용 안내.
+        바닥: 검수 대기 [삭제] [AI 다시 쓰기] [게시] · 실패 [삭제] [다시 시도] — 권한(`hotdeal.manage`)이 없으면 단추 없이 읽기 전용 안내. [삭제]의 확인 창·호출은 부른 화면이 한다.
         [게시]는 막지 않는다 — 누르면 부른 화면이 칸 문제·빠진 체크를 칸 옆 빨간 글로 알리고 멈춘다. 서버 호출은 하지 않는다(부른 화면이 한다).
     -->
     <Drawer
@@ -83,7 +83,6 @@
                         </a>
                     </span>
                 </Message>
-                <Message v-else-if="draft.status === 'DISCARDED'" severity="secondary" size="small" :closable="false" icon="pi pi-trash">{{ t('hotdealDraft.discardedNote') }}</Message>
 
                 <template v-if="pending">
                     <Message v-if="authorNotice" severity="warn" size="small" :closable="false" icon="pi pi-user" role="alert">
@@ -143,13 +142,13 @@
                 <Message v-if="formError" severity="error" variant="simple" size="small" role="alert">{{ formError }}</Message>
                 <p v-if="!canManage" class="m-0 flex items-center gap-1.5 text-xs text-muted-color"><i class="pi pi-lock" aria-hidden="true" />{{ t('hotdealDraft.readOnly') }}</p>
                 <div v-else-if="pending" class="flex flex-wrap justify-end gap-2">
-                    <Button type="button" :label="t('hotdealDraft.discard')" icon="pi pi-trash" size="small" severity="danger" variant="text" :disabled="busy" @click="emit('discard')" />
+                    <Button type="button" :label="t('hotdealDraft.delete')" icon="pi pi-trash" size="small" severity="danger" variant="text" :disabled="busy && !deleting" :loading="deleting" @click="emit('delete')" />
                     <Button type="button" :label="t('hotdealDraft.rewrite')" icon="pi pi-sparkles" size="small" severity="secondary" variant="outlined" :disabled="busy" :loading="rewriting" @click="emit('rewrite')" />
                     <Button type="button" :label="t('hotdealDraft.publish')" icon="pi pi-send" size="small" :disabled="busy && !publishing" :loading="publishing" @click="emit('publish')" />
                 </div>
                 <div v-else class="flex flex-wrap justify-end gap-2">
-                    <Button type="button" :label="t('hotdealDraft.discard')" icon="pi pi-trash" size="small" severity="danger" variant="text" :disabled="busy" @click="emit('discard')" />
-                    <Button type="button" :label="t('hotdealDraft.retry')" icon="pi pi-refresh" size="small" :loading="busy" @click="emit('retry')" />
+                    <Button type="button" :label="t('hotdealDraft.delete')" icon="pi pi-trash" size="small" severity="danger" variant="text" :disabled="busy && !deleting" :loading="deleting" @click="emit('delete')" />
+                    <Button type="button" :label="t('hotdealDraft.retry')" icon="pi pi-refresh" size="small" :disabled="busy && !retrying" :loading="retrying" @click="emit('retry')" />
                 </div>
             </div>
         </template>
@@ -182,11 +181,13 @@ interface Props {
     /** 오늘 게시 상한에 닿았다 · 상한 */
     limitReached?: boolean;
     dailyLimit?: number;
-    /** `hotdeal.manage` — 게시·버리기·다시 시도 */
+    /** `hotdeal.manage` — 게시·삭제·다시 시도 */
     canManage?: boolean;
     busy?: boolean;
     publishing?: boolean;
     rewriting?: boolean;
+    deleting?: boolean;
+    retrying?: boolean;
     uploading?: boolean;
     uploadError?: string;
     hasPrev?: boolean;
@@ -208,6 +209,8 @@ const props = withDefaults(defineProps<Props>(), {
     busy: false,
     publishing: false,
     rewriting: false,
+    deleting: false,
+    retrying: false,
     uploading: false,
     uploadError: '',
     hasPrev: false,
@@ -215,7 +218,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 const emit = defineEmits<{
     publish: [];
-    discard: [];
+    delete: [];
     retry: [];
     rewrite: [];
     'pick-image': [file: File];

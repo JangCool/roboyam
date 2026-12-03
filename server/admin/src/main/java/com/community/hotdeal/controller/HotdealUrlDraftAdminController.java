@@ -11,6 +11,7 @@ import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -67,10 +68,12 @@ public class HotdealUrlDraftAdminController {
         return HotdealAdminController.ok(service.publish(actor, id, body));
     }
 
+    /** 삭제 — 검수 대기·실패만(만드는 중·게시됨은 409 {@code HOTDEAL_DRAFT_STATE_CHANGED}, 없으면 404 {@code HOTDEAL_DRAFT_NOT_FOUND}), 204 */
     @RequirePermission(Permission.HOTDEAL_MANAGE)
-    @PostMapping("/{id}/discard")
-    public ResponseEntity<ApiResponse<HotdealUrlDraftView.Draft>> discard(@PathVariable String id, AdminActor actor) {
-        return HotdealAdminController.ok(service.discard(actor, id));
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id, AdminActor actor) {
+        service.delete(actor, id);
+        return ResponseEntity.noContent().build();
     }
 
     @RequirePermission(Permission.HOTDEAL_MANAGE)

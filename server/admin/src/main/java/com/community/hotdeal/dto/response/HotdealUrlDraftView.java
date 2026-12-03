@@ -50,7 +50,7 @@ public final class HotdealUrlDraftView {
     /**
      * 목록 — 최근 만든 순(최대 {@code HotdealUrlDraftAdminService#LIST_MAX}건).
      *
-     * @param counts 탭별 건수(PENDING 에 GENERATING 포함 · PUBLISHED · FAILED · DISCARDED)
+     * @param counts 탭별 건수(PENDING 에 GENERATING 포함 · PUBLISHED · FAILED — 삭제한 초안은 줄이 없다)
      */
     public record ListView(List<Draft> items, Map<String, Long> counts, long todayPublished, int dailyLimit, int discountWarnPercent, int autoExpireDays) {
     }

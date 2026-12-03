@@ -1,5 +1,5 @@
 <template>
-    <!-- 주소로 핫딜 쓰기 초안 상태 알약(만드는 중 · 검수 대기 · 게시됨 · 실패 · 버림) — 목록 줄과 서랍 요약이 같이 쓴다 -->
+    <!-- 주소로 핫딜 쓰기 초안 상태 알약(만드는 중 · 검수 대기 · 게시됨 · 실패) — 목록 줄과 서랍 요약이 같이 쓴다 -->
     <Tag :value="t(`hotdealDraft.status.${status}`)" :icon="STYLE[status].icon" :severity="STYLE[status].severity" class="text-[11px]!" />
 </template>
 
@@ -19,6 +19,5 @@ const STYLE: Record<UrlDraftStatus, { icon: string; severity: 'secondary' | 'war
     PENDING: { icon: 'pi pi-eye', severity: 'warn' },
     PUBLISHED: { icon: 'pi pi-check', severity: 'success' },
     FAILED: { icon: 'pi pi-exclamation-circle', severity: 'danger' },
-    DISCARDED: { icon: 'pi pi-trash', severity: 'secondary' },
 };
 </script>

@@ -4,17 +4,18 @@
         서버 호출은 `useHotdealUrlDraftApi`(`/api/admin/hotdeal-url-drafts…`). 회원 화면(핫딜 목록·글 보기)은 바뀌지 않는다.
         - 위: 여러 줄 주소(한 줄에 하나 — 주소가 아닌 줄은 번호로 알림, 겹친 주소는 한 번) + 올릴 게시판 + [초안 만들기 (N건)]. 만들면 「만드는 중」 줄이 생기고(서버가 비동기로 읽는다),
           만드는 중이 있는 동안 목록을 2.5초마다 다시 받는다. 서버 칸 오류(`urls`·`urls[i]`·`snippets[i].*`·`boardId`)는 주소 칸·게시판 칸 아래(그 값을 고치면 사라진다).
-          쿠팡은 페이지 읽기를 막아(403) 파트너스 「이미지+텍스트」 HTML 코드를 같은 칸에 붙인다 — 화면이 `<a href>`·`<img alt src>`·`<iframe src>` 를 풀어 `snippets` 로 보낸다(주소 줄과 합쳐 최대 10건, 미리 보기는 이름만).
-          쿠팡 주소의 `FETCH_FAILED` 실패 줄(목록·서랍)에는 HTML 코드로 넣으라는 안내를 덧붙인다.
-        - 목록: 최근 200건 · 상태 탭(검수 대기 — 만드는 중 포함 · 게시됨 · 실패 · 버림 + 건수 — 건수는 전체 기준) · 오른쪽 「오늘 게시 N / 상한」. 줄 = 그림 · 상품(제목, 없으면 주소)·쇼핑몰·호스트 · 딜가(없으면 「가격 입력」) · 상태 · 만든 때.
+          쿠팡은 페이지 읽기를 막아(403) 파트너스 「블로그형」(HTML) 코드를 같은 칸에 붙인다 — 화면이 `<a href>`·`<img alt src>`·`<iframe src>` 를 풀어 `snippets` 로 보낸다(주소 줄과 합쳐 최대 10건, 미리 보기는 이름만).
+          iframe 코드로만 풀린 건(이름·그림 없음)이 있으면 블로그형 코드를 붙이라고 amber 로 알린다. 쿠팡 주소의 `FETCH_FAILED` 실패 줄(목록·서랍)에는 HTML 코드로 넣으라는 안내를 덧붙인다.
+        - 목록: 최근 200건 · 상태 탭(검수 대기 — 만드는 중 포함 · 게시됨 · 실패 + 건수 — 건수는 전체 기준) · 오른쪽 「오늘 게시 N / 상한」. 줄 = 그림 · 상품(제목, 없으면 주소)·쇼핑몰·호스트 · 딜가(없으면 「가격 입력」) · 상태 · 만든 때
+          · (`hotdeal.manage`) 검수 대기·실패 줄 오른쪽 끝 휴지통 단추 = [삭제](서랍의 [삭제]와 같다 — 확인 창 뒤 `DELETE`, 줄을 빼고 그 초안 서랍이 열려 있으면 닫는다).
           글쓴이가 정해지지 않았으면(검수 대기 줄의 `author` 가 null) 목록 위에 안내 + 핫딜 설정 링크.
           좁은 화면에서는 딜가·상태·만든 때가 상품 아래 한 줄로 내려간다.
         - 서랍(`HotdealUrlDraftDrawer`): 줄을 누르면 연다. 고친 딜 칸은 초안마다 이 화면이 들고 있다가 서랍을 닫거나 다른 줄로 옮길 때 저장한다(`update` — 검수 대기만).
           [게시]는 막지 않는다 — 누르면 칸 문제·빠진 체크를 칸 옆 빨간 글로 알리고 멈춘다(그 뒤로는 고칠 때마다 다시 본다). 하루 상한이면 안내하고 멈춘다.
           서버 칸 오류(`deal.*`)는 그 칸 아래(그 칸을 고치면 사라진다), 칸이 없는 것(`checks`·`boardId`·링크 판정 `deal.productUrl`)과 그 밖의 서버 오류(금칙어·게시판 제재 등)는 서랍 바닥 한 줄에 서버 문구 그대로.
           그 사이 처리됨·없어짐(`HOTDEAL_DRAFT_STATE_CHANGED`·`NOT_FOUND`)은 토스트 + 목록 다시 받기, 글쓴이 없음(`HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`)은 서랍 위 안내 + 설정 링크.
-          게시 성공 → 상태 「게시됨」 + 토스트(글 번호 — 「글 보기」는 서랍. 관리자 토스트에 행동 단추가 없다). [AI 다시 쓰기]는 소개만 새 문장(못 쓰면 토스트), [버리기]는 확인 뒤.
-        - 권한: 보기 `hotdeal.read`(메뉴), 만들기·게시·버리기·다시 시도 `hotdeal.manage`(없으면 입력 묶음 대신 읽기 전용 안내 · 서랍 단추 없음). 감추는 것은 편의이고 막는 것은 서버다.
+          게시 성공 → 상태 「게시됨」 + 토스트(글 번호 — 「글 보기」는 서랍. 관리자 토스트에 행동 단추가 없다). [AI 다시 쓰기]는 소개만 새 문장(못 쓰면 토스트), [삭제]는 확인 뒤(되돌릴 수 없다).
+        - 권한: 보기 `hotdeal.read`(메뉴), 만들기·게시·삭제·다시 시도 `hotdeal.manage`(없으면 입력 묶음 대신 읽기 전용 안내 · 서랍 단추 없음). 감추는 것은 편의이고 막는 것은 서버다.
     -->
     <div class="flex min-w-0 flex-col gap-4">
         <PageTitle :title="t('hotdealDraft.title')" :subtitle="t('hotdealDraft.subtitle')" />
@@ -45,6 +46,8 @@
                         <p v-if="urlsError" role="alert" class="m-0 text-red-600 dark:text-red-400">{{ urlsError }}</p>
                         <p v-else-if="lines.duplicates > 0" class="m-0 text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.urlsDuplicates', { n: lines.duplicates }) }}</p>
                         <p v-if="lines.ignoredLinks > 0" class="m-0 text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.snippetsIgnored', { n: lines.ignoredLinks }) }}</p>
+                        <!-- 파트너스 iframe 코드는 이름·그림이 없다 — 블로그형(`<a><img alt></a>`) 코드를 붙이라고 -->
+                        <p v-if="lines.frameOnly > 0" class="m-0 text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.snippetsFrameOnly') }}</p>
                         <!-- HTML 코드에서 풀어낸 건 — 이름만(외부 그림은 직접 보이지 않는다) -->
                         <p v-if="snippetsPreview" class="m-0 line-clamp-2 break-all"><i class="pi pi-code mr-1 text-[10px] text-muted-color" aria-hidden="true" />{{ snippetsPreview }}</p>
                         <p class="m-0 leading-relaxed text-muted-color">{{ t('hotdealDraft.urlsHelp', { max: UtilHotdealUrlDraft.LINES_MAX }) }}</p>
@@ -110,18 +113,20 @@
                         <span class="w-28 shrink-0 text-right">{{ t('hotdealDraft.col.price') }}</span>
                         <span class="w-24 shrink-0 text-center">{{ t('hotdealDraft.col.status') }}</span>
                         <span class="w-20 shrink-0 text-right">{{ t('hotdealDraft.col.createdAt') }}</span>
+                        <!-- 줄 오른쪽 삭제 칸(단추 w-9 + 줄 오른쪽 여백 pr-2) 자리 -->
+                        <span v-if="canManage" class="w-11 shrink-0" />
                     </div>
                     <ul class="m-0 list-none divide-y divide-(--line) p-0" :aria-busy="loading">
-                        <li v-for="d in items" :key="d.id">
+                        <!-- 줄 = 여는 단추 + (권한 있으면) 오른쪽 삭제 칸 — 단추 안에 단추를 넣지 않으려고 나란히 둔다 -->
+                        <li v-for="d in items" :key="d.id" class="flex items-center transition-colors hover:bg-(--p-content-hover-background)" :class="[drawerOpen && openId === d.id ? 'bg-(--p-highlight-background)' : '', canManage ? 'pr-2' : '']">
                             <button
                                 type="button"
                                 data-url-draft-row
-                                class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-(--p-content-hover-background) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-                                :class="drawerOpen && openId === d.id ? 'bg-(--p-highlight-background)' : ''"
+                                class="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                                 :aria-current="drawerOpen && openId === d.id ? 'true' : undefined"
                                 @click="openDraft(d)"
                             >
-                                <HotdealThumb :url="d.deal.image?.url ?? null" :alt="t('hotdealDraft.imageAlt', { title: d.deal.title || d.productHost })" :dim="d.status === 'DISCARDED'" />
+                                <HotdealThumb :url="d.deal.image?.url ?? null" :alt="t('hotdealDraft.imageAlt', { title: d.deal.title || d.productHost })" />
                                 <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                                     <span class="flex min-w-0 items-center gap-1.5">
                                         <Tag v-if="d.affiliate" :value="t('hotdealDraft.affiliateTag')" severity="info" class="shrink-0 text-[11px]!" />
@@ -145,6 +150,24 @@
                                 <span class="hidden w-24 shrink-0 justify-center sm:flex"><HotdealUrlDraftStatusTag :status="d.status" /></span>
                                 <time :datetime="d.createdAt" :title="time.full(d.createdAt)" class="hidden w-20 shrink-0 text-right text-xs tabular-nums text-muted-color sm:block">{{ time.listLabel(d.createdAt) }}</time>
                             </button>
+                            <!-- 삭제(검수 대기·실패만) — 줄을 열지 않게 클릭을 막고, 서랍의 바깥 누르기로도 보지 않는다(`data-url-draft-row`) -->
+                            <span v-if="canManage" class="flex w-9 shrink-0 justify-center">
+                                <Button
+                                    v-if="canDelete(d)"
+                                    v-tooltip.left="t('hotdealDraft.delete')"
+                                    type="button"
+                                    data-url-draft-row
+                                    icon="pi pi-trash"
+                                    size="small"
+                                    severity="danger"
+                                    variant="text"
+                                    rounded
+                                    :aria-label="t('hotdealDraft.deleteRowAria', { title: d.deal.title || d.productHost })"
+                                    :disabled="acting !== null"
+                                    :loading="deletingId === d.id"
+                                    @click.stop="remove(d)"
+                                />
+                            </span>
                         </li>
                     </ul>
                 </div>
@@ -171,12 +194,14 @@
             :busy="acting !== null"
             :publishing="acting === 'publish'"
             :rewriting="acting === 'rewrite'"
+            :deleting="acting === 'delete' && deletingId === openId"
+            :retrying="acting === 'retry'"
             :uploading="uploading"
             :upload-error="uploadError"
             :has-prev="neighbors.prev !== null"
             :has-next="neighbors.next !== null"
             @publish="publish"
-            @discard="discard"
+            @delete="openDraftRow && remove(openDraftRow)"
             @retry="retry"
             @rewrite="rewrite"
             @pick-image="uploadImage"
@@ -238,7 +263,7 @@ function prefixesOf(draft: UrlDraft | null): UrlDraftPrefix[] {
 /* ── 주소 붙여 넣기 ── */
 
 const urlsText = ref('');
-/** 주소 줄 + HTML 코드(쿠팡 파트너스 「이미지+텍스트」 — `<a href><img alt src></a>`)를 보낼 건으로 푼다 */
+/** 주소 줄 + HTML 코드(쿠팡 파트너스 「블로그형」 — `<a href><img alt src></a>`)를 보낼 건으로 푼다 */
 const lines = computed(() => UtilHotdealUrlDraft.checkLines(urlsText.value));
 const snippetsPreview = computed(() => UtilHotdealUrlDraftMessages.snippetsPreview(t, lines.value.snippets));
 /** 만들기 서버 칸 오류(`urls`·`urls[i]`·`snippets[i].*`·`boardId`) — 보낸 그 글자·게시판인 동안만 보인다(고치면 사라진다) */
@@ -375,7 +400,9 @@ const errors = computed<Partial<Record<DraftField, string>>>(() => ({ ...clientE
 const formError = ref('');
 /** 게시가 글쓴이 없음(`409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`)으로 막힌 초안과 서버 문구 */
 const authorRejected = ref<{ id: string; message: string } | null>(null);
-const acting = ref<'publish' | 'discard' | 'retry' | 'rewrite' | null>(null);
+const acting = ref<'publish' | 'delete' | 'retry' | 'rewrite' | null>(null);
+/** 지우는 중인 초안(목록 줄 단추·서랍 단추의 도는 표시) */
+const deletingId = ref<string | null>(null);
 const uploading = ref(false);
 const uploadError = ref('');
 
@@ -423,7 +450,7 @@ const drawerChecks = computed<UrlDraftChecks>({
     },
 });
 
-/** 칸 값이 아직 없으면 서버 값으로 만든다(만드는 중·실패는 칸이 없다). 게시됨·버림은 늘 서버 값 */
+/** 칸 값이 아직 없으면 서버 값으로 만든다(만드는 중·실패는 칸이 없다). 게시됨은 늘 서버 값 */
 function ensureForm(d: UrlDraft): void {
     if (d.status === 'GENERATING' || d.status === 'FAILED') return;
     if (d.status === 'PENDING' && forms.value[d.id]) return;
@@ -548,25 +575,50 @@ async function publish(): Promise<void> {
     }
 }
 
-async function discard(): Promise<void> {
-    const row = openDraftRow.value;
-    if (!row || acting.value || !canManage.value) return;
-    const ok = await confirm({ title: t('hotdealDraft.discardTitle'), message: t('hotdealDraft.discardMessage'), confirmLabel: t('hotdealDraft.discard'), tone: 'danger' });
-    if (!ok) return;
-    acting.value = 'discard';
+/** 지울 수 있는 줄 — 검수 대기·실패(만드는 중은 서버가 쓰는 중, 게시됨은 기록으로 남긴다) */
+function canDelete(d: UrlDraft): boolean {
+    return canManage.value && (d.status === 'PENDING' || d.status === 'FAILED');
+}
+
+/** 지운 줄을 목록·탭 건수·초안별 칸에서 뺀다 — 그 초안 서랍이 열려 있으면 닫는다(목록에 없으니 닫을 때 저장하지 않는다) */
+function dropRow(row: UrlDraft): void {
+    if (view.value) {
+        const tabKey = UtilHotdealUrlDraft.tabOf(row);
+        view.value = {
+            ...view.value,
+            items: view.value.items.filter((d) => d.id !== row.id),
+            counts: { ...view.value.counts, [tabKey]: Math.max(0, view.value.counts[tabKey] - 1) },
+        };
+    }
+    const without = <T>(record: Record<string, T>): Record<string, T> => {
+        const next = { ...record };
+        delete next[row.id];
+        return next;
+    };
+    forms.value = without(forms.value);
+    savedForms.value = without(savedForms.value);
+    checksById.value = without(checksById.value);
+    if (openId.value === row.id) drawerOpen.value = false;
+}
+
+/** 삭제 — 목록 줄 휴지통 단추와 서랍 [삭제]가 같이 쓴다. 확인 창 뒤 지우고, 그 사이 처리됨·없어짐이면 토스트 + 목록 다시 받기 */
+async function remove(row: UrlDraft): Promise<void> {
+    if (acting.value || !canDelete(row)) return;
+    const ok = await confirm({ title: t('hotdealDraft.deleteTitle'), message: t('hotdealDraft.deleteMessage'), confirmLabel: t('hotdealDraft.delete'), tone: 'danger' });
+    if (!ok || acting.value) return;
+    acting.value = 'delete';
+    deletingId.value = row.id;
     try {
-        const updated = await api.discard(row.id);
-        replaceRow(updated);
-        forms.value = { ...forms.value, [row.id]: UtilHotdealUrlDraft.toForm(updated.deal) };
-        resetDrawerState();
-        toast.success(t('hotdealDraft.discarded'));
-        void load(true);
+        await api.remove(row.id);
+        dropRow(row);
+        toast.success(t('hotdealDraft.deleted'));
     } catch (e) {
         const error = errorOf(e);
-        toast.error(t('hotdealDraft.actionFailed', { reason: error.message }), 8000);
-        if (STALE_CODES.has(error.code)) void load(true);
+        toast.error(t('hotdealDraft.deleteFailed', { reason: error.message }), 8000);
+        if (STALE_CODES.has(error.code) || error.status === 404) void load(true);
     } finally {
         acting.value = null;
+        deletingId.value = null;
     }
 }
 

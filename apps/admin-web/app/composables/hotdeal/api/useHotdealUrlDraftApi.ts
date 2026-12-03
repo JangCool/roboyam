@@ -22,12 +22,12 @@ import type {
  *   - `POST   /api/admin/hotdeal-url-drafts/{id}/publish` `{ deal, checks }` → 운영자 회원 계정 이름으로 핫딜 글 게시. 회원 하루 글 수·같은 몰 간격 대신 하루 상한(`429 HOTDEAL_DRAFT_DAILY_LIMIT`).
  *     딜 칸은 회원 핫딜과 같은 검사(`DealFieldRules` — `fields."deal.*"`, 링크 다시 판정은 `fields."deal.productUrl"`) · 확인 셋(`fields.checks`) · 게시판(`fields.boardId`) ·
  *     글쓴이 없음·멈춤 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE` · 제목·소개·말머리는 공개 글쓰기 판정(`HotdealDraftPostWriter` — 금칙어·게시판 제재·같은 글 반복 등 그 오류 그대로)
- *   - `POST   /api/admin/hotdeal-url-drafts/{id}/discard` → 버림(검수 대기·실패만)
+ *   - `DELETE /api/admin/hotdeal-url-drafts/{id}` → 삭제(검수 대기·실패만 — 줄이 없어진다. 만드는 중은 `409 HOTDEAL_DRAFT_STATE_CHANGED`, 게시됨은 기록으로 남아 못 지운다)
  *   - `POST   /api/admin/hotdeal-url-drafts/{id}/retry` → 실패 줄을 다시 만드는 중으로
  *   - `POST   /api/admin/hotdeal-url-drafts/{id}/rewrite` `UrlDraftDeal` → `{ body }`(소개만 새로 — 저장하지 않는다. 못 쓰면 `503 HOTDEAL_DRAFT_AI_UNAVAILABLE`)
  *   - `POST   /api/admin/hotdeal-url-drafts/images` (multipart `file`) → `{ url }`(그림 바꾸기 — 우리 서버 OG 사본, 못 쓰는 그림은 `fields.file`)
  *   - `GET/PUT /api/admin/hotdeal-url-drafts/settings` `{ authorMemberId, dailyLimit(1~200) }`(+ 응답에 고를 수 있는 운영자 회원 계정 `authors`) — 기존 핫딜 설정과 따로 저장
- * 없는 초안 `404 HOTDEAL_DRAFT_NOT_FOUND`. 감사 `HOTDEAL_DRAFT_PUBLISH`·`HOTDEAL_DRAFT_DISCARD`·`HOTDEAL_DRAFT_SETTINGS_UPDATE`.
+ * 없는 초안 `404 HOTDEAL_DRAFT_NOT_FOUND`. 감사 `HOTDEAL_DRAFT_PUBLISH`·`HOTDEAL_DRAFT_DELETE`·`HOTDEAL_DRAFT_SETTINGS_UPDATE`.
  */
 const PATH = {
     root: '/api/admin/hotdeal-url-drafts',
@@ -36,7 +36,6 @@ const PATH = {
     settings: () => `${PATH.root}/settings`,
     one: (id: string) => `${PATH.root}/${encodeURIComponent(id)}`,
     publish: (id: string) => `${PATH.one(id)}/publish`,
-    discard: (id: string) => `${PATH.one(id)}/discard`,
     retry: (id: string) => `${PATH.one(id)}/retry`,
     rewrite: (id: string) => `${PATH.one(id)}/rewrite`,
 };
@@ -56,7 +55,8 @@ export function useHotdealUrlDraftApi() {
 
         publish: (id: string, body: UrlDraftPublishRequest): Promise<UrlDraftPublishResult> => client.post<UrlDraftPublishResult>(PATH.publish(id), body),
 
-        discard: (id: string): Promise<UrlDraft> => client.post<UrlDraft>(PATH.discard(id)),
+        /** 삭제 — 줄이 없어진다(되돌릴 수 없다) */
+        remove: (id: string): Promise<void> => client.del<void>(PATH.one(id)),
 
         retry: (id: string): Promise<UrlDraft> => client.post<UrlDraft>(PATH.retry(id)),
 
