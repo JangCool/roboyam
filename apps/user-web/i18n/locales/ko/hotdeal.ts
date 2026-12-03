@@ -14,6 +14,8 @@ export default {
     shippingAria: '배송비',
     badgeAffiliate: '제휴·수수료',
     badgeAffiliateSite: '제휴',
+    /** 가젯(좁은 목록)용 짧은 제휴 배지 — 쿠팡 파트너스 최종 승인 뒤 「제휴·수수료」로 되돌린다(사용자 2026-12-03) */
+    badgeAffiliateShort: '제휴',
     badgeEnded: '종료',
     badgeExpired: '기간 종료',
     badgeFlagged: '품절 알림 {n}',

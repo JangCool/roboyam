@@ -72,7 +72,7 @@
         <HotdealThumb v-if="thumb" :url="deal?.image?.url ?? row.thumbnailUrl" class="size-12" />
         <div class="min-w-0 flex-1">
             <p class="line-clamp-1 text-sm leading-snug">
-                <HotdealBadges v-if="deal" :deal="deal" :revision="false" class="mr-1" />
+                <HotdealBadges v-if="deal" :deal="deal" :revision="false" short-affiliate class="mr-1" />
                 <PostRowTitle :row="row" :new-post-hours="newPostHours" :show-prefix="false" :pinned-mark="false" :comment-count="false" />
             </p>
             <p v-if="deal" class="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2">

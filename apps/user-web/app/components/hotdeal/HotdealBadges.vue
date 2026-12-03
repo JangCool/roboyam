@@ -24,9 +24,11 @@ interface Props {
     flagged?: boolean;
     /** 수정 이력 배지(링크 바뀜·가격 수정 N회)를 보인다 — 가젯은 좁아서 끈다 */
     revision?: boolean;
+    /** 제휴 배지를 짧게 「제휴」로 — 가젯은 좁아서(사용자 2026-12-03). 글 보기 딜 카드 첫 줄 고지·게시판 목록은 「제휴·수수료」 그대로 */
+    shortAffiliate?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { flagged: true, revision: true });
+const props = withDefaults(defineProps<Props>(), { flagged: true, revision: true, shortAffiliate: false });
 
 const { t } = useI18n();
 
@@ -45,7 +47,7 @@ const items = computed(() => {
     const d = props.deal;
     const out: { key: string; label: string; tone: string }[] = [];
     if (UtilHotdeal.isBusiness(d)) out.push({ key: 'ad', label: t('hotdeal.badgeAd'), tone: TONE.ad });
-    if (d.affiliateKind === 'MEMBER') out.push({ key: 'affiliate', label: t('hotdeal.badgeAffiliate'), tone: TONE.affiliate });
+    if (d.affiliateKind === 'MEMBER') out.push({ key: 'affiliate', label: t(props.shortAffiliate ? 'hotdeal.badgeAffiliateShort' : 'hotdeal.badgeAffiliate'), tone: TONE.affiliate });
     else if (d.affiliateKind === 'SITE') out.push({ key: 'affiliate-site', label: t('hotdeal.badgeAffiliateSite'), tone: TONE.affiliate });
     const over = UtilHotdeal.isOver(d.view);
     if (d.view === 'ENDED') out.push(d.stockState === 'SOLD_OUT' ? { key: 'sold-out', label: t('hotdeal.badgeSoldOut'), tone: TONE.over } : { key: 'ended', label: t('hotdeal.badgeEnded'), tone: TONE.over });
