@@ -215,9 +215,14 @@ export default class UtilHotdealUrlDraft {
         }
     }
 
-    /** 쿠팡(`coupang.com` 과 하위 도메인) 페이지를 읽지 못한 실패 — 봇 차단(403)이라 HTML 코드로 넣으라고 덧붙인다 */
+    /** 페이지를 읽지 못한 실패(`FETCH_FAILED`) — 어느 몰이든 [페이지 소스] 탭으로 넣으라고 덧붙인다 */
+    static fetchFailed(draft: Pick<UrlDraft, 'status' | 'failure'>): boolean {
+        return draft.status === 'FAILED' && draft.failure?.code === 'FETCH_FAILED';
+    }
+
+    /** 그중 쿠팡(`coupang.com` 과 하위 도메인) — 봇 차단(403)이라 블로그형 HTML 코드도 함께 안내한다 */
     static coupangFetchFailed(draft: Pick<UrlDraft, 'status' | 'failure' | 'productHost' | 'finalHost'>): boolean {
-        if (draft.status !== 'FAILED' || draft.failure?.code !== 'FETCH_FAILED') return false;
+        if (!UtilHotdealUrlDraft.fetchFailed(draft)) return false;
         return [draft.productHost, draft.finalHost].some((host) => {
             const h = (host ?? '').toLowerCase();
             return h === 'coupang.com' || h.endsWith('.coupang.com');

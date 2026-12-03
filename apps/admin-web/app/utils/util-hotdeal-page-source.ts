@@ -7,9 +7,9 @@ export interface PageSourceProduct {
     title: string | null;
     /** JSON-LD `image` 첫 번째, 없으면 `og:image` — https 만(`//` 이면 https 를 붙인다) */
     imageUrl: string | null;
-    /** 딜가 — `offers.price`(통화가 KRW 이거나 없을 때), 없으면 `product:price:amount` · 정수 원 */
+    /** 딜가 — `offers.price`(통화가 KRW 이거나 없을 때), 없으면 `product:sale_price:amount` → `product:price:amount` → `og:price:amount` · 정수 원 */
     dealPrice: number | null;
-    /** 정상가 — `offers.priceSpecification` 중 `priceType` 이 StrikethroughPrice 인 `price` · 정수 원 */
+    /** 정상가 — `offers.priceSpecification` 중 `priceType` 이 StrikethroughPrice 인 `price`, 없으면 `product:original_price:amount` · 정수 원 */
     normalPrice: number | null;
     /** 재고 — `offers.availability` InStock → 있음, OutOfStock·SoldOut → 품절, LimitedAvailability → 얼마 안 남음, 그 밖은 null */
     stockState: DealStock | null;
@@ -23,7 +23,7 @@ type Json = Record<string, unknown>;
 const SEARCH_DEPTH = 6;
 
 /**
- * 주소로 핫딜 쓰기 › [페이지 소스] — 운영자가 붙인 상품 페이지 소스(`Ctrl+U` 전체)를 화면에서만 푼다(계약 「페이지 소스로 만들기」).
+ * 주소로 핫딜 쓰기 › [페이지 소스] — 운영자가 붙인 상품 페이지 소스(`Ctrl+U` 전체)를 화면에서만 푼다(계약 「페이지 소스로 만들기」). 몰을 가리지 않는 표준 데이터만 읽는다 — 11번가·오늘의집·컬리·쿠팡 상품 페이지가 JSON-LD Product 를 싣는다(2026-12-03 확인).
  * ⚠ 소스에는 운영자 계정 정보가 섞여 있다 — 원본은 서버로 보내지도 저장하지도 않고, 풀어낸 칸만 만들기 요청의 `snippets` 한 건으로 보낸다.
  * `DOMParser` 로 파싱만 하고 문서에 붙이지 않으므로 스크립트·그림을 불러오지 않는다(`DOMParser` 가 없으면 null).
  */
@@ -44,13 +44,15 @@ export default class UtilHotdealPageSource {
         const base = canonical ?? ogUrl;
 
         const metaCurrency = UtilHotdealPageSource.meta(doc, 'product:price:currency') ?? UtilHotdealPageSource.meta(doc, 'og:price:currency');
-        const metaAmount = UtilHotdealPageSource.meta(doc, 'product:price:amount') ?? UtilHotdealPageSource.meta(doc, 'og:price:amount');
+        const metaAmount = UtilHotdealPageSource.meta(doc, 'product:sale_price:amount') ?? UtilHotdealPageSource.meta(doc, 'product:price:amount') ?? UtilHotdealPageSource.meta(doc, 'og:price:amount');
+        const metaOriginal = UtilHotdealPageSource.meta(doc, 'product:original_price:amount');
+        const metaOriginalCurrency = UtilHotdealPageSource.meta(doc, 'product:original_price:currency') ?? metaCurrency;
 
         const out: PageSourceProduct = {
             title: UtilHotdealPageSource.text(product?.name) ?? UtilHotdealPageSource.text(UtilHotdealPageSource.meta(doc, 'og:title')),
             imageUrl: UtilHotdealPageSource.firstImage(product?.image) ?? UtilHotdealUrlDraft.httpsImageUrl(UtilHotdealPageSource.meta(doc, 'og:image')),
             dealPrice: (offer && UtilHotdealPageSource.isKrw(offer.priceCurrency) ? UtilHotdealPageSource.won(offer.price) : null) ?? (UtilHotdealPageSource.isKrw(metaCurrency) ? UtilHotdealPageSource.won(metaAmount) : null),
-            normalPrice: offer ? UtilHotdealPageSource.strikethroughPrice(offer.priceSpecification) : null,
+            normalPrice: (offer ? UtilHotdealPageSource.strikethroughPrice(offer.priceSpecification) : null) ?? (UtilHotdealPageSource.isKrw(metaOriginalCurrency) ? UtilHotdealPageSource.won(metaOriginal) : null),
             stockState: offer ? UtilHotdealPageSource.stock(offer.availability) : null,
             productUrl: (offer ? UtilHotdealPageSource.httpUrl(offer.url, base) : null) ?? base,
         };
