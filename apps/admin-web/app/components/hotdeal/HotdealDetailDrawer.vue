@@ -140,7 +140,7 @@
                     <dd class="m-0 tabular-nums">{{ UtilHotdealMessages.period(t, time, deal) }}</dd>
                     <template v-if="deal.couponNote">
                         <dt class="text-muted-color">{{ t('hotdeal.coupon') }}</dt>
-                        <dd class="m-0 break-words">{{ deal.couponNote }}</dd>
+                        <dd class="m-0 whitespace-pre-line break-words">{{ deal.couponNote }}</dd>
                     </template>
                     <template v-if="deal.priceBasisKind || deal.priceBasis">
                         <dt class="text-muted-color">{{ t('hotdeal.priceBasis') }}</dt>

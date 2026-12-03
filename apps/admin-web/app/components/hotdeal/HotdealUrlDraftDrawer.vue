@@ -3,6 +3,7 @@
         주소로 핫딜 쓰기 서랍 — 목록 줄을 누르면 연다. 핫딜 글 서랍(`HotdealDetailDrawer`)과 같은 손놀림: 열리는 쪽은 `prefs.drawerPosition`, 목록을 가리지 않고(`modal=false`)
         열린 채 다른 줄을 누르면 그 초안으로 바뀐다. 서랍·목록 줄·떠 있는 창 밖을 누르면 닫는다(고친 칸은 부른 화면이 닫힐 때 저장한다).
         머리: 제목(없으면 주소의 호스트) · 이전/다음. 본문 맨 위 요약(`DrawerSummary`): 글쓴이 · 게시판 · 쇼핑몰 → 최종 호스트 · 제휴 링크 · 상태 · 만든 때 + 붙여 넣은 주소 열기.
+        검수 대기면 주소 옆 [링크 바꾸기] — 처음에 빠뜨린 제휴 링크를 넣는다(`relink` — 서버가 링크를 다시 판정, 딜 칸은 그대로).
         상태별 본문:
           · 만드는 중 — 안내(AI 초안이면 「소개를 쓰는 중」까지) + 자리표시
           · 검수 대기 — (제휴 링크면 제휴 고지 안내) (하루 상한이면 안내) → 딜 칸(`HotdealDraftDealFields`) → 게시 전 확인 셋(① 평소 판매가보다 쌈(정가 대비 아님) — 참고용 다나와·폴센트 새 창 ② 실제 결제가 ③ 마감)
@@ -48,7 +49,41 @@
                     <a :href="draft.sourceUrl" target="_blank" rel="nofollow sponsored noopener noreferrer" class="inline-flex min-w-0 items-center gap-1 font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
                         <i class="pi pi-external-link text-[10px]" aria-hidden="true" />{{ t('hotdealDraft.openSource') }}
                     </a>
-                    <span class="min-w-0 basis-full text-[11px] break-all text-muted-color">{{ draft.sourceUrl }}</span>
+                    <Button
+                        v-if="pending && canManage && !linkEditing"
+                        type="button"
+                        :label="t('hotdealDraft.linkEdit')"
+                        icon="pi pi-pencil"
+                        size="small"
+                        variant="text"
+                        class="px-1.5! py-0.5! text-xs!"
+                        :disabled="busy"
+                        @click="startLinkEdit"
+                    />
+                    <span v-if="!linkEditing" class="min-w-0 basis-full text-[11px] break-all text-muted-color">{{ draft.sourceUrl }}</span>
+                    <!-- 링크 바꾸기 — 처음에 제휴 링크를 빠뜨렸을 때. 서버가 링크 규칙으로 다시 판정한다(딜 칸은 그대로) -->
+                    <form v-else class="flex min-w-0 basis-full flex-col gap-1" @submit.prevent="submitLink">
+                        <label :for="`${titleId}-link`" class="text-xs font-medium">{{ t('hotdealDraft.linkLabel') }}</label>
+                        <div class="flex min-w-0 gap-2">
+                            <InputText
+                                :id="`${titleId}-link`"
+                                v-model="linkInput"
+                                size="small"
+                                type="url"
+                                inputmode="url"
+                                autocomplete="off"
+                                spellcheck="false"
+                                class="min-w-0 flex-1 text-xs!"
+                                :invalid="Boolean(linkMessage)"
+                                :aria-describedby="`${titleId}-link-msg`"
+                                @keydown.esc.stop.prevent="linkEditing = false"
+                            />
+                            <Button type="submit" :label="t('hotdealDraft.linkSave')" size="small" :loading="linkSaving" :disabled="(busy && !linkSaving) || !linkChanged" />
+                            <Button type="button" :label="t('hotdealDraft.linkCancel')" size="small" severity="secondary" variant="text" :disabled="linkSaving" @click="linkEditing = false" />
+                        </div>
+                        <p v-if="linkMessage" :id="`${titleId}-link-msg`" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ linkMessage }}</p>
+                        <p v-else :id="`${titleId}-link-msg`" class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.linkHelp') }}</p>
+                    </form>
                 </template>
             </DrawerSummary>
 
@@ -195,6 +230,9 @@ interface Props {
     hasNext?: boolean;
     /** 지금 소개가 AI 가 쓴 글이다(손대지 않음) — 「AI 초안」 꼬리표·안내. 판단은 부른 화면 */
     bodyByAi?: boolean;
+    /** 링크 바꾸는 중 · 링크 칸 문제(서버 `fields.url` 또는 실패 문구) — 호출은 부른 화면 */
+    linkSaving?: boolean;
+    linkError?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -219,6 +257,8 @@ const props = withDefaults(defineProps<Props>(), {
     hasPrev: false,
     hasNext: false,
     bodyByAi: false,
+    linkSaving: false,
+    linkError: '',
 });
 const emit = defineEmits<{
     publish: [];
@@ -226,6 +266,7 @@ const emit = defineEmits<{
     retry: [];
     rewrite: [];
     'pick-image': [file: File];
+    relink: [url: string];
     prev: [];
     next: [];
     closed: [];
@@ -263,6 +304,29 @@ const checkRows: readonly { key: keyof UrlDraftChecks; errorKey: DraftField; lab
     { key: 'finalPrice', errorKey: 'finalPrice', label: 'hotdealDraft.checks.finalPrice', help: 'hotdealDraft.checks.finalPriceHelp' },
     { key: 'endsAt', errorKey: 'checkEnds', label: 'hotdealDraft.checks.endsAt', help: 'hotdealDraft.checks.endsAtHelp' },
 ];
+
+/** 링크 바꾸기 칸 — 다른 초안으로 바뀌거나 주소가 바뀌면(저장 성공) 닫는다 */
+const linkEditing = ref(false);
+const linkInput = ref('');
+const linkTrimmed = computed(() => linkInput.value.trim());
+const linkChanged = computed(() => Boolean(linkTrimmed.value) && linkTrimmed.value !== props.draft?.sourceUrl);
+/** 화면 검사(http(s) 주소) → 서버 문구 */
+const linkMessage = computed(() => (linkTrimmed.value && !UtilHotdealUrlDraft.isHttpUrl(linkTrimmed.value) ? t('hotdealDraft.partnerInvalid') : props.linkError));
+watch(
+    () => [props.draft?.id, props.draft?.sourceUrl],
+    () => (linkEditing.value = false),
+);
+
+function startLinkEdit(): void {
+    linkInput.value = props.draft?.sourceUrl ?? '';
+    linkEditing.value = true;
+    void nextTick(() => document.getElementById(`${titleId}-link`)?.focus());
+}
+
+function submitLink(): void {
+    if (!linkChanged.value || linkMessage.value || props.linkSaving) return;
+    emit('relink', linkTrimmed.value);
+}
 
 function setCheck(key: keyof UrlDraftChecks, value: boolean): void {
     checks.value = { ...checks.value, [key]: value };

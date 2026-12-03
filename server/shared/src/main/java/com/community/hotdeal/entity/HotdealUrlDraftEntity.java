@@ -216,6 +216,13 @@ public class HotdealUrlDraftEntity {
         this.updatedAt = now;
     }
 
+    /** 링크 바꾸기(검수 대기만 — 부르는 쪽이 상태를 본다) — 처음에 제휴 링크를 빠뜨렸을 때. 딜 칸은 그대로, 게시는 이 주소·체인으로 다시 판정한다 */
+    public void relink(String sourceUrl, String productHost, String finalHost, List<String> chainHosts, boolean affiliate, Instant now) {
+        this.sourceUrl = sourceUrl;
+        link(productHost, finalHost, chainHosts, affiliate);
+        this.updatedAt = now;
+    }
+
     /** 게시 — 게시한 딜 칸 · 글 · 글쓴이 · 게시한 운영자 · 확인 셋(JSON) */
     public void publish(Deal deal, long postId, long authorMemberId, long operatorId, String checksJson, Instant now) {
         apply(deal);

@@ -61,6 +61,13 @@ public class HotdealUrlDraftAdminController {
         return HotdealAdminController.ok(service.update(id, body));
     }
 
+    /** 링크 바꾸기 — 검수 대기 초안의 주소(처음에 빠뜨린 제휴 링크 등). 링크를 다시 판정해 호스트·체인·제휴를 바꾼다 */
+    @RequirePermission(Permission.HOTDEAL_MANAGE)
+    @PutMapping("/{id}/link")
+    public ResponseEntity<ApiResponse<HotdealUrlDraftView.Draft>> relink(@PathVariable String id, @RequestBody(required = false) HotdealUrlDraftRequest.Link body) {
+        return HotdealAdminController.ok(service.relink(id, body));
+    }
+
     @RequirePermission(Permission.HOTDEAL_MANAGE)
     @PostMapping("/{id}/publish")
     public ResponseEntity<ApiResponse<HotdealUrlDraftView.PublishResult>> publish(@PathVariable String id,

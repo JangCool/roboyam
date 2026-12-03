@@ -5,6 +5,8 @@ import com.community.board.service.BlockedWordMask;
 import com.community.board.service.BoardCatalog;
 import com.community.board.service.RichText;
 import com.community.group.service.GroupPostGate;
+import com.community.hotdeal.entity.PostDealEntity;
+import com.community.hotdeal.repository.master.PostDealRepository;
 import com.community.post.entity.PostEntity;
 import com.community.post.repository.master.PostRepository;
 import com.community.post.service.PostThumbnails;
@@ -26,7 +28,8 @@ import org.springframework.stereotype.Service;
  * <ul>
  *   <li><b>비회원이 읽을 수 있는 글만</b> — 비회원으로 글 상세를 열 때와 같은 판정({@link GroupPostGate#resolve}: 게시판 사용 중 · 성인 전용 게시판 아님 · 19금 글 아님 ·
  *       비밀글 아님 · 소모임 비공개 글 아님)에 지운 글 · 숨긴 글 제외. 그 밖이면 비어 있다 — 사이트 미리보기 그대로(제목조차 내지 않는다).</li>
- *   <li>설명은 본문의 보이는 글자({@link RichText#plainOf}) 앞 {@value #DESCRIPTION_MAX}자, 그림은 목록 썸네일({@link PostThumbnails} — 고른 그림 · 첫 본문 이미지 · 첫 영상).</li>
+ *   <li>설명은 본문의 보이는 글자({@link RichText#plainOf}) 앞 {@value #DESCRIPTION_MAX}자, 그림은 목록 썸네일({@link PostThumbnails} — 고른 그림 · 첫 본문 이미지 · 첫 영상).
+ *       <b>핫딜 글</b>은 딜 카드의 상품 그림({@code post_deals.image_url} — 우리 저장소의 OG 사본·올린 그림)을 먼저 쓴다(사용자 요청 2026-12-03 — 카톡 공유에 상품 그림).</li>
  *   <li>대표 주소(canonical)도 함께 만든다 — 공개 주소 + {@code /posts/{id}}(docs/features/sitemap-contract.md).</li>
  *   <li><b>없는 글</b>(글이 없음 · 지움 · 예약 삭제 시각 지남 · 임시저장)은 {@link PostLinkResult#GONE} — 화면 처리기가 상태만 404 로 내린다. 숨긴 글 · 비밀글 · 19금 글 ·
  *       성인 게시판 글 · 소모임 비공개 글은 볼 수 있는 회원이 있으므로 {@link PostLinkResult#NONE}(200)이다.</li>
@@ -46,12 +49,14 @@ public class PostLinkPreviewService {
     private final BoardCatalog catalog;
     private final GroupPostGate gate;
     private final PostThumbnails thumbnails;
+    private final PostDealRepository deals;
     private final SiteAssets assets;
     /** 제목·설명의 금지어 가림(board-contract 「금지어」) */
     private final BlockedWordDisplay blockedWords;
 
-    public PostLinkPreviewService(PostRepository posts, BoardCatalog catalog, GroupPostGate gate, PostThumbnails thumbnails, SiteAssets assets,
-                                  BlockedWordDisplay blockedWords) {
+    public PostLinkPreviewService(PostRepository posts, BoardCatalog catalog, GroupPostGate gate, PostThumbnails thumbnails, PostDealRepository deals,
+                                  SiteAssets assets, BlockedWordDisplay blockedWords) {
+        this.deals = deals;
         this.blockedWords = blockedWords;
         this.posts = posts;
         this.catalog = catalog;
@@ -82,7 +87,8 @@ public class PostLinkPreviewService {
                 return PostLinkResult.NONE;
             }
             gate.resolve(catalog.snapshot(), post, null); // 비회원이 열 수 없으면 예외(404·403) — 미리보기도 내지 않는다
-            String image = thumbnails.of(List.of(id)).get(id);
+            String image = deals.findById(id).map(PostDealEntity::getImageUrl).filter(url -> !url.isBlank())
+                    .orElseGet(() -> thumbnails.of(List.of(id)).get(id));
             BlockedWordMask words = blockedWords.forPost(post.getBoardId());
             return PostLinkResult.of(new PostLinkPreview(words.text(post.getTitle()), words.text(excerpt(RichText.plainOf(post.getContentFormat(), post.getContent()))),
                     image == null ? null : assets.absolute(image, snapshot.publicUrl()), canonicalUrl(id, snapshot.publicUrl())));

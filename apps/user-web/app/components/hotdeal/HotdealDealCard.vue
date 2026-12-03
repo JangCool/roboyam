@@ -91,7 +91,7 @@
                     </template>
                     <template v-if="deal.couponNote">
                         <dt class="text-muted-color">{{ t('hotdeal.rowCoupon') }}</dt>
-                        <dd class="m-0 min-w-0 break-words">{{ deal.couponNote }}</dd>
+                        <dd class="m-0 min-w-0 whitespace-pre-line break-words">{{ deal.couponNote }}</dd>
                     </template>
                     <template v-if="revisionText">
                         <dt class="text-muted-color">{{ t('hotdeal.rowRevision') }}</dt>
