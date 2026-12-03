@@ -49,8 +49,8 @@ public enum CacheSaveSource {
     STATS_SAVE(CacheNames.STATS_COLLECTION, CacheNames.SITE_INFO),
     /** 커머스 요청 한도 저장 */
     RATE_LIMITS_SAVE(CacheNames.COMMERCE_RATE_LIMITS),
-    /** 핫딜 링크 규칙·제휴 몰 저장 */
-    HOTDEAL_RULES_SAVE(CacheNames.HOTDEAL_RULES),
+    /** 핫딜 링크 규칙·제휴 몰 저장 — 딜 보기의 제휴 표시(사이트 제휴 몰 · 제휴 규칙 「수수료 받는 중」 — 가젯 배지)를 읽을 때 규칙으로 계산하니 핫딜 가젯·인기글도 */
+    HOTDEAL_RULES_SAVE(CacheNames.HOTDEAL_RULES, CacheNames.GADGET_HOT_DEALS, CacheNames.HOME_POPULAR),
     /** 핫딜 설정 저장 — 딜 표시·자동 종료 일수를 쓰는 목록 */
     HOTDEAL_SETTINGS_SAVE(CacheNames.HOTDEAL_SETTINGS, CacheNames.GADGET_HOT_DEALS, CacheNames.HOME_POPULAR),
     /** 알림 문구·템플릿 저장 */

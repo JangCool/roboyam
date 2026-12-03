@@ -4,7 +4,7 @@
         서버 호출은 `useHotdealDomainApi`(`/api/admin/hotdeal-domains`). 시드는 서버 V122(링크 규칙 시드).
         - 맨 위 「어떤 링크에 어떤 규칙이 걸리나」 시험 칸: 링크를 넣으면 정규화한 호스트와 걸리는 규칙(접미사 일치 · 더 구체적인 규칙 우선 — `UtilHotdeal.match`)을 바로 보인다.
           `단축 → 최종` 처럼 화살표(→ · ->)나 공백으로 리디렉션 체인을 이어 넣으면 단계마다 판정하고 **체인의 어느 호스트든 차단이면 차단 > 제휴 > 없음**으로 최종 판정한다(서버 규칙 2). 예시 단추 둘.
-        - 표(작은 표라 한 번에 다 받고 화면에서 거른다): 도메인 · 규칙 Tag · 대형몰 · 같은 딜 쿼리 · 메모 · 수정자 · 수정 시각 · [고치기]·[지우기](useConfirmDialog). 위에 검색(도메인·메모·쿼리)·규칙 거르기.
+        - 표(작은 표라 한 번에 다 받고 화면에서 거른다): 도메인 · 규칙 Tag(제휴 규칙의 「수수료 받는 중」 `commissionActive` 가 켜져 있으면 옆에 작은 「수수료」 Tag) · 대형몰 · 같은 딜 쿼리 · 메모 · 수정자 · 수정 시각 · [고치기]·[지우기](useConfirmDialog). 위에 검색(도메인·메모·쿼리)·규칙 거르기.
         - [규칙 추가]/[고치기] → `HotdealDomainDialog` → 저장 → 토스트. **차단을 새로 만들거나 차단으로 바꿀 때**(또는 차단 규칙의 도메인을 바꿀 때) 먼저 `impact` 를 받아
           진행 중 글이 있으면 창 안에 「진행 중 글 N건 — 저장해도 글은 그대로, 핫딜 글 「차단 도메인 진행 중」에서 볼 수 있어요」 + [그래도 저장]. 0건이면 바로 저장. 저장 뒤 토스트에 그 목록 링크 안내.
         - 들어오는 길: `?new={host}` — 의심 후보 서랍 「이 몰 규칙 등록」. 규칙을 받은 뒤 추가 창을 그 도메인으로 채워 열고 주소에서 뗀다(권한이 없으면 무시).
@@ -93,7 +93,10 @@
                 </Column>
                 <Column :header="t('hotdeal.domain.col.rule')" style="min-width: 6rem">
                     <template #body="{ data }">
-                        <Tag v-if="data.rule" :value="ruleLabel(data.rule)" :severity="UtilHotdeal.ruleSeverity(data.rule)" class="text-[11px]!" />
+                        <span v-if="data.rule" class="inline-flex flex-wrap items-center gap-1">
+                            <Tag :value="ruleLabel(data.rule)" :severity="UtilHotdeal.ruleSeverity(data.rule)" class="text-[11px]!" />
+                            <Tag v-if="data.rule === 'AFFILIATE' && data.commissionActive" v-tooltip.top="t('hotdeal.domain.commissionTagTitle')" :value="t('hotdeal.domain.commissionTag')" severity="success" icon="pi pi-check" class="text-[10px]!" :aria-label="t('hotdeal.domain.commissionTagTitle')" />
+                        </span>
                         <span v-else class="text-[12px] text-muted-color">—</span>
                     </template>
                 </Column>

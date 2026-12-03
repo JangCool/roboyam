@@ -14,8 +14,11 @@ public final class HotdealAdminRequest {
     public record Action(String reason) {
     }
 
-    /** 링크 규칙 추가·고치기 — {@code rule} BLOCK · AFFILIATE · null(대형몰 표시만 — 그러면 {@code common} 필수) */
-    public record Domain(String domain, String rule, Boolean common, List<String> keyParams, String note) {
+    /**
+     * 링크 규칙 추가·고치기 — {@code rule} BLOCK · AFFILIATE · null(대형몰 표시만 — 그러면 {@code common} 필수).
+     * {@code commissionActive} 수수료 받는 중(최종 승인됨) — 제휴 규칙에서만 저장(다른 규칙이면 false). 빠지면 추가는 끔 · 고치기는 지금 값 그대로
+     */
+    public record Domain(String domain, String rule, Boolean common, List<String> keyParams, String note, Boolean commissionActive) {
     }
 
     /** 의심 후보 무시 — 메모 0~200자 */

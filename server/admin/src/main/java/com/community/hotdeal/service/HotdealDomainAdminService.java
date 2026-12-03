@@ -44,6 +44,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li><b>규칙</b>: BLOCK · AFFILIATE · null(대형몰 표시만 — 그러면 {@code common} 필수, 아니면 {@code 400 fields.common} — DB CHECK 와 같은 뜻). 모르는 값 {@code 400 fields.rule}.</li>
  *   <li><b>keyParams</b>: 같은 딜 키에 남길 쿼리 이름 — 이름 형식(영숫자·{@code _ - . []} 1~40자) · 최대 {@value DealDomainEntity#KEY_PARAMS_MAX}개 · 추적 파라미터 거절
  *       ({@link DealUrlKey#isTracking} — 같은 딜 키가 늘 지우는 목록과 같은 원천) · 같은 이름은 한 번. 어기면 {@code 400 fields.keyParams}.</li>
+ *   <li><b>수수료 받는 중</b>({@code commissionActive}, V298): 제휴 규칙에서만 저장하고 다른 규칙이면 false(검사 오류 없음). 빠지면 추가는 끔 · 고치기는 지금 값. 운영자 회원 계정 글의
+ *       공개 {@code affiliateCommission}(가젯 제휴 배지)이 읽을 때 본다 — 저장은 홈 {@code HOT_DEALS} 가젯 캐시도 비운다({@code HOTDEAL_RULES_SAVE}).</li>
  *   <li><b>메모</b> 0~100자({@code 400 fields.note}). 단축 주소 표시·쇼핑몰 이름(시드 칸)은 화면이 보내지 않으므로 그대로 둔다(규칙이 차단이 아니게 바뀌면 단축 주소 표시는 꺼진다).</li>
  *   <li><b>저장 뒤</b>: 이 서버의 규칙 사본({@link DealRuleBook})을 커밋 뒤 버린다 — 공개 서버는 사본 수명(15초) 안에 따라온다. 이미 올라간 글은 그대로다(규칙 7).</li>
  *   <li><b>영향 미리 보기</b>({@link #impact}): 상품·최종 호스트가 그 도메인(하위 도메인 포함)인 진행 중(ACTIVE·FLAGGED) 공개 글 수 + 최근 3개 — 저장하지 않는다.</li>
@@ -120,7 +122,8 @@ public class HotdealDomainAdminService {
             throw new HotdealDomainDuplicateException();
         }
         Instant now = now();
-        DealDomainEntity d = DealDomainEntity.create(ids.nextId(), c.domain(), c.rule(), c.common(), false, c.keyParams(), null, c.note(), actor.operatorId(), now);
+        DealDomainEntity d = DealDomainEntity.create(ids.nextId(), c.domain(), c.rule(), c.common(), false, c.keyParams(), null, c.note(),
+                Boolean.TRUE.equals(c.commissionActive()), actor.operatorId(), now);
         domains.persist(d);
         domains.flush();
         record(actor, AuditActions.HOTDEAL_DOMAIN_CREATE, d.getId(), null, snapshot(d));
@@ -140,7 +143,8 @@ public class HotdealDomainAdminService {
         if (!d.getDomain().equals(c.domain())) {
             d.rename(c.domain());
         }
-        d.change(c.rule(), c.common(), d.isShortener(), c.keyParams(), d.getStoreName(), c.note(), actor.operatorId(), now());
+        boolean commission = c.commissionActive() == null ? d.isCommissionActive() : c.commissionActive(); // 빠지면 지금 값(이 칸을 모르는 화면이 끄지 않게)
+        d.change(c.rule(), c.common(), d.isShortener(), c.keyParams(), d.getStoreName(), c.note(), commission, actor.operatorId(), now());
         domains.flush();
         Map<String, Object> after = snapshot(d);
         Map<String, Object> changedBefore = new LinkedHashMap<>();
@@ -173,7 +177,7 @@ public class HotdealDomainAdminService {
     // ── 검사 ──────────────────────────────────────────────────────────────
 
     /** 검사한 값 */
-    record Checked(String domain, String rule, boolean common, List<String> keyParams, String note) {
+    record Checked(String domain, String rule, boolean common, List<String> keyParams, String note, Boolean commissionActive) {
     }
 
     /** 칸 검사 — 도메인 → 규칙 → 대형몰 → 쿼리 이름 → 메모 차례로 모아 한 번에 400 */
@@ -210,7 +214,7 @@ public class HotdealDomainAdminService {
         if (!invalid.isEmpty()) {
             throw new ValidationException(invalid);
         }
-        return new Checked(domain, rule, common, keyParams, note);
+        return new Checked(domain, rule, common, keyParams, note, body == null ? null : body.commissionActive());
     }
 
     /** 쿼리 이름 검사 — 통과하면 {@code out} 에 채우고 null, 아니면 첫 문제 */
@@ -250,6 +254,7 @@ public class HotdealDomainAdminService {
         m.put("common", d.isCommon());
         m.put("keyParams", d.getKeyParams());
         m.put("note", d.getNote());
+        m.put("commissionActive", d.isCommissionActive());
         return m;
     }
 
@@ -265,7 +270,7 @@ public class HotdealDomainAdminService {
     }
 
     private HotdealRuleView.Domain view(DealDomainEntity d, Map<Long, String> names) {
-        return new HotdealRuleView.Domain(Long.toString(d.getId()), d.getDomain(), d.getRule(), d.isCommon(), d.getKeyParams(), d.getNote(),
+        return new HotdealRuleView.Domain(Long.toString(d.getId()), d.getDomain(), d.getRule(), d.isCommon(), d.getKeyParams(), d.getNote(), d.isCommissionActive(),
                 d.getUpdatedBy() == null ? null : names.get(d.getUpdatedBy()), d.getUpdatedAt());
     }
 

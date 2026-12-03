@@ -17,9 +17,11 @@ public final class HotdealRuleView {
      * 링크 규칙 한 줄.
      *
      * @param rule      BLOCK · AFFILIATE · null(대형몰 표시만)
+     * @param commissionActive 수수료 받는 중(최종 승인됨 — 제휴 규칙만 참일 수 있다, V298). 운영자 회원 계정 글의 가젯 제휴 배지에만 쓰인다
      * @param updatedBy 마지막으로 고친 운영자 이름(시드는 null)
      */
-    public record Domain(String id, String domain, String rule, boolean common, List<String> keyParams, String note, String updatedBy, Instant updatedAt) {
+    public record Domain(String id, String domain, String rule, boolean common, List<String> keyParams, String note, boolean commissionActive, String updatedBy,
+                         Instant updatedAt) {
     }
 
     /** 규칙 목록(도메인 차례, 쪽 없음) + 지금 제휴 링크 방식 */

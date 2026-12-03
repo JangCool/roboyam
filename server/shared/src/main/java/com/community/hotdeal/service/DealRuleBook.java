@@ -7,6 +7,7 @@ import com.community.hotdeal.repository.master.DealRuleRepositoryQDSL;
 import com.community.hotdeal.service.DealLinkJudge.ChainVerdict;
 import com.community.hotdeal.service.DealLinkJudge.DomainRule;
 import com.community.hotdeal.service.SiteAffiliateLinker.SiteStore;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -60,6 +61,11 @@ public class DealRuleBook implements CacheReloader {
     /** 지금 규칙으로 체인 판정 */
     public ChainVerdict judge(List<String> hosts) {
         return DealLinkJudge.judgeChain(hosts, snapshot().domains());
+    }
+
+    /** 지금 규칙으로 이 링크(처음·최종 호스트)에 걸린 제휴 규칙 중 하나라도 「수수료 받는 중」인가 */
+    public boolean commissionActive(String productHost, String finalHost) {
+        return DealLinkJudge.commissionActive(Arrays.asList(productHost, finalHost), snapshot().domains());
     }
 
     /** 지금 켠 사이트 제휴 몰 가운데 이 링크가 가는 몰 */

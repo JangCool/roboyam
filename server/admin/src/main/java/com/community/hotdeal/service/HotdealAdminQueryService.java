@@ -243,6 +243,7 @@ public class HotdealAdminQueryService {
                 s.autoExpireDays(), now);
         Map<Long, String> origins = queries.ogOrigins(dealById.values().stream().map(PostDealEntity::getOgImageId).filter(Objects::nonNull).distinct().toList());
         Map<Long, Integer> reports = posts.openReports(ids);
+        Set<Long> operatorAuthors = assembler.operatorAuthors(dealById.values(), s); // affiliateCommission — 작성자 판정은 한 번에
         Map<Long, com.community.bizapplication.repository.master.BizDealPostStore.SellerHidden> sellerHidden = bizDealPosts.sellerHidden(
                 dealById.values().stream().filter(PostDealEntity::isBusiness).map(PostDealEntity::getPostId).toList());
         List<Long> authorIds = rows.stream().map(AdminDealQueries.Row::authorId).filter(Objects::nonNull).distinct().toList();
@@ -261,7 +262,7 @@ public class HotdealAdminQueryService {
             boolean live0 = d.view(s.autoExpireDays(), now).live();
             int same = Math.max(0, live.getOrDefault(d.getProductUrlKey(), 0) - (live0 && r.publicPost() ? 1 : 0));
             PostDealView deal = assembler.view(d, r.likeCount(), counts.get(d.getPostId()), null, same, s, now,
-                    d.getOgImageId() == null ? null : origins.get(d.getOgImageId()));
+                    d.getOgImageId() == null ? null : origins.get(d.getOgImageId()), DealViewAssembler.byOperator(operatorAuthors, d));
             String blockedHost = !live0 ? null : blocked.contains(d.getProductHost()) ? d.getProductHost()
                     : d.getFinalHost() != null && blocked.contains(d.getFinalHost()) ? d.getFinalHost() : null;
             EffectiveBoard b = snap.board(r.boardId()).orElse(null);

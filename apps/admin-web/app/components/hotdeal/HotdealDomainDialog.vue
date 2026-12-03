@@ -1,7 +1,7 @@
 <template>
     <!--
         링크 규칙 추가·고치기 창 — 도메인(주소를 통째로 붙여도 된다) + **정규화 미리보기**(「coupang.com 으로 저장돼요」 — 소문자·스킴·www.·포트·경로를 뗀다, `UtilHotdeal.normalizeDomain`) ·
-        규칙 `SelectButton`(차단 · 제휴 · 없음) · 대형몰 `Checkbox`(규칙 없음이면 꼭 켜야 한다 — 계약 CHECK) · 같은 딜 판정 쿼리 `keyParams`(칩 입력, 선택) · 메모(0~100자).
+        규칙 `SelectButton`(차단 · 제휴 · 없음) · 제휴일 때만 「수수료 받는 중(최종 승인됨)」 `ToggleSwitch`(`commissionActive` — 처음 끔, 다른 규칙이면 숨기고 false 로 보낸다) · 대형몰 `Checkbox`(규칙 없음이면 꼭 켜야 한다 — 계약 CHECK) · 같은 딜 판정 쿼리 `keyParams`(칩 입력, 선택) · 메모(0~100자).
         같은 딜 판정 쿼리: Enter·쉼표로 칩을 더하고 칩의 ×로 뺀다. `prdNo=1&x=2` 처럼 붙여 넣으면 이름만 뗀다. 추적 파라미터(`utm_*` 등)는 늘 지워서 더할 수 없다(칸 아래 안내).
         **차단 미리 보기**: 부른 화면이 저장 전에 `impact`(이 도메인의 진행 중 글 N건)를 주면 창 안에 경고를 보이고 저장 단추가 「그래도 저장」이 된다. 도메인·규칙을 바꾸면 미리 보기를 지운다(`clear-impact`).
         화면 검사는 [저장]을 누른 뒤 보인다. 서버 칸 오류(`fields.domain` — 중복 409 포함 · `fields.common` · `fields.keyParams` · `fields.note`)는 그 칸 아래, 나머지는 창 안 한 줄. 서버 호출은 부른 화면이 한다.
@@ -18,6 +18,15 @@
                 <span :id="`${formId}-rule`" class="text-sm font-medium">{{ t('hotdeal.domain.ruleLabel') }}</span>
                 <SelectButton v-model="choice" :options="ruleOptions" option-label="label" option-value="value" :allow-empty="false" size="small" :disabled="busy" :aria-labelledby="`${formId}-rule`" class="self-start" />
                 <small class="text-xs leading-relaxed text-muted-color">{{ t(`hotdeal.domain.ruleHelp.${choice}`) }}</small>
+            </div>
+
+            <!-- 수수료 받는 중 — 제휴 규칙일 때만(가젯 제휴 배지 「제휴·수수료」/「제휴」) -->
+            <div v-if="choice === 'AFFILIATE'" class="flex flex-col gap-1">
+                <div class="flex items-center gap-3">
+                    <ToggleSwitch v-model="commission" :input-id="`${formId}-commission`" :disabled="busy" :aria-describedby="`${formId}-commission-help`" />
+                    <label :for="`${formId}-commission`" class="text-sm font-medium">{{ t('hotdeal.domain.commissionLabel') }}</label>
+                </div>
+                <small :id="`${formId}-commission-help`" class="text-xs leading-relaxed text-muted-color">{{ t('hotdeal.domain.commissionHelp') }}</small>
             </div>
 
             <div class="flex flex-col gap-1">
@@ -117,6 +126,8 @@ const formId = useId();
 const domain = ref('');
 const choice = ref<'BLOCK' | 'AFFILIATE' | 'NONE'>('BLOCK');
 const common = ref(false);
+/** 수수료 받는 중(제휴 규칙에서만 보이고 보낸다) */
+const commission = ref(false);
 const keyParams = ref<string[]>([]);
 const paramDraft = ref('');
 const paramProblem = ref<{ problem: KeyParamProblem; name: string } | null>(null);
@@ -129,6 +140,7 @@ watch(open, (isOpen) => {
     domain.value = it?.domain ?? props.initialDomain;
     choice.value = it ? UtilHotdeal.choiceOf(it.rule) : 'BLOCK';
     common.value = it?.common ?? false;
+    commission.value = it?.commissionActive ?? false;
     keyParams.value = [...(it?.keyParams ?? [])];
     paramDraft.value = '';
     paramProblem.value = null;
@@ -201,6 +213,6 @@ function submit(): void {
     addParams();
     tried.value = true;
     if (domainProblem.value || commonProblem.value || noteProblem.value || paramDraft.value.trim()) return;
-    emit('submit', { domain: domain.value.trim(), rule: UtilHotdeal.ruleOf(choice.value), common: common.value, keyParams: [...keyParams.value], note: note.value.trim() || null });
+    emit('submit', { domain: domain.value.trim(), rule: UtilHotdeal.ruleOf(choice.value), common: common.value, keyParams: [...keyParams.value], note: note.value.trim() || null, commissionActive: choice.value === 'AFFILIATE' && commission.value });
 }
 </script>

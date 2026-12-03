@@ -24,15 +24,24 @@ public final class DealLinkJudge {
     }
 
     /** 규칙 한 줄(사본) */
-    public record DomainRule(String domain, String rule, boolean common, boolean shortener, List<String> keyParams, String storeName) {
+    public record DomainRule(String domain, String rule, boolean common, boolean shortener, List<String> keyParams, String storeName, boolean commissionActive) {
 
         public DomainRule {
             keyParams = keyParams == null ? List.of() : List.copyOf(keyParams);
         }
+
+        /** 수수료 칸 없이(끔) */
+        public DomainRule(String domain, String rule, boolean common, boolean shortener, List<String> keyParams, String storeName) {
+            this(domain, rule, common, shortener, keyParams, storeName, false);
+        }
     }
 
-    /** 호스트 하나의 판정 */
-    public record HostVerdict(String host, String rule, boolean shortener, boolean common, String storeName, List<String> keyParams) {
+    /**
+     * 호스트 하나의 판정.
+     *
+     * @param commissionActive 이 호스트에 걸린 규칙(가장 구체적인 규칙 줄)이 제휴이고 「수수료 받는 중」인가(V298)
+     */
+    public record HostVerdict(String host, String rule, boolean shortener, boolean common, String storeName, List<String> keyParams, boolean commissionActive) {
     }
 
     /**
@@ -72,7 +81,18 @@ public final class DealLinkJudge {
         DomainRule keyed = matched.stream().filter(r -> !r.keyParams().isEmpty()).findFirst().orElse(null);
         boolean common = matched.stream().anyMatch(DomainRule::common); // 대형몰의 하위 도메인(제휴 단축 포함)도 대형몰
         return new HostVerdict(host, ruled == null ? null : ruled.rule(), ruled != null && ruled.shortener(), common,
-                named == null ? null : named.storeName(), keyed == null ? List.of() : keyed.keyParams());
+                named == null ? null : named.storeName(), keyed == null ? List.of() : keyed.keyParams(),
+                ruled != null && DealDomainEntity.AFFILIATE.equals(ruled.rule()) && ruled.commissionActive());
+    }
+
+    /**
+     * 제휴 「수수료 받는 중」 — 호스트들(처음·최종) 가운데 하나라도, 그 호스트에 걸린 규칙(가장 구체적인 규칙 줄 — {@link #judgeHost})이 제휴이고 수수료 받는 중이면 참.
+     * 공개 딜 보기 {@code affiliateCommission}(운영자 회원 계정 글)이 읽을 때 계산한다.
+     *
+     * @param hosts 정규화한 호스트(null 은 건너뛴다)
+     */
+    public static boolean commissionActive(List<String> hosts, Collection<DomainRule> rules) {
+        return hosts.stream().filter(Objects::nonNull).distinct().anyMatch(h -> judgeHost(h, rules).commissionActive());
     }
 
     /**
