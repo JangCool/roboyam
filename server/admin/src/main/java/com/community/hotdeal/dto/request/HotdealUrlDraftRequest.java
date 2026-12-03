@@ -30,9 +30,12 @@ public final class HotdealUrlDraftRequest {
      *
      * @param url      {@code <a href>} — http(s)
      * @param title    {@code <img alt>} 상품 이름(null 가능 — 앞뒤 공백을 떼고 글 제목 최대 길이로 자른다)
-     * @param imageUrl {@code <img src>} — https 만(null 가능, 우리 서버 OG 사본으로 복사한다)
+     * @param imageUrl    {@code <img src>} — https 만(null 가능, 우리 서버 OG 사본으로 복사한다)
+     * @param dealPrice   딜가(정수 원, null 가능 — 「페이지 소스로 만들기」가 소스에서 읽은 값). 음수면 {@code fields."snippets[i].dealPrice"}, 핫딜 설정 가격 상한을 넘으면 그 칸만 버린다
+     * @param normalPrice 정상가(정수 원, null 가능) — 딜가와 같은 규칙({@code fields."snippets[i].normalPrice"})
+     * @param stockState  재고({@code UNKNOWN·IN_STOCK·LOW·SOLD_OUT}, null 가능 — 그 밖의 값은 무시)
      */
-    public record Snippet(String url, String title, String imageUrl) {
+    public record Snippet(String url, String title, String imageUrl, Long dealPrice, Long normalPrice, String stockState) {
     }
 
     /** 그림 — 우리 서버 OG 사본 주소 */
