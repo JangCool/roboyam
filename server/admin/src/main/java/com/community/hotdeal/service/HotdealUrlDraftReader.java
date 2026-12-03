@@ -106,7 +106,8 @@ public class HotdealUrlDraftReader {
      *       얻는다. 처음 호스트·체인에 차단이 있으면 실패. <b>마지막 페이지가 4xx·5xx·HTML 아님·연결 실패여도 실패가 아니다</b> — 회원 핫딜 글 저장의 재판정과 같이 따라간
      *       호스트만 본다(게시 때 이 체인을 다시 판정한다).</li>
      *   <li><b>그림</b>: 코드의 {@code img src} 를 같은 안전한 가져오기 + OG 사본 규칙으로 복사. 실패하면 그림 없음(초안은 그대로).</li>
-     *   <li><b>제목</b>: 코드의 상품 이름(다듬어 자름) · <b>몰 이름</b>: 링크 규칙의 쇼핑몰 이름 → 판매처 호스트 · <b>가격</b>: 비움(운영자가 넣는다).</li>
+     *   <li><b>제목</b>: 코드의 상품 이름(다듬어 자름) · <b>몰 이름</b>: 링크 규칙의 쇼핑몰 이름 → 판매처 호스트 · <b>가격</b>: 여기서는 비움 — 「페이지 소스로 만들기」 줄의
+     *       딜가·정상가·재고는 만드는 일({@code HotdealUrlDraftWorker})이 코드 줄 원본 값에서 채운다(없으면 운영자가 넣는다).</li>
      * </ol>
      */
     public Read readSnippet(String url, String title, String imageSourceUrl, Instant now) {

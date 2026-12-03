@@ -188,7 +188,9 @@ public class HotdealUrlDraftAdminService {
                 urls.add(url);
             }
         }
-        Map<String, HotdealUrlDraftEntity.Snippet> snippets = snippets(body == null ? null : body.snippets(), fields);
+        List<HotdealUrlDraftRequest.Snippet> rawSnippets = body == null ? null : body.snippets();
+        long priceMax = rawSnippets == null || rawSnippets.isEmpty() ? Long.MAX_VALUE : readTx.execute(status -> dealSettings.current().priceMaxWon());
+        Map<String, HotdealUrlDraftEntity.Snippet> snippets = snippets(rawSnippets, priceMax, fields);
         urls.removeAll(snippets.keySet()); // 같은 주소가 둘 다에 있으면 코드 줄로 한 번만(쿠팡처럼 페이지를 못 읽는 몰이 실패하지 않게)
         int total = urls.size() + snippets.size();
         boolean snippetErrors = fields.keySet().stream().anyMatch(k -> k.startsWith("snippets["));
@@ -242,9 +244,11 @@ public class HotdealUrlDraftAdminService {
     /**
      * 쿠팡 파트너스 HTML 코드 줄 — 주소 → 원본 값(제목·그림이 둘 다 없어도 코드 줄 — 페이지를 읽지 않는다). 칸 오류는 보낸 목록의 차례로 {@code fields."snippets[i].url"}(http(s) ≤1000자 아님)·
      * {@code fields."snippets[i].imageUrl"}(https ≤1000자 아님). 제목은 오류 없이 다듬어 글 제목 최대 길이({@link ContentRules#TITLE_MAX})로 자른다.
-     * 같은 주소는 처음 줄만 남긴다.
+     * 같은 주소는 처음 줄만 남긴다. 「페이지 소스로 만들기」의 가격·재고: 딜가·정상가가 음수면 {@code fields."snippets[i].dealPrice"}·{@code ."normalPrice"}
+     * ({@code hotdeal.price.invalid} — 초안 고치기와 같은 검사), 핫딜 설정 가격 상한({@code priceMaxWon})을 넘으면 그 칸만 버리고(운영자가 넣는다 — 상한은 게시 때 다시 본다),
+     * 재고가 {@link DealFieldRules#STOCKS} 밖이면 무시한다.
      */
-    private static Map<String, HotdealUrlDraftEntity.Snippet> snippets(List<HotdealUrlDraftRequest.Snippet> raw, Map<String, MessageRef> fields) {
+    private static Map<String, HotdealUrlDraftEntity.Snippet> snippets(List<HotdealUrlDraftRequest.Snippet> raw, long priceMax, Map<String, MessageRef> fields) {
         Map<String, HotdealUrlDraftEntity.Snippet> out = new LinkedHashMap<>();
         if (raw == null) {
             return out;
@@ -263,12 +267,29 @@ public class HotdealUrlDraftAdminService {
                 fields.put("snippets[" + i + "].imageUrl", new MessageRef("hotdeal.draft.snippet.imageUrl", HotdealUrlDraftEntity.IMAGE_URL_MAX));
                 bad = true;
             }
+            Long dealPrice = s == null ? null : s.dealPrice();
+            Long normalPrice = s == null ? null : s.normalPrice();
+            if (dealPrice != null && dealPrice < 0) {
+                fields.put("snippets[" + i + "].dealPrice", new MessageRef("hotdeal.price.invalid"));
+                bad = true;
+            }
+            if (normalPrice != null && normalPrice < 0) {
+                fields.put("snippets[" + i + "].normalPrice", new MessageRef("hotdeal.price.invalid"));
+                bad = true;
+            }
             if (bad || out.containsKey(url)) {
                 continue;
             }
-            out.put(url, new HotdealUrlDraftEntity.Snippet(snippetTitle(s.title()), imageUrl));
+            String stock = blankToNull(s.stockState());
+            out.put(url, new HotdealUrlDraftEntity.Snippet(snippetTitle(s.title()), imageUrl, withinMax(dealPrice, priceMax), withinMax(normalPrice, priceMax),
+                    stock != null && DealFieldRules.STOCKS.contains(stock) ? stock : null));
         }
         return out;
+    }
+
+    /** 가격 상한 안이면 그대로, 넘으면 null(그 칸만 버린다) */
+    private static Long withinMax(Long price, long max) {
+        return price == null || price > max ? null : price;
     }
 
     /** 코드의 상품 이름 — 줄바꿈을 띄어쓰기로, 앞뒤 공백을 떼고 글 제목 최대 길이로(글자 단위) 자른다. 비면 null */

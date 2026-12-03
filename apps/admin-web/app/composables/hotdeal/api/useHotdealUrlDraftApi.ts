@@ -20,6 +20,7 @@ import type {
  *   - `POST   /api/admin/hotdeal-url-drafts` `{ urls, snippets?, boardId, ai }`(`urls` + `snippets` 합쳐 1~10건) → **201** 만드는 중 줄들(서버가 커밋 뒤 비동기로 읽고 PENDING/FAILED 로 바꾼다).
  *     `ai` = 소개까지 AI 로 쓸까(없으면 false — 소개는 빈칸). 응답 초안의 `useAi` 가 그 값(다시 시도도 따른다).
  *     `snippets` = HTML 코드에서 풀어낸 `{ url, title, imageUrl }`(쿠팡처럼 페이지 읽기를 막는 몰 — 링크 판정만 하고 페이지는 읽지 않는다).
+ *     [페이지 소스] 탭은 한 건에 `dealPrice`·`normalPrice`(정수 원)·`stockState` 를 더해 보낸다(소스 원본은 보내지 않는다 — 화면이 푼 값만).
  *     칸 오류 `fields.urls`(건수) · `fields."urls[i]"`(앞뒤 공백을 떼고 겹친 줄을 뺀 i번째 주소) · `fields."snippets[i].url|title|imageUrl"` · `fields.boardId`
  *   - `PUT    /api/admin/hotdeal-url-drafts/{id}` `UrlDraftDeal` → 고친 칸 저장(검수 대기만, 아니면 `409 HOTDEAL_DRAFT_STATE_CHANGED`). 칸 모양·길이만 본다(`fields."deal.*"`)
  *   - `POST   /api/admin/hotdeal-url-drafts/{id}/publish` `{ deal, checks }` → 운영자 회원 계정 이름으로 핫딜 글 게시. 회원 하루 글 수·같은 몰 간격 대신 하루 상한(`429 HOTDEAL_DRAFT_DAILY_LIMIT`).

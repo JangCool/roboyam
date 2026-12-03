@@ -80,7 +80,7 @@ public class HotdealUrlDraftEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private String publishChecks;
 
-    /** 쿠팡 파트너스 HTML 코드 줄의 원본 값(shared V296) — {@code {"title":…,"imageUrl":…}}, 일반 주소 줄은 null */
+    /** 코드 줄(쿠팡 파트너스 HTML 코드·페이지 소스)의 원본 값(shared V296) — {@code {"title","imageUrl","dealPrice","normalPrice","stockState"}}, 일반 주소 줄은 null */
     @JdbcTypeCode(SqlTypes.JSON)
     private String snippet;
 
@@ -131,10 +131,13 @@ public class HotdealUrlDraftEntity {
      * 쿠팡 파트너스 HTML 코드 줄의 원본 값(hotdeal-url-draft-contract 「쿠팡 파트너스 HTML 코드 붙여넣기」) — {@code snippet}(jsonb, shared V296) 칸에
      * {@code {"title":…,"imageUrl":…}} 로 담는다. 만든 뒤에도 지우지 않는다(다시 시도해도 코드 줄로 만든다). 응답에는 내보내지 않는다.
      *
-     * @param title    상품 이름(없으면 null)
-     * @param imageUrl 외부 그림 주소(https, 없으면 null) — 만드는 일이 우리 서버 OG 사본으로 복사한다
+     * @param title       상품 이름(없으면 null)
+     * @param imageUrl    외부 그림 주소(https, 없으면 null) — 만드는 일이 우리 서버 OG 사본으로 복사한다
+     * @param dealPrice   딜가(원, 없으면 null — 「페이지 소스로 만들기」가 소스에서 읽은 값). 만드는 일이 딜 칸에 그대로 채운다
+     * @param normalPrice 정상가(원, 없으면 null)
+     * @param stockState  재고({@code UNKNOWN·IN_STOCK·LOW·SOLD_OUT}, 없으면 null)
      */
-    public record Snippet(String title, String imageUrl) {
+    public record Snippet(String title, String imageUrl, Long dealPrice, Long normalPrice, String stockState) {
     }
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -146,6 +149,9 @@ public class HotdealUrlDraftEntity {
         Map<String, Object> value = new LinkedHashMap<>();
         value.put("title", snippet.title());
         value.put("imageUrl", snippet.imageUrl());
+        value.put("dealPrice", snippet.dealPrice());
+        value.put("normalPrice", snippet.normalPrice());
+        value.put("stockState", snippet.stockState());
         e.snippet = JSON.writeValueAsString(value);
         return e;
     }
@@ -160,10 +166,16 @@ public class HotdealUrlDraftEntity {
             if (node == null || !node.isObject()) {
                 return null;
             }
-            return new Snippet(text(node.get("title")), text(node.get("imageUrl")));
+            return new Snippet(text(node.get("title")), text(node.get("imageUrl")), number(node.get("dealPrice")), number(node.get("normalPrice")),
+                    text(node.get("stockState")));
         } catch (JacksonException e) {
             return null;
         }
+    }
+
+    /** 0 이상 정수만(V296 때 담은 줄엔 칸이 없다 — null) */
+    private static Long number(JsonNode node) {
+        return node == null || !node.isIntegralNumber() || !node.canConvertToLong() || node.longValue() < 0 ? null : node.longValue();
     }
 
     private static String text(JsonNode node) {

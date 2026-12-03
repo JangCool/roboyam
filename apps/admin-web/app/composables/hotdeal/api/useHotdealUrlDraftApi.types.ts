@@ -115,6 +115,14 @@ export interface UrlDraftSnippet {
     title: string | null;
     /** 안의 `<img src>` — https 만(`//` 로 시작하면 `https:` 를 붙인다), 아니면 null */
     imageUrl: string | null;
+    /**
+     * 아래 셋은 [페이지 소스] 탭에서만 보낸다(HTML 코드 건에는 없다 — 서버는 없으면 null). 화면이 소스의 JSON-LD·메타에서 푼 값이고, 서버는 딜 칸에 그대로 채운다
+     * (가격을 채우면 가격 기준은 비워 둔다 — 쿠팡 소스 가격은 와우 회원가일 수 있어 운영자가 고른다).
+     * 딜가·정상가 = 정수 원.
+     */
+    dealPrice?: number | null;
+    normalPrice?: number | null;
+    stockState?: DealStock | null;
 }
 
 export interface UrlDraftCreateRequest {

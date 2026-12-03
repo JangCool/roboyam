@@ -6,6 +6,9 @@
           만드는 중이 있는 동안 목록을 2.5초마다 다시 받는다. 서버 칸 오류(`urls`·`urls[i]`·`snippets[i].*`·`boardId`)는 주소 칸·게시판 칸 아래(그 값을 고치면 사라진다).
           쿠팡은 페이지 읽기를 막아(403) 파트너스 「블로그형」(HTML) 코드를 같은 칸에 붙인다 — 화면이 `<a href>`·`<img alt src>`·`<iframe src>` 를 풀어 `snippets` 로 보낸다(주소 줄과 합쳐 최대 10건, 미리 보기는 이름만).
           iframe 코드로만 풀린 건(이름·그림 없음)이 있으면 블로그형 코드를 붙이라고 amber 로 알린다. 쿠팡 주소의 `FETCH_FAILED` 실패 줄(목록·서랍)에는 HTML 코드로 넣으라는 안내를 덧붙인다.
+          입력 묶음 위 탭 [주소·코드](위 칸) · [페이지 소스]: 상품 페이지 소스(Ctrl+U 전체)를 붙이면 화면에서만 풀어(`UtilHotdealPageSource` — JSON-LD Product → og·메타) 미리 보기(이름·딜가·정상가·재고·상품 주소 호스트·그림 찾음)를 보이고,
+          [초안 만들기]·[AI 초안 만들기]는 풀어낸 칸만 `snippets` 한 건(`url` = 파트너스 링크(선택) 또는 소스의 상품 주소 + 딜가·정상가·재고)으로 보낸다 — 원본 소스는 보내지도 저장하지도 않고 성공하면 비운다.
+          아무것도 못 찾았거나 보낼 주소가 없으면 막는다. 쿠팡이면 가격을 채웠을 때 와우 회원가 안내, 파트너스 링크가 비었으면 수수료 안내(미리 보기 안).
         - 목록: 최근 200건 · 상태 탭(검수 대기 — 만드는 중 포함 · 게시됨 · 실패 + 건수 — 건수는 전체 기준) · 오른쪽 「오늘 게시 N / 상한」. 줄 = 그림 · 상품(제목, 없으면 주소)·쇼핑몰·호스트 · 딜가(없으면 「가격 입력」) · 상태 · 만든 때
           · (`hotdeal.manage`) 검수 대기·실패 줄 오른쪽 끝 휴지통 단추 = [삭제](서랍의 [삭제]와 같다 — 확인 창 뒤 `DELETE`, 줄을 빼고 그 초안 서랍이 열려 있으면 닫는다).
           · (`hotdeal.manage`) 여러 개 고르기(관리자 글 관리와 같은 방식): 검수 대기·실패 줄 왼쪽 체크칸 · 머리에 전체 고르기(지금 탭의 고를 수 있는 줄만, 일부 고름 표시).
@@ -26,8 +29,15 @@
 
         <!-- 주소 붙여 넣기 -->
         <AppGadget v-if="canManage" :title="t('hotdealDraft.inputTitle')">
-            <form class="flex flex-col gap-3" novalidate @submit.prevent="create(false)">
-                <div class="flex flex-col gap-1">
+            <!-- 넣는 방법 탭 — [주소·코드](주소 줄 + 파트너스 HTML 코드) · [페이지 소스](소스를 화면에서만 풀어 한 건). 게시판·단추 줄은 함께 쓴다 -->
+            <Tabs :value="inputTab" class="mb-3 min-w-0" @update:value="(v: string | number) => (inputTab = v === 'source' ? 'source' : 'links')">
+                <TabList :aria-label="t('hotdealDraft.inputTabs')">
+                    <Tab value="links"><span class="inline-flex items-center gap-1.5"><i class="pi pi-link text-xs" aria-hidden="true" />{{ t('hotdealDraft.tabLinks') }}</span></Tab>
+                    <Tab value="source"><span class="inline-flex items-center gap-1.5"><i class="pi pi-code text-xs" aria-hidden="true" />{{ t('hotdealDraft.tabSource') }}</span></Tab>
+                </TabList>
+            </Tabs>
+            <form class="flex flex-col gap-3" novalidate @submit.prevent="submit(false)">
+                <div v-if="inputTab === 'links'" class="flex flex-col gap-1">
                     <div class="flex items-baseline justify-between gap-2">
                         <label :for="`${uid}-urls`" class="text-sm font-medium">{{ t('hotdealDraft.urlsLabel') }}</label>
                         <span class="text-xs tabular-nums" :class="lines.tooMany ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ t('hotdealDraft.urlsCount', { n: lines.total, max: UtilHotdealUrlDraft.LINES_MAX }) }}</span>
@@ -58,6 +68,71 @@
                         <p class="m-0 leading-relaxed text-muted-color">{{ t('hotdealDraft.urlsHelpHtml') }}</p>
                     </div>
                 </div>
+                <!-- 페이지 소스 — 수백 KB 가 들어온다: 높이 고정(자동 늘리기 없음)·줄바꿈 없음·글자 수만, 푸는 일은 입력이 멈춘 뒤 한 번(`onSourceInput`) -->
+                <template v-else>
+                    <div class="flex flex-col gap-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <label :for="`${uid}-source`" class="text-sm font-medium">{{ t('hotdealDraft.sourceLabel') }}</label>
+                            <span class="text-xs tabular-nums text-muted-color">{{ t('hotdealDraft.sourceChars', { n: sourceText.length.toLocaleString(locale) }) }}</span>
+                        </div>
+                        <Textarea
+                            :id="`${uid}-source`"
+                            :model-value="sourceText"
+                            rows="6"
+                            wrap="off"
+                            fluid
+                            spellcheck="false"
+                            autocomplete="off"
+                            :placeholder="t('hotdealDraft.sourcePlaceholder')"
+                            :invalid="Boolean(sourceError)"
+                            :aria-describedby="`${uid}-source-msg`"
+                            class="resize-y font-mono text-[12px]!"
+                            @update:model-value="onSourceInput"
+                        />
+                        <div :id="`${uid}-source-msg`" class="flex flex-col gap-1.5 text-xs" aria-live="polite">
+                            <p v-if="sourceParsing" class="m-0 text-muted-color">{{ t('hotdealDraft.sourceReading') }}</p>
+                            <p v-else-if="sourceError" role="alert" class="m-0 text-red-600 dark:text-red-400">{{ sourceError }}</p>
+                            <!-- 풀린 결과 — 그림은 외부 주소라 직접 보이지 않는다(찾았는지만) -->
+                            <div v-if="sourceParsed && !sourceParsing" class="flex flex-col gap-1 rounded-md border border-(--line) px-3 py-2">
+                                <b class="text-[13px]">{{ t('hotdealDraft.sourcePreview') }}</b>
+                                <dl class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+                                    <dt class="text-muted-color">{{ t('hotdealDraft.field.titleLabel') }}</dt>
+                                    <dd class="m-0 break-words">{{ sourceParsed.title ?? '—' }}</dd>
+                                    <dt class="text-muted-color">{{ t('hotdealDraft.field.dealPriceLabel') }}</dt>
+                                    <dd class="m-0 tabular-nums">{{ UtilHotdealMessages.won(t, locale, sourceParsed.dealPrice) }}</dd>
+                                    <dt class="text-muted-color">{{ t('hotdealDraft.field.normalPriceLabel') }}</dt>
+                                    <dd class="m-0 tabular-nums">{{ UtilHotdealMessages.won(t, locale, sourceParsed.normalPrice) }}</dd>
+                                    <dt class="text-muted-color">{{ t('hotdealDraft.field.stockLabel') }}</dt>
+                                    <dd class="m-0">{{ sourceParsed.stockState ? t(`hotdeal.stockState.${sourceParsed.stockState}`) : '—' }}</dd>
+                                    <dt class="text-muted-color">{{ t('hotdealDraft.sourceHost') }}</dt>
+                                    <dd class="m-0 break-all font-mono">{{ UtilHotdealPageSource.host(sourceParsed.productUrl) || '—' }}</dd>
+                                    <dt class="text-muted-color">{{ t('hotdealDraft.sourceImage') }}</dt>
+                                    <dd class="m-0">{{ sourceParsed.imageUrl ? t('hotdealDraft.sourceImageFound') : t('hotdealDraft.sourceImageNone') }}</dd>
+                                </dl>
+                                <p v-if="sourceWowHint" class="m-0 text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.sourceCoupangWow') }}</p>
+                                <p v-if="sourcePartnerHint" class="m-0 text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.sourcePartnerMissing') }}</p>
+                            </div>
+                            <p class="m-0 leading-relaxed text-muted-color">{{ t('hotdealDraft.sourceHelp') }}</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label :for="`${uid}-partner`" class="text-sm font-medium">{{ t('hotdealDraft.partnerLabel') }}</label>
+                        <InputText
+                            :id="`${uid}-partner`"
+                            :model-value="partnerLink"
+                            inputmode="url"
+                            autocomplete="off"
+                            spellcheck="false"
+                            :placeholder="t('hotdealDraft.partnerPlaceholder')"
+                            :invalid="Boolean(partnerError)"
+                            :aria-describedby="`${uid}-partner-msg`"
+                            class="w-full max-w-2xl font-mono text-[13px]!"
+                            @update:model-value="onPartnerInput"
+                        />
+                        <p v-if="partnerError" :id="`${uid}-partner-msg`" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ partnerError }}</p>
+                        <p v-else :id="`${uid}-partner-msg`" class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.partnerHelp') }}</p>
+                    </div>
+                </template>
                 <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
                     <div class="flex min-w-0 flex-1 basis-56 flex-col gap-1">
                         <label :for="`${uid}-board`" class="text-sm font-medium">{{ t('hotdealDraft.boardLabel') }}</label>
@@ -81,18 +156,25 @@
                     <!-- 기본 = [초안 만들기](AI 없이 — 소개는 비운다) · 보조 = [AI 초안 만들기](소개까지 AI). 같은 검사·같은 건수 -->
                     <div class="flex w-full flex-wrap gap-2 sm:w-auto">
                         <Button
-                            v-tooltip.bottom="t('hotdealDraft.createAiHelp', { n: lines.total })"
+                            v-tooltip.bottom="t('hotdealDraft.createAiHelp', { n: inputTab === 'source' ? 1 : lines.total })"
                             type="button"
                             icon="pi pi-sparkles"
                             :label="t('hotdealDraft.createAi')"
                             severity="secondary"
                             variant="outlined"
-                            :disabled="!canCreate"
+                            :disabled="!canSubmit"
                             :loading="creatingMode === 'ai'"
                             class="flex-1 sm:flex-none"
-                            @click="create(true)"
+                            @click="submit(true)"
                         />
-                        <Button type="submit" icon="pi pi-file-edit" :label="t('hotdealDraft.create', { n: lines.total })" :disabled="!canCreate" :loading="creatingMode === 'plain'" class="flex-1 sm:flex-none" />
+                        <Button
+                            type="submit"
+                            icon="pi pi-file-edit"
+                            :label="inputTab === 'source' ? t('hotdealDraft.sourceCreate') : t('hotdealDraft.create', { n: lines.total })"
+                            :disabled="!canSubmit"
+                            :loading="creatingMode === 'plain'"
+                            class="flex-1 sm:flex-none"
+                        />
                     </div>
                 </div>
             </form>
@@ -275,8 +357,9 @@
 
 <script setup lang="ts">
 import type { ApiError } from '~/composables/common/useApiClient';
-import type { UrlDraft, UrlDraftBoardOption, UrlDraftChecks, UrlDraftListView, UrlDraftPrefix, UrlDraftTab } from '~/composables/hotdeal/api/useHotdealUrlDraftApi.types';
+import type { UrlDraft, UrlDraftBoardOption, UrlDraftChecks, UrlDraftListView, UrlDraftPrefix, UrlDraftSnippet, UrlDraftTab } from '~/composables/hotdeal/api/useHotdealUrlDraftApi.types';
 import UtilHotdealMessages from '~/utils/util-hotdeal-messages';
+import UtilHotdealPageSource, { type PageSourceProduct } from '~/utils/util-hotdeal-page-source';
 import UtilHotdealUrlDraft, { type DraftDealForm, type DraftField } from '~/utils/util-hotdeal-url-draft';
 import UtilHotdealUrlDraftMessages from '~/utils/util-hotdeal-url-draft-messages';
 
@@ -357,6 +440,123 @@ async function create(ai: boolean): Promise<void> {
         if (urls || board) createRejected.value = { text: urlsText.value, boardId: boardId.value, urls, board };
         else toast.error(t('hotdealDraft.createFailed', { reason: error.message }), 8000);
         // 고른 게시판이 그 사이 꺼졌을 수 있다 — 목록을 다시 받는다
+        if (board) void loadBoards();
+    } finally {
+        creatingMode.value = null;
+    }
+}
+
+/* ── 페이지 소스(계약 「페이지 소스로 만들기」) ── */
+
+/** 넣는 방법 탭 — 게시판·단추 줄은 함께 쓴다 */
+const inputTab = ref<'links' | 'source'>('links');
+/**
+ * 붙여 넣은 소스 — 수백 KB 라 깊은 반응형으로 두지 않는다. 운영자 계정 정보가 섞여 있어 서버로 보내지도 저장하지도 않고,
+ * 만들기에 성공하면·화면을 떠나면 비운다(풀어낸 칸만 `snippets` 한 건으로 보낸다).
+ */
+const sourceText = shallowRef('');
+const sourceParsed = shallowRef<PageSourceProduct | null>(null);
+/** 입력이 멈추기를 기다리는 중(이때는 막는 문구·미리 보기를 보이지 않는다) */
+const sourceParsing = ref(false);
+const SOURCE_PARSE_MS = 250;
+let sourceTimer: ReturnType<typeof setTimeout> | null = null;
+const partnerLink = ref('');
+const partnerTrimmed = computed(() => partnerLink.value.trim());
+/** 만들기 서버 칸 오류 — 소스 칸 아래(`snippets…`) · 파트너스 링크 아래(그 링크로 보낸 `snippets[0].url`). 그 칸을 고치면 지운다 */
+const sourceRejected = ref<{ source: string; partner: string } | null>(null);
+
+function clearSourceTimer(): void {
+    if (sourceTimer) clearTimeout(sourceTimer);
+    sourceTimer = null;
+}
+
+/** 소스 입력 — 멈춘 뒤 한 번만 푼다(붙여 넣기 한 번이면 한 번) */
+function onSourceInput(value: string | undefined): void {
+    sourceText.value = value ?? '';
+    if (sourceRejected.value?.source) sourceRejected.value = { ...sourceRejected.value, source: '' };
+    clearSourceTimer();
+    if (!sourceText.value.trim()) {
+        sourceParsed.value = null;
+        sourceParsing.value = false;
+        return;
+    }
+    sourceParsing.value = true;
+    sourceTimer = setTimeout(() => {
+        sourceTimer = null;
+        sourceParsed.value = UtilHotdealPageSource.parse(sourceText.value);
+        sourceParsing.value = false;
+    }, SOURCE_PARSE_MS);
+}
+
+function onPartnerInput(value: string | undefined): void {
+    partnerLink.value = value ?? '';
+    if (sourceRejected.value?.partner) sourceRejected.value = { ...sourceRejected.value, partner: '' };
+}
+
+/** 소스·풀린 값을 메모리에서 지운다 */
+function clearSource(): void {
+    clearSourceTimer();
+    sourceText.value = '';
+    sourceParsed.value = null;
+    sourceParsing.value = false;
+}
+
+/** 보낼 주소 — 파트너스 링크가 있으면 그것, 없으면 소스의 상품 주소 */
+const sourceUrl = computed(() => partnerTrimmed.value || sourceParsed.value?.productUrl || '');
+const partnerError = computed(() => (partnerTrimmed.value && !UtilHotdealUrlDraft.isHttpUrl(partnerTrimmed.value) ? t('hotdealDraft.partnerInvalid') : (sourceRejected.value?.partner ?? '')));
+/** 소스 칸 아래 막는 글 — 아무것도 못 찾음 · 보낼 주소 없음 · 서버 칸 오류 */
+const sourceError = computed(() => {
+    if (!sourceText.value.trim() || sourceParsing.value) return '';
+    if (!sourceParsed.value) return t('hotdealDraft.sourceNotFound');
+    if (!sourceUrl.value) return t('hotdealDraft.sourceUrlMissing');
+    return sourceRejected.value?.source ?? '';
+});
+/** 쿠팡 소스·링크 — 가격이 채워졌으면 와우 회원가 안내, 파트너스 링크가 비었으면 수수료 안내 */
+const sourceCoupang = computed(() => Boolean(sourceParsed.value) && (UtilHotdealPageSource.isCoupang(sourceParsed.value?.productUrl) || UtilHotdealPageSource.isCoupang(partnerTrimmed.value)));
+const sourceWowHint = computed(() => sourceCoupang.value && (sourceParsed.value?.dealPrice != null || sourceParsed.value?.normalPrice != null));
+const sourcePartnerHint = computed(() => sourceCoupang.value && !partnerTrimmed.value);
+const canCreateSource = computed(() => canManage.value && creatingMode.value === null && !sourceParsing.value && Boolean(sourceParsed.value) && Boolean(sourceUrl.value) && !sourceError.value && !partnerError.value && Boolean(boardId.value));
+
+const canSubmit = computed(() => (inputTab.value === 'source' ? canCreateSource.value : canCreate.value));
+function submit(ai: boolean): void {
+    void (inputTab.value === 'source' ? createFromSource(ai) : create(ai));
+}
+
+/** 페이지 소스로 초안 한 건 — 풀어낸 칸만 `snippets` 한 건으로(원본 소스는 보내지 않는다). 성공하면 소스·파트너스 링크를 비운다 */
+async function createFromSource(ai: boolean): Promise<void> {
+    const found = sourceParsed.value;
+    if (!canCreateSource.value || !found) return;
+    creatingMode.value = ai ? 'ai' : 'plain';
+    const viaPartner = Boolean(partnerTrimmed.value);
+    const snippet: UrlDraftSnippet = {
+        url: sourceUrl.value,
+        title: found.title,
+        imageUrl: found.imageUrl,
+        dealPrice: found.dealPrice,
+        normalPrice: found.normalPrice,
+        stockState: found.stockState,
+    };
+    try {
+        const made = await api.create({ urls: [], snippets: [snippet], boardId: boardId.value, ai });
+        clearSource();
+        partnerLink.value = '';
+        sourceRejected.value = null;
+        createRejected.value = null;
+        setTab('PENDING');
+        toast.success(t('hotdealDraft.created', { n: made.length }), 4000);
+        await load(true);
+    } catch (e) {
+        const error = errorOf(e);
+        const fields = error.code === 'VALIDATION' ? (error.fields ?? {}) : {};
+        const partner = viaPartner ? (fields['snippets[0].url'] ?? '') : '';
+        const source = Object.entries(fields)
+            .filter(([path]) => path !== 'boardId' && !(viaPartner && path === 'snippets[0].url'))
+            .map(([, message]) => message)
+            .join(' ');
+        const board = fields.boardId ?? '';
+        if (source || partner) sourceRejected.value = { source, partner };
+        if (board) createRejected.value = { text: urlsText.value, boardId: boardId.value, urls: '', board };
+        if (!source && !partner && !board) toast.error(t('hotdealDraft.createFailed', { reason: error.message }), 8000);
         if (board) void loadBoards();
     } finally {
         creatingMode.value = null;
@@ -462,6 +662,8 @@ watch(hasGenerating, (on) => {
 onBeforeUnmount(() => {
     seq++;
     stopPoll();
+    // 붙여 넣은 소스(운영자 계정 정보가 섞여 있다)를 메모리에 남기지 않는다
+    clearSource();
 });
 
 onMounted(() => {
