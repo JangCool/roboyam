@@ -65,6 +65,8 @@ export default {
     adultBoardsHint: '비우면 모든 성인 전용 게시판의 글을 보여요. 게시판 설정에서 「성인 전용 게시판」을 켠 게시판만 고를 수 있어요.',
     adultBoardsEmpty: '성인 전용 게시판이 없어요',
     hotDealThumbnailsHint: '끄면 사진 없이 제목과 쇼핑몰·가격 두 줄로 보여요.',
+    hotDealNewBadge: '새 글 N 보이기',
+    hotDealNewBadgeHint: '켜면 새 글 제목 끝에 N 을 붙여요. 몇 시간까지 새 글로 볼지는 사이트 설정의 「새 글」 기준을 따라요.',
     settingsLead_POST_LIST: '어느 게시판의 글을 어떤 차례로 몇 개 보일지 정해요.',
     settingsLead_GALLERY: '어느 게시판의 사진·영상 글을 몇 개 보일지 정해요. 최신 글부터 보여요.',
     settingsLead_BOARD_CARDS: '카드로 보일 게시판과 카드마다 보일 글 수를 정해요. 카드마다 대표 글 하나와 최신 글 제목이 보여요.',

@@ -1,6 +1,6 @@
 <template>
     <!--
-        핫딜 가젯(`HOT_DEALS` — `hotdeal-contract.md` 「가젯 `HOT_DEALS` 설정」) — 진행 중인 핫딜을 가격 줄 작은 목록으로(썸네일 · 배지 · 제목 · 몰 이름 · 할인율 · 딜가 · 정상가 · 배송비). 설정 `thumbnails` 를 끄면 사진 없이 두 줄.
+        핫딜 가젯(`HOT_DEALS` — `hotdeal-contract.md` 「가젯 `HOT_DEALS` 설정」) — 진행 중인 핫딜을 가격 줄 작은 목록으로(썸네일 · 배지 · 제목 · 몰 이름 · 할인율 · 딜가 · 정상가 · 배송비). 설정 `thumbnails` 를 끄면 사진 없이 두 줄, `newBadge` 를 끄면 새 글 N 없음(기준 시간은 사이트 「새 글」 설정).
         줄은 서버가 가젯 설정(`boards`·`sort`·`count`)대로 골라 `data.items` 에 싣는다(컴포넌트는 서버를 부르지 않는다). 줄 모양은 핫딜 목록 줄(`HotdealRowItem compact`)과 같다.
         「더보기」는 다른 가젯처럼 머리 오른쪽(사용자 2026-11-15 — 목록 아래 「핫딜 더 보기 →」 줄을 없애 가젯 높이를 줄였다). 갈 곳은 서버 `data.more.to` 가 있으면 그것,
           그다음 가젯 `more.to`(운영자 꾸미기), 둘 다 없으면 설정 게시판 첫 번째 → 비었으면(모든 핫딜 게시판) 첫 줄의 게시판. 이름은 운영자 `more.label`, 없으면 틀의 기본(「더보기」).
@@ -9,7 +9,7 @@
     <GadgetFrame :gadget="frameGadget" :empty="gadget.empty || items.length === 0" empty-icon="pi pi-tag" :ghost="fillOn">
         <ul class="m-0 list-none divide-y divide-surface p-0" data-testid="home-hot-deals">
             <li v-for="row in fill.rows" :key="row.id" v-bind="UtilGadgetGhost.attrs(fill.ghosts.has(row))">
-                <HotdealRowItem :row="row" :new-post-hours="display.newPostHours" compact :thumb="thumbnails" class="gadget-hover" />
+                <HotdealRowItem :row="row" :new-post-hours="newBadge ? display.newPostHours : 0" compact :thumb="thumbnails" class="gadget-hover" />
             </li>
             <!-- 줄이 하나도 없을 때의 자리 줄 — 좁은 핫딜 줄(`HotdealRowItem compact`)과 같은 상자(위아래 8px · 사진 48px · 제목 한 줄 · 몰 이름·가격 줄) -->
             <li v-for="n in blank" :key="`ghost-${n}`" v-bind="UtilGadgetGhost.attrs(true)">
@@ -43,6 +43,8 @@ const { display } = useBoardDisplay();
 const items = computed(() => UtilGadget.hotDealItems(props.gadget.data));
 /** 줄 사진 — 설정 `thumbnails`(기본 켬) */
 const thumbnails = computed(() => UtilGadget.hotDealsConfig(props.gadget.config).thumbnails);
+/** 새 글 N — 설정 `newBadge`(기본 켬) */
+const newBadge = computed(() => UtilGadget.hotDealsConfig(props.gadget.config).newBadge);
 /**
  * 꽉 찬 높이(사용자 2026-12-02) — 격자 모양이면 설정 `count` 만큼 줄이 다 찼을 때의 높이를 지킨다: 모자란 줄은 마지막 줄을 본뜬 보이지 않는 자리 줄(딜 사진·아바타는 비운다),
  * 하나도 없으면 같은 상자의 자리 줄 `count` 개 + 빈 문구는 그 위에 겹친다(`GadgetFrame` `ghost`). 한 열(모바일)은 그대로

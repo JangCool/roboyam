@@ -64,6 +64,8 @@ export default {
     adultBoardsHint: 'Leave empty to show posts from every adults-only board. Only boards with “Adults-only board” turned on can be picked.',
     adultBoardsEmpty: 'No adults-only boards',
     hotDealThumbnailsHint: 'Turn off to show only the title and the store and price line.',
+    hotDealNewBadge: 'Show N on new posts',
+    hotDealNewBadgeHint: 'Adds N after the title of new posts. How long a post counts as new follows the site’s “new post” setting.',
     settingsLead_POST_LIST: 'Choose which boards to show posts from, in what order and how many.',
     settingsLead_GALLERY: 'Choose which boards to show photo and video posts from and how many. Newest first.',
     settingsLead_BOARD_CARDS: 'Choose the boards to show as cards and how many posts each card lists. Each card shows one featured post and the latest titles.',

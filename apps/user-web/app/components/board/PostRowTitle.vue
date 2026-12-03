@@ -1,7 +1,8 @@
 <template>
     <!-- 글 줄의 제목 부분 — [칩: (소모임 상세면 공개 라벨) · 말머리 · 처리 상태 · 19 — `chips` 일 때만] · 비밀글 자물쇠 · 제목 · 투표 칩 · 이미지 표시 · [댓글 수] · 새 글. 세 가지 목록 모양(LIST·CARD·GALLERY)·고정 공지·최신/인기 등 피드 줄이 같이 쓴다.
-         처리 상태·비밀글은 줄에 그 칸이 있을 때만(운영 게시판 — 섞인 목록에서는 서버가 비밀글을 빼고, 상태가 꺼진 게시판은 칸이 없다) -->
-    <span>
+         처리 상태·비밀글은 줄에 그 칸이 있을 때만(운영 게시판 — 섞인 목록에서는 서버가 비밀글을 빼고, 상태가 꺼진 게시판은 칸이 없다).
+         `truncate` 면 한 줄로 두고 제목 글자만 말줄임 — 앞뒤 표시(칩·자물쇠·투표·사진·댓글 수·새 글 N)는 잘리지 않는다(핫딜 가젯 — 사용자 2026-12-03) -->
+    <span :class="truncate ? 'row-title-truncate flex min-w-0 items-center' : undefined">
         <i v-if="row.pinned && pinnedMark" class="pi pi-thumbtack mr-1 text-xs text-muted-color" aria-hidden="true" />
         <span v-if="row.pinned && pinnedMark" class="sr-only">{{ t('board.pinned') }}</span>
         <!-- 칩(소모임 공개 라벨·말머리·처리 상태·19) — 「제목 앞」(`BEFORE`)일 때만 여기, 제목 위·닉네임 아래면 목록이 칩 줄(`PostRowFrame`)로 따로 그리고 `chips` 를 끈다 -->
@@ -56,6 +57,8 @@ interface Props {
     chips?: boolean;
     /** 댓글 수를 대괄호 없이 숫자만(데스크톱 게시판 목록 A 방식 — 사용자 시안 2026-11-12) */
     plainCount?: boolean;
+    /** 한 줄 말줄임 — 제목 글자만 줄이고 앞뒤 표시(새 글 N 등)는 늘 보인다. 바깥에서 `line-clamp-1` 로 자르면 끝의 N 이 같이 잘린다 */
+    truncate?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -65,6 +68,7 @@ const props = withDefaults(defineProps<Props>(), {
     tokens: () => [],
     chips: true,
     plainCount: false,
+    truncate: false,
 });
 
 const { t } = useI18n();
@@ -82,5 +86,16 @@ const isNew = computed(() => UtilPost.isNew(props.row.createdAt, props.newPostHo
     overflow: hidden;
     vertical-align: middle;
     vertical-align: calc(0.5cap - 0.5rem);
+}
+/* 한 줄 말줄임(`truncate`) — 앞뒤 표시는 줄지 않고 제목 글자만 줄어 말줄임표. 새 글 원은 줄 상자 가운데(flex 라 `vertical-align` 은 안 먹는다) */
+.row-title-truncate > * {
+    flex-shrink: 0;
+}
+.row-title-truncate > .post-row-title {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 </style>
