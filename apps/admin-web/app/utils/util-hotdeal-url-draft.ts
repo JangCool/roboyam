@@ -69,6 +69,8 @@ export interface UrlLinesCheck {
     duplicates: number;
     /** HTML 코드 안 링크 중 http(s) 가 아니라 뺀 수 */
     ignoredLinks: number;
+    /** `<iframe src>` 로만 풀려 이름·그림이 없는 건수(파트너스 iframe 코드 — 블로그형 코드를 붙이라고 알린다) */
+    frameOnly: number;
     /** 빈 줄이 아닌 줄 수(HTML 밖) */
     filled: number;
     /** 보낼 건수 = `urls` + `snippets` */
@@ -93,7 +95,7 @@ export default class UtilHotdealUrlDraft {
     static readonly DAILY_LIMIT_MAX = 200;
     static readonly STORE_NAME_MAX = 40;
     static readonly NOTE_MAX = UtilHotdeal.NOTE_MAX;
-    static readonly TABS: readonly UrlDraftTab[] = ['PENDING', 'PUBLISHED', 'FAILED', 'DISCARDED'];
+    static readonly TABS: readonly UrlDraftTab[] = ['PENDING', 'PUBLISHED', 'FAILED'];
     static readonly SHIPPING_MODES: readonly DraftShippingMode[] = ['FREE', 'UNKNOWN', 'PAID'];
     static readonly STOCKS: readonly DealStock[] = ['UNKNOWN', 'IN_STOCK', 'LOW', 'SOLD_OUT'];
     static readonly PRICE_BASES: readonly DealPriceBasis[] = ['LISTED', 'COUPON', 'CARD', 'MEMBER', 'OVERSEAS'];
@@ -109,7 +111,7 @@ export default class UtilHotdealUrlDraft {
      */
     static checkLines(text: string): UrlLinesCheck {
         const html = HTML_TAG.test(text);
-        const parsed = html ? UtilHotdealUrlDraft.parseSnippets(text) : { snippets: [], ignored: 0, duplicates: 0 };
+        const parsed = html ? UtilHotdealUrlDraft.parseSnippets(text) : { snippets: [], ignored: 0, duplicates: 0, frameOnly: 0 };
         const snippetUrls = new Set(parsed.snippets.map((s) => s.url));
         const urls: string[] = [];
         const invalidLines: number[] = [];
@@ -127,20 +129,22 @@ export default class UtilHotdealUrlDraft {
             else urls.push(line);
         });
         const total = urls.length + parsed.snippets.length;
-        return { urls, snippets: parsed.snippets, invalidLines, duplicates, ignoredLinks: parsed.ignored, filled, total, tooMany: total > UtilHotdealUrlDraft.LINES_MAX };
+        return { urls, snippets: parsed.snippets, invalidLines, duplicates, ignoredLinks: parsed.ignored, frameOnly: parsed.frameOnly, filled, total, tooMany: total > UtilHotdealUrlDraft.LINES_MAX };
     }
 
     /**
      * HTML 코드 → 건 목록. 문서 차례대로 `<a href>` 마다 `{url: href, title: 안의 <img alt>(없으면 링크 글자, 비면 null), imageUrl: 안의 <img src>}`,
      * `<iframe src>` 는 주소만. http(s) 가 아닌 링크는 빼고 센다(`ignored`). 같은 주소가 또 나오면 빈 이름·그림만 채우고 센다(`duplicates`).
+     * `<iframe>` 에서 나왔고 끝까지 이름·그림이 비었으면 센다(`frameOnly` — 파트너스 iframe 코드에는 이름·그림이 없다).
      * 화면(브라우저)에서만 푼다 — `DOMParser` 가 없으면 빈 결과. 파싱만 하고 문서에 붙이지 않으므로 스크립트·그림을 불러오지 않는다.
      * @param {string} text - 붙여 넣은 글.
      */
-    static parseSnippets(text: string): { snippets: UrlDraftSnippet[]; ignored: number; duplicates: number } {
+    static parseSnippets(text: string): { snippets: UrlDraftSnippet[]; ignored: number; duplicates: number; frameOnly: number } {
         const snippets: UrlDraftSnippet[] = [];
+        const frameUrls = new Set<string>();
         let ignored = 0;
         let duplicates = 0;
-        if (typeof DOMParser === 'undefined') return { snippets, ignored, duplicates };
+        if (typeof DOMParser === 'undefined') return { snippets, ignored, duplicates, frameOnly: 0 };
         const doc = new DOMParser().parseFromString(text, 'text/html');
         doc.querySelectorAll('a, iframe').forEach((el) => {
             const frame = el.tagName === 'IFRAME';
@@ -150,6 +154,7 @@ export default class UtilHotdealUrlDraft {
                 ignored++;
                 return;
             }
+            if (frame) frameUrls.add(url);
             const img = frame ? null : el.querySelector('img');
             const title = frame ? null : UtilHotdealUrlDraft.snippetTitle(img?.getAttribute('alt')) || UtilHotdealUrlDraft.snippetTitle(el.textContent);
             const imageUrl = UtilHotdealUrlDraft.httpsImageUrl(img?.getAttribute('src'));
@@ -162,7 +167,8 @@ export default class UtilHotdealUrlDraft {
             }
             snippets.push({ url, title, imageUrl });
         });
-        return { snippets, ignored, duplicates };
+        const frameOnly = snippets.filter((s) => frameUrls.has(s.url) && !s.title && !s.imageUrl).length;
+        return { snippets, ignored, duplicates, frameOnly };
     }
 
     /** 코드의 이름 — 공백을 하나로 모으고 앞뒤를 뗀다. 비었거나 주소 자체(`<a>https://…</a>`)면 null */

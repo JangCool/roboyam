@@ -70,7 +70,8 @@ import org.springframework.web.multipart.MultipartFile;
  *       제목·소개·말머리는 공개 글쓰기와 같은 판정({@link HotdealDraftPostWriter}). 회원 하루 핫딜 수·같은 몰 간격은 보지 않고 이 화면의 하루 상한(한국 시각 하루, 게시 건수 —
  *       429 {@code HOTDEAL_DRAFT_DAILY_LIMIT})을 본다. 글쓴이 = 설정한 운영자 회원 계정(없거나 힘이 멈췄으면 409 {@code HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE}).
  *       감사 {@code HOTDEAL_DRAFT_PUBLISH}.</li>
- *   <li><b>버리기</b>(검수 대기·실패) 감사 {@code HOTDEAL_DRAFT_DISCARD} · <b>다시 시도</b>(실패 → 만드는 중) · <b>AI 다시 쓰기</b>(검수 대기, 저장하지 않음 — 못 쓰면 503
+ *   <li><b>삭제</b>(검수 대기·실패만 — 만드는 중·게시됨은 409 {@code HOTDEAL_DRAFT_STATE_CHANGED}) 줄을 잠그고 지운다 · 감사 {@code HOTDEAL_DRAFT_DELETE}.
+ *       그림 사본은 OG 사본 정리 배치가 고아로 치운다 · <b>다시 시도</b>(실패 → 만드는 중) · <b>AI 다시 쓰기</b>(검수 대기, 저장하지 않음 — 못 쓰면 503
  *       {@code HOTDEAL_DRAFT_AI_UNAVAILABLE}) · <b>그림 올리기</b>(OG 사본 규칙 — 우리 서버 사본 주소).</li>
  *   <li><b>설정</b>: 글쓴이(살아 있는 운영자 회원 계정) · 하루 상한 1~200(기본 50). 기존 핫딜 설정과 따로 저장 · 감사 {@code HOTDEAL_DRAFT_SETTINGS_UPDATE}(대상 HOTDEAL_SETTINGS · 1).</li>
  * </ul>
@@ -160,7 +161,6 @@ public class HotdealUrlDraftAdminService {
             counts.put("PENDING", byStatus.get(HotdealUrlDraftStatus.PENDING) + byStatus.get(HotdealUrlDraftStatus.GENERATING));
             counts.put("PUBLISHED", byStatus.get(HotdealUrlDraftStatus.PUBLISHED));
             counts.put("FAILED", byStatus.get(HotdealUrlDraftStatus.FAILED));
-            counts.put("DISCARDED", byStatus.get(HotdealUrlDraftStatus.DISCARDED));
             DealSettingsStore.UrlDraftSettings s = settingsStore.urlDraft();
             DealSettings deal = dealSettings.current();
             return new HotdealUrlDraftView.ListView(views(rows, s.authorMemberId()), counts, todayPublished(now()), s.dailyLimit(), deal.discountWarnPercent(),
@@ -324,22 +324,27 @@ public class HotdealUrlDraftAdminService {
         return ServiceTime.dateOf(now).atStartOfDay(ServiceTime.ZONE).toInstant();
     }
 
-    // ── 버리기 · 다시 시도 · AI 다시 쓰기 · 그림 ────────────────────────────
+    // ── 삭제 · 다시 시도 · AI 다시 쓰기 · 그림 ─────────────────────────────
 
-    public HotdealUrlDraftView.Draft discard(AdminActor actor, String idText) {
+    /**
+     * 검수 대기·실패 초안을 지운다 — 줄을 잠그고 상태를 본 뒤 지운다. 만드는 중(다시 시도 직후 포함 — 만드는 일이 결과를 쓰려는 줄)·게시됨(기록으로 남긴다)은 409.
+     * 만드는 일은 집기(조건부 UPDATE)·다시 읽기·결과 쓰기(잠금 뒤 다시 읽기)에서 줄이 없으면 조용히 넘어간다. 그림 사본은 OG 사본 정리 배치가 고아로 치운다.
+     */
+    public void delete(AdminActor actor, String idText) {
         long id = requireId(idText);
-        HotdealUrlDraftEntity row = tx.execute(status -> {
+        tx.executeWithoutResult(status -> {
             HotdealUrlDraftEntity d = drafts.findWithLockById(id).orElseThrow(HotdealDraftNotFoundException::new);
             if (d.getStatus() != HotdealUrlDraftStatus.PENDING && d.getStatus() != HotdealUrlDraftStatus.FAILED) {
                 throw new HotdealDraftStateChangedException();
             }
             String was = d.getStatus().name();
-            d.discard(now());
-            audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.HOTDEAL_DRAFT_DISCARD, AuditResult.SUCCESS).target(TARGET, Long.toString(id))
-                    .with("from", was).with("productHost", d.getProductHost()).with("boardId", Long.toString(d.getBoardId())));
-            return d;
+            String productHost = d.getProductHost();
+            long boardId = d.getBoardId();
+            drafts.delete(d);
+            drafts.flush();
+            audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.HOTDEAL_DRAFT_DELETE, AuditResult.SUCCESS).target(TARGET, Long.toString(id))
+                    .with("status", was).with("productHost", productHost).with("boardId", Long.toString(boardId)));
         });
-        return view(row);
     }
 
     public HotdealUrlDraftView.Draft retry(String idText) {

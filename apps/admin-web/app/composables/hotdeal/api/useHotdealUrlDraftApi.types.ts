@@ -6,11 +6,11 @@ import type { DealPriceBasis, DealStock } from '~/composables/hotdeal/api/useHot
  * 운영자가 검수해 게시하면 운영자 회원 계정(설정 「글쓴이」 — 처음에는 비어 있어 핫딜 설정에서 골라야 한다) 이름으로 기존 핫딜 게시판에 글이 된다.
  */
 
-/** 초안 상태 — 만드는 중(서버가 주소를 읽고 AI 가 쓰는 중) · 검수 대기 · 게시됨 · 실패 · 버림 */
-export type UrlDraftStatus = 'GENERATING' | 'PENDING' | 'PUBLISHED' | 'FAILED' | 'DISCARDED';
+/** 초안 상태 — 만드는 중(서버가 주소를 읽고 AI 가 쓰는 중) · 검수 대기 · 게시됨 · 실패. 검수 대기·실패는 지울 수 있다(삭제 — 줄이 없어진다) */
+export type UrlDraftStatus = 'GENERATING' | 'PENDING' | 'PUBLISHED' | 'FAILED';
 
 /** 목록 상태 탭 — 「만드는 중」은 검수 대기 탭에 함께 보인다 */
-export const URL_DRAFT_TABS = ['PENDING', 'PUBLISHED', 'FAILED', 'DISCARDED'] as const;
+export const URL_DRAFT_TABS = ['PENDING', 'PUBLISHED', 'FAILED'] as const;
 export type UrlDraftTab = (typeof URL_DRAFT_TABS)[number];
 
 /**
@@ -102,7 +102,7 @@ export interface UrlDraftListView {
 }
 
 /**
- * 쿠팡 파트너스 등 「이미지+텍스트 HTML 코드」에서 화면이 풀어낸 한 건 — `<a href>` + 안의 `<img src·alt>`(`<iframe src>` 꼴이면 주소만).
+ * 쿠팡 파트너스 등 「블로그형(HTML) 코드」에서 화면이 풀어낸 한 건 — `<a href>` + 안의 `<img src·alt>`(`<iframe src>` 꼴이면 주소만 — 이름·그림이 없다).
  * 서버는 링크의 리디렉션 체인 판정만 하고 상품 페이지를 읽지 않는다(못 읽어도 실패 아님) — 제목 = `title`, 그림 = `imageUrl` 의 우리 서버 사본, 가격은 비운다.
  */
 export interface UrlDraftSnippet {

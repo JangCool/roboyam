@@ -196,12 +196,6 @@ public class HotdealUrlDraftEntity {
         this.updatedAt = now;
     }
 
-    public void discard(Instant now) {
-        this.status = HotdealUrlDraftStatus.DISCARDED;
-        this.claimedAt = null;
-        this.updatedAt = now;
-    }
-
     /** 게시 — 게시한 딜 칸 · 글 · 글쓴이 · 게시한 운영자 · 확인 셋(JSON) */
     public void publish(Deal deal, long postId, long authorMemberId, long operatorId, String checksJson, Instant now) {
         apply(deal);

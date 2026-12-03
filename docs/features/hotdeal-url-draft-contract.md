@@ -14,7 +14,8 @@
 - API 모양·주소의 정본 후보: `apps/admin-web/app/composables/hotdeal/api/useHotdealUrlDraftApi.ts`(주석)·`.types.ts`.
 
 ## 상태
-`GENERATING`(만드는 중) → `PENDING`(검수 대기) 또는 `FAILED`(실패) · `PENDING` → `PUBLISHED`(게시됨) 또는 `DISCARDED`(버림) · `FAILED` → [다시 시도] `GENERATING` 또는 `DISCARDED`. 탭: 검수 대기(만드는 중 포함)·게시됨·실패·버림.
+`GENERATING`(만드는 중) → `PENDING`(검수 대기) 또는 `FAILED`(실패) · `PENDING` → `PUBLISHED`(게시됨) · `FAILED` → [다시 시도] `GENERATING`. 탭: 검수 대기(만드는 중 포함)·게시됨·실패.
+- **삭제**(2026-12-03 사용자 「추가했다가 아닌 거 같으면 지울 수 있어야지」 — 「버리기」(버림 상태)를 대신함): 검수 대기·실패 초안은 목록 줄과 서랍에서 [삭제](확인 창) → 줄을 지운다(`DELETE /api/admin/hotdeal-url-drafts/{id}`, `hotdeal.manage`, 감사 `HOTDEAL_DRAFT_DELETE`). 만드는 중(`409 HOTDEAL_DRAFT_STATE_CHANGED`)·게시됨(기록으로 남김)은 못 지운다. 그림 사본은 기존 OG 고아 정리가 치운다. 마이그레이션 없음 — 운영·로컬에 `DISCARDED` 줄이 없었다(2026-12-03 확인, enum·CHECK 의 `DISCARDED` 는 「더 쓰지 않음」으로 남김). V297 은 `write-templates` 세션 몫. 응답은 204, 없으면 `404 HOTDEAL_DRAFT_NOT_FOUND`. 목록 `counts` 에 `DISCARDED` 없음.
 
 ## 필드·검증
 - 만들기: `urls` 1~10줄, http(s)만, 같은 주소는 한 번만 · `boardId` = 핫딜 게시판.
@@ -33,19 +34,19 @@
 - 일반 주소로 넣은 쿠팡이 `FETCH_FAILED` 면 화면이 실패 안내에 「쿠팡은 페이지 읽기를 막아요 — 파트너스에서 HTML 코드를 복사해 붙여 주세요」를 덧붙인다(화면만).
 
 ## 권한·정책
-- 조회 `hotdeal.read`, 만들기·고치기·게시·버리기·다시 시도·AI 다시 쓰기·그림 올리기·설정 저장 `hotdeal.manage`.
+- 조회 `hotdeal.read`, 만들기·고치기·게시·삭제·다시 시도·AI 다시 쓰기·그림 올리기·설정 저장 `hotdeal.manage`.
 - 게시 글의 작성자 = 설정한 운영자 회원 계정(작성자 줄에 「운영자」 뱃지 — 기존). 회원 **하루 핫딜 5건·같은 몰 10분 간격은 빼고** 이 화면의 하루 상한(한국 시각 하루, 게시 건수)을 본다. **글 포인트는 주지 않는다**(사용자 2026-12-03 — 즉시 승급 판정은 그대로, 운영자 계정은 등급 대신 「운영자」 뱃지). 그 밖의 글쓰기 규칙(금지어·게시판 쓰기 규칙 등)과 링크 규칙·제휴 판정은 회원 핫딜과 같다.
 - 제휴 고지는 기존 딜 카드 첫 줄 + 「제휴·수수료」 배지(작성자 개인 제휴 = 운영자 계정)로 충분 — 본문에 따로 붙이지 않는다. `link.coupang.com` 이 링크 규칙에서 **제휴**로 잡히는지 확인하고 없으면 시드에 더한다(계약 hotdeal-contract 에는 `coupa.ng` 만 있음).
 - AI: AI 회원에 넣어 둔 제공사 키·모델을 같이 쓴다. 소개 2~3문장, 「역대 최저가」·「최저가」 같은 단정은 쓰지 않는다(확인된 것만 운영자가 직접). AI 가 실패해도 초안은 `PENDING`(소개 빈칸 + 안내).
 - 그림은 기존 OG 사본 규칙(우리 서버 사본, 외부 직접 링크 금지).
-- 감사: `HOTDEAL_DRAFT_PUBLISH`·`HOTDEAL_DRAFT_DISCARD`·`HOTDEAL_DRAFT_SETTINGS_UPDATE`. 게시 때 체크 셋과 게시한 운영자를 초안에 남긴다(회원에게 안 보임).
+- 감사: `HOTDEAL_DRAFT_PUBLISH`·`HOTDEAL_DRAFT_DELETE`(지운 줄의 `status`·`productHost`·`boardId`)·`HOTDEAL_DRAFT_SETTINGS_UPDATE`. `HOTDEAL_DRAFT_DISCARD` 는 지난 기록 표시용 라벨만 남김. 게시 때 체크 셋과 게시한 운영자를 초안에 남긴다(회원에게 안 보임).
 
 ## 화면 확정 때 정한 기본값
 - 고친 칸 자동 저장(따로 저장 단추 없음) · 설정 묶음은 기존 핫딜 설정과 따로 저장 · 게시 성공은 토스트 + 서랍 안 「글 보기」 링크(관리자 토스트에 단추 안 더함) · 폴센트 링크는 첫 화면(검색 주소 형식 모름), 다나와는 제목 검색.
 
 ## 미확정
 - 쿠팡 등 큰 몰 페이지 읽기 실패율(봇 차단) — 실패가 많으면 가격·제목을 운영자가 넣는 비중이 커진다.
-- 오래된 초안(버림·실패·게시됨) 정리 주기.
+- 오래된 초안(실패·게시됨) 정리 주기.
 
 ## 서버 구현 결과(2026-12-03, 화면 연결 전)
 - 마이그레이션: shared `V295__hotdeal_url_drafts.sql`(표 `hotdeal_url_drafts` + `deal_settings.url_draft_author_member_id`·`url_draft_daily_limit` 1~200 기본 50, 글쓴이 처음 값 없음) · admin `V14__admin_menu_hotdeal_url_drafts.sql`(저장된 메뉴 구성에 `hotdeals` 다음으로). `link.coupang.com` 은 V122 시드에 이미 AFFILIATE.

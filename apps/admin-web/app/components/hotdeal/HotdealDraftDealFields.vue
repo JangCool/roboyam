@@ -266,7 +266,7 @@ interface Props {
     modelValue: DraftDealForm;
     /** 칸 문제 문구(칸 이름 → 한 줄) — [게시] 때 부르는 쪽이 채운다 */
     errors?: Partial<Record<string, string>>;
-    /** 게시됨·버림 — 모든 칸을 막는다 */
+    /** 게시됨 — 모든 칸을 막는다 */
     locked?: boolean;
     /** 게시판의 말머리 */
     prefixes?: UrlDraftPrefix[];
