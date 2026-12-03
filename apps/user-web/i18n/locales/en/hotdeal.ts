@@ -14,6 +14,7 @@ export default {
     shippingAria: 'Shipping',
     badgeAffiliate: 'Affiliate · commission',
     badgeAffiliateSite: 'Affiliate',
+    badgeAffiliateShort: 'Affiliate',
     badgeEnded: 'Ended',
     badgeExpired: 'Expired',
     badgeFlagged: '{n} sold-out reports',
