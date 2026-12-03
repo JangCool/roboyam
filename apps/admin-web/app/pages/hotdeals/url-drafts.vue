@@ -2,8 +2,10 @@
     <!--
         핫딜 › 주소로 핫딜 쓰기(`/hotdeals/url-drafts`) — 운영자가 쇼핑몰 주소·쿠팡 파트너스 링크를 붙여 넣으면 AI 가 딜 칸·소개 초안을 만들고, 검수해 운영자 회원 계정(설정 「글쓴이」) 이름으로 기존 핫딜 게시판에 게시한다.
         서버 호출은 `useHotdealUrlDraftApi`(`/api/admin/hotdeal-url-drafts…`). 회원 화면(핫딜 목록·글 보기)은 바뀌지 않는다.
-        - 위: 여러 줄 주소(한 줄에 하나, 최대 10줄 — 주소가 아닌 줄은 번호로 알림, 겹친 줄은 한 번) + 올릴 게시판 + [초안 만들기 (N건)]. 만들면 「만드는 중」 줄이 생기고(서버가 비동기로 읽는다),
-          만드는 중이 있는 동안 목록을 2.5초마다 다시 받는다. 서버 칸 오류(`urls`·`urls[i]`·`boardId`)는 주소 칸·게시판 칸 아래(그 값을 고치면 사라진다).
+        - 위: 여러 줄 주소(한 줄에 하나 — 주소가 아닌 줄은 번호로 알림, 겹친 주소는 한 번) + 올릴 게시판 + [초안 만들기 (N건)]. 만들면 「만드는 중」 줄이 생기고(서버가 비동기로 읽는다),
+          만드는 중이 있는 동안 목록을 2.5초마다 다시 받는다. 서버 칸 오류(`urls`·`urls[i]`·`snippets[i].*`·`boardId`)는 주소 칸·게시판 칸 아래(그 값을 고치면 사라진다).
+          쿠팡은 페이지 읽기를 막아(403) 파트너스 「이미지+텍스트」 HTML 코드를 같은 칸에 붙인다 — 화면이 `<a href>`·`<img alt src>`·`<iframe src>` 를 풀어 `snippets` 로 보낸다(주소 줄과 합쳐 최대 10건, 미리 보기는 이름만).
+          쿠팡 주소의 `FETCH_FAILED` 실패 줄(목록·서랍)에는 HTML 코드로 넣으라는 안내를 덧붙인다.
         - 목록: 최근 200건 · 상태 탭(검수 대기 — 만드는 중 포함 · 게시됨 · 실패 · 버림 + 건수 — 건수는 전체 기준) · 오른쪽 「오늘 게시 N / 상한」. 줄 = 그림 · 상품(제목, 없으면 주소)·쇼핑몰·호스트 · 딜가(없으면 「가격 입력」) · 상태 · 만든 때.
           글쓴이가 정해지지 않았으면(검수 대기 줄의 `author` 가 null) 목록 위에 안내 + 핫딜 설정 링크.
           좁은 화면에서는 딜가·상태·만든 때가 상품 아래 한 줄로 내려간다.
@@ -23,7 +25,7 @@
                 <div class="flex flex-col gap-1">
                     <div class="flex items-baseline justify-between gap-2">
                         <label :for="`${uid}-urls`" class="text-sm font-medium">{{ t('hotdealDraft.urlsLabel') }}</label>
-                        <span class="text-xs tabular-nums" :class="lines.tooMany ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ t('hotdealDraft.urlsCount', { n: lines.urls.length, max: UtilHotdealUrlDraft.LINES_MAX }) }}</span>
+                        <span class="text-xs tabular-nums" :class="lines.tooMany ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ t('hotdealDraft.urlsCount', { n: lines.total, max: UtilHotdealUrlDraft.LINES_MAX }) }}</span>
                     </div>
                     <Textarea
                         :id="`${uid}-urls`"
@@ -42,7 +44,11 @@
                     <div :id="`${uid}-urls-msg`" class="flex flex-col gap-0.5 text-xs" aria-live="polite">
                         <p v-if="urlsError" role="alert" class="m-0 text-red-600 dark:text-red-400">{{ urlsError }}</p>
                         <p v-else-if="lines.duplicates > 0" class="m-0 text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.urlsDuplicates', { n: lines.duplicates }) }}</p>
+                        <p v-if="lines.ignoredLinks > 0" class="m-0 text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.snippetsIgnored', { n: lines.ignoredLinks }) }}</p>
+                        <!-- HTML 코드에서 풀어낸 건 — 이름만(외부 그림은 직접 보이지 않는다) -->
+                        <p v-if="snippetsPreview" class="m-0 line-clamp-2 break-all"><i class="pi pi-code mr-1 text-[10px] text-muted-color" aria-hidden="true" />{{ snippetsPreview }}</p>
                         <p class="m-0 leading-relaxed text-muted-color">{{ t('hotdealDraft.urlsHelp', { max: UtilHotdealUrlDraft.LINES_MAX }) }}</p>
+                        <p class="m-0 leading-relaxed text-muted-color">{{ t('hotdealDraft.urlsHelpHtml') }}</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
@@ -65,7 +71,7 @@
                             <Button type="button" :label="t('common.retry')" size="small" severity="secondary" variant="text" @click="loadBoards" />
                         </p>
                     </div>
-                    <Button type="submit" icon="pi pi-sparkles" :label="t('hotdealDraft.create', { n: lines.urls.length })" :disabled="!canCreate" :loading="creating" class="w-full sm:w-auto" />
+                    <Button type="submit" icon="pi pi-sparkles" :label="t('hotdealDraft.create', { n: lines.total })" :disabled="!canCreate" :loading="creating" class="w-full sm:w-auto" />
                 </div>
             </form>
         </AppGadget>
@@ -122,6 +128,7 @@
                                         <span class="min-w-0 truncate text-[13px] font-medium" :class="d.deal.title ? '' : 'font-mono text-xs text-muted-color'">{{ d.deal.title || d.sourceUrl }}</span>
                                     </span>
                                     <span class="truncate text-xs text-muted-color">{{ storeLine(d) }}</span>
+                                    <span v-if="UtilHotdealUrlDraft.coupangFetchFailed(d)" class="text-xs text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.coupangFetchHint') }}</span>
                                     <!-- 좁은 화면 — 딜가 · 상태 · 만든 때 -->
                                     <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 sm:hidden">
                                         <HotdealUrlDraftStatusTag :status="d.status" />
@@ -231,20 +238,24 @@ function prefixesOf(draft: UrlDraft | null): UrlDraftPrefix[] {
 /* ── 주소 붙여 넣기 ── */
 
 const urlsText = ref('');
+/** 주소 줄 + HTML 코드(쿠팡 파트너스 「이미지+텍스트」 — `<a href><img alt src></a>`)를 보낼 건으로 푼다 */
 const lines = computed(() => UtilHotdealUrlDraft.checkLines(urlsText.value));
-/** 만들기 서버 칸 오류(`urls`·`urls[i]`·`boardId`) — 보낸 그 글자·게시판인 동안만 보인다(고치면 사라진다) */
+const snippetsPreview = computed(() => UtilHotdealUrlDraftMessages.snippetsPreview(t, lines.value.snippets));
+/** 만들기 서버 칸 오류(`urls`·`urls[i]`·`snippets[i].*`·`boardId`) — 보낸 그 글자·게시판인 동안만 보인다(고치면 사라진다) */
 const createRejected = ref<{ text: string; boardId: string; urls: string; board: string } | null>(null);
 const urlsError = computed(() => UtilHotdealUrlDraftMessages.linesError(t, lines.value) || (createRejected.value?.text === urlsText.value ? createRejected.value.urls : ''));
 const boardServerError = computed(() => (createRejected.value?.boardId === boardId.value ? createRejected.value.board : ''));
 const creating = ref(false);
-const canCreate = computed(() => canManage.value && !creating.value && lines.value.urls.length > 0 && !urlsError.value && Boolean(boardId.value));
+const canCreate = computed(() => canManage.value && !creating.value && lines.value.total > 0 && !urlsError.value && Boolean(boardId.value));
 
 async function create(): Promise<void> {
     if (!canCreate.value) return;
     creating.value = true;
     const sent = [...lines.value.urls];
+    const sentSnippets = lines.value.snippets.map((s) => ({ url: s.url, title: s.title, imageUrl: s.imageUrl }));
     try {
-        const made = await api.create({ urls: sent, boardId: boardId.value });
+        // HTML 코드가 없으면 `snippets` 를 보내지 않는다
+        const made = await api.create({ urls: sent, ...(sentSnippets.length ? { snippets: sentSnippets } : {}), boardId: boardId.value });
         urlsText.value = '';
         createRejected.value = null;
         tab.value = 'PENDING';
@@ -253,7 +264,7 @@ async function create(): Promise<void> {
     } catch (e) {
         const error = errorOf(e);
         const fields = error.code === 'VALIDATION' ? (error.fields ?? {}) : {};
-        const urls = UtilHotdealUrlDraftMessages.createUrlsError(t, fields, sent, urlsText.value);
+        const urls = UtilHotdealUrlDraftMessages.createUrlsError(t, fields, sent, sentSnippets, urlsText.value);
         const board = fields.boardId ?? '';
         if (urls || board) createRejected.value = { text: urlsText.value, boardId: boardId.value, urls, board };
         else toast.error(t('hotdealDraft.createFailed', { reason: error.message }), 8000);

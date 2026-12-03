@@ -98,6 +98,47 @@ public class HotdealUrlDraftReader {
                 DealFieldRules.STORE_NAME_MAX), product.meta().price(), ogImageId, imageUrl);
     }
 
+    /**
+     * 쿠팡 파트너스 HTML 코드 줄(hotdeal-url-draft-contract 「쿠팡 파트너스 HTML 코드 붙여넣기」) — 상품 페이지는 읽지 않는다(쿠팡은 서버 요청을 403 으로 막는다, 우회하지 않는다).
+     *
+     * <ol>
+     *   <li><b>링크 판정</b>: {@link #read} 와 같은 규칙. 체인은 본문 없이 리디렉션만 따라가({@link DealPageFetcher#fetchPage} {@code readHead=false} — 같은 주소 검사·3회·6초)
+     *       얻는다. 처음 호스트·체인에 차단이 있으면 실패. <b>마지막 페이지가 4xx·5xx·HTML 아님·연결 실패여도 실패가 아니다</b> — 회원 핫딜 글 저장의 재판정과 같이 따라간
+     *       호스트만 본다(게시 때 이 체인을 다시 판정한다).</li>
+     *   <li><b>그림</b>: 코드의 {@code img src} 를 같은 안전한 가져오기 + OG 사본 규칙으로 복사. 실패하면 그림 없음(초안은 그대로).</li>
+     *   <li><b>제목</b>: 코드의 상품 이름(다듬어 자름) · <b>몰 이름</b>: 링크 규칙의 쇼핑몰 이름 → 판매처 호스트 · <b>가격</b>: 비움(운영자가 넣는다).</li>
+     * </ol>
+     */
+    public Read readSnippet(String url, String title, String imageSourceUrl, Instant now) {
+        String host = DealHosts.hostOf(url);
+        if (host == null) {
+            return failed(HotdealUrlDraftEntity.FETCH_FAILED, null, null, List.of(), false);
+        }
+        ChainVerdict first = rules.judge(List.of(host));
+        if (first.blocked()) {
+            return failed(blockedCode(first), host, null, List.of(host), false);
+        }
+        DealPageFetcher.Page page = fetcher.fetchPage(url, false);
+        List<String> hosts = page.hosts().isEmpty() ? List.of(host) : List.copyOf(page.hosts());
+        ChainVerdict verdict = rules.judge(hosts);
+        if (verdict.blocked()) {
+            return failed(blockedCode(verdict), verdict.host(), verdict.finalHost(), hosts, false);
+        }
+        Long ogImageId = null;
+        String imageUrl = null;
+        if (imageSourceUrl != null) {
+            DealOgImageStore.Saved saved = copyImage(imageSourceUrl, now);
+            if (saved != null) {
+                ogImageId = saved.id();
+                imageUrl = saved.url();
+            }
+        }
+        String storeHost = verdict.finalHost() != null ? verdict.finalHost() : verdict.host();
+        String storeName = first(verdict.storeName(), storeHost);
+        return new Read(null, verdict.host(), verdict.finalHost(), hosts, verdict.affiliate(), cut(title, ContentRules.TITLE_MAX), cut(storeName,
+                DealFieldRules.STORE_NAME_MAX), null, ogImageId, imageUrl);
+    }
+
     /** 운영자가 올린 그림 — 같은 사본 규칙(가로 600px JPEG · 300KB). 만들 수 없는 그림이면 null */
     public DealOgImageStore.Saved saveUpload(byte[] data, Instant now) {
         DealOgImageEncoder.Encoded encoded = encoder.encode(data);

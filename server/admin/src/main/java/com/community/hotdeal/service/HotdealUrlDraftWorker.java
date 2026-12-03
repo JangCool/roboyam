@@ -171,17 +171,23 @@ public class HotdealUrlDraftWorker {
             log.warn("주소로 핫딜 쓰기 — {}번 집어도 끝나지 않아 실패로 둔다 id={}", MAX_ATTEMPTS, id);
             return true;
         }
-        HotdealUrlDraftReader.Read read = reader.read(draft.getSourceUrl(), now());
+        // 쿠팡 파트너스 HTML 코드 줄은 페이지를 읽지 않고 체인 판정 + 코드의 제목·그림만(HotdealUrlDraftReader#readSnippet)
+        HotdealUrlDraftEntity.Snippet snippet = draft.snippet();
+        HotdealUrlDraftReader.Read read = snippet == null ? reader.read(draft.getSourceUrl(), now())
+                : reader.readSnippet(draft.getSourceUrl(), snippet.title(), snippet.imageUrl(), now());
         if (read.failed()) {
             save(id, mine, row -> row.fail(read.failureCode(), read.productHost(), read.finalHost(), read.hosts(), read.affiliate(), now()));
-            log.info("주소로 핫딜 쓰기 — 실패 id={} 까닭={}", id, read.failureCode());
+            log.info("주소로 핫딜 쓰기 — 실패 id={} 코드줄={} 까닭={}", id, snippet != null, read.failureCode());
             return true;
         }
-        String body = intro.write(new HotdealDraftIntroWriter.Facts(read.title(), read.storeName(), read.price(), null, null, null), now()).orElse("");
+        // 제목 없는 코드 줄(그림만)은 AI 에 줄 사실이 없다 — 소개는 비운다(일반 주소 줄은 지금 그대로)
+        String body = snippet != null && read.title() == null ? ""
+                : intro.write(new HotdealDraftIntroWriter.Facts(read.title(), read.storeName(), read.price(), null, null, null), now()).orElse("");
         HotdealUrlDraftEntity.Deal deal = new HotdealUrlDraftEntity.Deal(read.title(), read.imageUrl(), read.ogImageId(), read.storeName(), read.price(), null, null,
                 null, null, read.price() == null ? null : "LISTED", false, null, null, null, body);
         save(id, mine, row -> row.resolve(new HotdealUrlDraftEntity.Resolved(read.productHost(), read.finalHost(), read.hosts(), read.affiliate(), deal), now()));
-        log.info("주소로 핫딜 쓰기 — 검수 대기 id={} 가격읽음={} 그림={} 소개={}", id, read.price() != null, read.ogImageId() != null, !body.isEmpty());
+        log.info("주소로 핫딜 쓰기 — 검수 대기 id={} 코드줄={} 가격읽음={} 그림={} 소개={}", id, snippet != null, read.price() != null, read.ogImageId() != null,
+                !body.isEmpty());
         return true;
     }
 

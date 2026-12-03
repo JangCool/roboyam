@@ -1,4 +1,5 @@
 import type { Translate } from '#layers/i18n/utils/util-i18n';
+import type { UrlDraftSnippet } from '~/composables/hotdeal/api/useHotdealUrlDraftApi.types';
 import type { DraftField, DraftProblems, DraftServerFields, UrlLinesCheck } from '~/utils/util-hotdeal-url-draft';
 import UtilHotdealUrlDraft from '~/utils/util-hotdeal-url-draft';
 
@@ -35,26 +36,45 @@ export default class UtilHotdealUrlDraftMessages {
     /** 붙여 넣은 주소 줄의 막는 문제(주소가 아닌 줄 · 줄 수 초과) — 없으면 '' */
     static linesError(t: Translate, check: UrlLinesCheck): string {
         if (check.invalidLines.length) return t('hotdealDraft.urlsInvalid', { lines: check.invalidLines.join(', ') });
-        if (check.tooMany) return t('hotdealDraft.urlsTooMany', { max: UtilHotdealUrlDraft.LINES_MAX, n: check.urls.length });
+        if (check.tooMany) return t('hotdealDraft.urlsTooMany', { max: UtilHotdealUrlDraft.LINES_MAX, n: check.total });
         return '';
     }
 
+    /** HTML 코드에서 풀어낸 건 미리 보기(「HTML 코드에서 N건 — 이름 · 이름」) — 없으면 '' */
+    static snippetsPreview(t: Translate, snippets: readonly UrlDraftSnippet[]): string {
+        if (!snippets.length) return '';
+        return t('hotdealDraft.snippetsFound', { n: snippets.length, names: snippets.map((s) => UtilHotdealUrlDraft.snippetLabel(s)).join(' · ') });
+    }
+
     /**
-     * 만들기 서버 칸 오류(`fields.urls` · `fields."urls[i]"` — i 는 보낸 주소의 차례) → 주소 칸 아래 한 줄. 문구는 서버 그대로, 줄 번호는 붙여 넣은 글자에서 찾아 앞에 붙인다. 없으면 ''
+     * 만들기 서버 칸 오류 → 주소 칸 아래 한 줄. 문구는 서버 그대로, 없으면 ''.
+     *  · `fields.urls`·`fields.snippets`(건수) 그대로
+     *  · `fields."urls[i]"`(i 는 보낸 주소의 차례) — 줄 번호를 붙여 넣은 글자에서 찾아 앞에 붙인다
+     *  · `fields."snippets[i].url|title|imageUrl"` — 몇 번째 HTML 코드(이름)인지 앞에 붙인다
      * @param {Translate} t - 번역 함수.
      * @param {Record<string, string>} fields - 서버 `ApiError.fields`.
      * @param {readonly string[]} sent - 보낸 주소(`urls`).
+     * @param {readonly UrlDraftSnippet[]} sentSnippets - 보낸 HTML 코드 건(`snippets`).
      * @param {string} text - 지금 주소 칸 글자.
      */
-    static createUrlsError(t: Translate, fields: Record<string, string>, sent: readonly string[], text: string): string {
+    static createUrlsError(t: Translate, fields: Record<string, string>, sent: readonly string[], sentSnippets: readonly UrlDraftSnippet[], text: string): string {
         const out: string[] = [];
         if (fields.urls) out.push(fields.urls);
+        if (fields.snippets) out.push(fields.snippets);
         for (const [path, message] of Object.entries(fields)) {
-            const match = /^urls\[(\d+)\]$/.exec(path);
-            if (!match) continue;
-            const url = sent[Number(match[1])];
-            const line = url ? UtilHotdealUrlDraft.lineOf(text, url) : 0;
-            out.push(line > 0 ? t('hotdealDraft.urlsServerLine', { n: line, reason: message }) : message);
+            const urlMatch = /^urls\[(\d+)\]$/.exec(path);
+            if (urlMatch) {
+                const url = sent[Number(urlMatch[1])];
+                const line = url ? UtilHotdealUrlDraft.lineOf(text, url) : 0;
+                out.push(line > 0 ? t('hotdealDraft.urlsServerLine', { n: line, reason: message }) : message);
+                continue;
+            }
+            const snippetMatch = /^snippets\[(\d+)\](?:\.\w+)?$/.exec(path);
+            if (snippetMatch) {
+                const i = Number(snippetMatch[1]);
+                const snippet = sentSnippets[i];
+                out.push(snippet ? t('hotdealDraft.urlsServerSnippet', { n: i + 1, name: UtilHotdealUrlDraft.snippetLabel(snippet), reason: message }) : message);
+            }
         }
         return out.join(' ');
     }

@@ -11,8 +11,22 @@ public final class HotdealUrlDraftRequest {
     private HotdealUrlDraftRequest() {
     }
 
-    /** 만들기 — 주소 1~10줄(앞뒤 공백을 떼고 겹친 줄은 한 번만) · 핫딜 게시판 */
-    public record Create(List<String> urls, String boardId) {
+    /**
+     * 만들기 — 주소 줄({@code urls})과 쿠팡 파트너스 HTML 코드 줄({@code snippets}) 합쳐 1~10건(앞뒤 공백을 떼고 같은 주소는 한 번만 — 둘 사이에서도) · 핫딜 게시판.
+     * 둘 다 null·빈 목록이어도 된다(합이 0건이면 {@code fields.urls}).
+     */
+    public record Create(List<String> urls, List<Snippet> snippets, String boardId) {
+    }
+
+    /**
+     * 쿠팡 파트너스 「이미지+텍스트 HTML 코드」 한 줄을 화면이 푼 값(hotdeal-url-draft-contract 「쿠팡 파트너스 HTML 코드 붙여넣기」) — 서버는 이 주소의 페이지를 읽지 않고
+     * 리디렉션 체인 판정만 한다.
+     *
+     * @param url      {@code <a href>} — http(s)
+     * @param title    {@code <img alt>} 상품 이름(null 가능 — 앞뒤 공백을 떼고 글 제목 최대 길이로 자른다)
+     * @param imageUrl {@code <img src>} — https 만(null 가능, 우리 서버 OG 사본으로 복사한다)
+     */
+    public record Snippet(String url, String title, String imageUrl) {
     }
 
     /** 그림 — 우리 서버 OG 사본 주소 */
