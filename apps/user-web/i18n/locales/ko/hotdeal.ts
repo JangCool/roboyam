@@ -150,7 +150,7 @@ export default {
     affiliateHelp: '제휴·수수료 링크면 꼭 체크해 주세요. 목록과 글 첫 부분에 「제휴·수수료」 표시가 붙습니다.',
     affiliateLocked: '이 쇼핑몰 링크는 제휴 링크라 제휴 표시가 켜져 있습니다.',
     couponLabel: '쿠폰·적용 방법',
-    couponPlaceholder: '예: 앱 전용 쿠폰 10% · 카드 청구 할인',
+    couponPlaceholder: '예: 앱 전용 쿠폰 10%\n현대카드 결제 시 최대 3만 포인트 적립 (줄마다 하나씩)',
     priceBasisLabel: '가격 기준',
     priceBasisPlaceholder: '예: 11/1 14시 기준, 로그인 시',
     priceBasisMemoAria: '가격 기준 메모',

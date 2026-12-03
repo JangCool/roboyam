@@ -211,17 +211,19 @@
             <label :for="`${uid}-coupon`" class="text-sm font-medium">
                 {{ t('hotdealDraft.field.couponLabel') }}<small class="ml-1 text-xs font-normal text-muted-color">{{ t('hotdealDraft.field.optional') }}</small>
             </label>
-            <InputText
+            <!-- 여러 줄 — 쿠폰·적립·카드 조건을 줄마다(사용자 2026-12-03, 빈 줄은 서버가 버린다) -->
+            <Textarea
                 :id="`${uid}-coupon`"
                 :model-value="modelValue.couponNote"
                 :maxlength="UtilHotdealUrlDraft.NOTE_MAX"
                 :placeholder="t('hotdealDraft.field.couponPlaceholder')"
                 :invalid="Boolean(errors.couponNote)"
                 :disabled="locked"
+                rows="2"
+                auto-resize
                 autocomplete="off"
                 fluid
                 @update:model-value="patch({ couponNote: String($event ?? '') })"
-                @keydown.enter.prevent
             />
             <p v-if="errors.couponNote" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ errors.couponNote }}</p>
         </div>

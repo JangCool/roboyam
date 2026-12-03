@@ -332,7 +332,7 @@
             :limit-reached="limitReached"
             :daily-limit="view?.dailyLimit ?? UtilHotdealUrlDraft.DAILY_LIMIT_DEFAULT"
             :can-manage="canManage"
-            :busy="acting !== null"
+            :busy="acting !== null || linkSaving"
             :publishing="acting === 'publish'"
             :rewriting="acting === 'rewrite'"
             :deleting="acting === 'delete' && deletingId === openId"
@@ -342,11 +342,14 @@
             :has-prev="neighbors.prev !== null"
             :has-next="neighbors.next !== null"
             :body-by-ai="bodyByAi"
+            :link-saving="linkSaving"
+            :link-error="linkError"
             @publish="publish"
             @delete="openDraftRow && remove(openDraftRow)"
             @retry="retry"
             @rewrite="rewrite"
             @pick-image="uploadImage"
+            @relink="relink"
             @prev="neighbors.prev && openDraft(neighbors.prev)"
             @next="neighbors.next && openDraft(neighbors.next)"
             @closed="onDrawerClosed"
@@ -703,6 +706,9 @@ const acting = ref<'publish' | 'delete' | 'retry' | 'rewrite' | 'bulk' | null>(n
 const deletingId = ref<string | null>(null);
 const uploading = ref(false);
 const uploadError = ref('');
+/** 서랍의 링크 바꾸기 — 도는 표시 · 칸 문제(서버 `fields.url` 또는 실패 문구) */
+const linkSaving = ref(false);
+const linkError = ref('');
 
 const openDraftRow = computed(() => (openId.value ? (view.value?.items.find((d) => d.id === openId.value) ?? null) : null));
 const neighbors = computed(() => {
@@ -767,6 +773,7 @@ function resetDrawerState(): void {
     formError.value = '';
     authorRejected.value = null;
     uploadError.value = '';
+    linkError.value = '';
 }
 
 function openDraft(d: UrlDraft): void {
@@ -987,6 +994,25 @@ async function retry(): Promise<void> {
         if (STALE_CODES.has(error.code)) void load(true);
     } finally {
         acting.value = null;
+    }
+}
+
+/** 링크 바꾸기(검수 대기 — 처음에 빠뜨린 제휴 링크 등) — 서버가 링크를 다시 판정해 호스트·제휴를 바꾼다. 고친 딜 칸(`forms`)은 그대로 둔다 */
+async function relink(url: string): Promise<void> {
+    const row = openDraftRow.value;
+    if (!row || acting.value || linkSaving.value || !canManage.value) return;
+    linkSaving.value = true;
+    linkError.value = '';
+    try {
+        replaceRow(await api.relink(row.id, url));
+        toast.success(t('hotdealDraft.linkChanged'));
+    } catch (e) {
+        const error = errorOf(e);
+        if (error.fields?.url) linkError.value = error.fields.url;
+        else toast.error(t('hotdealDraft.linkFailed', { reason: error.message }), 8000);
+        if (STALE_CODES.has(error.code)) void load(true);
+    } finally {
+        linkSaving.value = false;
     }
 }
 

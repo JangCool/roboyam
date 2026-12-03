@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
@@ -132,7 +133,7 @@ public class DealFieldRules {
                 fields.put("deal.shippingFee", new MessageRef("hotdeal.price.max", String.format("%,d", max)));
             }
         }
-        String couponNote = text(in.couponNote());
+        String couponNote = lines(in.couponNote()); // 여러 줄(쿠폰·적립·카드 조건을 줄마다 — 사용자 2026-12-03)
         if (couponNote != null && ContentRules.length(couponNote) > NOTE_MAX) {
             fields.put("deal.couponNote", new MessageRef("hotdeal.note.length", NOTE_MAX));
         }
@@ -213,6 +214,17 @@ public class DealFieldRules {
     }
 
     /** 앞뒤 공백·줄바꿈을 정리한 글자(비면 null) */
+    /**
+     * 여러 줄 글(쿠폰·적용 방법) — 줄마다 앞뒤 공백을 떼고 빈 줄은 버린다. 줄바꿈은 남긴다(한 줄 칸은 {@link #text}). 비면 null
+     */
+    public static String lines(String value) {
+        if (value == null) {
+            return null;
+        }
+        String t = ContentRules.normalize(value).lines().map(String::strip).filter(line -> !line.isEmpty()).collect(Collectors.joining("\n"));
+        return t.isEmpty() ? null : t;
+    }
+
     public static String text(String value) {
         if (value == null) {
             return null;

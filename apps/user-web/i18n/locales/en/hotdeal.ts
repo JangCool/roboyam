@@ -149,7 +149,7 @@ export default {
     affiliateHelp: 'Check this for affiliate or commission links. An “Affiliate · commission” label is shown in the list and at the top of the post.',
     affiliateLocked: 'Links from this store are affiliate links, so the label is on.',
     couponLabel: 'Coupons · how to apply',
-    couponPlaceholder: 'e.g. 10% app coupon · card discount',
+    couponPlaceholder: 'e.g. 10% app coupon\nUp to 30,000 points back with a Hyundai card (one per line)',
     priceBasisLabel: 'Price basis',
     priceBasisPlaceholder: 'e.g. Nov 1, 2 PM, logged in',
     priceBasisMemoAria: 'Price basis note',

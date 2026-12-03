@@ -117,6 +117,28 @@ public class HotdealUrlDraftReader {
      * </ol>
      */
     public Read readSnippet(String url, String title, String imageSourceUrl, Instant now) {
+        Read link = judgeLink(url);
+        if (link.failed()) {
+            return link;
+        }
+        Long ogImageId = null;
+        String imageUrl = null;
+        if (imageSourceUrl != null) {
+            DealOgImageStore.Saved saved = copyImage(imageSourceUrl, now);
+            if (saved != null) {
+                ogImageId = saved.id();
+                imageUrl = saved.url();
+            }
+        }
+        return new Read(null, link.productHost(), link.finalHost(), link.hosts(), link.affiliate(), cut(title, ContentRules.TITLE_MAX), link.storeName(), null,
+                ogImageId, imageUrl);
+    }
+
+    /**
+     * 링크만 판정 — {@link #readSnippet} 의 1단계(본문 없이 리디렉션만 따라간 체인, 로그인 화면 꼬리 뗌, 차단이면 실패). 페이지·그림은 읽지 않는다.
+     * 성공이면 호스트·체인·제휴와 몰 이름(링크 규칙의 쇼핑몰 이름 → 판매처 호스트)만 든다. 초안 서랍의 「링크 바꾸기」도 이것을 쓴다.
+     */
+    public Read judgeLink(String url) {
         String host = DealHosts.hostOf(url);
         if (host == null) {
             return failed(HotdealUrlDraftEntity.FETCH_FAILED, null, null, List.of(), false);
@@ -132,19 +154,9 @@ public class HotdealUrlDraftReader {
         if (verdict.blocked()) {
             return failed(blockedCode(verdict), verdict.host(), verdict.finalHost(), hosts, false);
         }
-        Long ogImageId = null;
-        String imageUrl = null;
-        if (imageSourceUrl != null) {
-            DealOgImageStore.Saved saved = copyImage(imageSourceUrl, now);
-            if (saved != null) {
-                ogImageId = saved.id();
-                imageUrl = saved.url();
-            }
-        }
         String storeHost = verdict.finalHost() != null ? verdict.finalHost() : verdict.host();
-        String storeName = first(verdict.storeName(), storeHost);
-        return new Read(null, verdict.host(), verdict.finalHost(), hosts, verdict.affiliate(), cut(title, ContentRules.TITLE_MAX), cut(storeName,
-                DealFieldRules.STORE_NAME_MAX), null, ogImageId, imageUrl);
+        return new Read(null, verdict.host(), verdict.finalHost(), hosts, verdict.affiliate(), null, cut(first(verdict.storeName(), storeHost),
+                DealFieldRules.STORE_NAME_MAX), null, null, null);
     }
 
     /** 운영자가 올린 그림 — 같은 사본 규칙(가로 600px JPEG · 300KB). 만들 수 없는 그림이면 null */

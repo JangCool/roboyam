@@ -62,6 +62,10 @@ public final class HotdealUrlDraftRequest {
     public record Publish(Deal deal, Checks checks) {
     }
 
+    /** 링크 바꾸기({@code PUT /{id}/link}) — 새 상품·제휴 링크(http(s) ≤ {@code DealHosts.URL_MAX}자) */
+    public record Link(String url) {
+    }
+
     /** 설정 — 글쓴이(운영자 회원 계정 회원 ID) · 하루 상한 1~200 */
     public record Settings(String authorMemberId, Integer dailyLimit) {
     }

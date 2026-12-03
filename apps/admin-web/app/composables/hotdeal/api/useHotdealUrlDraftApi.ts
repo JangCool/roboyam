@@ -23,6 +23,8 @@ import type {
  *     [페이지 소스] 탭은 한 건에 `dealPrice`·`normalPrice`(정수 원)·`stockState` 를 더해 보낸다(소스 원본은 보내지 않는다 — 화면이 푼 값만).
  *     칸 오류 `fields.urls`(건수) · `fields."urls[i]"`(앞뒤 공백을 떼고 겹친 줄을 뺀 i번째 주소) · `fields."snippets[i].url|title|imageUrl"` · `fields.boardId`
  *   - `PUT    /api/admin/hotdeal-url-drafts/{id}` `UrlDraftDeal` → 고친 칸 저장(검수 대기만, 아니면 `409 HOTDEAL_DRAFT_STATE_CHANGED`). 칸 모양·길이만 본다(`fields."deal.*"`)
+ *   - `PUT    /api/admin/hotdeal-url-drafts/{id}/link` `{ url }` → 링크 바꾸기(검수 대기만 — 처음에 빠뜨린 제휴 링크 등). 링크를 다시 판정해 호스트·체인·제휴를 바꾸고 딜 칸은 그대로.
+ *     칸 오류 `fields.url`(주소 모양·단축 주소·차단 몰)
  *   - `POST   /api/admin/hotdeal-url-drafts/{id}/publish` `{ deal, checks }` → 운영자 회원 계정 이름으로 핫딜 글 게시. 회원 하루 글 수·같은 몰 간격 대신 하루 상한(`429 HOTDEAL_DRAFT_DAILY_LIMIT`).
  *     딜 칸은 회원 핫딜과 같은 검사(`DealFieldRules` — `fields."deal.*"`, 링크 다시 판정은 `fields."deal.productUrl"`) · 확인 셋(`fields.checks`) · 게시판(`fields.boardId`) ·
  *     글쓴이 없음·멈춤 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE` · 제목·소개·말머리는 공개 글쓰기 판정(`HotdealDraftPostWriter` — 금칙어·게시판 제재·같은 글 반복 등 그 오류 그대로)
@@ -43,6 +45,7 @@ const PATH = {
     one: (id: string) => `${PATH.root}/${encodeURIComponent(id)}`,
     publish: (id: string) => `${PATH.one(id)}/publish`,
     retry: (id: string) => `${PATH.one(id)}/retry`,
+    link: (id: string) => `${PATH.one(id)}/link`,
     rewrite: (id: string) => `${PATH.one(id)}/rewrite`,
 };
 
@@ -68,6 +71,9 @@ export function useHotdealUrlDraftApi() {
         bulk: (body: UrlDraftBulkRequest): Promise<UrlDraftBulkResult> => client.post<UrlDraftBulkResult>(PATH.bulk(), body),
 
         retry: (id: string): Promise<UrlDraft> => client.post<UrlDraft>(PATH.retry(id)),
+
+        /** 링크 바꾸기 — 검수 대기 초안의 주소(제휴 링크 등). 딜 칸은 그대로 */
+        relink: (id: string, url: string): Promise<UrlDraft> => client.put<UrlDraft>(PATH.link(id), { url }),
 
         /** AI 다시 쓰기(소개가 비어 있으면 화면 이름 「AI 소개 쓰기」) — 소개만 새 문장(저장하지 않는다 — 고친 칸 값을 보내 그 제목·가격으로 쓴다) */
         rewrite: (id: string, deal: UrlDraftDeal): Promise<{ body: string }> => client.post<{ body: string }>(PATH.rewrite(id), deal),

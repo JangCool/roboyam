@@ -321,6 +321,41 @@ public class HotdealUrlDraftAdminService {
         return view(row);
     }
 
+    /**
+     * 링크 바꾸기 — 검수 대기 초안의 주소를 새 링크(처음에 빠뜨린 제휴 링크 등)로. 만들 때와 같은 링크 판정({@link HotdealUrlDraftReader#judgeLink} — 리디렉션만 따라가
+     * 체인·제휴를 다시 얻는다, 페이지는 읽지 않는다)을 잠금 밖에서 한 뒤 줄을 잠그고 바꾼다. 딜 칸(몰 이름 포함)은 그대로 — 운영자가 고친다.
+     * 칸 오류 {@code fields.url}: 주소 모양({@code hotdeal.productUrl.invalid}) · 단축 주소 차단({@code .shortener}) · 차단 몰({@code .blocked}).
+     */
+    public HotdealUrlDraftView.Draft relink(String idText, HotdealUrlDraftRequest.Link body) {
+        long id = requireId(idText);
+        String url = body == null || body.url() == null ? "" : body.url().strip();
+        if (url.isEmpty() || url.length() > DealHosts.URL_MAX || !DealHosts.isHttpUrl(url)) {
+            throw new ValidationException(Map.of("url", new MessageRef("hotdeal.productUrl.invalid", DealHosts.URL_MAX)));
+        }
+        HotdealUrlDraftEntity current = drafts.findById(id).orElseThrow(HotdealDraftNotFoundException::new);
+        if (current.getStatus() != HotdealUrlDraftStatus.PENDING) {
+            throw new HotdealDraftStateChangedException();
+        }
+        HotdealUrlDraftReader.Read link = reader.judgeLink(url);
+        if (link.failed()) {
+            String key = switch (link.failureCode()) {
+                case HotdealUrlDraftEntity.SHORTENER_BLOCKED -> "hotdeal.productUrl.shortener";
+                case HotdealUrlDraftEntity.BLOCKED_DOMAIN -> "hotdeal.productUrl.blocked";
+                default -> "hotdeal.productUrl.invalid";
+            };
+            throw new ValidationException(Map.of("url", new MessageRef(key, DealHosts.URL_MAX)));
+        }
+        HotdealUrlDraftEntity row = tx.execute(status -> {
+            HotdealUrlDraftEntity d = drafts.findWithLockById(id).orElseThrow(HotdealDraftNotFoundException::new);
+            if (d.getStatus() != HotdealUrlDraftStatus.PENDING) {
+                throw new HotdealDraftStateChangedException();
+            }
+            d.relink(url, link.productHost(), link.finalHost(), link.hosts(), link.affiliate(), now());
+            return d;
+        });
+        return view(row);
+    }
+
     // ── 게시 ──────────────────────────────────────────────────────────────
 
     public HotdealUrlDraftView.PublishResult publish(AdminActor actor, String idText, HotdealUrlDraftRequest.Publish body) {
