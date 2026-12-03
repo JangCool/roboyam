@@ -11,6 +11,7 @@ import com.community.hotdeal.dto.response.DealSameRefView;
 import com.community.hotdeal.service.DealGoService;
 import com.community.hotdeal.service.DealLinkService;
 import com.community.zconfiguration.response.ApiResponse;
+import com.community.zconfiguration.security.PublicDealPaths;
 import com.community.zconfiguration.web.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -110,6 +111,13 @@ public class DealController {
         String target = go.target(postId, new DealGoService.Visitor(userId(authentication), ipResolver.resolve(request), request.getHeader(HttpHeaders.USER_AGENT)));
         return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(URI.create(target).toASCIIString())).cacheControl(CacheControl.noStore())
                 .header("Referrer-Policy", "no-referrer").build();
+    }
+
+    /** 구매하기 클릭만 센다 — 화면이 제휴 링크(`targetUrl`)로 바로 열면서 sendBeacon 으로 보낸다(CSRF 검사 없음 — {@link PublicDealPaths}). 늘 204 */
+    @PostMapping("/api/deals/{postId}/clicks")
+    public ResponseEntity<Void> click(@PathVariable String postId, Authentication authentication, HttpServletRequest request) {
+        go.click(postId, new DealGoService.Visitor(userId(authentication), ipResolver.resolve(request), request.getHeader(HttpHeaders.USER_AGENT)));
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     static Long userId(Authentication authentication) {

@@ -54,6 +54,8 @@ public class SecurityConfig {
                         .ignoringRequestMatchers(PaymentWebhookPaths.PORTONE)
                         // 공개 광고 노출·클릭 집계 — 화면이 sendBeacon 으로 보내 머리글을 못 붙인다. 셈만 늘고(하루 1번 거르기) 상태를 바꾸지 않는다(ad-contract 확정 2026-11-01)
                         .ignoringRequestMatchers(PublicAdPaths.IMPRESSIONS, PublicAdPaths.CLICKS)
+                        // 핫딜 구매하기 클릭 집계 — 같은 이유(sendBeacon). 셈만 늘고 상태를 바꾸지 않는다(hotdeal-contract D5, 2026-12-03 직접 연결)
+                        .ignoringRequestMatchers(PublicDealPaths.CLICKS)
                         // 방문 신호 — 광고 집계와 같은 이유(sendBeacon). 통계 숫자만 늘고 상태를 바꾸지 않는다(site-analytics-contract)
                         .ignoringRequestMatchers(PublicVisitPaths.VISITS)
                         // 방문 기록 삭제 요청 — 로그인과 무관한 브라우저 방문자 ID 의 통계 기록을 지운다(계정 없음 · IP 당 횟수 제한, site-analytics-contract 「2단계」)
@@ -93,6 +95,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/boards", "/api/boards/**", "/api/posts/**").permitAll()
                         // 핫딜 구매하기(302 — 서버 경유, hotdeal-contract D5). 판정·미리 채움(/api/deals/link-check·prefill)은 로그인 필요(아래 /api/** )
                         .requestMatchers(HttpMethod.GET, "/api/deals/*/go").permitAll()
+                        .requestMatchers(HttpMethod.POST, PublicDealPaths.CLICKS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/posts", "/api/posts/*/delete", "/api/posts/*/verify-password", "/api/posts/*/secret-unlock", "/api/posts/*/comments",
                                 "/api/comments/*/delete").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/posts/*", "/api/comments/*").permitAll()

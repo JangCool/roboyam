@@ -7,7 +7,7 @@
             / 사업자 글 작성자 의심: 자동 종료·「아직 진행 중」 없음(서버 403 `DEAL_BUSINESS_POST_LOCKED`) — 「운영팀이 확인 중이에요」만(운영자가 유지·종료)
             / 남의 글 의심: 「품절 알림이 들어온 딜이에요」 / 끝난 딜: 까닭·시각 + 내 글이고 `reopenUntil` 이 있으면 [다시 진행 중으로] + 남은 시간(D2), 기한 지남·이미 씀이면 안내만)
           → 이미지 · 배지 줄(제휴·수수료·HOT·임박·링크 바뀜·가격 수정 N회) → 가격 줄 → 쇼핑몰(→ 최종 호스트)·배송·재고·기간(마감 없으면 기간 종료 시각)·가격 기준(선택지·관부가세·메모)·쿠폰·딜 정보 수정(D3)
-          → [구매하기](서버 경유 `buyUrl` = `/api/deals/{postId}/go` — 서버가 제휴 방식대로 바꿔 302, 외부 새 탭, `rel="nofollow sponsored noopener"`) · 끝난 딜이면 [이 상품 새 딜 올리기](`/write?board=&from=`) · 작성자 [딜 종료](확인창)
+          → [구매하기](제휴 링크로 바로 — 서버가 계산한 `targetUrl`, 클릭은 `buyClick` 비콘으로 셈. 차단이면 서버 경유 `buyUrl`. 외부 새 탭, `rel="nofollow sponsored noopener"`) · 끝난 딜이면 [이 상품 새 딜 올리기](`/write?board=&from=`) · 작성자 [딜 종료](확인창)
           → 「품절·가격 변경을 알려 주세요」(작성자에게는 없음, 비로그인은 로그인 안내, 이미 보냈으면 「보낸 사유: …」) → 사유 대화창 → 토스트
           → 「게시판 관리」(보는 사람이 그 게시판 매니저·스텝일 때만 — `moderation`, 사용자 결정 2026-11-01): 자리 표시 + [핫딜 종료](사유 필수 대화창) / 종료된 딜이면 [다시 진행 중으로](사유 선택 대화창).
             작성자 조치와 따로 그린다 — 작성자 본인이 매니저여도 작성자 종료·24시간 되돌리기·「아직 진행 중」은 그대로 두고 이 영역을 더 보인다(매니저 조치로 작성자 조치를 덮지 않는다).
@@ -107,7 +107,7 @@
         <div class="flex flex-wrap items-center gap-2">
             <Button
                 as="a"
-                :href="deal.buyUrl"
+                :href="deal.targetUrl ?? deal.buyUrl"
                 target="_blank"
                 rel="nofollow sponsored noopener"
                 :label="t('hotdeal.buy')"
@@ -115,6 +115,7 @@
                 :severity="over ? 'secondary' : undefined"
                 :aria-describedby="buyNoteId"
                 data-testid="hotdeal-buy"
+                @click="onBuy"
                 data-cache-area="hotdeal.rules"
             />
             <span :id="buyNoteId" class="text-xs text-muted-color">{{ t('hotdeal.buyNote') }}</span>
@@ -288,6 +289,11 @@ const toast = useAppToast();
 const { confirm } = useConfirmDialog();
 const { prompt } = useLoginPrompt();
 const buyNoteId = useId();
+const hotdealApi = useHotdealApi();
+/** 제휴 링크로 바로 열 때만 클릭을 따로 센다(서버 경유 `buyUrl` 은 서버가 센다) */
+function onBuy(): void {
+    if (props.deal.targetUrl) hotdealApi.buyClick(props.postId);
+}
 
 const over = computed(() => UtilHotdeal.isOver(props.deal.view));
 /** 사업자 글(2차) — 광고 고지 · 새 딜 올리기 없음 · 종료 확인 문구가 다르다 */

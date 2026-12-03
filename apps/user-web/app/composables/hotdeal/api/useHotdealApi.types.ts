@@ -137,9 +137,14 @@ export interface PostDeal {
     /** 진행 중인 같은 딜(같은 `product_url_key`) 글 수 — 이 글 제외 */
     sameDealCount: number;
     /**
-     * 구매하기 주소 — 늘 서버 경유 `/api/deals/{postId}/go`(D5 — 서버가 클릭 시점의 `affiliateMode`·사이트 제휴 몰로 바꿔 302). 화면은 이 주소를 그대로 링크에 쓴다(`productUrl` 로 직접 보내지 않는다)
+     * 구매하기 서버 경유 주소 `/api/deals/{postId}/go`(D5 — 서버가 클릭 시점의 `affiliateMode`·사이트 제휴 몰로 바꿔 302). `targetUrl` 이 없을 때만 쓴다(`productUrl` 로 직접 보내지 않는다)
      */
     buyUrl: string;
+    /**
+     * 구매하기 직접 연결 주소(서버가 `/go` 와 같은 판정으로 계산 — 끝난 딜은 저장 링크, 진행 중은 지금 제휴 방식). 화면은 이 주소로 바로 열고 클릭은 `buyClick` 으로 센다
+     * (2026-12-03 사용자 「바로 연결되게, 제휴 링크로」 — 경유하면 쿠팡이 막는 경우가 있었다). 지금 링크 규칙상 차단이면 null → `buyUrl`(서버가 글로 돌려보냄)
+     */
+    targetUrl: string | null;
     /** 제휴 표시 종류(지금 방식으로 서버가 계산) — 배지·카드 첫 줄이 이것으로 가른다. null 이면 표시 없음 */
     affiliateKind: DealAffiliateKind | null;
     /** `affiliateKind === 'SITE'` 일 때 사이트 제휴 프로그램 이름(그 밖 null) */
