@@ -179,8 +179,8 @@ export default class UtilAdminPreviewApply {
             case 'GROUPS':
                 return defined({ count: int(value.count, 1, 6) });
             case 'HOT_DEALS':
-                // 저장 전에는 받은 줄 안에서 개수·사진만(정렬·게시판은 저장하면 서버가 다시 고른다)
-                return defined({ count: int(value.count, 1, 10), thumbnails: value.thumbnails !== false });
+                // 저장 전에는 받은 줄 안에서 개수·사진·새 글 N 만(정렬·게시판은 저장하면 서버가 다시 고른다)
+                return defined({ count: int(value.count, 1, 10), thumbnails: value.thumbnails !== false, newBadge: value.newBadge !== false });
             case 'AD':
                 return defined({ adType: oneOf(value.adType, AD_BANNER_TYPES) });
             case 'AD_TEXT_LINE':
@@ -269,7 +269,7 @@ export default class UtilAdminPreviewApply {
             if (config.count) gadget.config = { ...gadget.config, count: config.count };
             return;
         } else if (gadget.type === 'HOT_DEALS') {
-            gadget.config = { ...gadget.config, thumbnails: config.thumbnails !== false };
+            gadget.config = { ...gadget.config, thumbnails: config.thumbnails !== false, newBadge: config.newBadge !== false };
             if (config.count && data && Array.isArray(data.items)) data.items = data.items.slice(0, config.count);
             return;
         }

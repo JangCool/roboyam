@@ -5,7 +5,7 @@
             윗줄(줄 폭 전체, 사진보다 위) = 왼쪽 칩[딜 배지(광고(사업자 글)/제휴·수수료/종료·품절·기간 종료/품절 알림 N/얼마 안 남음/마감 임박/HOT/링크 바뀜·가격 수정) + 말머리(없으면 흐린 「일반」)·처리 상태·19]
                      | 얇은 세로선 | 상점 아이콘 + 몰 이름 · 오른쪽 끝 추천·조회(`PostRowStats` — 차례·강조 기준·색은 운영자 설정)
             → 사진(왼쪽) + 제목·[댓글 수] / 할인율 · 딜가 굵게 · 정상가 취소선 · 배송비 / 작성자(사업자 글은 상호 + 「사업자」) · 시각 · 댓글(모바일은 작성자 줄이 사진 밑 줄 폭 전체 · 오른쪽 끝 추천 · 조회 · 날짜, 윗줄 숫자 없음, 댓글은 제목 옆 숫자만 — 2026-11-12)
-        · `compact`(가젯): 사진 · 배지 · 제목 / 몰 이름 · 가격 한 줄 — 말머리·메타 줄·수정 이력 배지·「배송비 모름」 없이 좁게(이전 모양 그대로). 제휴 배지는 딜마다 — `deal.affiliateCommission`(그 제휴 링크 규칙이 「수수료 받는 중」)이면 「제휴·수수료」, 아니면 「제휴」
+        · `compact`(가젯): 사진 · 배지 · 제목(한 줄 말줄임 — 새 글 N 은 잘리지 않음, N 은 가젯 설정 `newBadge` 로 끔) / 몰 이름 · 가격 한 줄 — 말머리·메타 줄·수정 이력 배지·「배송비 모름」 없이 좁게(이전 모양 그대로). 제휴 배지는 딜마다 — `deal.affiliateCommission`(그 제휴 링크 규칙이 「수수료 받는 중」)이면 「제휴·수수료」, 아니면 「제휴」
     -->
     <NuxtLink
         v-if="!compact"
@@ -71,9 +71,10 @@
     >
         <HotdealThumb v-if="thumb" :url="deal?.image?.url ?? row.thumbnailUrl" class="size-12" />
         <div class="min-w-0 flex-1">
-            <p class="line-clamp-1 text-sm leading-snug">
-                <HotdealBadges v-if="deal" :deal="deal" :revision="false" :short-affiliate="!deal.affiliateCommission" class="mr-1" />
-                <PostRowTitle :row="row" :new-post-hours="newPostHours" :show-prefix="false" :pinned-mark="false" :comment-count="false" />
+            <!-- 한 줄 — 배지는 그대로, 제목 글자만 말줄임(끝의 새 글 N 은 늘 보인다 — 사용자 2026-12-03) -->
+            <p class="flex min-w-0 items-center text-sm leading-snug">
+                <HotdealBadges v-if="deal" :deal="deal" :revision="false" :short-affiliate="!deal.affiliateCommission" class="mr-1 shrink-0" />
+                <PostRowTitle :row="row" :new-post-hours="newPostHours" :show-prefix="false" :pinned-mark="false" :comment-count="false" truncate class="min-w-0 flex-1" />
             </p>
             <p v-if="deal" class="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2">
                 <span class="max-w-[10rem] truncate text-xs text-muted-color">{{ deal.storeName }}</span>

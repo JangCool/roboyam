@@ -26,6 +26,8 @@ export interface AdminPreviewGadgetConfig {
     leadPlaceholder?: boolean;
     /** 핫딜 줄 사진(`HOT_DEALS` — 기본 켬) */
     thumbnails?: boolean;
+    /** 핫딜 새 글 N(`HOT_DEALS` — 기본 켬) */
+    newBadge?: boolean;
     rowStyle?: string;
     columns?: number | 'AUTO';
     thumbnail?: string;

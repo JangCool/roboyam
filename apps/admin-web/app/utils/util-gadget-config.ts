@@ -335,6 +335,7 @@ export default class UtilGadgetConfig {
                 // 비우면 모든 핫딜 게시판
                 out.boards = [];
                 out.thumbnails = true;
+                out.newBadge = true;
                 break;
             case 'ADULT_POSTS':
                 // 비우면 모든 성인 전용 게시판
@@ -433,6 +434,7 @@ export default class UtilGadgetConfig {
                 // 핫딜 게시판 slug — 모양이 맞는 것만, 겹침 없이 고른 차례로(20개까지)
                 out.boards = Array.isArray(c.boards) ? [...new Set(c.boards.filter((s): s is string => typeof s === 'string' && SLUG.test(s)))].slice(0, BOARD_PICK_MAX) : [];
                 out.thumbnails = c.thumbnails !== false; // 줄 사진 — 칸이 없는 옛 가젯도 켬
+                out.newBadge = c.newBadge !== false; // 새 글 N — 칸이 없는 옛 가젯도 켬
                 break;
             case 'ADULT_POSTS':
                 // 성인 전용 게시판 slug — 핫딜 게시판 고르기와 같은 규칙(모양이 맞는 것만, 겹침 없이 20개까지)

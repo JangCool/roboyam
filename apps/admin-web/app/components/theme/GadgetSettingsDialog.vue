@@ -134,6 +134,14 @@
                                 </div>
                                 <small class="text-xs text-muted-color">{{ t('homeLayout.hotDealThumbnailsHint') }}</small>
                             </div>
+                            <!-- 핫딜 새 글 N — 기본 켬(기준 시간은 사이트 「새 글」 설정) -->
+                            <div v-if="gadget.type === 'HOT_DEALS'" class="flex flex-col gap-1">
+                                <div class="flex items-center gap-2">
+                                    <ToggleSwitch v-model="hotDealNewModel" :input-id="`${uid}-hotdeal-new`" data-testid="gadget-hotdeal-new" />
+                                    <label :for="`${uid}-hotdeal-new`" class="cursor-pointer text-sm">{{ t('homeLayout.hotDealNewBadge') }}</label>
+                                </div>
+                                <small class="text-xs text-muted-color">{{ t('homeLayout.hotDealNewBadgeHint') }}</small>
+                            </div>
 
                             <!-- 개수 -->
                             <div v-if="spec.count" class="flex flex-col gap-1">
@@ -992,6 +1000,14 @@ const hotDealThumbsModel = computed<boolean>({
     get: () => draft.value?.thumbnails !== false,
     set: (value) => {
         if (draft.value) draft.value.thumbnails = value;
+    },
+});
+
+/** 핫딜 새 글 N — 기본 켬 */
+const hotDealNewModel = computed<boolean>({
+    get: () => draft.value?.newBadge !== false,
+    set: (value) => {
+        if (draft.value) draft.value.newBadge = value;
     },
 });
 

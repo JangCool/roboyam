@@ -5,10 +5,10 @@
         - 위: 여러 줄 주소(한 줄에 하나 — 주소가 아닌 줄은 번호로 알림, 겹친 주소는 한 번) + 올릴 게시판 + [AI 초안 만들기](보조 — `ai: true`, 소개까지 AI) · [초안 만들기 (N건)](주 단추 — `ai: false`, 소개는 비움). 둘 다 같은 검사. 만들면 「만드는 중」 줄이 생기고(서버가 비동기로 읽는다),
           만드는 중이 있는 동안 목록을 2.5초마다 다시 받는다. 서버 칸 오류(`urls`·`urls[i]`·`snippets[i].*`·`boardId`)는 주소 칸·게시판 칸 아래(그 값을 고치면 사라진다).
           쿠팡은 페이지 읽기를 막아(403) 파트너스 「블로그형」(HTML) 코드를 같은 칸에 붙인다 — 화면이 `<a href>`·`<img alt src>`·`<iframe src>` 를 풀어 `snippets` 로 보낸다(주소 줄과 합쳐 최대 10건, 미리 보기는 이름만).
-          iframe 코드로만 풀린 건(이름·그림 없음)이 있으면 블로그형 코드를 붙이라고 amber 로 알린다. 쿠팡 주소의 `FETCH_FAILED` 실패 줄(목록·서랍)에는 HTML 코드로 넣으라는 안내를 덧붙인다.
+          iframe 코드로만 풀린 건(이름·그림 없음)이 있으면 블로그형 코드를 붙이라고 amber 로 알린다. `FETCH_FAILED` 실패 줄(목록·서랍)에는 [페이지 소스] 탭 안내를 덧붙인다(쿠팡이면 블로그형 HTML 코드도).
           입력 묶음 위 탭 [주소·코드](위 칸) · [페이지 소스]: 상품 페이지 소스(Ctrl+U 전체)를 붙이면 화면에서만 풀어(`UtilHotdealPageSource` — JSON-LD Product → og·메타) 미리 보기(이름·딜가·정상가·재고·상품 주소 호스트·그림 찾음)를 보이고,
-          [초안 만들기]·[AI 초안 만들기]는 풀어낸 칸만 `snippets` 한 건(`url` = 파트너스 링크(선택) 또는 소스의 상품 주소 + 딜가·정상가·재고)으로 보낸다 — 원본 소스는 보내지도 저장하지도 않고 성공하면 비운다.
-          아무것도 못 찾았거나 보낼 주소가 없으면 막는다. 쿠팡이면 가격을 채웠을 때 와우 회원가 안내, 파트너스 링크가 비었으면 수수료 안내(미리 보기 안).
+          [초안 만들기]·[AI 초안 만들기]는 풀어낸 칸만 `snippets` 한 건(`url` = 제휴 링크(선택) 또는 소스의 상품 주소 + 딜가·정상가·재고)으로 보낸다 — 원본 소스는 보내지도 저장하지도 않고 성공하면 비운다.
+          아무것도 못 찾았거나 보낼 주소가 없으면 막는다. 몰을 가리지 않는다(쿠팡에 맞춘 것은 가격을 채웠을 때의 와우 회원가 안내 하나뿐 — 사용자 2026-12-03).
         - 목록: 최근 200건 · 상태 탭(검수 대기 — 만드는 중 포함 · 게시됨 · 실패 + 건수 — 건수는 전체 기준) · 오른쪽 「오늘 게시 N / 상한」. 줄 = 그림 · 상품(제목, 없으면 주소)·쇼핑몰·호스트 · 딜가(없으면 「가격 입력」) · 상태 · 만든 때
           · (`hotdeal.manage`) 검수 대기·실패 줄 오른쪽 끝 휴지통 단추 = [삭제](서랍의 [삭제]와 같다 — 확인 창 뒤 `DELETE`, 줄을 빼고 그 초안 서랍이 열려 있으면 닫는다).
           · (`hotdeal.manage`) 여러 개 고르기(관리자 글 관리와 같은 방식): 검수 대기·실패 줄 왼쪽 체크칸 · 머리에 전체 고르기(지금 탭의 고를 수 있는 줄만, 일부 고름 표시).
@@ -110,7 +110,6 @@
                                     <dd class="m-0">{{ sourceParsed.imageUrl ? t('hotdealDraft.sourceImageFound') : t('hotdealDraft.sourceImageNone') }}</dd>
                                 </dl>
                                 <p v-if="sourceWowHint" class="m-0 text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.sourceCoupangWow') }}</p>
-                                <p v-if="sourcePartnerHint" class="m-0 text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.sourcePartnerMissing') }}</p>
                             </div>
                             <p class="m-0 leading-relaxed text-muted-color">{{ t('hotdealDraft.sourceHelp') }}</p>
                         </div>
@@ -257,7 +256,7 @@
                                         <span class="min-w-0 truncate text-[13px] font-medium" :class="d.deal.title ? '' : 'font-mono text-xs text-muted-color'">{{ d.deal.title || d.sourceUrl }}</span>
                                     </span>
                                     <span class="truncate text-xs text-muted-color">{{ storeLine(d) }}</span>
-                                    <span v-if="UtilHotdealUrlDraft.coupangFetchFailed(d)" class="text-xs text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.coupangFetchHint') }}</span>
+                                    <span v-if="UtilHotdealUrlDraft.fetchFailed(d)" class="text-xs text-amber-700 dark:text-amber-400">{{ t(UtilHotdealUrlDraft.coupangFetchFailed(d) ? 'hotdealDraft.coupangFetchHint' : 'hotdealDraft.fetchFailedHint') }}</span>
                                     <!-- 좁은 화면 — 딜가 · 상태 · 만든 때 -->
                                     <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 sm:hidden">
                                         <HotdealUrlDraftStatusTag :status="d.status" />
@@ -511,10 +510,9 @@ const sourceError = computed(() => {
     if (!sourceUrl.value) return t('hotdealDraft.sourceUrlMissing');
     return sourceRejected.value?.source ?? '';
 });
-/** 쿠팡 소스·링크 — 가격이 채워졌으면 와우 회원가 안내, 파트너스 링크가 비었으면 수수료 안내 */
+/** 쿠팡 소스·링크 — 가격이 채워졌으면 와우 회원가 안내(쿠팡만의 사정 — 나머지 안내는 몰을 가리지 않는다) */
 const sourceCoupang = computed(() => Boolean(sourceParsed.value) && (UtilHotdealPageSource.isCoupang(sourceParsed.value?.productUrl) || UtilHotdealPageSource.isCoupang(partnerTrimmed.value)));
 const sourceWowHint = computed(() => sourceCoupang.value && (sourceParsed.value?.dealPrice != null || sourceParsed.value?.normalPrice != null));
-const sourcePartnerHint = computed(() => sourceCoupang.value && !partnerTrimmed.value);
 const canCreateSource = computed(() => canManage.value && creatingMode.value === null && !sourceParsing.value && Boolean(sourceParsed.value) && Boolean(sourceUrl.value) && !sourceError.value && !partnerError.value && Boolean(boardId.value));
 
 const canSubmit = computed(() => (inputTab.value === 'source' ? canCreateSource.value : canCreate.value));

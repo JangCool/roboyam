@@ -112,6 +112,8 @@ export interface GadgetConfig {
     leadPlaceholder?: boolean;
     /** 핫딜(`HOT_DEALS`) 줄 사진 보이기 — 기본 켬 */
     thumbnails?: boolean;
+    /** 핫딜(`HOT_DEALS`) 새 글 N 보이기 — 기본 켬(기준 시간은 사이트 「새 글」 설정) */
+    newBadge?: boolean;
     rowStyle?: HomePostRowStyle;
     /** 글 목록 1·2 · 게시판 카드 `AUTO`·2·3 */
     columns?: number | 'AUTO';
