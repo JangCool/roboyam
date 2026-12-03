@@ -144,6 +144,11 @@ export interface PostDeal {
     affiliateKind: DealAffiliateKind | null;
     /** `affiliateKind === 'SITE'` 일 때 사이트 제휴 프로그램 이름(그 밖 null) */
     siteProgramName: string | null;
+    /**
+     * 수수료 받는 중(서버가 읽을 때 계산) — 개인 제휴(`affiliateKind === 'MEMBER'`)일 때: 회원이 올린 글은 늘 참, 아이로빗 운영 계정 글은 이 딜 링크 호스트 체인에 걸린 제휴 링크 규칙 중 하나라도 「수수료 받는 중(최종 승인됨)」이면 참.
+     * 가젯 줄(`HotdealRowItem` compact)의 제휴 배지만 가른다 — 참 「제휴·수수료」, 거짓·없음 「제휴」. 게시판 목록·글 보기는 늘 「제휴·수수료」(hotdeal-url-draft-contract 「가젯 제휴 배지 — 제휴 도메인별」)
+     */
+    affiliateCommission: boolean;
 }
 
 /** 글쓰기·고치기 본문의 `deal` — 할인율·호스트·상태는 서버가 정한다 */

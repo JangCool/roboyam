@@ -27,9 +27,10 @@ public class DealRuleRepositoryQDSL extends IrobitRepositoryQDSL {
 
     /** 링크 규칙 전부(차례 없음 — 판정이 더 구체적인 규칙을 고른다) */
     public List<DomainRule> domainRules() {
-        return query.select(DOMAIN.domain, DOMAIN.rule, DOMAIN.common, DOMAIN.shortener, DOMAIN.keyParams, DOMAIN.storeName).from(DOMAIN).fetch().stream()
+        return query.select(DOMAIN.domain, DOMAIN.rule, DOMAIN.common, DOMAIN.shortener, DOMAIN.keyParams, DOMAIN.storeName, DOMAIN.commissionActive).from(DOMAIN).fetch().stream()
                 .map(row -> new DomainRule(row.get(DOMAIN.domain), row.get(DOMAIN.rule), Boolean.TRUE.equals(row.get(DOMAIN.common)),
-                        Boolean.TRUE.equals(row.get(DOMAIN.shortener)), strings(row.get(DOMAIN.keyParams)), row.get(DOMAIN.storeName)))
+                        Boolean.TRUE.equals(row.get(DOMAIN.shortener)), strings(row.get(DOMAIN.keyParams)), row.get(DOMAIN.storeName),
+                        Boolean.TRUE.equals(row.get(DOMAIN.commissionActive))))
                 .toList();
     }
 

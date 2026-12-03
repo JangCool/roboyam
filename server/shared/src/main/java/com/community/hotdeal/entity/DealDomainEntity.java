@@ -28,6 +28,8 @@ public class DealDomainEntity {
     private boolean common;
     private boolean shortener;
     private String[] keyParams = new String[0];
+    /** 수수료 받는 중(최종 승인됨 — V298) — 제휴(AFFILIATE) 규칙에서만 참일 수 있다. 공개 딜 보기 {@code affiliateCommission} 의 원천 */
+    private boolean commissionActive;
     private String storeName;
     private String note;
     private Instant createdAt;
@@ -39,19 +41,22 @@ public class DealDomainEntity {
 
     /** @param domain 정규화한 호스트({@code DealHosts.normalizeHost}) */
     public static DealDomainEntity create(long id, String domain, String rule, boolean common, boolean shortener, List<String> keyParams, String storeName,
-                                          String note, Long operatorId, Instant now) {
+                                          String note, boolean commissionActive, Long operatorId, Instant now) {
         DealDomainEntity d = new DealDomainEntity();
         d.id = id;
         d.domain = domain;
         d.createdAt = now;
-        d.change(rule, common, shortener, keyParams, storeName, note, operatorId, now);
+        d.change(rule, common, shortener, keyParams, storeName, note, commissionActive, operatorId, now);
         return d;
     }
 
-    public void change(String rule, boolean common, boolean shortener, List<String> keyParams, String storeName, String note, Long operatorId, Instant now) {
+    /** @param commissionActive 수수료 받는 중 — 규칙이 제휴가 아니면 끈다(DB CHECK 와 같은 뜻) */
+    public void change(String rule, boolean common, boolean shortener, List<String> keyParams, String storeName, String note, boolean commissionActive,
+                       Long operatorId, Instant now) {
         this.rule = rule;
         this.common = common;
         this.shortener = BLOCK.equals(rule) && shortener;
+        this.commissionActive = AFFILIATE.equals(rule) && commissionActive;
         this.keyParams = keyParams == null ? new String[0] : keyParams.toArray(String[]::new);
         this.storeName = storeName;
         this.note = note;
@@ -82,6 +87,10 @@ public class DealDomainEntity {
 
     public boolean isShortener() {
         return shortener;
+    }
+
+    public boolean isCommissionActive() {
+        return commissionActive;
     }
 
     public List<String> getKeyParams() {

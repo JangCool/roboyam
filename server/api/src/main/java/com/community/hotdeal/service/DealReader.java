@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
@@ -66,7 +67,8 @@ public class DealReader {
             String mine = viewerId == null ? null : queries.myEndRequests(ids, viewerId).get(d.getPostId());
             int live = queries.liveCountsByKey(List.of(d.getProductUrlKey()), s.autoExpireDays(), now).getOrDefault(d.getProductUrlKey(), 0);
             boolean selfCounted = d.view(s.autoExpireDays(), now).live() && !post.isGroupPost() && !post.isHiddenAt(now);
-            PostDealView v = view(d, post.getLikeCount(), counts, mine, Math.max(0, live - (selfCounted ? 1 : 0)), s, now);
+            boolean operatorAuthor = DealViewAssembler.byOperator(assembler.operatorAuthors(List.of(d), s), d);
+            PostDealView v = view(d, post.getLikeCount(), counts, mine, Math.max(0, live - (selfCounted ? 1 : 0)), s, now, operatorAuthor);
             // 사업자 글의 신청 건 — 보는 사람이 그 사업자(작성자)일 때만(딜 카드 [일시 정지] — biz-pause-contract, V127)
             boolean author = viewerId != null && d.isBusiness() && d.getBizApplicationId() != null && viewerId.equals(post.getAuthorId());
             return author ? v.withApplicationId(Long.toString(d.getBizApplicationId())) : v;
@@ -110,10 +112,12 @@ public class DealReader {
         Map<String, Integer> live = queries.liveCountsByKey(found.stream().map(PostDealEntity::getProductUrlKey).distinct().toList(), s.autoExpireDays(), now);
         Map<Long, Integer> likes = new HashMap<>();
         rows.forEach(r -> likes.put(r.id(), r.likeCount() == null ? 0 : r.likeCount()));
+        Set<Long> operatorAuthors = assembler.operatorAuthors(found, s); // 작성자 판정은 한 번에(줄마다 묻지 않는다)
         for (PostDealEntity d : found) {
             boolean selfCounted = d.view(s.autoExpireDays(), now).live();
             int same = Math.max(0, live.getOrDefault(d.getProductUrlKey(), 0) - (selfCounted ? 1 : 0));
-            out.put(d.getPostId(), view(d, likes.getOrDefault(d.getPostId(), 0), counts.get(d.getPostId()), mine.get(d.getPostId()), same, s, now));
+            out.put(d.getPostId(), view(d, likes.getOrDefault(d.getPostId(), 0), counts.get(d.getPostId()), mine.get(d.getPostId()), same, s, now,
+                    DealViewAssembler.byOperator(operatorAuthors, d)));
         }
         return out;
     }
@@ -134,7 +138,8 @@ public class DealReader {
                 .map(r -> new DealSameRefView(Long.toString(r.postId()), words.text(r.title()), r.dealPrice(), r.shippingFee(), r.createdAt())).toList();
     }
 
-    PostDealView view(PostDealEntity d, int likeCount, DealQueries.EndCounts counts, String mine, int sameCount, DealSettings s, Instant now) {
-        return assembler.view(d, likeCount, counts, mine, sameCount, s, now, null); // 공개 응답은 OG 원본 주소를 싣지 않는다
+    PostDealView view(PostDealEntity d, int likeCount, DealQueries.EndCounts counts, String mine, int sameCount, DealSettings s, Instant now,
+                      boolean operatorAuthor) {
+        return assembler.view(d, likeCount, counts, mine, sameCount, s, now, null, operatorAuthor); // 공개 응답은 OG 원본 주소를 싣지 않는다
     }
 }

@@ -292,6 +292,8 @@ export default {
             NONE: 'Neither blocks nor forces anything. Use it to mark a major store.',
         },
         commonTag: 'Major store',
+        commissionTag: 'Commission',
+        commissionTagTitle: 'Earning commission (final approval) — gadgets also show “Affiliate · commission”',
         seed: 'Default rule',
         col: {
             domain: 'Domain',
@@ -314,6 +316,8 @@ export default {
         commonLabel: 'Major store',
         commonHelp: 'A big store many members post from. Not counted for suspected disguised promotion.',
         commonRequired: 'With no rule it must be a major store. Choose block or affiliate, or turn on major store.',
+        commissionLabel: 'Earning commission (final approval)',
+        commissionHelp: 'Turn this on once this affiliate program has given final approval and commission can actually be earned. When on, gadgets such as on the home page also show “Affiliate · commission”; when off, they show “Affiliate”. The affiliate notice in board lists and post views always stays the same. This applies only to posts by the irobit operator account. Affiliate-link posts by members always show “Affiliate · commission”.',
         keyParamsLabel: 'Query kept for same-deal matching (optional)',
         keyParamsCount: '{n}/{max}',
         keyParamsHelp: 'Only these query names are kept when checking for the same product (e.g. 11st.co.kr → prdNo). Leave empty to keep all other queries. Tracking parameters (utm_* · fbclid · gclid · ref · aff* …) are always removed, whatever this list says.',

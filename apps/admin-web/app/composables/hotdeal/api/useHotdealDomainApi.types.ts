@@ -19,6 +19,11 @@ export interface DealDomain {
     keyParams: string[];
     /** 메모 0~100자 */
     note: string | null;
+    /**
+     * 수수료 받는 중(최종 승인됨 — 처음 끔). 제휴(`AFFILIATE`) 규칙에서만 뜻이 있다(다른 규칙은 서버가 false 로 저장).
+     * 아이로빗 운영 계정 글에만 적용 — 켜면 이 도메인에 걸린 운영 계정의 개인 제휴 딜이 가젯에서도 「제휴·수수료」(공개 딜 `affiliateCommission`), 끄면 「제휴」(회원이 올린 제휴 글은 늘 「제휴·수수료」) — hotdeal-url-draft-contract 「가젯 제휴 배지 — 제휴 도메인별」.
+     */
+    commissionActive: boolean;
     /** 마지막으로 고친 운영자 표시 이름(시드는 null) */
     updatedBy: string | null;
     updatedAt: string;
@@ -46,6 +51,8 @@ export interface DealDomainRequest {
     common: boolean;
     keyParams: string[];
     note: string | null;
+    /** 수수료 받는 중 — 제휴 규칙이 아니면 화면이 false 로 보낸다 */
+    commissionActive: boolean;
 }
 
 /** 차단 미리 보기에 함께 보이는 진행 중 글 몇 개(관리자 덧붙임) */

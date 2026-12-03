@@ -292,6 +292,8 @@ export default {
             NONE: '막지도 강제하지도 않아요. 대형몰 표시만 할 때 써요.',
         },
         commonTag: '대형몰',
+        commissionTag: '수수료',
+        commissionTagTitle: '수수료 받는 중(최종 승인됨) — 가젯에서도 ‘제휴·수수료’로 보여요',
         seed: '기본 규칙',
         col: {
             domain: '도메인',
@@ -314,6 +316,8 @@ export default {
         commonLabel: '대형몰',
         commonHelp: '여러 회원이 늘 올리는 큰 쇼핑몰이에요. 위장 홍보 의심 후보 집계에서 빠져요.',
         commonRequired: '규칙이 없으면 대형몰이어야 해요. 차단·제휴를 고르거나 대형몰을 켜 주세요.',
+        commissionLabel: '수수료 받는 중(최종 승인됨)',
+        commissionHelp: '이 제휴 프로그램이 최종 승인돼 수수료를 실제로 받을 수 있으면 켜세요. 켜면 홈 등 가젯에서도 ‘제휴·수수료’로, 끄면 ‘제휴’로 보여요. 게시판 목록과 글 보기의 제휴 고지는 늘 그대로예요. 아이로빗 운영 계정이 올린 글에만 적용돼요. 회원이 올린 제휴 링크 글은 늘 ‘제휴·수수료’예요.',
         keyParamsLabel: '같은 딜 판정에 남길 쿼리(선택)',
         keyParamsCount: '{n}/{max}',
         keyParamsHelp: '같은 상품인지 볼 때 이 쿼리만 남겨요(예: 11st.co.kr → prdNo). 비우면 나머지 쿼리를 모두 남겨요. 추적 파라미터(utm_* · fbclid · gclid · ref · aff* 등)는 이 목록과 상관없이 늘 지워요.',
