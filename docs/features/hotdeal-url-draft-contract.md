@@ -1,0 +1,48 @@
+# 주소로 핫딜 쓰기 계약
+
+**상태: 화면 확정 2026-12-03(브랜치 `claude/hotdeal-url-draft`, 목업) — 다음은 서버 구현 → 화면 연결.**
+
+## 의도
+- 회원·광고주가 적은 초기에 핫딜 게시판을 우리 글로 채운다. 운영자가 쇼핑몰 주소나 **쿠팡 파트너스 링크**를 붙이면 그림·제목·가격을 읽고 AI 가 소개 초안을 써서 검수 목록에 넣고, 운영자가 고쳐 **운영자 회원 계정 「아이로빗핫딜」** 이름으로 기존 핫딜 게시판(`boards.kind = DEAL`)에 게시한다.
+- 다른 커뮤니티 크롤링·「커뮤니티 핫딜 모아보기」는 하지 않는다(사용자 결정 2026-12-03 — 손님 유출·수익 없음·애드센스 저품질 위험·차별점 없음).
+- 쿠팡은 파트너스 **일반 승인**만 — 골드박스·딥링크 API 는 최종 승인(누적 판매 약 15만 원) 뒤. 승인되면 API 수집이 **같은 초안 목록**에 초안을 넣는다(이번 범위 밖).
+
+## 화면 경로
+- admin `/hotdeals/url-drafts` 주소로 핫딜 쓰기 — 메뉴 키 `hotdealUrlDrafts`(핫딜 폴더, `hotdeals` 다음, `pi pi-sparkles`, `hotdeal.read`). 서버 `AdminScreenRegistry` 에 같은 키를 더한다.
+- admin `/hotdeals/settings` 맨 아래 「주소로 핫딜 쓰기」 묶음(글쓴이·하루 상한, 구획 안 저장 줄로 따로 저장).
+- user-web 핫딜 글쓰기 딜가·정상가 칸 아래 안내 한 줄(화면만, 서버 변화 없음). 회원 글은 검수 없음 — 지금 장치 그대로.
+- API 모양·주소의 정본 후보: `apps/admin-web/app/composables/hotdeal/api/useHotdealUrlDraftApi.ts`(주석)·`.types.ts`.
+
+## 상태
+`GENERATING`(만드는 중) → `PENDING`(검수 대기) 또는 `FAILED`(실패) · `PENDING` → `PUBLISHED`(게시됨) 또는 `DISCARDED`(버림) · `FAILED` → [다시 시도] `GENERATING` 또는 `DISCARDED`. 탭: 검수 대기(만드는 중 포함)·게시됨·실패·버림.
+
+## 필드·검증
+- 만들기: `urls` 1~10줄, http(s)만, 같은 주소는 한 번만 · `boardId` = 핫딜 게시판.
+- 만드는 일(비동기, admin 서버): 리디렉션을 따라가 **지금 핫딜 링크 규칙 그대로** 판정(단축 주소·차단 몰 → `FAILED` `SHORTENER_BLOCKED`/`BLOCKED_DOMAIN`, 제휴 판정 그대로) → 기존 안전한 페이지 읽기(`SafeDealPageFetcher`·OG 사본 저장)로 그림·제목, 가격은 메타(`product:price:amount`·`og:price:amount`)·JSON-LD `offers.price` 에서 읽고 못 읽으면 비움(실패 아님) → 몰 이름 → AI 소개. 페이지 자체를 못 읽으면 `FETCH_FAILED`, 상품 페이지가 아니면 `NOT_PRODUCT`.
+- 딜 칸: 회원 핫딜(`DealWriter`/`DealInput`)과 **같은 칸·같은 검사**(딜가 = 쿠폰 적용 뒤 실제 결제가, 배송비 제외 · 정상가 · 배송비 · 마감 · 재고 · 가격 기준 + 메모 · 쿠폰 · 그림) + 제목 · 말머리 · 소개(본문).
+- 게시: 딜가 필수 · 게시 전 확인 셋 필수 `checks{lowestPrice, finalPrice, endsAt}` — 화면 문구는 ① 평소 팔리던 값보다 싸요(정가 대비 아님) ② 딜가는 쿠폰 적용 뒤 실제 결제가 ③ 마감 확인.
+- 고친 칸은 서랍을 닫거나 다른 줄로 옮길 때 저장(`PUT`, 검수 대기만).
+- 설정: `authorMemberId`(살아 있는 운영자 회원 계정 중 — 운영자↔회원 1:1, 새 계정은 회원 관리 › 운영자 계정 만들기), `dailyLimit` 1~200 기본 50.
+
+## 권한·정책
+- 조회 `hotdeal.read`, 만들기·고치기·게시·버리기·다시 시도·AI 다시 쓰기·그림 올리기·설정 저장 `hotdeal.manage`.
+- 게시 글의 작성자 = 설정한 운영자 회원 계정(작성자 줄에 「운영자」 뱃지 — 기존). 회원 **하루 핫딜 5건·같은 몰 10분 간격은 빼고** 이 화면의 하루 상한(한국 시각 하루, 게시 건수)을 본다. **글 포인트는 주지 않는다**(사용자 2026-12-03 — 즉시 승급 판정은 그대로, 운영자 계정은 등급 대신 「운영자」 뱃지). 그 밖의 글쓰기 규칙(금지어·게시판 쓰기 규칙 등)과 링크 규칙·제휴 판정은 회원 핫딜과 같다.
+- 제휴 고지는 기존 딜 카드 첫 줄 + 「제휴·수수료」 배지(작성자 개인 제휴 = 운영자 계정)로 충분 — 본문에 따로 붙이지 않는다. `link.coupang.com` 이 링크 규칙에서 **제휴**로 잡히는지 확인하고 없으면 시드에 더한다(계약 hotdeal-contract 에는 `coupa.ng` 만 있음).
+- AI: AI 회원에 넣어 둔 제공사 키·모델을 같이 쓴다. 소개 2~3문장, 「역대 최저가」·「최저가」 같은 단정은 쓰지 않는다(확인된 것만 운영자가 직접). AI 가 실패해도 초안은 `PENDING`(소개 빈칸 + 안내).
+- 그림은 기존 OG 사본 규칙(우리 서버 사본, 외부 직접 링크 금지).
+- 감사: `HOTDEAL_DRAFT_PUBLISH`·`HOTDEAL_DRAFT_DISCARD`·`HOTDEAL_DRAFT_SETTINGS_UPDATE`. 게시 때 체크 셋과 게시한 운영자를 초안에 남긴다(회원에게 안 보임).
+
+## 화면 확정 때 정한 기본값
+- 고친 칸 자동 저장(따로 저장 단추 없음) · 설정 묶음은 기존 핫딜 설정과 따로 저장 · 게시 성공은 토스트 + 서랍 안 「글 보기」 링크(관리자 토스트에 단추 안 더함) · 폴센트 링크는 첫 화면(검색 주소 형식 모름), 다나와는 제목 검색.
+
+## 미확정
+- 쿠팡 등 큰 몰 페이지 읽기 실패율(봇 차단) — 실패가 많으면 가격·제목을 운영자가 넣는 비중이 커진다.
+- 오래된 초안(버림·실패·게시됨) 정리 주기.
+
+## 서버 구현 결과(2026-12-03, 화면 연결 전)
+- 마이그레이션: shared `V295__hotdeal_url_drafts.sql`(표 `hotdeal_url_drafts` + `deal_settings.url_draft_author_member_id`·`url_draft_daily_limit` 1~200 기본 50, 글쓴이 처음 값 없음) · admin `V14__admin_menu_hotdeal_url_drafts.sql`(저장된 메뉴 구성에 `hotdeals` 다음으로). `link.coupang.com` 은 V122 시드에 이미 AFFILIATE.
+- API 는 목업 후보 그대로(`/api/admin/hotdeal-url-drafts…`). 다른 점: 만들기는 201 · `author` 는 설정이 비었으면 null · `published.publicUrl` 은 사이트 공개 주소가 없으면 null · 목록은 최근 200건(건수는 전체) · 칸 오류 경로는 고치기·게시 모두 `deal.*`(제목 `deal.title`, 소개 `deal.body`, 말머리 `deal.prefixId`, 링크 판정 `deal.productUrl`), 게시판 `boardId`, 만들기 `urls`·`urls[i]`, 그림 `file`.
+- 오류 코드: `HOTDEAL_DRAFT_NOT_FOUND` 404 · `HOTDEAL_DRAFT_STATE_CHANGED` 409 · `HOTDEAL_DRAFT_DAILY_LIMIT` 429 · `HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE` 409(글쓴이 없음·힘 멈춤) · `HOTDEAL_DRAFT_AI_UNAVAILABLE` 503(AI 다시 쓰기). 게시는 공개 글쓰기 판정의 오류(쓰기 막힘·금칙어·같은 글 반복 등)도 그대로 낸다.
+- 만드는 일: 받은 관리자 서버가 커밋 뒤 자기 풀(2)에서 바로 시작 + 배치를 켠 관리자 서버가 15초마다(어드바이저리 잠금 `hotdeal-url-draft`) 안 집혔거나 3분 넘게 끝나지 않은 줄을 집는다. 줄마다 조건부 UPDATE 로 한 곳만 집고, 3번 넘게 집히면 `FETCH_FAILED`.
+- 판정 기준: 처음 호스트 또는 체인에 차단 → `SHORTENER_BLOCKED`/`BLOCKED_DOMAIN` · 연결 실패·4xx·5xx → `FETCH_FAILED` · HTML 아님 또는 제목·그림·상품 표시가 하나도 없음 → `NOT_PRODUCT` · 가격 못 읽음은 실패 아님(딜가 null). 가격을 읽으면 가격 기준 `LISTED` 로 채운다.
+- 검수 대기 초안의 OG 사본은 OG 사본 정리 배치가 지우지 않는다(7일 넘게 기다려도).

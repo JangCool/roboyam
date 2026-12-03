@@ -241,7 +241,9 @@ public final class AuditRetention {
             // 회원 핫딜 1차 관리(hotdeal-contract 「권한·정책」 — 모두 일반 분류). 운영진 종료의 보상 포인트 이동은 포인트 원장이 기록한다
             AuditActions.HOTDEAL_END, AuditActions.HOTDEAL_REOPEN, AuditActions.HOTDEAL_KEEP, AuditActions.HOTDEAL_DOMAIN_CREATE, AuditActions.HOTDEAL_DOMAIN_UPDATE,
             AuditActions.HOTDEAL_DOMAIN_DELETE, AuditActions.HOTDEAL_SUSPICION_DISMISS, AuditActions.HOTDEAL_SETTINGS_UPDATE,
-            AuditActions.HOTDEAL_SITE_AFFILIATE_CREATE, AuditActions.HOTDEAL_SITE_AFFILIATE_UPDATE, AuditActions.HOTDEAL_SITE_AFFILIATE_DELETE);
+            AuditActions.HOTDEAL_SITE_AFFILIATE_CREATE, AuditActions.HOTDEAL_SITE_AFFILIATE_UPDATE, AuditActions.HOTDEAL_SITE_AFFILIATE_DELETE,
+            // 주소로 핫딜 쓰기(hotdeal-url-draft-contract) — 게시·버림·설정, 일반 운영
+            AuditActions.HOTDEAL_DRAFT_PUBLISH, AuditActions.HOTDEAL_DRAFT_DISCARD, AuditActions.HOTDEAL_DRAFT_SETTINGS_UPDATE);
 
     private static final Map<String, AuditRetentionClass> TABLE = table();
 

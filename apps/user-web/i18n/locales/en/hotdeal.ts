@@ -122,6 +122,7 @@ export default {
     normalPriceLabel: 'Regular price',
     priceOptional: 'Optional',
     discountPreview: '{n}% off preview',
+    priceTip: 'Check that it beats the recent lowest price. For the regular price, use what it usually sells for, not an inflated list price.',
     discountWarn: 'The discount is {n}% or more. Double-check the price and pick a price basis below.',
     priceTooHigh: 'Up to ₩{max}.',
     dealPriceRequired: 'Enter the deal price.',

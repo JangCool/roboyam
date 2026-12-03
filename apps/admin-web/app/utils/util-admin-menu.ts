@@ -360,6 +360,9 @@ export default class UtilAdminMenu {
                     children: [
                         { key: 'hotdealReviews', to: '/hotdeal-reviews', icon: 'pi pi-inbox', labelKey: 'menu.hotdealReviews', permission: 'hotdeal.read' },
                         { key: 'hotdeals', to: '/hotdeals', icon: 'pi pi-ticket', labelKey: 'menu.hotdeals', permission: 'hotdeal.read' },
+                        // 주소로 핫딜 쓰기(`/hotdeals/url-drafts` — 운영자가 쇼핑몰 주소로 AI 초안을 만들어 검수·게시, 처리 `hotdeal.manage`).
+                        // ⚠ 목업 단계 — 서버 `AdminScreenRegistry` 에 같은 키(`hotdealUrlDrafts`)·주소·권한·아이콘·차례를 더해야 셸 메뉴에 보인다(서버 단계)
+                        { key: 'hotdealUrlDrafts', to: '/hotdeals/url-drafts', icon: 'pi pi-sparkles', labelKey: 'menu.hotdealUrlDrafts', permission: 'hotdeal.read' },
                         { key: 'hotdealDomains', to: '/hotdeals/domains', icon: 'pi pi-link', labelKey: 'menu.hotdealDomains', permission: 'hotdeal.read' },
                         { key: 'hotdealSuspicions', to: '/hotdeals/suspicions', icon: 'pi pi-exclamation-triangle', labelKey: 'menu.hotdealSuspicions', permission: 'hotdeal.read' },
                         { key: 'hotdealSettings', to: '/hotdeals/settings', icon: 'pi pi-sliders-h', labelKey: 'menu.hotdealSettings', permission: 'hotdeal.read' },

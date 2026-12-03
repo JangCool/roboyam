@@ -1,0 +1,147 @@
+import type { DealPriceBasis, DealStock } from '~/composables/hotdeal/api/useHotdealApi.types';
+
+/**
+ * 주소로 핫딜 쓰기(운영자 — `/hotdeals/url-drafts`)가 서버와 주고받는 모양 — 서버 `HotdealUrlDraftView`·`HotdealUrlDraftRequest` 와 이름·칸이 같다(ID 는 글자, 빈 값은 null).
+ * 초안 한 건 = 운영자가 붙여 넣은 상품 주소 한 줄. 서버가 주소를 따라가(최종 호스트·제휴 판정 — 기존 회원 핫딜 링크 규칙과 같다) 그림·제목·가격을 읽고 AI 가 소개 초안을 쓴다.
+ * 운영자가 검수해 게시하면 운영자 회원 계정(설정 「글쓴이」 — 처음에는 비어 있어 핫딜 설정에서 골라야 한다) 이름으로 기존 핫딜 게시판에 글이 된다.
+ */
+
+/** 초안 상태 — 만드는 중(서버가 주소를 읽고 AI 가 쓰는 중) · 검수 대기 · 게시됨 · 실패 · 버림 */
+export type UrlDraftStatus = 'GENERATING' | 'PENDING' | 'PUBLISHED' | 'FAILED' | 'DISCARDED';
+
+/** 목록 상태 탭 — 「만드는 중」은 검수 대기 탭에 함께 보인다 */
+export const URL_DRAFT_TABS = ['PENDING', 'PUBLISHED', 'FAILED', 'DISCARDED'] as const;
+export type UrlDraftTab = (typeof URL_DRAFT_TABS)[number];
+
+/**
+ * 실패 까닭 코드 — 문구는 서버 `failure.message`.
+ *  · `SHORTENER_BLOCKED` 단축 주소(링크 규칙의 단축 주소 차단 — 회원 핫딜과 같은 뜻) · `BLOCKED_DOMAIN` 차단 도메인 · `FETCH_FAILED` 페이지를 읽지 못함 · `NOT_PRODUCT` 상품 페이지가 아님
+ */
+export type UrlDraftFailureCode = 'SHORTENER_BLOCKED' | 'BLOCKED_DOMAIN' | 'FETCH_FAILED' | 'NOT_PRODUCT';
+
+/**
+ * 딜 칸 — 회원 핫딜 글쓰기(`DealRequest`)와 같은 칸 + 제목·소개·말머리. 빈 값은 null.
+ *  · `dealPrice` null = 페이지에서 가격을 못 읽음(게시 전에 운영자가 적어야 한다)
+ *  · `shippingFee` null = 모름 · 0 = 무료
+ *  · `endsAt` null = 마감 없음(게시하면 설정의 기간 종료 일수 뒤 기간 종료)
+ */
+export interface UrlDraftDeal {
+    title: string;
+    image: { url: string } | null;
+    storeName: string;
+    dealPrice: number | null;
+    normalPrice: number | null;
+    shippingFee: number | null;
+    endsAt: string | null;
+    stockState: DealStock;
+    priceBasisKind: DealPriceBasis | null;
+    dutyIncluded: boolean;
+    priceBasis: string | null;
+    couponNote: string | null;
+    prefixId: string | null;
+    /** 소개(본문) — AI 초안, 운영자가 고친다 */
+    body: string;
+}
+
+export interface UrlDraftBoardRef {
+    id: string;
+    /** 게시판이 없어졌으면 '' */
+    name: string;
+    nameEn: string | null;
+}
+
+export interface UrlDraftPrefix {
+    id: string;
+    name: string;
+}
+
+/** 올릴 수 있는 핫딜 게시판(종류 「핫딜」)과 말머리 */
+export interface UrlDraftBoardOption extends UrlDraftBoardRef {
+    prefixes: UrlDraftPrefix[];
+}
+
+export interface UrlDraftAuthor {
+    memberId: string;
+    /** 프로필이 없으면 null */
+    nickname: string | null;
+}
+
+export interface UrlDraft {
+    id: string;
+    status: UrlDraftStatus;
+    /** 운영자가 붙여 넣은 주소 그대로 */
+    sourceUrl: string;
+    /** 붙여 넣은 주소의 호스트(`link.coupang.com`) */
+    productHost: string;
+    /** 리디렉션을 따라간 최종 호스트(`coupang.com`) — 못 따라갔으면 null */
+    finalHost: string | null;
+    /** 제휴 링크(쿠팡 파트너스 등 — 링크 규칙 AFFILIATE) — 게시하면 글의 제휴 표시가 켜진다 */
+    affiliate: boolean;
+    board: UrlDraftBoardRef;
+    /** 글쓴이 — 게시됨은 게시한 계정, 아니면 지금 설정의 운영자 회원 계정. 설정이 비었으면 null(게시하면 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`) */
+    author: UrlDraftAuthor | null;
+    deal: UrlDraftDeal;
+    failure: { code: UrlDraftFailureCode; message: string } | null;
+    /** 게시됨 — 글 번호·공개 주소(사이트 공개 주소를 정하지 않았으면 null)·게시 시각 */
+    published: { postId: string; publicUrl: string | null; at: string } | null;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface UrlDraftListView {
+    /** 최근 만든 순 최대 200건(서버 `HotdealUrlDraftAdminService.LIST_MAX`) */
+    items: UrlDraft[];
+    /** 탭별 건수 — 목록 200건이 아니라 전체 기준(검수 대기에는 만드는 중 포함) */
+    counts: Record<UrlDraftTab, number>;
+    /** 오늘(사이트 시간대) 이 화면으로 게시한 수 · 하루 상한(설정) */
+    todayPublished: number;
+    dailyLimit: number;
+    /** 핫딜 설정 공개 칸 — 할인율 경고 문턱 · 마감 없는 딜의 기간 종료 일수 */
+    discountWarnPercent: number;
+    autoExpireDays: number;
+}
+
+export interface UrlDraftCreateRequest {
+    /** 한 줄에 하나, 앞뒤 공백을 떼고 겹친 줄을 뺀 주소(최대 `UtilHotdealUrlDraft.LINES_MAX`) */
+    urls: string[];
+    boardId: string;
+}
+
+/** 게시 전 확인 셋 — 셋 다 true 여야 서버가 받는다 */
+export interface UrlDraftChecks {
+    lowestPrice: boolean;
+    finalPrice: boolean;
+    endsAt: boolean;
+}
+
+export interface UrlDraftPublishRequest {
+    deal: UrlDraftDeal;
+    checks: UrlDraftChecks;
+}
+
+export interface UrlDraftPublishResult {
+    draft: UrlDraft;
+    todayPublished: number;
+}
+
+/* ── 설정(핫딜 설정 › 주소로 핫딜 쓰기) ── */
+
+/** 글쓴이로 고를 수 있는 운영자 회원 계정(운영자와 회원 계정은 1:1) */
+export interface UrlDraftAuthorOption {
+    memberId: string;
+    nickname: string | null;
+    /** 연결된 운영자 이름 */
+    operatorName: string;
+}
+
+export interface UrlDraftSettingsView {
+    /** 글쓴이(운영자 회원 계정 회원 ID) — 처음에는 비어 있다(null) */
+    authorMemberId: string | null;
+    dailyLimit: number;
+    authors: UrlDraftAuthorOption[];
+}
+
+export interface UrlDraftSettingsRequest {
+    authorMemberId: string;
+    dailyLimit: number;
+}

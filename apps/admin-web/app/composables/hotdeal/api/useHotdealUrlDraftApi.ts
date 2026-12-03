@@ -1,0 +1,76 @@
+import type {
+    UrlDraft,
+    UrlDraftBoardOption,
+    UrlDraftCreateRequest,
+    UrlDraftDeal,
+    UrlDraftListView,
+    UrlDraftPublishRequest,
+    UrlDraftPublishResult,
+    UrlDraftSettingsRequest,
+    UrlDraftSettingsView,
+} from '~/composables/hotdeal/api/useHotdealUrlDraftApi.types';
+
+/**
+ * 주소로 핫딜 쓰기 API(관리자) — 서버 주소(`/api/admin/hotdeal-url-drafts…`)가 있는 **유일한 곳**이다. 상태는 없다.
+ * 서버 `HotdealUrlDraftAdminController`·`HotdealUrlDraftAdminService`(계약 `docs/features/hotdeal-url-draft-contract.md`). 권한: 조회 `hotdeal.read`, 나머지 `hotdeal.manage`.
+ *   - `GET    /api/admin/hotdeal-url-drafts/boards` → 올릴 수 있는 핫딜 게시판(켜짐 · 종류 DEAL)과 켜진 말머리(성인 전용 제외)
+ *   - `GET    /api/admin/hotdeal-url-drafts` → `UrlDraftListView`(최근 만든 순 최대 200건 · 탭별 건수는 전체 · 오늘 게시 수 / 하루 상한)
+ *   - `POST   /api/admin/hotdeal-url-drafts` `{ urls[1~10], boardId }` → **201** 만드는 중 줄들(서버가 커밋 뒤 비동기로 읽고 PENDING/FAILED 로 바꾼다).
+ *     칸 오류 `fields.urls`(줄 수) · `fields."urls[i]"`(앞뒤 공백을 떼고 겹친 줄을 뺀 i번째 주소) · `fields.boardId`
+ *   - `PUT    /api/admin/hotdeal-url-drafts/{id}` `UrlDraftDeal` → 고친 칸 저장(검수 대기만, 아니면 `409 HOTDEAL_DRAFT_STATE_CHANGED`). 칸 모양·길이만 본다(`fields."deal.*"`)
+ *   - `POST   /api/admin/hotdeal-url-drafts/{id}/publish` `{ deal, checks }` → 운영자 회원 계정 이름으로 핫딜 글 게시. 회원 하루 글 수·같은 몰 간격 대신 하루 상한(`429 HOTDEAL_DRAFT_DAILY_LIMIT`).
+ *     딜 칸은 회원 핫딜과 같은 검사(`DealFieldRules` — `fields."deal.*"`, 링크 다시 판정은 `fields."deal.productUrl"`) · 확인 셋(`fields.checks`) · 게시판(`fields.boardId`) ·
+ *     글쓴이 없음·멈춤 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE` · 제목·소개·말머리는 공개 글쓰기 판정(`HotdealDraftPostWriter` — 금칙어·게시판 제재·같은 글 반복 등 그 오류 그대로)
+ *   - `POST   /api/admin/hotdeal-url-drafts/{id}/discard` → 버림(검수 대기·실패만)
+ *   - `POST   /api/admin/hotdeal-url-drafts/{id}/retry` → 실패 줄을 다시 만드는 중으로
+ *   - `POST   /api/admin/hotdeal-url-drafts/{id}/rewrite` `UrlDraftDeal` → `{ body }`(소개만 새로 — 저장하지 않는다. 못 쓰면 `503 HOTDEAL_DRAFT_AI_UNAVAILABLE`)
+ *   - `POST   /api/admin/hotdeal-url-drafts/images` (multipart `file`) → `{ url }`(그림 바꾸기 — 우리 서버 OG 사본, 못 쓰는 그림은 `fields.file`)
+ *   - `GET/PUT /api/admin/hotdeal-url-drafts/settings` `{ authorMemberId, dailyLimit(1~200) }`(+ 응답에 고를 수 있는 운영자 회원 계정 `authors`) — 기존 핫딜 설정과 따로 저장
+ * 없는 초안 `404 HOTDEAL_DRAFT_NOT_FOUND`. 감사 `HOTDEAL_DRAFT_PUBLISH`·`HOTDEAL_DRAFT_DISCARD`·`HOTDEAL_DRAFT_SETTINGS_UPDATE`.
+ */
+const PATH = {
+    root: '/api/admin/hotdeal-url-drafts',
+    boards: () => `${PATH.root}/boards`,
+    images: () => `${PATH.root}/images`,
+    settings: () => `${PATH.root}/settings`,
+    one: (id: string) => `${PATH.root}/${encodeURIComponent(id)}`,
+    publish: (id: string) => `${PATH.one(id)}/publish`,
+    discard: (id: string) => `${PATH.one(id)}/discard`,
+    retry: (id: string) => `${PATH.one(id)}/retry`,
+    rewrite: (id: string) => `${PATH.one(id)}/rewrite`,
+};
+
+export function useHotdealUrlDraftApi() {
+    const auth = useAdminAuthApi();
+    const client = useApiClient({ refreshCsrf: () => auth.me() });
+
+    return {
+        boards: (): Promise<UrlDraftBoardOption[]> => client.get<UrlDraftBoardOption[]>(PATH.boards()),
+
+        list: (): Promise<UrlDraftListView> => client.get<UrlDraftListView>(PATH.root),
+
+        create: (body: UrlDraftCreateRequest): Promise<UrlDraft[]> => client.post<UrlDraft[]>(PATH.root, body),
+
+        update: (id: string, deal: UrlDraftDeal): Promise<UrlDraft> => client.put<UrlDraft>(PATH.one(id), deal),
+
+        publish: (id: string, body: UrlDraftPublishRequest): Promise<UrlDraftPublishResult> => client.post<UrlDraftPublishResult>(PATH.publish(id), body),
+
+        discard: (id: string): Promise<UrlDraft> => client.post<UrlDraft>(PATH.discard(id)),
+
+        retry: (id: string): Promise<UrlDraft> => client.post<UrlDraft>(PATH.retry(id)),
+
+        /** AI 다시 쓰기 — 소개만 새 문장(저장하지 않는다 — 고친 칸 값을 보내 그 제목·가격으로 쓴다) */
+        rewrite: (id: string, deal: UrlDraftDeal): Promise<{ body: string }> => client.post<{ body: string }>(PATH.rewrite(id), deal),
+
+        /** 그림 올리기 — multipart 칸 이름 `file` */
+        uploadImage: (file: File): Promise<{ url: string }> => {
+            const form = new FormData();
+            form.append('file', file);
+            return client.post<{ url: string }>(PATH.images(), form);
+        },
+
+        settings: (): Promise<UrlDraftSettingsView> => client.get<UrlDraftSettingsView>(PATH.settings()),
+
+        saveSettings: (body: UrlDraftSettingsRequest): Promise<UrlDraftSettingsView> => client.put<UrlDraftSettingsView>(PATH.settings(), body),
+    };
+}

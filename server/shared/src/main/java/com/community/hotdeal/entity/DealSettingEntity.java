@@ -39,6 +39,9 @@ public class DealSettingEntity {
     private boolean ogFetchEnabled;
     /** MEMBER · SITE */
     private String affiliateMode;
+    /** 주소로 핫딜 쓰기(V295) — 글쓴이(운영자 회원 계정 회원 ID, 비면 게시할 수 없다) · 하루 게시 상한(1~200). {@link #settings()} 에는 싣지 않는다(관리자 서버만 읽는다) */
+    private Long urlDraftAuthorMemberId;
+    private int urlDraftDailyLimit;
     private Instant updatedAt;
     /** 마지막으로 저장한 운영자(행이 만들어진 뒤 아무도 저장하지 않았으면 null) */
     private Long updatedBy;
@@ -74,6 +77,20 @@ public class DealSettingEntity {
         this.affiliateMode = s.affiliateMode();
         this.updatedAt = now;
         this.updatedBy = operatorId;
+    }
+
+    /** 주소로 핫딜 쓰기 설정 저장(V295 — 기존 핫딜 설정과 따로 저장, 검사는 부르는 쪽). 「마지막 저장」(updatedAt)은 핫딜 설정 칸의 것이라 건드리지 않는다(감사 기록이 남긴다) */
+    public void applyUrlDraft(long authorMemberId, int dailyLimit) {
+        this.urlDraftAuthorMemberId = authorMemberId;
+        this.urlDraftDailyLimit = dailyLimit;
+    }
+
+    public Long getUrlDraftAuthorMemberId() {
+        return urlDraftAuthorMemberId;
+    }
+
+    public int getUrlDraftDailyLimit() {
+        return urlDraftDailyLimit;
     }
 
     public Instant getUpdatedAt() {

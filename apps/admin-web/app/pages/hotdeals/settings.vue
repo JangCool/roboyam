@@ -12,6 +12,8 @@
           [저장]을 누를 때 방식이 바뀌었으면 먼저 확인 창을 연다 — 방향별 문구 + `affiliate-impact?mode=` 영향 글 수(진행 중 개인 제휴 N · 그중 사이트 제휴 몰 M · 나머지 N−M 원래 링크) + 기존 글 처리 설명
           (+ 켠 몰이 없는데 사이트 제휴로 바꾸면 경고, 다른 바뀐 칸도 같이 저장된다는 줄). [바꾸고 저장]이 화면 전체를 저장한다.
           「사이트 제휴 몰」 표는 **고른 방식이 사이트 제휴일 때만** 보인다(저장 전에도 보여 몰을 미리 넣어 둘 수 있다). 표는 따로 바로 저장한다(추가·고치기 `HotdealSiteAffiliateDialog`, 켬/끔 ToggleSwitch, 지우기 확인).
+        - 주소로 핫딜 쓰기(`useHotdealUrlDraftApi` — `/api/admin/hotdeal-url-drafts/settings`): 글쓴이(운영자 회원 계정 고르기 — 고를 수 있는 계정은 설정 응답 `authors`, 처음에는 비어 있다) · 하루 게시 상한(1~200, 기본 50).
+          위 칸들과 섞지 않고 구획 안 저장 줄(`SaveBar`)로 따로 저장한다(서버도 기존 핫딜 설정과 따로 저장 — 감사 `HOTDEAL_DRAFT_SETTINGS_UPDATE`).
         - 권한: 조회·저장 `hotdeal.manage`(없으면 칸 `readonly` + 읽기 전용 안내, 몰 표는 단추 없이 보기만). 저장하지 않고 나가면 묻는다.
     -->
     <div class="flex flex-col gap-4">
@@ -173,6 +175,66 @@
                 </div>
             </AppGadget>
 
+            <!--
+                주소로 핫딜 쓰기 — 글쓴이(운영자 회원 계정) · 하루 게시 상한(`useHotdealUrlDraftApi` 의 `settings`·`saveSettings`):
+                위 설정(`useHotdealSettingsApi`, 떠 있는 저장 줄)에 섞지 않고 이 구획 안 저장 줄(`SaveBar`)로 따로 저장한다(화면 확정 때 정함). 주소로 핫딜 쓰기 화면의 「핫딜 설정에서 고르기」가 이 구획(#hotdeal-url-draft)으로 온다.
+            -->
+            <AppGadget :title="t('hotdealDraft.settings.title')" anchor="hotdeal-url-draft" :changes="draftChanged" :invalid="draftLimitError ? 1 : 0">
+                <div v-if="draftLoading && !draftSaved" class="flex flex-col gap-3" role="status" :aria-label="t('common.loading')">
+                    <Skeleton v-for="n in 2" :key="n" height="3rem" />
+                </div>
+                <ErrorState v-else-if="!draftSaved" :title="t('hotdealDraft.settings.loadFailed')" :description="draftLoadError?.message" retry :retrying="draftLoading" @retry="loadDraftSettings" />
+                <div v-else class="flex flex-col gap-4">
+                    <p class="m-0 text-xs leading-relaxed text-muted-color">{{ t('hotdealDraft.settings.lead') }}</p>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <LabeledField :label="t('hotdealDraft.settings.authorLabel')" :error="draftFieldErrors.authorMemberId" :help="t('hotdealDraft.settings.authorHelp')">
+                            <template #default="{ id, describedBy, invalid }">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <Select
+                                        v-model="draftAuthor"
+                                        :input-id="id"
+                                        :options="draftAuthorOptions"
+                                        option-label="label"
+                                        option-value="value"
+                                        :placeholder="t('hotdealDraft.settings.authorPlaceholder')"
+                                        :disabled="!canManage || draftSaving"
+                                        :invalid="invalid"
+                                        :aria-describedby="describedBy"
+                                        class="w-full sm:w-72"
+                                    />
+                                    <span v-if="draftAuthor !== (draftSaved.authorMemberId ?? '')" class="text-xs text-amber-700 dark:text-amber-400">{{ t('hotdeal.settings.savedValue', { value: draftAuthorName(draftSaved.authorMemberId) }) }}</span>
+                                </div>
+                            </template>
+                        </LabeledField>
+                        <LabeledField
+                            :label="t('hotdealDraft.settings.dailyLimitLabel')"
+                            :hint="t('hotdealDraft.settings.dailyLimitHint', { min: UtilHotdealUrlDraft.DAILY_LIMIT_MIN, max: UtilHotdealUrlDraft.DAILY_LIMIT_MAX, base: UtilHotdealUrlDraft.DAILY_LIMIT_DEFAULT })"
+                            :error="draftLimitError"
+                            :help="t('hotdealDraft.settings.dailyLimitHelp', { daily: saved.memberDailyPostLimit, minutes: saved.sameStoreIntervalMinutes })"
+                        >
+                            <template #default="{ id, describedBy, invalid }">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <InputText
+                                        :id="id"
+                                        v-model="draftLimitText"
+                                        inputmode="numeric"
+                                        autocomplete="off"
+                                        :readonly="!canManage || draftSaving"
+                                        :invalid="invalid"
+                                        :aria-describedby="describedBy"
+                                        class="w-24 text-right tabular-nums"
+                                        @keydown.enter.prevent
+                                    />
+                                    <span class="text-sm text-muted-color">{{ t('hotdealDraft.settings.dailyLimitUnit') }}</span>
+                                    <span v-if="draftLimitText.trim() !== String(draftSaved.dailyLimit)" class="text-xs text-amber-700 dark:text-amber-400">{{ t('hotdeal.settings.savedValue', { value: draftSaved.dailyLimit }) }}</span>
+                                </div>
+                            </template>
+                        </LabeledField>
+                    </div>
+                    <SaveBar v-if="canManage" :dirty="draftChanged > 0" :saving="draftSaving" :disabled="Boolean(draftLimitError) || !draftAuthor" :count="draftChanged" :error-count="draftLimitError ? 1 : 0" :error="draftFormError" @save="saveDraftSettings" @revert="revertDraftSettings" />
+                </div>
+            </AppGadget>
+
             <p class="m-0 text-xs text-muted-color">
                 {{ saved.updatedAt ? t('hotdeal.settings.lastSaved', { at: time.full(saved.updatedAt), by: saved.updatedBy ?? '—' }) : t('hotdeal.settings.neverSaved') }}
             </p>
@@ -230,8 +292,10 @@ import type { ApiError } from '~/composables/common/useApiClient';
 import type { AffiliateMode } from '~/composables/hotdeal/api/useHotdealApi.types';
 import type { HotdealAffiliateImpact, HotdealSettingsField, HotdealSettingsView } from '~/composables/hotdeal/api/useHotdealSettingsApi.types';
 import type { SiteAffiliateStore, SiteAffiliateStoreRequest } from '~/composables/hotdeal/api/useHotdealSiteAffiliateApi.types';
+import type { UrlDraftSettingsView } from '~/composables/hotdeal/api/useHotdealUrlDraftApi.types';
 import UtilHotdeal from '~/utils/util-hotdeal';
 import UtilHotdealMessages from '~/utils/util-hotdeal-messages';
+import UtilHotdealUrlDraft from '~/utils/util-hotdeal-url-draft';
 
 const { t } = useI18n();
 useSeoMeta({ title: () => t('hotdeal.settings.title') });
@@ -508,8 +572,80 @@ async function removeStore(store: SiteAffiliateStore): Promise<void> {
     }
 }
 
+/* ── 주소로 핫딜 쓰기(`useHotdealUrlDraftApi` — 위 설정과 따로 저장) ── */
+
+const draftApi = useHotdealUrlDraftApi();
+const draftSaved = ref<UrlDraftSettingsView | null>(null);
+const draftAuthor = ref('');
+const draftLimitText = ref('');
+const draftLoading = ref(false);
+const draftLoadError = ref<ApiError | null>(null);
+const draftSaving = ref(false);
+const draftFormError = ref('');
+const draftFieldErrors = ref<Partial<Record<'authorMemberId' | 'dailyLimit', string>>>({});
+
+const draftAuthorOptions = computed(() => (draftSaved.value?.authors ?? []).map((a) => ({ value: a.memberId, label: t('hotdealDraft.settings.authorOption', { nickname: a.nickname ?? '—', operator: a.operatorName }) })));
+const draftLimitError = computed(() => {
+    const problem = UtilHotdealUrlDraft.dailyLimitProblem(draftLimitText.value);
+    if (problem === 'REQUIRED') return t('hotdealDraft.settings.dailyLimitRequired');
+    if (problem === 'RANGE') return t('hotdealDraft.settings.dailyLimitRange', { min: UtilHotdealUrlDraft.DAILY_LIMIT_MIN, max: UtilHotdealUrlDraft.DAILY_LIMIT_MAX });
+    return draftFieldErrors.value.dailyLimit ?? '';
+});
+const draftChanged = computed(() => {
+    const s = draftSaved.value;
+    if (!s) return 0;
+    return (draftAuthor.value !== (s.authorMemberId ?? '') ? 1 : 0) + (draftLimitText.value.trim() !== String(s.dailyLimit) ? 1 : 0);
+});
+
+function draftAuthorName(memberId: string | null): string {
+    return draftSaved.value?.authors.find((a) => a.memberId === memberId)?.nickname ?? '—';
+}
+
+function applyDraftSettings(view: UrlDraftSettingsView): void {
+    draftSaved.value = view;
+    draftAuthor.value = view.authorMemberId ?? '';
+    draftLimitText.value = String(view.dailyLimit);
+    draftFieldErrors.value = {};
+    draftFormError.value = '';
+}
+
+function revertDraftSettings(): void {
+    if (draftSaved.value) applyDraftSettings(draftSaved.value);
+}
+
+async function loadDraftSettings(): Promise<void> {
+    draftLoading.value = true;
+    draftLoadError.value = null;
+    try {
+        applyDraftSettings(await draftApi.settings());
+    } catch (e) {
+        draftLoadError.value = toApiError(e);
+    } finally {
+        draftLoading.value = false;
+    }
+}
+onMounted(() => void loadDraftSettings());
+
+async function saveDraftSettings(): Promise<void> {
+    if (draftSaving.value || draftChanged.value === 0 || draftLimitError.value || !draftAuthor.value) return;
+    draftSaving.value = true;
+    draftFormError.value = '';
+    draftFieldErrors.value = {};
+    try {
+        applyDraftSettings(await draftApi.saveSettings({ authorMemberId: draftAuthor.value, dailyLimit: Number(draftLimitText.value.trim()) }));
+        toast.success(t('hotdealDraft.settings.saved'));
+    } catch (e) {
+        const failure = toApiError(e);
+        const fields = failure.fields ?? {};
+        draftFieldErrors.value = { authorMemberId: fields.authorMemberId, dailyLimit: fields.dailyLimit };
+        draftFormError.value = fields.authorMemberId || fields.dailyLimit ? '' : t('hotdealDraft.settings.saveFailed', { reason: failure.message });
+    } finally {
+        draftSaving.value = false;
+    }
+}
+
 onBeforeRouteLeave(async () => {
-    if (changed.value === 0) return true;
+    if (changed.value === 0 && draftChanged.value === 0) return true;
     return confirm({ title: t('hotdeal.settings.leaveTitle'), message: t('hotdeal.settings.leaveMessage'), confirmLabel: t('hotdeal.settings.leaveConfirm'), cancelLabel: t('common.cancel'), tone: 'danger' });
 });
 </script>

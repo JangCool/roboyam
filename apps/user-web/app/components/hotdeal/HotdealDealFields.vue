@@ -2,7 +2,7 @@
     <!--
         핫딜 쓰기·고치기의 딜 칸(사용자 설계 7-2 순서) — 상품 링크 → 링크 판정(호스트 `Tag` · 「→ 최종 호스트」 · 대형몰 · 제휴 자동/차단 · 단축 주소 칸 오류)
           → 이미지(우리 서버 사본 — 없음·실패·꺼짐 안내)·쇼핑몰 이름 자동 채움(고칠 수 있음) → 「진행 중인 같은 딜 N건」(펼침 — 줄마다 「이 글보다 N원 저렴/비쌈」, 그래도 등록 가능)
-          → 가격(딜가 = 쿠폰 적용 뒤 실제 결제가·배송비 제외 · 정상가, 할인율 미리보기 · 90% 이상 경고) → 배송비 → 마감(비우면 30일 뒤 기간 종료) → 재고(품절 = 종료 안내) → 제휴(단정형)
+          → 가격(딜가 = 쿠폰 적용 뒤 실제 결제가·배송비 제외 · 정상가, 할인율 미리보기 · 아래 가격 안내 한 줄(최근 최저가 · 정상가의 뜻 — 종료된 딜은 숨김) · 90% 이상 경고) → 배송비 → 마감(비우면 30일 뒤 기간 종료) → 재고(품절 = 종료 안내) → 제휴(단정형)
           → 가격 기준(선택지 + 메모, 해외 직구면 「관부가세 포함」 — 0원 딜·할인율 경고면 필수) → 쿠폰.
         그리기만 하고 판정(`check` — `useDealLinkCheck`)·검사 문구(`errors`)·저장은 부르는 화면이 한다. 이미지 올리기·다시 시도는 `actions`.
         `readonly`(종료된 딜 고치기)면 모든 칸을 막고 안내만. `expired`(기간 지남)면 「마감을 고쳐 주세요」 안내.
@@ -190,6 +190,10 @@
                 <p v-else-if="discount !== null" class="m-0 text-xs font-semibold text-red-600 dark:text-red-400" data-testid="hotdeal-discount-preview">{{ t('hotdeal.discountPreview', { n: discount }) }}</p>
             </div>
         </div>
+        <!-- 가격 안내 한 줄(최근 최저가 · 정상가의 뜻) — 종료된 딜(readonly)에서는 숨긴다 -->
+        <p v-if="!readonly" class="m-0 flex items-start gap-1.5 rounded-md bg-surface-50 px-2.5 py-2 text-xs leading-relaxed text-muted-color dark:bg-surface-800/60" data-testid="hotdeal-price-tip">
+            <i class="pi pi-info-circle mt-0.5 text-[0.6875rem]" aria-hidden="true" />{{ t('hotdeal.priceTip') }}
+        </p>
         <!-- 할인율이 경고 문턱 이상 — 경고 + 가격 기준 필수(막지는 않는다) -->
         <Message v-if="discountWarn && !locked" severity="warn" :closable="false" size="small" data-testid="hotdeal-discount-warn">
             {{ t('hotdeal.discountWarn', { n: rules.discountWarnPercent }) }}

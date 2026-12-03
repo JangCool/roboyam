@@ -1,0 +1,624 @@
+<template>
+    <!--
+        핫딜 › 주소로 핫딜 쓰기(`/hotdeals/url-drafts`) — 운영자가 쇼핑몰 주소·쿠팡 파트너스 링크를 붙여 넣으면 AI 가 딜 칸·소개 초안을 만들고, 검수해 운영자 회원 계정(설정 「글쓴이」) 이름으로 기존 핫딜 게시판에 게시한다.
+        서버 호출은 `useHotdealUrlDraftApi`(`/api/admin/hotdeal-url-drafts…`). 회원 화면(핫딜 목록·글 보기)은 바뀌지 않는다.
+        - 위: 여러 줄 주소(한 줄에 하나, 최대 10줄 — 주소가 아닌 줄은 번호로 알림, 겹친 줄은 한 번) + 올릴 게시판 + [초안 만들기 (N건)]. 만들면 「만드는 중」 줄이 생기고(서버가 비동기로 읽는다),
+          만드는 중이 있는 동안 목록을 2.5초마다 다시 받는다. 서버 칸 오류(`urls`·`urls[i]`·`boardId`)는 주소 칸·게시판 칸 아래(그 값을 고치면 사라진다).
+        - 목록: 최근 200건 · 상태 탭(검수 대기 — 만드는 중 포함 · 게시됨 · 실패 · 버림 + 건수 — 건수는 전체 기준) · 오른쪽 「오늘 게시 N / 상한」. 줄 = 그림 · 상품(제목, 없으면 주소)·쇼핑몰·호스트 · 딜가(없으면 「가격 입력」) · 상태 · 만든 때.
+          글쓴이가 정해지지 않았으면(검수 대기 줄의 `author` 가 null) 목록 위에 안내 + 핫딜 설정 링크.
+          좁은 화면에서는 딜가·상태·만든 때가 상품 아래 한 줄로 내려간다.
+        - 서랍(`HotdealUrlDraftDrawer`): 줄을 누르면 연다. 고친 딜 칸은 초안마다 이 화면이 들고 있다가 서랍을 닫거나 다른 줄로 옮길 때 저장한다(`update` — 검수 대기만).
+          [게시]는 막지 않는다 — 누르면 칸 문제·빠진 체크를 칸 옆 빨간 글로 알리고 멈춘다(그 뒤로는 고칠 때마다 다시 본다). 하루 상한이면 안내하고 멈춘다.
+          서버 칸 오류(`deal.*`)는 그 칸 아래(그 칸을 고치면 사라진다), 칸이 없는 것(`checks`·`boardId`·링크 판정 `deal.productUrl`)과 그 밖의 서버 오류(금칙어·게시판 제재 등)는 서랍 바닥 한 줄에 서버 문구 그대로.
+          그 사이 처리됨·없어짐(`HOTDEAL_DRAFT_STATE_CHANGED`·`NOT_FOUND`)은 토스트 + 목록 다시 받기, 글쓴이 없음(`HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`)은 서랍 위 안내 + 설정 링크.
+          게시 성공 → 상태 「게시됨」 + 토스트(글 번호 — 「글 보기」는 서랍. 관리자 토스트에 행동 단추가 없다). [AI 다시 쓰기]는 소개만 새 문장(못 쓰면 토스트), [버리기]는 확인 뒤.
+        - 권한: 보기 `hotdeal.read`(메뉴), 만들기·게시·버리기·다시 시도 `hotdeal.manage`(없으면 입력 묶음 대신 읽기 전용 안내 · 서랍 단추 없음). 감추는 것은 편의이고 막는 것은 서버다.
+    -->
+    <div class="flex min-w-0 flex-col gap-4">
+        <PageTitle :title="t('hotdealDraft.title')" :subtitle="t('hotdealDraft.subtitle')" />
+
+        <!-- 주소 붙여 넣기 -->
+        <AppGadget v-if="canManage" :title="t('hotdealDraft.inputTitle')">
+            <form class="flex flex-col gap-3" novalidate @submit.prevent="create">
+                <div class="flex flex-col gap-1">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <label :for="`${uid}-urls`" class="text-sm font-medium">{{ t('hotdealDraft.urlsLabel') }}</label>
+                        <span class="text-xs tabular-nums" :class="lines.tooMany ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ t('hotdealDraft.urlsCount', { n: lines.urls.length, max: UtilHotdealUrlDraft.LINES_MAX }) }}</span>
+                    </div>
+                    <Textarea
+                        :id="`${uid}-urls`"
+                        v-model="urlsText"
+                        rows="4"
+                        auto-resize
+                        fluid
+                        spellcheck="false"
+                        autocomplete="off"
+                        inputmode="url"
+                        :placeholder="t('hotdealDraft.urlsPlaceholder')"
+                        :invalid="Boolean(urlsError)"
+                        :aria-describedby="`${uid}-urls-msg`"
+                        class="font-mono text-[13px]!"
+                    />
+                    <div :id="`${uid}-urls-msg`" class="flex flex-col gap-0.5 text-xs" aria-live="polite">
+                        <p v-if="urlsError" role="alert" class="m-0 text-red-600 dark:text-red-400">{{ urlsError }}</p>
+                        <p v-else-if="lines.duplicates > 0" class="m-0 text-amber-700 dark:text-amber-400">{{ t('hotdealDraft.urlsDuplicates', { n: lines.duplicates }) }}</p>
+                        <p class="m-0 leading-relaxed text-muted-color">{{ t('hotdealDraft.urlsHelp', { max: UtilHotdealUrlDraft.LINES_MAX }) }}</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
+                    <div class="flex min-w-0 flex-1 basis-56 flex-col gap-1">
+                        <label :for="`${uid}-board`" class="text-sm font-medium">{{ t('hotdealDraft.boardLabel') }}</label>
+                        <Select
+                            v-model="boardId"
+                            :input-id="`${uid}-board`"
+                            :options="boardOptions"
+                            option-label="label"
+                            option-value="value"
+                            :loading="boardsLoading"
+                            :invalid="Boolean(boardServerError)"
+                            :aria-describedby="boardServerError ? `${uid}-board-msg` : undefined"
+                            class="w-full sm:w-64"
+                        />
+                        <p v-if="boardServerError" :id="`${uid}-board-msg`" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ boardServerError }}</p>
+                        <p v-if="boardsError" class="m-0 flex flex-wrap items-center gap-2 text-xs text-red-600 dark:text-red-400" role="alert">
+                            {{ t('hotdealDraft.boardsFailed') }} {{ boardsError }}
+                            <Button type="button" :label="t('common.retry')" size="small" severity="secondary" variant="text" @click="loadBoards" />
+                        </p>
+                    </div>
+                    <Button type="submit" icon="pi pi-sparkles" :label="t('hotdealDraft.create', { n: lines.urls.length })" :disabled="!canCreate" :loading="creating" class="w-full sm:w-auto" />
+                </div>
+            </form>
+        </AppGadget>
+        <p v-else class="m-0 flex items-center gap-1.5 text-xs text-muted-color"><i class="pi pi-lock" aria-hidden="true" />{{ t('hotdealDraft.readOnly') }}</p>
+
+        <!-- 목록 -->
+        <AppGadget :title="t('hotdealDraft.listTitle')">
+            <template #title-extra>
+                <Button v-tooltip.bottom="t('hotdealDraft.refresh')" type="button" icon="pi pi-refresh" size="small" severity="secondary" variant="text" rounded :aria-label="t('hotdealDraft.refresh')" :loading="refreshing" @click="load(true)" />
+            </template>
+
+            <div class="flex flex-col gap-3">
+                <Message v-if="authorMissing" severity="warn" size="small" :closable="false" icon="pi pi-user">
+                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span>{{ t('hotdealDraft.authorMissing') }}</span>
+                        <NuxtLink v-if="canManage" :to="UtilHotdealUrlDraft.SETTINGS_PATH" class="font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary">{{ t('hotdealDraft.authorSettingsLink') }}</NuxtLink>
+                    </span>
+                </Message>
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <SelectButton :model-value="tab" :options="tabOptions" option-label="label" option-value="value" :allow-empty="false" size="small" class="flex-wrap" :aria-label="t('hotdealDraft.listTitle')" @update:model-value="setTab" />
+                    <p v-if="view" v-tooltip.top="t('hotdealDraft.todayHelp')" class="m-0 text-[13px] font-medium tabular-nums" :class="limitReached ? 'text-red-600 dark:text-red-400' : ''" aria-live="polite">
+                        {{ t('hotdealDraft.todayCount', { n: view.todayPublished, max: view.dailyLimit }) }}
+                    </p>
+                </div>
+
+                <div v-if="!view && !loadError" class="flex flex-col gap-2" role="status" :aria-label="t('common.loading')" aria-busy="true">
+                    <Skeleton v-for="n in 4" :key="n" height="3.5rem" />
+                </div>
+                <ErrorState v-else-if="!view" :title="t('hotdealDraft.loadFailed')" :description="loadError?.message" retry :retrying="loading" @retry="load()" />
+                <EmptyState v-else-if="items.length === 0" icon="pi pi-inbox" :title="t(`hotdealDraft.empty.${tab}`)" :description="tab === 'PENDING' && canManage ? t('hotdealDraft.emptyHint') : ''" />
+                <div v-else class="min-w-0 overflow-hidden rounded-lg border border-(--line)">
+                    <!-- 넓은 화면 머리 줄 -->
+                    <div class="hidden items-center gap-3 border-b border-(--line) bg-(--p-content-hover-background) px-3 py-2 text-xs font-medium text-muted-color sm:flex" aria-hidden="true">
+                        <span class="w-10 shrink-0" />
+                        <span class="min-w-0 flex-1">{{ t('hotdealDraft.col.product') }}</span>
+                        <span class="w-28 shrink-0 text-right">{{ t('hotdealDraft.col.price') }}</span>
+                        <span class="w-24 shrink-0 text-center">{{ t('hotdealDraft.col.status') }}</span>
+                        <span class="w-20 shrink-0 text-right">{{ t('hotdealDraft.col.createdAt') }}</span>
+                    </div>
+                    <ul class="m-0 list-none divide-y divide-(--line) p-0" :aria-busy="loading">
+                        <li v-for="d in items" :key="d.id">
+                            <button
+                                type="button"
+                                data-url-draft-row
+                                class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-(--p-content-hover-background) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                                :class="drawerOpen && openId === d.id ? 'bg-(--p-highlight-background)' : ''"
+                                :aria-current="drawerOpen && openId === d.id ? 'true' : undefined"
+                                @click="openDraft(d)"
+                            >
+                                <HotdealThumb :url="d.deal.image?.url ?? null" :alt="t('hotdealDraft.imageAlt', { title: d.deal.title || d.productHost })" :dim="d.status === 'DISCARDED'" />
+                                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    <span class="flex min-w-0 items-center gap-1.5">
+                                        <Tag v-if="d.affiliate" :value="t('hotdealDraft.affiliateTag')" severity="info" class="shrink-0 text-[11px]!" />
+                                        <span class="min-w-0 truncate text-[13px] font-medium" :class="d.deal.title ? '' : 'font-mono text-xs text-muted-color'">{{ d.deal.title || d.sourceUrl }}</span>
+                                    </span>
+                                    <span class="truncate text-xs text-muted-color">{{ storeLine(d) }}</span>
+                                    <!-- 좁은 화면 — 딜가 · 상태 · 만든 때 -->
+                                    <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 sm:hidden">
+                                        <HotdealUrlDraftStatusTag :status="d.status" />
+                                        <span v-if="priceMissing(d)" :class="PRICE_MISSING"><span class="chip-label">{{ t('hotdealDraft.priceMissing') }}</span></span>
+                                        <b v-else-if="d.deal.dealPrice !== null" class="text-[13px] tabular-nums">{{ UtilHotdealMessages.won(t, locale, d.deal.dealPrice) }}</b>
+                                        <time :datetime="d.createdAt" class="text-[11px] tabular-nums text-muted-color">{{ time.listLabel(d.createdAt) }}</time>
+                                    </span>
+                                </span>
+                                <span class="hidden w-28 shrink-0 justify-end sm:flex">
+                                    <span v-if="priceMissing(d)" :class="PRICE_MISSING"><span class="chip-label">{{ t('hotdealDraft.priceMissing') }}</span></span>
+                                    <b v-else-if="d.deal.dealPrice !== null" class="text-[13px] tabular-nums">{{ UtilHotdealMessages.won(t, locale, d.deal.dealPrice) }}</b>
+                                    <span v-else class="text-xs text-muted-color">—</span>
+                                </span>
+                                <span class="hidden w-24 shrink-0 justify-center sm:flex"><HotdealUrlDraftStatusTag :status="d.status" /></span>
+                                <time :datetime="d.createdAt" :title="time.full(d.createdAt)" class="hidden w-20 shrink-0 text-right text-xs tabular-nums text-muted-color sm:block">{{ time.listLabel(d.createdAt) }}</time>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <!-- 목록은 최근 200건이고 탭 건수는 전체 — 덜 보이면 알린다 -->
+                <p v-if="view && view.counts[tab] > items.length" class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.listCapped', { n: items.length, total: view.counts[tab] }) }}</p>
+            </div>
+        </AppGadget>
+
+        <HotdealUrlDraftDrawer
+            v-model:visible="drawerOpen"
+            v-model:form="drawerForm"
+            v-model:checks="drawerChecks"
+            :draft="openDraftRow"
+            :errors="errors"
+            :form-error="formError"
+            :author-notice="authorNotice"
+            :settings-link="canManage"
+            :prefixes="prefixesOf(openDraftRow)"
+            :discount-warn-percent="view?.discountWarnPercent ?? 90"
+            :auto-expire-days="view?.autoExpireDays ?? 30"
+            :limit-reached="limitReached"
+            :daily-limit="view?.dailyLimit ?? UtilHotdealUrlDraft.DAILY_LIMIT_DEFAULT"
+            :can-manage="canManage"
+            :busy="acting !== null"
+            :publishing="acting === 'publish'"
+            :rewriting="acting === 'rewrite'"
+            :uploading="uploading"
+            :upload-error="uploadError"
+            :has-prev="neighbors.prev !== null"
+            :has-next="neighbors.next !== null"
+            @publish="publish"
+            @discard="discard"
+            @retry="retry"
+            @rewrite="rewrite"
+            @pick-image="uploadImage"
+            @prev="neighbors.prev && openDraft(neighbors.prev)"
+            @next="neighbors.next && openDraft(neighbors.next)"
+            @closed="onDrawerClosed"
+        />
+    </div>
+</template>
+
+<script setup lang="ts">
+import type { ApiError } from '~/composables/common/useApiClient';
+import type { UrlDraft, UrlDraftBoardOption, UrlDraftChecks, UrlDraftListView, UrlDraftPrefix, UrlDraftTab } from '~/composables/hotdeal/api/useHotdealUrlDraftApi.types';
+import UtilHotdealMessages from '~/utils/util-hotdeal-messages';
+import UtilHotdealUrlDraft, { type DraftDealForm, type DraftField } from '~/utils/util-hotdeal-url-draft';
+import UtilHotdealUrlDraftMessages from '~/utils/util-hotdeal-url-draft-messages';
+
+const { t, locale } = useI18n();
+useSeoMeta({ title: () => t('hotdealDraft.title') });
+
+const api = useHotdealUrlDraftApi();
+const toast = useAppToast();
+const errorOf = useApiErrorOf();
+const time = useDisplayTime();
+const { confirm } = useConfirmDialog();
+const { localizedName } = useLocalizedName();
+const perm = useHotdealPermission();
+const canManage = perm.canManage;
+const uid = useId();
+
+/** 딜가를 못 읽은 줄 — 경고색 알약(가운데 맞춤 규칙 components.md 2-4) */
+const PRICE_MISSING = 'inline-flex items-center justify-center rounded px-1.5 py-1 text-[11px] font-semibold leading-none bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200';
+
+/* ── 게시판 ── */
+
+const boards = ref<UrlDraftBoardOption[]>([]);
+const boardsLoading = ref(false);
+const boardsError = ref('');
+const boardId = ref('');
+const boardOptions = computed(() => boards.value.map((b) => ({ value: b.id, label: localizedName(b.name, b.nameEn) })));
+
+async function loadBoards(): Promise<void> {
+    boardsLoading.value = true;
+    boardsError.value = '';
+    try {
+        boards.value = await api.boards();
+        if (!boards.value.some((b) => b.id === boardId.value)) boardId.value = boards.value[0]?.id ?? '';
+    } catch (e) {
+        boardsError.value = errorOf(e).message;
+    } finally {
+        boardsLoading.value = false;
+    }
+}
+
+function prefixesOf(draft: UrlDraft | null): UrlDraftPrefix[] {
+    return draft ? (boards.value.find((b) => b.id === draft.board.id)?.prefixes ?? []) : [];
+}
+
+/* ── 주소 붙여 넣기 ── */
+
+const urlsText = ref('');
+const lines = computed(() => UtilHotdealUrlDraft.checkLines(urlsText.value));
+/** 만들기 서버 칸 오류(`urls`·`urls[i]`·`boardId`) — 보낸 그 글자·게시판인 동안만 보인다(고치면 사라진다) */
+const createRejected = ref<{ text: string; boardId: string; urls: string; board: string } | null>(null);
+const urlsError = computed(() => UtilHotdealUrlDraftMessages.linesError(t, lines.value) || (createRejected.value?.text === urlsText.value ? createRejected.value.urls : ''));
+const boardServerError = computed(() => (createRejected.value?.boardId === boardId.value ? createRejected.value.board : ''));
+const creating = ref(false);
+const canCreate = computed(() => canManage.value && !creating.value && lines.value.urls.length > 0 && !urlsError.value && Boolean(boardId.value));
+
+async function create(): Promise<void> {
+    if (!canCreate.value) return;
+    creating.value = true;
+    const sent = [...lines.value.urls];
+    try {
+        const made = await api.create({ urls: sent, boardId: boardId.value });
+        urlsText.value = '';
+        createRejected.value = null;
+        tab.value = 'PENDING';
+        toast.success(t('hotdealDraft.created', { n: made.length }), 4000);
+        await load(true);
+    } catch (e) {
+        const error = errorOf(e);
+        const fields = error.code === 'VALIDATION' ? (error.fields ?? {}) : {};
+        const urls = UtilHotdealUrlDraftMessages.createUrlsError(t, fields, sent, urlsText.value);
+        const board = fields.boardId ?? '';
+        if (urls || board) createRejected.value = { text: urlsText.value, boardId: boardId.value, urls, board };
+        else toast.error(t('hotdealDraft.createFailed', { reason: error.message }), 8000);
+        // 고른 게시판이 그 사이 꺼졌을 수 있다 — 목록을 다시 받는다
+        if (board) void loadBoards();
+    } finally {
+        creating.value = false;
+    }
+}
+
+/* ── 목록 ── */
+
+const view = ref<UrlDraftListView | null>(null);
+const loading = ref(false);
+const refreshing = ref(false);
+const loadError = ref<ApiError | null>(null);
+const tab = ref<UrlDraftTab>('PENDING');
+
+const items = computed(() => (view.value?.items ?? []).filter((d) => UtilHotdealUrlDraft.tabOf(d) === tab.value));
+const tabOptions = computed(() => UtilHotdealUrlDraft.TABS.map((value) => ({ value, label: view.value ? t('hotdealDraft.tabCount', { name: t(`hotdealDraft.tab.${value}`), n: view.value.counts[value] }) : t(`hotdealDraft.tab.${value}`) })));
+const limitReached = computed(() => !!view.value && view.value.todayPublished >= view.value.dailyLimit);
+/** 글쓴이가 정해지지 않았다 — 게시되지 않은 줄의 `author` 는 지금 설정의 글쓴이라 null 이면 설정이 비었다 */
+const authorMissing = computed(() => view.value?.items.some((d) => d.status !== 'PUBLISHED' && d.author === null) ?? false);
+
+function setTab(value: UrlDraftTab): void {
+    tab.value = value;
+}
+
+function storeLine(d: UrlDraft): string {
+    const hosts = d.finalHost && d.finalHost !== d.productHost ? `${d.productHost} → ${d.finalHost}` : d.productHost;
+    return d.deal.storeName ? `${d.deal.storeName} · ${hosts}` : hosts;
+}
+
+function priceMissing(d: UrlDraft): boolean {
+    return d.status === 'PENDING' && d.deal.dealPrice === null;
+}
+
+let seq = 0;
+async function load(silent = false): Promise<void> {
+    const mine = ++seq;
+    loading.value = true;
+    refreshing.value = silent;
+    if (!silent) loadError.value = null;
+    try {
+        const found = await api.list();
+        if (mine !== seq) return;
+        view.value = found;
+        loadError.value = null;
+        const open = openDraftRow.value;
+        if (open) ensureForm(open);
+    } catch (e) {
+        if (mine !== seq) return;
+        const error = errorOf(e);
+        if (view.value) toast.error(t('hotdealDraft.refreshFailed', { reason: error.message }), 8000);
+        else loadError.value = error;
+    } finally {
+        if (mine === seq) {
+            loading.value = false;
+            refreshing.value = false;
+        }
+    }
+}
+
+/** 받은 줄 하나를 목록에서 바꾼다(다시 받기 전에 바로 보이게) */
+function replaceRow(row: UrlDraft): void {
+    if (!view.value) return;
+    view.value = { ...view.value, items: view.value.items.map((d) => (d.id === row.id ? row : d)) };
+}
+
+// 만드는 중이 있는 동안 목록을 다시 받는다 — 서버가 커밋 뒤 비동기로 주소를 읽고 AI 소개를 쓴다(몇 초, 놓친 줄은 서버가 15초마다 다시 집는다)
+const POLL_MS = 2500;
+const hasGenerating = computed(() => view.value?.items.some((d) => d.status === 'GENERATING') ?? false);
+let poll: ReturnType<typeof setInterval> | null = null;
+function stopPoll(): void {
+    if (poll) clearInterval(poll);
+    poll = null;
+}
+watch(hasGenerating, (on) => {
+    stopPoll();
+    if (on) poll = setInterval(() => void load(true), POLL_MS);
+});
+onBeforeUnmount(() => {
+    seq++;
+    stopPoll();
+});
+
+onMounted(() => {
+    void loadBoards();
+    void load();
+});
+
+/* ── 서랍 ── */
+
+const drawerOpen = ref(false);
+const openId = ref<string | null>(null);
+/** 초안마다 고치는 딜 칸 · 마지막으로 저장된 칸(고친 것이 있는지) · 게시 전 확인 */
+const forms = ref<Record<string, DraftDealForm>>({});
+const savedForms = ref<Record<string, DraftDealForm>>({});
+const checksById = ref<Record<string, UrlDraftChecks>>({});
+/** [게시]를 한 번 누른 뒤로는 고칠 때마다 칸 문제를 다시 본다 */
+const triedPublish = ref(false);
+/** 칸 문제로 [게시]가 멈춘 상태 — 바닥 한 줄을 남은 문제 수로 고쳐 쓴다 */
+const blocked = ref(false);
+/** 칸 문제 — 화면 검사(`clientErrors`)와 게시·고치기의 서버 칸 오류(`serverErrors` — 그 칸을 고치면 지운다). 같은 칸이면 서버 문구 */
+const clientErrors = ref<Partial<Record<DraftField, string>>>({});
+const serverErrors = ref<Partial<Record<DraftField, string>>>({});
+const errors = computed<Partial<Record<DraftField, string>>>(() => ({ ...clientErrors.value, ...serverErrors.value }));
+const formError = ref('');
+/** 게시가 글쓴이 없음(`409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`)으로 막힌 초안과 서버 문구 */
+const authorRejected = ref<{ id: string; message: string } | null>(null);
+const acting = ref<'publish' | 'discard' | 'retry' | 'rewrite' | null>(null);
+const uploading = ref(false);
+const uploadError = ref('');
+
+const openDraftRow = computed(() => (openId.value ? (view.value?.items.find((d) => d.id === openId.value) ?? null) : null));
+const neighbors = computed(() => {
+    const list = items.value;
+    const i = list.findIndex((d) => d.id === openId.value);
+    return { prev: i > 0 ? (list[i - 1] ?? null) : null, next: i >= 0 && i < list.length - 1 ? (list[i + 1] ?? null) : null };
+});
+
+/** 서랍 위 글쓴이 안내 — 게시가 409 로 막혔으면 서버 문구, 아니면 검수 대기인데 글쓴이가 비었을 때 */
+const authorNotice = computed(() => {
+    const row = openDraftRow.value;
+    if (!row || row.status !== 'PENDING') return '';
+    if (authorRejected.value?.id === row.id) return authorRejected.value.message;
+    return row.author === null ? t('hotdealDraft.authorMissing') : '';
+});
+
+const NO_CHECKS: UrlDraftChecks = { lowestPrice: false, finalPrice: false, endsAt: false };
+
+const drawerForm = computed<DraftDealForm | null>({
+    get: () => (openId.value ? (forms.value[openId.value] ?? null) : null),
+    set: (value) => {
+        if (!openId.value || !value) return;
+        const before = forms.value[openId.value];
+        forms.value = { ...forms.value, [openId.value]: value };
+        if (before) clearServerErrors(UtilHotdealUrlDraft.changedFields(before, value));
+        revalidate();
+    },
+});
+
+/** 고친 칸의 서버 칸 오류를 지운다 */
+function clearServerErrors(names: readonly DraftField[]): void {
+    if (!names.some((name) => serverErrors.value[name])) return;
+    const next = { ...serverErrors.value };
+    for (const name of names) delete next[name];
+    serverErrors.value = next;
+}
+const drawerChecks = computed<UrlDraftChecks>({
+    get: () => (openId.value ? (checksById.value[openId.value] ?? NO_CHECKS) : NO_CHECKS),
+    set: (value) => {
+        if (!openId.value) return;
+        checksById.value = { ...checksById.value, [openId.value]: { ...value } };
+        revalidate();
+    },
+});
+
+/** 칸 값이 아직 없으면 서버 값으로 만든다(만드는 중·실패는 칸이 없다). 게시됨·버림은 늘 서버 값 */
+function ensureForm(d: UrlDraft): void {
+    if (d.status === 'GENERATING' || d.status === 'FAILED') return;
+    if (d.status === 'PENDING' && forms.value[d.id]) return;
+    const form = UtilHotdealUrlDraft.toForm(d.deal);
+    forms.value = { ...forms.value, [d.id]: form };
+    savedForms.value = { ...savedForms.value, [d.id]: UtilHotdealUrlDraft.toForm(d.deal) };
+}
+
+function resetDrawerState(): void {
+    triedPublish.value = false;
+    blocked.value = false;
+    clientErrors.value = {};
+    serverErrors.value = {};
+    formError.value = '';
+    authorRejected.value = null;
+    uploadError.value = '';
+}
+
+function openDraft(d: UrlDraft): void {
+    if (openId.value && openId.value !== d.id) void saveIfDirty(openId.value);
+    if (openId.value !== d.id) resetDrawerState();
+    ensureForm(d);
+    openId.value = d.id;
+    drawerOpen.value = true;
+}
+
+function onDrawerClosed(): void {
+    if (drawerOpen.value) return;
+    if (openId.value) void saveIfDirty(openId.value);
+    openId.value = null;
+    resetDrawerState();
+}
+
+/** 고친 칸이 있으면 저장(검수 대기만) — 서랍을 닫거나 다른 줄로 옮길 때 */
+async function saveIfDirty(id: string): Promise<void> {
+    const row = view.value?.items.find((d) => d.id === id);
+    const form = forms.value[id];
+    const saved = savedForms.value[id];
+    if (!row || row.status !== 'PENDING' || !form || !saved || UtilHotdealUrlDraft.sameDeal(form, saved)) return;
+    const snapshot = UtilHotdealUrlDraft.toForm(UtilHotdealUrlDraft.toDeal(form));
+    try {
+        const updated = await api.update(id, UtilHotdealUrlDraft.toDeal(form));
+        savedForms.value = { ...savedForms.value, [id]: snapshot };
+        replaceRow(updated);
+    } catch (e) {
+        const error = errorOf(e);
+        // 서랍은 이미 닫혔거나 다른 초안이다 — 칸 오류(`deal.*`)는 칸 이름을 붙여 토스트로
+        const reason = error.code === 'VALIDATION' && error.fields ? UtilHotdealUrlDraftMessages.serverFieldsLine(t, UtilHotdealUrlDraft.splitServerFields(error.fields)) || error.message : error.message;
+        toast.error(t('hotdealDraft.saveFailed', { reason }), 8000);
+        if (STALE_CODES.has(error.code)) void load(true);
+    }
+}
+
+function problemsNow(): Partial<Record<DraftField, string>> {
+    const form = drawerForm.value;
+    if (!form) return {};
+    const warn = view.value?.discountWarnPercent ?? 90;
+    return UtilHotdealUrlDraftMessages.problems(t, UtilHotdealUrlDraft.problems(form, drawerChecks.value, warn), warn);
+}
+
+function revalidate(): void {
+    if (!triedPublish.value) return;
+    clientErrors.value = problemsNow();
+    if (!blocked.value) return;
+    const n = Object.keys(errors.value).length;
+    formError.value = n > 0 ? t('hotdealDraft.publishBlocked', { n }) : '';
+    blocked.value = n > 0;
+}
+
+/** 그 사이 다른 운영자가 처리했거나 초안이 없어졌다 — 알리고 새로 받는다 */
+const STALE_CODES = new Set(['HOTDEAL_DRAFT_STATE_CHANGED', 'HOTDEAL_DRAFT_NOT_FOUND']);
+
+async function publish(): Promise<void> {
+    const row = openDraftRow.value;
+    const form = drawerForm.value;
+    if (!row || !form || acting.value || !canManage.value) return;
+    triedPublish.value = true;
+    formError.value = '';
+    authorRejected.value = null;
+    serverErrors.value = {};
+    clientErrors.value = problemsNow();
+    const n = Object.keys(errors.value).length;
+    blocked.value = n > 0;
+    if (n > 0) {
+        formError.value = t('hotdealDraft.publishBlocked', { n });
+        return;
+    }
+    if (limitReached.value) {
+        formError.value = t('hotdealDraft.limitReached', { max: view.value?.dailyLimit ?? UtilHotdealUrlDraft.DAILY_LIMIT_DEFAULT });
+        return;
+    }
+    acting.value = 'publish';
+    try {
+        const result = await api.publish(row.id, { deal: UtilHotdealUrlDraft.toDeal(form), checks: { ...drawerChecks.value } });
+        replaceRow(result.draft);
+        if (view.value) view.value = { ...view.value, todayPublished: result.todayPublished };
+        forms.value = { ...forms.value, [row.id]: UtilHotdealUrlDraft.toForm(result.draft.deal) };
+        savedForms.value = { ...savedForms.value, [row.id]: UtilHotdealUrlDraft.toForm(result.draft.deal) };
+        resetDrawerState();
+        const postId = result.draft.published?.postId ?? '';
+        toast.success(result.draft.published?.publicUrl ? t('hotdealDraft.published', { postId }) : t('hotdealDraft.publishedNoLink', { postId }), 6000);
+        void load(true);
+    } catch (e) {
+        const error = errorOf(e);
+        if (STALE_CODES.has(error.code)) {
+            toast.error(t('hotdealDraft.actionFailed', { reason: error.message }), 8000);
+            void load(true);
+        } else if (error.code === 'HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE') {
+            authorRejected.value = { id: row.id, message: error.message };
+        } else if (error.code === 'VALIDATION' && error.fields) {
+            // `deal.*` 은 그 칸 아래, 칸이 없는 것(`checks`·`boardId`·`deal.productUrl` 등)은 바닥 한 줄
+            const split = UtilHotdealUrlDraft.splitServerFields(error.fields);
+            serverErrors.value = split.fields;
+            blocked.value = split.loose.length === 0 && Object.keys(split.fields).length > 0;
+            formError.value = split.loose.length ? split.loose.join(' ') : error.message;
+        } else {
+            formError.value = error.message;
+            if (error.code === 'HOTDEAL_DRAFT_DAILY_LIMIT') void load(true);
+        }
+    } finally {
+        acting.value = null;
+    }
+}
+
+async function discard(): Promise<void> {
+    const row = openDraftRow.value;
+    if (!row || acting.value || !canManage.value) return;
+    const ok = await confirm({ title: t('hotdealDraft.discardTitle'), message: t('hotdealDraft.discardMessage'), confirmLabel: t('hotdealDraft.discard'), tone: 'danger' });
+    if (!ok) return;
+    acting.value = 'discard';
+    try {
+        const updated = await api.discard(row.id);
+        replaceRow(updated);
+        forms.value = { ...forms.value, [row.id]: UtilHotdealUrlDraft.toForm(updated.deal) };
+        resetDrawerState();
+        toast.success(t('hotdealDraft.discarded'));
+        void load(true);
+    } catch (e) {
+        const error = errorOf(e);
+        toast.error(t('hotdealDraft.actionFailed', { reason: error.message }), 8000);
+        if (STALE_CODES.has(error.code)) void load(true);
+    } finally {
+        acting.value = null;
+    }
+}
+
+async function retry(): Promise<void> {
+    const row = openDraftRow.value;
+    if (!row || acting.value || !canManage.value) return;
+    acting.value = 'retry';
+    try {
+        replaceRow(await api.retry(row.id));
+        resetDrawerState();
+        toast.success(t('hotdealDraft.retried'));
+    } catch (e) {
+        const error = errorOf(e);
+        toast.error(t('hotdealDraft.actionFailed', { reason: error.message }), 8000);
+        if (STALE_CODES.has(error.code)) void load(true);
+    } finally {
+        acting.value = null;
+    }
+}
+
+/** AI 다시 쓰기 — 소개만 바꾼다(저장은 서랍을 닫거나 게시할 때) */
+async function rewrite(): Promise<void> {
+    const row = openDraftRow.value;
+    const form = drawerForm.value;
+    if (!row || !form || acting.value || !canManage.value) return;
+    acting.value = 'rewrite';
+    try {
+        const { body } = await api.rewrite(row.id, UtilHotdealUrlDraft.toDeal(form));
+        const current = forms.value[row.id];
+        if (current) forms.value = { ...forms.value, [row.id]: { ...current, body } };
+        if (openId.value === row.id) clearServerErrors(['body']);
+        revalidate();
+        toast.success(t('hotdealDraft.rewritten'));
+    } catch (e) {
+        const error = errorOf(e);
+        toast.error(t('hotdealDraft.rewriteFailed', { reason: error.message }), 8000);
+        if (STALE_CODES.has(error.code)) void load(true);
+    } finally {
+        acting.value = null;
+    }
+}
+
+async function uploadImage(file: File): Promise<void> {
+    const id = openId.value;
+    if (!id || uploading.value) return;
+    uploading.value = true;
+    uploadError.value = '';
+    try {
+        const image = await api.uploadImage(file);
+        const current = forms.value[id];
+        if (current) forms.value = { ...forms.value, [id]: { ...current, image: { url: image.url } } };
+        if (openId.value === id) clearServerErrors(['image']);
+    } catch (e) {
+        const error = errorOf(e);
+        uploadError.value = error.fields?.file ?? error.message;
+    } finally {
+        uploading.value = false;
+    }
+}
+
+// 다른 화면으로 가기 전에 열린 초안의 고친 칸을 저장한다
+onBeforeRouteLeave(async () => {
+    if (openId.value) await saveIfDirty(openId.value);
+    return true;
+});
+</script>
