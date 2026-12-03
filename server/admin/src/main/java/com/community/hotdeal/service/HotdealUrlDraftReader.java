@@ -10,6 +10,7 @@ import com.community.hotdeal.og.DealPageFetcher.ProductPage;
 import com.community.hotdeal.service.DealLinkJudge.ChainVerdict;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -68,10 +69,15 @@ public class HotdealUrlDraftReader {
         }
         ProductPage product = fetcher.fetchProductPage(url);
         DealPageFetcher.Page page = product.page();
-        List<String> hosts = page.hosts().isEmpty() ? List.of(host) : List.copyOf(page.hosts());
+        List<String> chain = page.hosts().isEmpty() ? List.of(host) : List.copyOf(page.hosts());
+        List<String> hosts = withoutSignInTail(chain);
         ChainVerdict verdict = rules.judge(hosts);
         if (verdict.blocked()) {
             return failed(blockedCode(verdict), verdict.host(), verdict.finalHost(), hosts, false);
+        }
+        if (hosts.size() < chain.size()) {
+            // 로그인 화면으로 돌려보냄(네이버 스마트스토어 등) — 읽은 것은 로그인 페이지라 상품이 아니다 → 화면이 [페이지 소스] 탭을 안내한다
+            return failed(HotdealUrlDraftEntity.FETCH_FAILED, verdict.host(), verdict.finalHost(), hosts, verdict.affiliate());
         }
         if (page.outcome() == Outcome.NOT_HTML) {
             return failed(HotdealUrlDraftEntity.NOT_PRODUCT, verdict.host(), verdict.finalHost(), hosts, verdict.affiliate());
@@ -120,7 +126,8 @@ public class HotdealUrlDraftReader {
             return failed(blockedCode(first), host, null, List.of(host), false);
         }
         DealPageFetcher.Page page = fetcher.fetchPage(url, false);
-        List<String> hosts = page.hosts().isEmpty() ? List.of(host) : List.copyOf(page.hosts());
+        // 로그인 화면으로 끝난 체인은 그 앞까지만(스마트스토어 주소가 nid.naver.com 로 끝나 몰 이름이 「nid.naver.com」 이 되던 것)
+        List<String> hosts = withoutSignInTail(page.hosts().isEmpty() ? List.of(host) : List.copyOf(page.hosts()));
         ChainVerdict verdict = rules.judge(hosts);
         if (verdict.blocked()) {
             return failed(blockedCode(verdict), verdict.host(), verdict.finalHost(), hosts, false);
@@ -169,6 +176,24 @@ public class HotdealUrlDraftReader {
 
     private static Read failed(String code, String productHost, String finalHost, List<String> hosts, boolean affiliate) {
         return new Read(code, productHost, finalHost, hosts, affiliate, null, null, null, null, null);
+    }
+
+    /**
+     * 체인 끝의 로그인 화면 호스트를 뗀다 — 서버 요청을 로그인으로 돌려보내는 몰이 있다(네이버 스마트스토어·브랜드스토어 → {@code nid.naver.com}, 2026-12-03 확인).
+     * 로그인 화면은 상품·판매처가 아니므로 판정·몰 이름에서 빼고 그 앞 호스트를 판매처로 본다. 처음 호스트는 남긴다.
+     */
+    static List<String> withoutSignInTail(List<String> hosts) {
+        int end = hosts.size();
+        while (end > 1 && isSignInHost(hosts.get(end - 1))) {
+            end--;
+        }
+        return end == hosts.size() ? hosts : List.copyOf(hosts.subList(0, end));
+    }
+
+    /** 로그인 화면 호스트 — {@code nid.}·{@code login.}·{@code accounts.}·{@code signin.}·{@code auth.} 로 시작 */
+    static boolean isSignInHost(String host) {
+        String h = host == null ? "" : host.toLowerCase(Locale.ROOT);
+        return h.startsWith("nid.") || h.startsWith("login.") || h.startsWith("accounts.") || h.startsWith("signin.") || h.startsWith("auth.");
     }
 
     private static String first(String... values) {
