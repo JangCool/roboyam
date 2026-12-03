@@ -122,6 +122,7 @@ export default {
     normalPriceLabel: '정상가',
     priceOptional: '선택',
     discountPreview: '할인율 {n}% 미리보기',
+    priceTip: '최근 최저가보다 싼지 확인해 주세요. 정상가는 부풀린 정가가 아니라 평소 팔리던 값으로 적으면 돼요.',
     discountWarn: '할인율이 {n}% 이상이에요. 가격을 다시 확인하고 아래 가격 기준을 골라 주세요.',
     priceTooHigh: '{max}원까지 적을 수 있어요.',
     dealPriceRequired: '딜가를 적어 주세요.',

@@ -55,7 +55,7 @@ public final class OgParser {
         return new OgTags(text(title), text(first(og, "og:site_name")), imageUrl(pageUrl, image), text(description, DESCRIPTION_MAX));
     }
 
-    private static Charset charset(byte[] body, String headerCharset) {
+    static Charset charset(byte[] body, String headerCharset) {
         String name = headerCharset;
         if (name == null) {
             String head = new String(body, 0, Math.min(body.length, 2048), StandardCharsets.ISO_8859_1);
@@ -72,7 +72,7 @@ public final class OgParser {
         return StandardCharsets.UTF_8;
     }
 
-    private static Map<String, String> attrs(String tag) {
+    static Map<String, String> attrs(String tag) {
         Map<String, String> out = new HashMap<>();
         Matcher m = ATTR.matcher(tag);
         while (m.find()) {

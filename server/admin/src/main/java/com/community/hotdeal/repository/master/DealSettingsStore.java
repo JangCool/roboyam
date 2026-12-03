@@ -46,6 +46,26 @@ public class DealSettingsStore extends IrobitRepositoryQDSL {
         row(false).apply(s, operatorId, now);
     }
 
+    /** 주소로 핫딜 쓰기 설정(V295) — 글쓴이(운영자 회원 계정, 없으면 null) · 하루 게시 상한 */
+    public record UrlDraftSettings(Long authorMemberId, int dailyLimit) {
+    }
+
+    public UrlDraftSettings urlDraft() {
+        DealSettingEntity row = row(false);
+        return new UrlDraftSettings(row.getUrlDraftAuthorMemberId(), row.getUrlDraftDailyLimit());
+    }
+
+    /** 행을 잠가 읽는다 — 설정 저장과 게시(하루 상한 셈)가 줄을 선다. 그 트랜잭션의 첫 읽기로 부른다 */
+    public UrlDraftSettings lockUrlDraft() {
+        DealSettingEntity row = row(true);
+        return new UrlDraftSettings(row.getUrlDraftAuthorMemberId(), row.getUrlDraftDailyLimit());
+    }
+
+    /** 값을 바꾼다 — {@link #lockUrlDraft} 로 읽은 행(변경 감지) */
+    public void updateUrlDraft(long authorMemberId, int dailyLimit) {
+        row(false).applyUrlDraft(authorMemberId, dailyLimit);
+    }
+
     private Stored read(boolean forUpdate) {
         DealSettingEntity row = row(forUpdate);
         return new Stored(row.settings(), row.getUpdatedAt(), row.getUpdatedBy());

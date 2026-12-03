@@ -166,6 +166,7 @@ export default {
     hotdeal: 'Hot deals',
     hotdealReviews: 'Hot deal review',
     hotdeals: 'Hot deal posts',
+    hotdealUrlDrafts: 'Deals from links',
     hotdealDomains: 'Link rules',
     hotdealSuspicions: 'Suspicious members',
     hotdealSettings: 'Hot deal settings',

@@ -166,6 +166,7 @@ export default {
     hotdeal: '핫딜',
     hotdealReviews: '핫딜 심사',
     hotdeals: '핫딜 글',
+    hotdealUrlDrafts: '주소로 핫딜 쓰기',
     hotdealDomains: '링크 규칙',
     hotdealSuspicions: '의심 후보',
     hotdealSettings: '핫딜 설정',

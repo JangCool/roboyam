@@ -53,6 +53,21 @@ public interface DealPageFetcher {
     }
 
     /**
+     * 본문에서 읽은 상품 값(주소로 핫딜 쓰기 — hotdeal-url-draft-contract 「필드·검증」, {@link ProductMetaParser}).
+     *
+     * @param price   가격(원) — 메타 {@code product:price:amount}·{@code og:price:amount} 또는 JSON-LD {@code offers.price}. 통화가 원이 아니거나 못 읽으면 null
+     * @param product 상품 페이지 표시가 있다({@code og:type} product · 가격 메타 · JSON-LD Product)
+     */
+    record ProductMeta(Long price, boolean product) {
+
+        public static final ProductMeta NONE = new ProductMeta(null, false);
+    }
+
+    /** 상품 페이지 — 체인·OG({@link Page})와 본문에서 읽은 상품 값 */
+    record ProductPage(Page page, ProductMeta meta) {
+    }
+
+    /**
      * 상품 페이지를 가져온다 — 리디렉션 최대 3회, 매 단계 주소 검사. 실패해도 던지지 않는다.
      *
      * @param readHead HTML 머리를 읽어 OG 를 뽑는다(아니면 본문을 읽지 않는다 — 체인만)
@@ -61,4 +76,12 @@ public interface DealPageFetcher {
 
     /** OG 그림을 가져온다 — 같은 클라이언트·같은 검사, {@code image/*} 만, 상한 {@link SafeDealPageFetcher#IMAGE_MAX_BYTES}. 실패해도 던지지 않는다 */
     Image fetchImage(String url);
+
+    /**
+     * 상품 페이지를 가져온다(주소로 핫딜 쓰기 — 관리자 서버의 초안 만들기, 요청 스레드가 아니다) — {@link #fetchPage} 와 같은 검사·리디렉션이고 머리에서 멈추지 않고 본문을
+     * {@link SafeDealPageFetcher#HTML_MAX_BYTES} 까지 읽어 가격(메타·JSON-LD)도 뽑는다. 실패해도 던지지 않는다. 기본 구현(시험 가짜)은 머리만 읽고 상품 값이 없다.
+     */
+    default ProductPage fetchProductPage(String url) {
+        return new ProductPage(fetchPage(url, true), ProductMeta.NONE);
+    }
 }

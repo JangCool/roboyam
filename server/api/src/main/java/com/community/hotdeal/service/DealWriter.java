@@ -6,45 +6,33 @@ import com.community.board.dto.EffectiveBoard;
 import com.community.board.exception.BoardWriteBlockedException;
 import com.community.board.service.BoardAccessPolicy;
 import com.community.board.service.BoardFields;
-import com.community.board.service.ContentRules;
 import com.community.hotdeal.dto.DealSettings;
 import com.community.hotdeal.dto.DealValues;
-import com.community.hotdeal.dto.request.DealImageInput;
 import com.community.hotdeal.dto.request.DealInput;
 import com.community.hotdeal.dto.response.DealWarningView;
-import com.community.hotdeal.entity.DealViews;
 import com.community.hotdeal.entity.PostDealEntity;
 import com.community.hotdeal.entity.PostDealRevisionEntity;
 import com.community.hotdeal.exception.DealDailyPostLimitException;
 import com.community.hotdeal.exception.DealEndedException;
 import com.community.hotdeal.exception.DealSameStoreTooSoonException;
-import com.community.hotdeal.og.DealLinkInspector;
-import com.community.hotdeal.repository.master.DealOgImageRepository;
 import com.community.hotdeal.repository.master.DealQueries;
 import com.community.hotdeal.repository.master.PostDealRepository;
 import com.community.hotdeal.repository.master.PostDealRevisionRepository;
 import com.community.hotdeal.service.DealLinkJudge.ChainVerdict;
-import com.community.media.entity.FileEntity;
-import com.community.media.entity.FileStatus;
 import com.community.media.repository.master.FileRepositoryQDSL;
-import com.community.media.service.ImageStorage;
 import com.community.notification.dto.NotificationContext;
 import com.community.notification.entity.AdminNotificationEvent;
 import com.community.notification.service.NotificationPublisher;
 import com.community.post.entity.PostEntity;
-import com.community.post.service.PostQueryService;
 import com.community.post.service.PostWriteService;
 import com.community.zconfiguration.exception.CommonException;
 import com.community.zconfiguration.exception.ErrorCode;
 import com.community.zconfiguration.id.SnowflakeIdGenerator;
 import com.community.zconfiguration.message.MessageRef;
-import com.community.zconfiguration.message.Messages;
 import com.community.zconfiguration.time.ServiceTime;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -79,45 +67,39 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class DealWriter {
 
-    public static final String WARN_LINK_BLOCKED = "DEAL_LINK_BLOCKED";
-    public static final int STORE_NAME_MAX = 40;
-    public static final int NOTE_MAX = 100;
-    public static final int ENDS_MAX_DAYS = 365;
-    public static final Set<String> PRICE_BASIS = Set.of("LISTED", "COUPON", "CARD", "MEMBER", "OVERSEAS");
-    public static final Set<String> STOCKS = Set.of("UNKNOWN", "IN_STOCK", "LOW", "SOLD_OUT");
+    public static final String WARN_LINK_BLOCKED = DealFieldRules.WARN_LINK_BLOCKED;
+    public static final int STORE_NAME_MAX = DealFieldRules.STORE_NAME_MAX;
+    public static final int NOTE_MAX = DealFieldRules.NOTE_MAX;
+    public static final int ENDS_MAX_DAYS = DealFieldRules.ENDS_MAX_DAYS;
+    public static final Set<String> PRICE_BASIS = DealFieldRules.PRICE_BASIS;
+    public static final Set<String> STOCKS = DealFieldRules.STOCKS;
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private final DealSettingsReader settings;
     private final DealRuleBook rules;
-    private final DealLinkInspector inspector;
+    private final DealFieldRules fieldRules;
     private final PostDealRepository deals;
     private final PostDealRevisionRepository revisions;
-    private final DealOgImageRepository ogImages;
     private final FileRepositoryQDSL files;
-    private final ImageStorage storage;
     private final DealQueries queries;
     private final SnowflakeIdGenerator ids;
     private final NotificationPublisher publisher;
-    private final Messages messages;
     private final ObjectProvider<Clock> clocks;
     private final DealEndService ends;
 
-    public DealWriter(DealSettingsReader settings, DealRuleBook rules, DealLinkInspector inspector, PostDealRepository deals, PostDealRevisionRepository revisions,
-                      DealOgImageRepository ogImages, FileRepositoryQDSL files, ImageStorage storage, DealQueries queries, SnowflakeIdGenerator ids,
-                      NotificationPublisher publisher, Messages messages, ObjectProvider<Clock> clocks, DealEndService ends) {
+    public DealWriter(DealSettingsReader settings, DealRuleBook rules, DealFieldRules fieldRules, PostDealRepository deals, PostDealRevisionRepository revisions,
+                      FileRepositoryQDSL files, DealQueries queries, SnowflakeIdGenerator ids, NotificationPublisher publisher, ObjectProvider<Clock> clocks,
+                      DealEndService ends) {
         this.ends = ends;
         this.settings = settings;
         this.rules = rules;
-        this.inspector = inspector;
+        this.fieldRules = fieldRules;
         this.deals = deals;
         this.revisions = revisions;
-        this.ogImages = ogImages;
         this.files = files;
-        this.storage = storage;
         this.queries = queries;
         this.ids = ids;
         this.publisher = publisher;
-        this.messages = messages;
         this.clocks = clocks;
     }
 
@@ -321,176 +303,19 @@ public class DealWriter {
     // ── 검사 ──────────────────────────────────────────────────────────────────
 
     /**
+     * 딜 칸 검사 — shared {@link DealFieldRules#check} 로 옮겼다(운영자 「주소로 핫딜 쓰기」와 같이 쓴다). 동작은 옮기기 전과 같다.
+     *
      * @param current 고치기면 지금 딜(쓰기는 null)
      * @return 저장할 딜 — 칸 오류가 하나라도 있으면 null
      */
     Checked validate(DealInput in, PostDealEntity current, Long authorId, Long postId, Instant now, Map<String, MessageRef> fields) {
-        DealSettings s = settings.current();
-        int before = fields.size();
-        List<DealWarningView> warnings = new ArrayList<>();
-
-        String storeName = text(in.storeName());
-        if (storeName == null || ContentRules.length(storeName) > STORE_NAME_MAX) {
-            fields.put("deal.storeName", new MessageRef("hotdeal.storeName.length", STORE_NAME_MAX));
-        }
-
-        String url = in.productUrl() == null ? null : in.productUrl().strip();
-        ChainVerdict verdict = null;
-        boolean linkKept = current != null && url != null && url.equals(current.getProductUrl());
-        if (url == null || url.isEmpty() || url.length() > DealHosts.URL_MAX || !DealHosts.isHttpUrl(url)) {
-            fields.put("deal.productUrl", new MessageRef("hotdeal.productUrl.invalid", DealHosts.URL_MAX));
-        } else {
-            List<String> hosts = linkKept ? hostsOf(current) : inspector.inspect(url, authorId, false).hosts();
-            verdict = rules.judge(hosts.isEmpty() ? List.of(DealHosts.hostOf(url)) : hosts);
-            if (verdict.blocked()) {
-                if (linkKept) {
-                    warnings.add(blockedWarning()); // 그대로 둔 링크 — 지금 규칙이 차단이어도 저장한다(규칙 7)
-                } else {
-                    fields.put("deal.productUrl", new MessageRef(verdict.shortener() ? "hotdeal.productUrl.shortener" : "hotdeal.productUrl.blocked"));
-                }
-            } else if (verdict.affiliate() && s.siteMode() && !linkKept) {
-                fields.put("deal.productUrl", new MessageRef("error.DEAL_MEMBER_AFFILIATE_OFF"));
-            }
-        }
-
-        Long dealPrice = in.dealPrice();
-        long max = s.priceMaxWon();
-        if (dealPrice == null || dealPrice < 0) {
-            fields.put("deal.dealPrice", new MessageRef("hotdeal.price.dealRequired"));
-        } else if (dealPrice > max) {
-            fields.put("deal.dealPrice", new MessageRef("hotdeal.price.max", String.format("%,d", max)));
-        }
-        Long normalPrice = in.normalPrice();
-        if (normalPrice != null) {
-            if (normalPrice < 0) {
-                fields.put("deal.normalPrice", new MessageRef("hotdeal.price.invalid"));
-            } else if (normalPrice > max) {
-                fields.put("deal.normalPrice", new MessageRef("hotdeal.price.max", String.format("%,d", max)));
-            } else if (dealPrice != null && dealPrice >= 0 && normalPrice < dealPrice) {
-                fields.put("deal.normalPrice", new MessageRef("hotdeal.price.normalBelowDeal"));
-            }
-        }
-        Long shippingFee = in.shippingFee();
-        if (shippingFee != null) {
-            if (shippingFee < 0) {
-                fields.put("deal.shippingFee", new MessageRef("hotdeal.price.invalid"));
-            } else if (shippingFee > max) {
-                fields.put("deal.shippingFee", new MessageRef("hotdeal.price.max", String.format("%,d", max)));
-            }
-        }
-        String couponNote = text(in.couponNote());
-        if (couponNote != null && ContentRules.length(couponNote) > NOTE_MAX) {
-            fields.put("deal.couponNote", new MessageRef("hotdeal.note.length", NOTE_MAX));
-        }
-        String basisKind = in.priceBasisKind() == null || in.priceBasisKind().isBlank() ? null : in.priceBasisKind().strip();
-        if (basisKind != null && !PRICE_BASIS.contains(basisKind)) {
-            fields.put("deal.priceBasisKind", new MessageRef("hotdeal.priceBasis.unknown"));
-        } else if (basisKind == null && dealPrice != null && dealPrice == 0) {
-            fields.put("deal.priceBasisKind", new MessageRef("hotdeal.priceBasis.requiredFree"));
-        } else if (basisKind == null && !fields.containsKey("deal.normalPrice")) {
-            Integer discount = DealViews.discountRate(normalPrice, dealPrice);
-            if (discount != null && discount >= s.discountWarnPercent()) {
-                fields.put("deal.priceBasisKind", new MessageRef("hotdeal.priceBasis.requiredDiscount", s.discountWarnPercent()));
-            }
-        }
-        boolean dutyIncluded = "OVERSEAS".equals(basisKind) && Boolean.TRUE.equals(in.dutyIncluded());
-        String priceBasis = text(in.priceBasis());
-        if (priceBasis != null && ContentRules.length(priceBasis) > NOTE_MAX) {
-            fields.put("deal.priceBasis", new MessageRef("hotdeal.note.length", NOTE_MAX));
-        }
-
-        Instant endsAt = null;
-        if (in.endsAt() != null && !in.endsAt().isBlank()) {
-            endsAt = parseInstant(in.endsAt().strip());
-            boolean sameAsBefore = current != null && endsAt != null && endsAt.equals(current.getEndsAt());
-            if (endsAt == null) {
-                fields.put("deal.endsAt", new MessageRef("hotdeal.endsAt.range", ENDS_MAX_DAYS));
-            } else if (!sameAsBefore && (!endsAt.isAfter(now) || endsAt.isAfter(now.plus(Duration.ofDays(ENDS_MAX_DAYS))))) {
-                fields.put("deal.endsAt", new MessageRef("hotdeal.endsAt.range", ENDS_MAX_DAYS));
-            }
-        }
-        String stock = in.stockState() == null || in.stockState().isBlank() ? PostDealEntity.STOCK_UNKNOWN : in.stockState().strip();
-        if (!STOCKS.contains(stock)) {
-            fields.put("deal.stockState", new MessageRef("hotdeal.stock.unknown"));
-        }
-
-        ImageChoice image = image(in.image(), current, authorId, postId);
-        if (image == null) {
-            fields.put("deal.image", new MessageRef("hotdeal.image.invalid"));
-        }
-
-        if (fields.size() > before || verdict == null) {
-            return null;
-        }
-        boolean affiliate;
-        if (s.siteMode()) {
-            affiliate = linkKept && current.isAffiliate(); // 사이트 제휴 — 새 링크는 개인 제휴를 받지 않는다(D5)
-        } else {
-            affiliate = verdict.affiliate() || Boolean.TRUE.equals(in.affiliate()); // 제휴 판정이면 강제로 켠다
-        }
-        DealValues values = new DealValues(storeName, url, normalPrice, dealPrice, shippingFee, couponNote, basisKind, dutyIncluded, priceBasis, endsAt, stock,
-                affiliate, image.source(), image.ogImageId(), image.imageId(), image.url());
-        PostDealEntity.Link link = new PostDealEntity.Link(verdict.host(), verdict.finalHost(), DealUrlKey.of(url, verdict.keyParams()));
-        return new Checked(values, link, verdict, warnings);
-    }
-
-    /** 고른 이미지 — 없음은 모든 칸이 null */
-    private record ImageChoice(String source, Long ogImageId, Long imageId, String url) {
-
-        static final ImageChoice NONE = new ImageChoice(null, null, null, null);
-    }
-
-    /**
-     * 딜 이미지 확인 — OG 는 우리 OG 사본 표의 주소(지우지 않은 것), UPLOAD 는 글쓴이가 올린 아직 쓰이지 않은 글 이미지이거나 이 글이 쓰던 이미지. 지금과 같으면 그대로.
-     *
-     * @return 고른 이미지, 쓸 수 없으면 null
-     */
-    private ImageChoice image(DealImageInput in, PostDealEntity current, Long authorId, Long postId) {
-        if (in == null) {
-            return ImageChoice.NONE;
-        }
-        if (PostDealEntity.IMAGE_OG.equals(in.source())) {
-            if (in.url() == null || in.url().isBlank()) {
-                return null;
-            }
-            String url = in.url().strip();
-            if (current != null && PostDealEntity.IMAGE_OG.equals(current.getImageSource()) && url.equals(current.getImageUrl())) {
-                return new ImageChoice(PostDealEntity.IMAGE_OG, current.getOgImageId(), null, current.getImageUrl());
-            }
-            return ogImages.findByPublicUrl(url).filter(og -> !og.isRemoved())
-                    .map(og -> new ImageChoice(PostDealEntity.IMAGE_OG, og.getId(), null, og.getPublicUrl())).orElse(null);
-        }
-        if (PostDealEntity.IMAGE_UPLOAD.equals(in.source())) {
-            Long id = PostQueryService.parseId(in.imageId());
-            if (id == null) {
-                return null;
-            }
-            if (current != null && PostDealEntity.IMAGE_UPLOAD.equals(current.getImageSource()) && id.equals(current.getImageId())) {
-                return new ImageChoice(PostDealEntity.IMAGE_UPLOAD, null, id, current.getImageUrl());
-            }
-            FileEntity file = files.postImages(List.of(id)).stream().findFirst().orElse(null);
-            if (file == null || !usable(file, authorId, postId)) {
-                return null;
-            }
-            return new ImageChoice(PostDealEntity.IMAGE_UPLOAD, null, id, storage.publicUrl(file.getStorageKey()));
-        }
-        return null;
-    }
-
-    private static boolean usable(FileEntity file, Long authorId, Long postId) {
-        if (postId != null && postId.equals(file.getPostId()) && file.getStatus() == FileStatus.IN_USE) {
-            return true;
-        }
-        return file.getStatus() == FileStatus.PENDING && authorId != null && authorId.equals(file.getUploadedByUser());
+        DealFieldRules.Result r = fieldRules.check(in, current, authorId, postId, null, now, fields);
+        return r == null ? null : new Checked(r.values(), r.link(), r.verdict(), r.warnings());
     }
 
     /** 고른 이미지를 글에 붙인다(OG 사본은 처음 붙은 글을 남기고, 올린 이미지는 글 이미지로 쓰는 중) */
     private void attachImage(long postId, DealValues v, Instant now) {
-        if (PostDealEntity.IMAGE_OG.equals(v.imageSource()) && v.ogImageId() != null) {
-            ogImages.findById(v.ogImageId()).ifPresent(og -> og.attach(postId, now));
-        } else if (PostDealEntity.IMAGE_UPLOAD.equals(v.imageSource()) && v.imageId() != null) {
-            files.lockPostImages(List.of(v.imageId())).forEach(f -> f.attachToPost(postId, now));
-        }
+        fieldRules.attachImage(postId, v, now);
     }
 
     private void reattach(long postId, PostDealEntity current, Instant now) {
@@ -500,17 +325,12 @@ public class DealWriter {
     }
 
     private DealWarningView blockedWarning() {
-        return new DealWarningView(WARN_LINK_BLOCKED, messages.get(new MessageRef("hotdeal.warning.DEAL_LINK_BLOCKED")));
+        return fieldRules.blockedWarning();
     }
 
     /** 저장한 딜의 판정 호스트(호스트 · 최종 호스트) */
     static List<String> hostsOf(PostDealEntity d) {
-        List<String> hosts = new ArrayList<>();
-        hosts.add(d.getProductHost());
-        if (d.getFinalHost() != null) {
-            hosts.add(d.getFinalHost());
-        }
-        return hosts;
+        return DealFieldRules.hostsOf(d);
     }
 
     /** 판매처 = 최종 호스트, 없으면 호스트 */
@@ -556,27 +376,6 @@ public class DealWriter {
             return MAPPER.writeValueAsString(changes);
         } catch (JacksonException e) {
             throw new IllegalStateException("이력 JSON", e);
-        }
-    }
-
-    /** 앞뒤 공백·줄바꿈을 정리한 글자(비면 null) */
-    private static String text(String value) {
-        if (value == null) {
-            return null;
-        }
-        String t = ContentRules.normalize(value).replace('\n', ' ').strip();
-        return t.isEmpty() ? null : t;
-    }
-
-    private static Instant parseInstant(String text) {
-        try {
-            return Instant.parse(text);
-        } catch (DateTimeParseException e) {
-            try {
-                return OffsetDateTime.parse(text).toInstant();
-            } catch (DateTimeParseException e2) {
-                return null;
-            }
         }
     }
 }

@@ -103,7 +103,7 @@ class BizApplicationAdminCatalogTest {
         assertThat(AdminMenuDefaults.children(AdminMenuDefaults.group(AdminScreenRegistry.NORMAL, "menu.ad"))).containsExactly("adReviews", "adSlots", "ads", "adPerformance",
                 "adAdvertisers", "menu.trial", "adPlacements");
         assertThat(AdminMenuDefaults.children(AdminMenuDefaults.group(AdminScreenRegistry.NORMAL, "menu.trial"))).containsExactly("adTrials", "adTrialSettings");
-        assertThat(AdminMenuDefaults.children(AdminMenuDefaults.group(AdminScreenRegistry.NORMAL, "menu.hotdeal"))).containsExactly("hotdealReviews", "hotdeals", "hotdealDomains",
+        assertThat(AdminMenuDefaults.children(AdminMenuDefaults.group(AdminScreenRegistry.NORMAL, "menu.hotdeal"))).containsExactly("hotdealReviews", "hotdeals", "hotdealUrlDrafts", "hotdealDomains",
                 "hotdealSuspicions", "hotdealSettings");
         assertThat(AdminScreenRegistry.isGroupLabelKey("menu.business")).as("정리 전에 저장한 구성의 이름 키").isTrue();
         assertThat(AdminScreenRegistry.isGroupLabelKey("menu.ad")).isTrue();

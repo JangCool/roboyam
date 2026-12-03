@@ -145,6 +145,7 @@ public final class AdminScreenRegistry {
                     folder("menu.hotdeal", "pi pi-ticket",
                             s("hotdealReviews", "/hotdeal-reviews", "menu.hotdealReviews", "pi pi-inbox", Permission.HOTDEAL_READ),
                             s("hotdeals", "/hotdeals", "menu.hotdeals", "pi pi-ticket", Permission.HOTDEAL_READ),
+                            s("hotdealUrlDrafts", "/hotdeals/url-drafts", "menu.hotdealUrlDrafts", "pi pi-sparkles", Permission.HOTDEAL_READ),
                             s("hotdealDomains", "/hotdeals/domains", "menu.hotdealDomains", "pi pi-link", Permission.HOTDEAL_READ),
                             s("hotdealSuspicions", "/hotdeals/suspicions", "menu.hotdealSuspicions", "pi pi-exclamation-triangle", Permission.HOTDEAL_READ),
                             s("hotdealSettings", "/hotdeals/settings", "menu.hotdealSettings", "pi pi-sliders-h", Permission.HOTDEAL_READ))),
