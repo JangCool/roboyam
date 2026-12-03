@@ -12,7 +12,8 @@ import type { OperatorMemberAccountView, OperatorMemberCandidatesResponse, Opera
  *     `OPERATOR_MEMBER_ALREADY_LINKED`·`OPERATOR_ROOT_PROTECTED`, 없는 회원 404 `MEMBER_NOT_FOUND`)
  *   - `DELETE …/member-account` → 200 `OperatorMemberAccountView` (`operator.manage`. 바로 일반 회원이 된다)
  *   - `POST   …/member-account` `OperatorMemberCreateRequest` → 201 `OperatorMemberCreateResult` (`operator.manage`. 새 회원 계정을 만들고 바로 잇는다 — 정책 2 「같은 이메일」의 예외.
- *     닉네임 예약어는 보지 않고 형식·중복만 본다. 프로필은 비공개로 시작. 메일 한 통을 대기열에 넣는다(DIRECT → 인증 메일, MAIL → 비밀번호 정하기 링크 72시간). 응답 `email` 은 소문자로 정규화돼 온다)
+ *     닉네임 예약어는 보지 않고 형식·중복만 본다. 프로필은 비공개로 시작. 메일 한 통을 대기열에 넣는다(DIRECT → 인증 메일, MAIL → 비밀번호 정하기 링크 72시간, NONE → 메일 없음). 응답 `email` 은 소문자로 정규화돼 온다 — NONE 은 null)
+ *     NONE(로그인 없는 운영 계정, 2026-12-03): `email`·`password` 를 보지 않고 닉네임만 검사 — `EMAIL_TAKEN`·`REJOIN_BLOCKED` 는 건너뛴다.
  *     판정 순서: 400 `VALIDATION`(한꺼번에 `fields.email|nickname|passwordMode|password`) → 404 `OPERATOR_NOT_FOUND` → 409 `OPERATOR_ROOT_PROTECTED` → 409 `OPERATOR_MEMBER_ALREADY_LINKED` →
  *     409 `EMAIL_TAKEN` → 409 `NICKNAME_TAKEN` → 409 `REJOIN_BLOCKED`(탈퇴 뒤 재가입 제한 — 문구에 다시 가입할 수 있는 날, `retryAfterSeconds`·`extras.rejoinAvailableAt`). 권한 없음 403.
  *   최고 관리자(루트)의 연결·해제·새 계정 만들기는 루트 본인만 한다.

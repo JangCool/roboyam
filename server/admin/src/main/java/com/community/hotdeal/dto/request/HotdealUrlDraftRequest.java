@@ -56,4 +56,8 @@ public final class HotdealUrlDraftRequest {
     /** 설정 — 글쓴이(운영자 회원 계정 회원 ID) · 하루 상한 1~200 */
     public record Settings(String authorMemberId, Integer dailyLimit) {
     }
+
+    /** 일괄 조치({@code POST /bulk}) — {@code action} 지금은 DELETE 만, {@code ids} 1~50개(앞뒤 공백을 떼고 같은 ID 는 한 번만) */
+    public record Bulk(String action, List<String> ids) {
+    }
 }

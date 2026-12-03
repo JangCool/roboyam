@@ -69,4 +69,12 @@ public final class HotdealUrlDraftView {
 
     public record Settings(String authorMemberId, int dailyLimit, List<AuthorOption> authors) {
     }
+
+    /** 일괄 조치에서 처리하지 못한 초안 — {@code code}: HOTDEAL_DRAFT_STATE_CHANGED · HOTDEAL_DRAFT_NOT_FOUND(그 밖 오류는 그 코드), {@code message} 는 그 오류의 문구 */
+    public record BulkFailure(String id, String code, String message) {
+    }
+
+    /** {@code POST /bulk} — 초안마다 따로 처리한 결과(요청 차례, 같은 ID 는 한 번만) */
+    public record BulkResult(List<String> done, List<BulkFailure> failed) {
+    }
 }

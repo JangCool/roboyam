@@ -7,7 +7,7 @@
           · 만드는 중 — 안내 + 자리표시
           · 검수 대기 — (제휴 링크면 제휴 고지 안내) (하루 상한이면 안내) → 딜 칸(`HotdealDraftDealFields`) → 게시 전 확인 셋(① 평소 판매가보다 쌈(정가 대비 아님) — 참고용 다나와·폴센트 새 창 ② 실제 결제가 ③ 마감)
           · 실패 — 실패 이유(서버 문구) · 게시됨 — 언제 글 몇 번 + 「글 보기」(새 탭 — 사이트 공개 주소가 없으면 글 번호만). 게시됨은 딜 칸을 막은 채 보인다.
-          · 검수 대기인데 글쓴이가 없으면(설정이 비었거나 게시가 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`) 맨 위에 안내 + 핫딜 설정 링크.
+          · 검수 대기인데 글쓴이가 없으면(설정이 비었거나 게시가 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`) 맨 위에 안내 + 핫딜 설정 링크. [게시]가 그 까닭으로 멈추면 부른 화면이 토스트를 띄우고 `scrollToTop()` 으로 이 안내를 보인다.
         바닥: 검수 대기 [삭제] [AI 다시 쓰기] [게시] · 실패 [삭제] [다시 시도] — 권한(`hotdeal.manage`)이 없으면 단추 없이 읽기 전용 안내. [삭제]의 확인 창·호출은 부른 화면이 한다.
         [게시]는 막지 않는다 — 누르면 부른 화면이 칸 문제·빠진 체크를 칸 옆 빨간 글로 알리고 멈춘다. 서버 호출은 하지 않는다(부른 화면이 한다).
     -->
@@ -261,6 +261,13 @@ const checkRows: readonly { key: keyof UrlDraftChecks; errorKey: DraftField; lab
 function setCheck(key: keyof UrlDraftChecks, value: boolean): void {
     checks.value = { ...checks.value, [key]: value };
 }
+
+/** 서랍 본문(`.p-drawer-content` — 스크롤 영역)을 맨 위로 — 부른 화면이 글쓴이 없음 안내(맨 위)를 보이게 할 때 부른다. 안내가 막 생겼을 수 있어 그린 뒤에 */
+async function scrollToTop(): Promise<void> {
+    await nextTick();
+    document.querySelector<HTMLElement>('.hotdeal-url-draft-drawer .p-drawer-content')?.scrollTo({ top: 0, behavior: 'smooth' });
+}
+defineExpose({ scrollToTop });
 
 /** 바깥 누르기 — 서랍·목록 줄·떠 있는 창 안이면 무시하고, 그 밖이면 닫는다(핫딜 글 서랍과 같은 방식) */
 const INSIDE =

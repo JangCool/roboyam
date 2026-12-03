@@ -197,9 +197,11 @@ public class OperatorMemberAccountAdminService {
      * 판정 순서: 운영자 없음 404 → 루트 보호 409 → 이미 이어짐 409 → 이메일 중복 409 → 닉네임 중복 409(대소문자 무시) → 탈퇴 뒤 재가입 제한 409(공개 가입과 같은 차례).
      * 한 트랜잭션: 회원(이메일 인증 전, 약관 버전 = 지금 약관 — 공개 가입과 같다) + 프로필(<b>비공개</b>로 시작) + 연결 + 메일 대기열 한 통 + 감사 {@code OPERATOR_MEMBER_CREATE}.
      *
-     * @param email        정규화한 이메일
-     * @param passwordMode {@code DIRECT} · {@code MAIL}
-     * @param passwordHash bcrypt 해시 — MAIL 이면 아무도 모르는 무작위 비밀번호의 해시(링크에서 정할 때까지 로그인할 수 없다)
+     * <b>NONE</b>(로그인 없이 — 「로그인 없는 운영 계정 만들기(2026-12-03)」): 이메일 중복·재가입 제한을 건너뛰고, 회원은 이메일·비밀번호 NULL·인증 없음, 메일을 넣지 않는다({@code mailsSent: []}).
+     *
+     * @param email        정규화한 이메일 — NONE 이면 null
+     * @param passwordMode {@code DIRECT} · {@code MAIL} · {@code NONE}
+     * @param passwordHash bcrypt 해시 — MAIL 이면 아무도 모르는 무작위 비밀번호의 해시(링크에서 정할 때까지 로그인할 수 없다), NONE 이면 null
      */
     @Transactional
     public OperatorMemberCreateResult createLinked(AdminActor actor, String operatorId, String email, String nickname, String passwordMode, String passwordHash) {
@@ -208,27 +210,37 @@ public class OperatorMemberAccountAdminService {
         if (accounts.linkOfOperator(operator.getId()).isPresent()) {
             throw OperatorMemberAccountException.alreadyLinked();
         }
-        signupWriter.assertAvailable(email, nickname);
+        boolean noLogin = OperatorMemberCreateService.MODE_NONE.equals(passwordMode);
         Instant now = accounts.now();
-        // 탈퇴 뒤 재가입 제한(commerce.md 17-2) — 공개 가입과 같다
-        withdrawals.blockedUntil(WithdrawalKind.EMAIL, email, now).ifPresent(until -> {
-            throw new AuthRejoinBlockedException(until, now);
-        });
-        long userId = signupWriter.create(email, passwordHash, nickname, terms.currentAgreementVersion());
+        long userId;
+        if (noLogin) {
+            // 로그인 없이(「로그인 없는 운영 계정 만들기(2026-12-03)」) — 이메일이 없어 이메일 중복·재가입 제한은 건너뛰고 닉네임 중복만 본다
+            userId = signupWriter.createWithoutLogin(nickname, terms.currentAgreementVersion());
+        } else {
+            signupWriter.assertAvailable(email, nickname);
+            // 탈퇴 뒤 재가입 제한(commerce.md 17-2) — 공개 가입과 같다
+            withdrawals.blockedUntil(WithdrawalKind.EMAIL, email, now).ifPresent(until -> {
+                throw new AuthRejoinBlockedException(until, now);
+            });
+            userId = signupWriter.create(email, passwordHash, nickname, terms.currentAgreementVersion());
+        }
         // 운영팀 계정은 기본 비공개 프로필(사용자 2026-11-08 — 이을 때와 같다)
         profiles.findById(userId).ifPresent(p -> p.changeVisibility(ProfileVisibility.PRIVATE, now));
         store.insert(operator.getId(), userId, now, actor.operatorId());
 
-        boolean byMail = OperatorMemberCreateService.MODE_MAIL.equals(passwordMode);
-        RequiredMail kind = byMail ? RequiredMail.MEMBER_PASSWORD_SETUP : RequiredMail.MEMBER_EMAIL_VERIFY;
-        // 커밋 뒤 대기열 워커가 보낸다(실패해도 계정은 남고 재시도) — 링크는 보낼 때 만든다(대기열에 토큰 원문을 두지 않는다)
-        outbox.enqueue(new OutboxMail("OPERATOR_MEMBER_CREATE:" + userId, userId, kind, Map.of()));
-        String mailSent = byMail ? MAIL_PASSWORD_SETUP : MAIL_EMAIL_VERIFICATION;
+        List<String> mailsSent = List.of(); // NONE — 보낼 주소가 없다
+        if (!noLogin) {
+            boolean byMail = OperatorMemberCreateService.MODE_MAIL.equals(passwordMode);
+            RequiredMail kind = byMail ? RequiredMail.MEMBER_PASSWORD_SETUP : RequiredMail.MEMBER_EMAIL_VERIFY;
+            // 커밋 뒤 대기열 워커가 보낸다(실패해도 계정은 남고 재시도) — 링크는 보낼 때 만든다(대기열에 토큰 원문을 두지 않는다)
+            outbox.enqueue(new OutboxMail("OPERATOR_MEMBER_CREATE:" + userId, userId, kind, Map.of()));
+            mailsSent = List.of(byMail ? MAIL_PASSWORD_SETUP : MAIL_EMAIL_VERIFICATION);
+        }
 
         audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.OPERATOR_MEMBER_CREATE, AuditResult.SUCCESS)
                 .target(AUDIT_TARGET, Long.toString(operator.getId())).with("userId", Long.toString(userId)).with("passwordMode", passwordMode));
         log.info("운영자 회원 계정을 새로 만들어 이었다 operatorId={} userId={} passwordMode={} by operatorId={}", operator.getId(), userId, passwordMode, actor.operatorId());
-        return new OperatorMemberCreateResult(Long.toString(userId), email, nickname, passwordMode, List.of(mailSent), view(operator));
+        return new OperatorMemberCreateResult(Long.toString(userId), email, nickname, passwordMode, mailsSent, view(operator));
     }
 
     @Transactional

@@ -56,11 +56,12 @@ export default class UtilOperatorMemberMessages {
      * 만들면서 보낸 메일 한 줄.
      * @param {Translate} t - 번역 함수.
      * @param {OperatorMemberCreateMail} mail - 보낸 메일 종류.
-     * @param {string} email - 받는 주소.
+     * @param {string | null} email - 받는 주소(로그인 없는 계정은 null — 그때는 메일이 없어 부르지 않지만 「—」로 둔다).
      * @returns {string} 결과 화면의 한 줄.
      */
-    static mailSent(t: Translate, mail: OperatorMemberCreateMail, email: string): string {
-        if (mail === 'PASSWORD_SETUP') return t('operatorMember.create.mailPasswordSetup', { email });
-        return t('operatorMember.create.mailVerification', { email });
+    static mailSent(t: Translate, mail: OperatorMemberCreateMail, email: string | null): string {
+        const to = email ?? '—';
+        if (mail === 'PASSWORD_SETUP') return t('operatorMember.create.mailPasswordSetup', { email: to });
+        return t('operatorMember.create.mailVerification', { email: to });
     }
 }

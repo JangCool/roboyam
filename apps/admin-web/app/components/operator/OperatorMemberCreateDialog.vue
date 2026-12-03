@@ -2,8 +2,9 @@
     <!--
         운영자 회원 계정 「새 계정 만들기」 — 운영자가 사이트에서 쓸 회원 계정을 관리자가 바로 만들고 그 운영자에 잇는다(2026-11-24, `docs/features/operator-member-account-contract.md` 의 연결 정책 예외 길).
         회원 관리(`/members` 머리 단추 — 운영자를 고른다)와 운영자 서랍 「사이트 계정」 탭(운영자가 정해져 있다)이 연다. 흐름·서버 호출은 `useOperatorMemberCreate`, 여기는 `view` 로 그리고 이벤트로 알린다.
-        칸: 연결할 운영자 · 이메일(운영자 이메일과 달라도 됨) · 닉네임(예약어 허용 — 형식·중복만) · 비밀번호(직접 입력 + 확인 / 「비밀번호 설정 메일 보내기」).
-        만들면 결과 화면으로 바뀐다(닫지 않는다): 대기열에 넣은 메일(잠시 뒤 나간다) · 로그인 안내(DIRECT 는 인증 전에도 로그인, MAIL 은 비밀번호를 정한 뒤) · [회원 관리에서 보기]·[운영자 서랍 열기].
+        칸: 연결할 운영자 · 이메일(운영자 이메일과 달라도 됨) · 닉네임(예약어 허용 — 형식·중복만) · 방식(직접 입력 + 확인 / 「비밀번호 설정 메일 보내기」 / 「로그인 없이(글쓴이 이름으로만)」).
+        「로그인 없이」(NONE, 2026-12-03)는 이메일·비밀번호 칸을 숨기고 닉네임만 받는다 — `email`·`password` 를 null 로 보내고 메일은 나가지 않는다(핫딜 글쓴이 같은 이름만 쓰는 운영 계정).
+        만들면 결과 화면으로 바뀐다(닫지 않는다): 대기열에 넣은 메일(잠시 뒤 나간다, NONE 은 없음) · 로그인 안내(DIRECT 는 인증 전에도 로그인, MAIL 은 비밀번호를 정한 뒤, NONE 은 로그인 불가) · [회원 관리에서 보기]·[운영자 서랍 열기].
         비밀번호는 이 컴포넌트 메모리에만 있고 보내거나 닫으면 비운다(`forms.md` 2-1). 서버 칸 오류(`fields.email|nickname|passwordMode|password`, `EMAIL_TAKEN`·`REJOIN_BLOCKED` → 이메일 칸,
         `NICKNAME_TAKEN` → 닉네임 칸)는 칸 아래(그 칸을 고치면 숨긴다), 그 밖은 폼 아래에 서버 문구 그대로.
     -->
@@ -15,7 +16,7 @@
             </Message>
             <dl class="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 text-[13px]">
                 <dt class="text-muted-color">{{ t('operatorMember.create.fieldEmail') }}</dt>
-                <dd class="m-0 min-w-0 truncate" :title="view.result.email">{{ view.result.email }}</dd>
+                <dd class="m-0 min-w-0 truncate" :title="view.result.email ?? undefined">{{ view.result.email ?? '—' }}</dd>
                 <dt class="text-muted-color">{{ t('operatorMember.fieldNickname') }}</dt>
                 <dd class="m-0">{{ view.result.nickname }}</dd>
                 <dt class="text-muted-color">{{ t('operatorMember.fieldUserId') }}</dt>
@@ -23,7 +24,7 @@
                 <dt class="text-muted-color">{{ t('operatorMember.create.fieldOperator') }}</dt>
                 <dd class="m-0">{{ submittedOperator?.operatorName ?? '—' }}</dd>
             </dl>
-            <ul class="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
+            <ul v-if="view.result.mailsSent.length > 0" class="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
                 <li v-for="mail in view.result.mailsSent" :key="mail" class="flex items-start gap-2">
                     <i class="pi pi-envelope mt-0.5 text-muted-color" aria-hidden="true" />
                     <span>{{ UtilOperatorMemberMessages.mailSent(t, mail, view.result.email) }}</span>
@@ -31,7 +32,7 @@
             </ul>
             <p class="m-0 flex items-start gap-2 text-xs leading-relaxed text-muted-color">
                 <i class="pi pi-info-circle mt-0.5" aria-hidden="true" />
-                <span>{{ view.result.passwordMode === 'MAIL' ? t('operatorMember.create.doneLoginMail') : t('operatorMember.create.doneLoginDirect') }}</span>
+                <span>{{ doneLoginText }}</span>
             </p>
         </div>
 
@@ -78,8 +79,8 @@
                 </template>
             </LabeledField>
 
-            <!-- 이메일 -->
-            <div class="flex flex-col gap-1.5">
+            <!-- 이메일 — 「로그인 없이」면 받지 않는다 -->
+            <div v-if="passwordMode !== 'NONE'" class="flex flex-col gap-1.5">
                 <LabeledField :label="t('operatorMember.create.fieldEmail')" :help="t('operatorMember.create.emailHelp')" :error="emailError">
                     <template #default="{ id, describedBy, invalid }">
                         <InputText :id="id" v-model="email" name="email" type="email" autocomplete="off" placeholder="name@example.com" :disabled="view.busy" :invalid="invalid" :aria-describedby="describedBy" aria-required="true" fluid />
@@ -118,6 +119,7 @@
                         :aria-describedby="passwordModeError ? modeErrorId : undefined"
                         :invalid="!!passwordModeError"
                         :disabled="view.busy"
+                        class="flex-wrap"
                     />
                     <p v-if="passwordModeError" :id="modeErrorId" role="alert" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ passwordModeError }}</p>
                 </div>
@@ -130,15 +132,19 @@
                     :confirm-error="confirmError"
                     :disabled="view.busy"
                 />
-                <p v-else class="m-0 flex items-start gap-2 rounded-lg border border-(--line) px-3 py-2.5 text-xs leading-relaxed text-muted-color">
+                <p v-else-if="passwordMode === 'MAIL'" class="m-0 flex items-start gap-2 rounded-lg border border-(--line) px-3 py-2.5 text-xs leading-relaxed text-muted-color">
                     <i class="pi pi-envelope mt-0.5" aria-hidden="true" />
                     <span>{{ t('operatorMember.create.passwordMailHint') }}</span>
+                </p>
+                <p v-else class="m-0 flex items-start gap-2 rounded-lg border border-(--line) px-3 py-2.5 text-xs leading-relaxed text-muted-color">
+                    <i class="pi pi-lock mt-0.5" aria-hidden="true" />
+                    <span>{{ t('operatorMember.create.passwordNoneHint') }}</span>
                 </p>
             </div>
 
             <!-- 만들면 일어나는 일 -->
             <ul class="m-0 flex list-none flex-col gap-1 rounded-lg bg-surface-50 px-3 py-2.5 text-xs leading-relaxed text-muted-color dark:bg-surface-900">
-                <li class="flex items-start gap-2"><i class="pi pi-envelope mt-0.5" aria-hidden="true" /><span>{{ passwordMode === 'MAIL' ? t('operatorMember.create.noticeMailSetup') : t('operatorMember.create.noticeMailDirect') }}</span></li>
+                <li class="flex items-start gap-2"><i class="pi pi-envelope mt-0.5" aria-hidden="true" /><span>{{ noticeMailText }}</span></li>
                 <li class="flex items-start gap-2"><i class="pi pi-link mt-0.5" aria-hidden="true" /><span>{{ t('operatorMember.create.noticeLink') }}</span></li>
                 <li class="flex items-start gap-2"><i class="pi pi-eye-slash mt-0.5" aria-hidden="true" /><span>{{ t('operatorMember.create.noticePrivate') }}</span></li>
             </ul>
@@ -206,7 +212,22 @@ const hidden = reactive<Record<string, boolean>>({});
 const modeOptions = computed(() => [
     { label: t('operatorMember.create.passwordDirect'), value: 'DIRECT' as const },
     { label: t('operatorMember.create.passwordMail'), value: 'MAIL' as const },
+    { label: t('operatorMember.create.passwordNone'), value: 'NONE' as const },
 ]);
+
+/** 「만들면 일어나는 일」의 메일 줄 — 방식마다 */
+const noticeMailText = computed(() => {
+    if (passwordMode.value === 'MAIL') return t('operatorMember.create.noticeMailSetup');
+    if (passwordMode.value === 'NONE') return t('operatorMember.create.noticeMailNone');
+    return t('operatorMember.create.noticeMailDirect');
+});
+/** 결과 화면의 로그인 안내 — 만든 방식(서버 응답)으로 */
+const doneLoginText = computed(() => {
+    const mode = props.view.result?.passwordMode;
+    if (mode === 'MAIL') return t('operatorMember.create.doneLoginMail');
+    if (mode === 'NONE') return t('operatorMember.create.doneLoginNone');
+    return t('operatorMember.create.doneLoginDirect');
+});
 
 const operatorOptions = computed(() =>
     (props.view.operators ?? []).map((o) => ({ value: o.operatorId, label: o.isSelf ? t('operatorMember.create.operatorSelf', { name: o.operatorName }) : o.operatorName, email: o.email })),
@@ -276,6 +297,7 @@ function server(key: string): string {
 const operatorError = computed(() => (submitted.value && !selectedOperator.value && !noOperators.value ? t('operatorMember.create.operatorRequired') : ''));
 
 const emailError = computed(() => {
+    if (passwordMode.value === 'NONE') return '';
     if (server('email')) return server('email');
     if (!submitted.value) return '';
     const problem = UtilValidation.email(email.value);
@@ -291,7 +313,7 @@ const nicknameError = computed(() => {
     return problem ? UtilOperatorMemberMessages.nicknameProblem(t, problem) : '';
 });
 
-/** 서버만 판정한다(`fields.passwordMode` — 화면은 두 값만 보낸다) */
+/** 서버만 판정한다(`fields.passwordMode` — 화면은 세 값만 보낸다) */
 const passwordModeError = computed(() => server('passwordMode'));
 
 const passwordError = computed(() => {
@@ -316,7 +338,8 @@ function submit(): void {
     emit('submit', {
         operatorId: target.operatorId,
         body: {
-            email: email.value.trim().toLowerCase(),
+            // 「로그인 없이」는 이메일·비밀번호를 보내지 않는다(서버도 보지 않는다)
+            email: passwordMode.value === 'NONE' ? null : email.value.trim().toLowerCase(),
             nickname: nickname.value,
             passwordMode: passwordMode.value,
             password: passwordMode.value === 'DIRECT' ? password.value : null,

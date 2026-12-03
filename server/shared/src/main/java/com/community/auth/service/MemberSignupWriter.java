@@ -96,6 +96,31 @@ public class MemberSignupWriter {
         return userId;
     }
 
+    /**
+     * 로그인 없는 회원을 만든다(이메일·비밀번호 없음, 이메일 인증 없음 — {@link UserEntity#createWithoutLogin}). 관리자의 운영자 회원 계정 「로그인 없이」 만들기
+     * (admin {@code OperatorMemberCreateService}, {@code passwordMode = NONE})만 쓴다. 닉네임 중복만 본다(409, 대소문자 무시 — 동시면 유일 제약이 같은 409).
+     *
+     * @return 만든 회원 ID
+     */
+    @Transactional
+    public long createWithoutLogin(String nickname, String termsVersion) {
+        if (profileQueries.existsByNickname(nickname)) {
+            throw new UserNicknameTakenException();
+        }
+        Instant now = Instant.now();
+        long userId = ids.nextId();
+        try {
+            users.persist(UserEntity.createWithoutLogin(userId, termsVersion, now));
+            profiles.persist(ProfileEntity.create(userId, nickname, MemberGender.NONE, now));
+            users.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw conflictOf(e);
+        }
+        favoriteDefaults.seedNewMember(userId);
+        log.info("로그인 없는 회원을 만들었다 userId={}", userId);
+        return userId;
+    }
+
     /** 유일 제약 이름으로 어느 칸이 겹쳤는지 가른다(DB 문구 자체는 입력값이 실려 로그·응답에 쓰지 않는다) */
     private static CommonException conflictOf(DataIntegrityViolationException e) {
         Throwable cause = NestedExceptionUtils.getMostSpecificCause(e);

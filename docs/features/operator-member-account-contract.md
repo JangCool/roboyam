@@ -107,6 +107,15 @@
 - 그대로 둔 것: 사이트 「운영자 회원 계정」의 닉네임 변경이 예약어를 건너뛰는 규칙(`MyProfileService`). 회원 만들기 DB 일은 api `MemberSignupWriter` 를 shared(같은 패키지)로 옮겨 공개 가입과 같이 쓴다(돌려주는 값 = 회원 ID). 재가입 제한 예외 `AuthRejoinBlockedException` 도 shared 로(같은 패키지).
 - **검증**: `compileJava`·`compileTestJava`(shared·api·admin) 통과. 새 시험 admin `OperatorMemberCreateAdminTest` 4개(HTTP 201·DB 행·감사·대기열·보낼 때 링크·판정 순서·403) · api `PasswordSetupLinkTest` 2개(정하기 링크 → 인증 끝 · 재설정 링크는 인증 안 바꿈 · 인증 화면에서 못 씀) 통과(Testcontainers). 재가입 제한 409 는 시험하지 않음(공개 가입과 같은 호출).
 
+## 로그인 없는 운영 계정 만들기(2026-12-03 — 사용자 「그렇게 만들어」)
+**의도**: 「아이로빗핫딜」처럼 **글쓴이 이름으로만 쓰는** 운영 계정. 회원 이메일은 하나에 한 계정이고(로그인·비밀번호 찾기가 이메일), Gmail 별칭(+)은 다른 메일 업체에서 보장되지 않으므로 이메일·비밀번호 없이 만든다. 운영자(관리자 로그인) 이메일은 회원과 따로라 회원과 같은 주소여도 된다(지금도 그렇다).
+- **API**: 기존 `POST /api/admin/operators/{operatorId}/member-account` 의 `passwordMode` 에 **`NONE`** 을 더한다. `NONE` 이면 `email`·`password` 는 보지 않고(와도 쓰지 않음) `nickname` 만 검사한다. 판정 순서는 기존과 같고 `EMAIL_TAKEN`·`REJOIN_BLOCKED`(이메일 기준)는 건너뛴다.
+- **만드는 것**: 회원(`users` — **이메일 NULL · 비밀번호 NULL · 이메일 인증 없음**, 약관 버전·마지막 로그인은 기존과 같게) + 프로필(기본 등급, 비공개로 시작) + 연결 + 감사 `OPERATOR_MEMBER_CREATE` `detail {userId, passwordMode: NONE}`. **메일은 보내지 않는다**(`mailsSent: []`). 가입 무료 로보티콘은 기존처럼. 선례: AI 회원 계정(`AiMemberAccountFactory`)이 이메일·비밀번호 없는 회원이다.
+- **로그인**: 이메일·비밀번호가 없어 로그인·비밀번호 찾기 경로에 걸리지 않는다(소셜 연결도 없음). 이메일 인증이 없어도 운영자 회원 계정 힘 판정(정책 6)·핫딜 「주소로 쓰기」 글쓴이 자격은 그대로(기존 「새 계정 만들기」 와 같다 — 인증 조건 없음). 글쓴이로 게시할 때의 쓰기 판정이 이메일 인증을 요구하면 운영자 회원 계정은 면제되는지 확인한다(핫딜 글쓴이로 쓰이는 게 목적).
+- **화면**: 운영자 상세 › 운영자 회원 계정 › 「새 계정 만들기」 창에 방식 세 가지 — 「비밀번호 직접 입력」·「비밀번호 정하기 메일」·**「로그인 없이(글쓴이 이름으로만)」**. 고르면 이메일·비밀번호 칸을 숨기고 「이메일·비밀번호가 없어 로그인할 수 없어요. 글쓴이 이름으로만 쓰여요.」 안내.
+- 나중에 이메일을 붙여 로그인하게 하는 기능은 뒷일.
+- **구현(2026-12-03)**: `UserEntity.createWithoutLogin`(이메일·비밀번호·인증·마지막 로그인 NULL)·`MemberSignupWriter.createWithoutLogin`(닉네임 중복만), 응답 `email: null`·`mailsSent: []`, 마이그레이션 없음. 이메일 미인증이면 핫딜 게시판 쓰기 판정(`BoardAccessPolicy.writeBlocked` `EMAIL_NOT_VERIFIED`)에 막혀서, **「주소로 핫딜 쓰기」 게시(`HotdealDraftPostWriter`)에서만** 살아 있는 운영자 회원 계정이면 이메일 인증 값을 참으로 본다 — 공개 사이트 판정은 그대로(인증 전 DIRECT 계정의 사이트 글쓰기 규칙도 그대로). 출석·포인트샵 등 인증 조건 기능은 그대로 막히지만 로그인할 수 없는 계정이라 상관없다. 화면: 방식 이름 「로그인 방식」, 세 번째 「로그인 없이(글쓴이 이름으로만)」.
+
 ## 세션 정리 결정 2026-11-24 — 같은 이메일이 아니어도 잇는다(사용자 「같은 이메일이 아니어도 연결 된다고 회원 계정과 운영자 계정 말이야」)
 **정본**: 정책 2 「같은 이메일 회원만」 제한을 없앤다. 관리자가 회원을 검색해 고르면 정책 3 자격(인증 · 정상 회원 · 사업자 아님 · 다른 운영자에 안 이어짐)만 판정해 잇는다. 같은 이메일 회원은 `GET …/member-account` 의 `candidate` 로 추천한다(그대로). 정책 4(게시판 담당 끝내기)·프로필 비공개·감사 `OPERATOR_MEMBER_LINK` 는 그대로, 감사 `detail` 에 `sameEmail`(운영자 이메일과 같았나) 을 더한다.
 - **검색** `GET /api/admin/operators/{operatorId}/member-account/candidates?q=`(`operator.read`) → `{ items: [{ userId, memberNo, nickname, maskedEmail, grade, joinedAt, boardManagerCount, boardStaffCount, eligible, ineligibleReasons, linkedOperatorName }] }` 최대 20건.

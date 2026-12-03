@@ -146,6 +146,7 @@ public class HotdealDraftPostWriter {
         if (actor.guest()) {
             throw new HotdealDraftAuthorUnavailableException();
         }
+        actor = operatorAuthor(actor);
         PostWriteRules.requireWritable(BoardAccessPolicy.writeBlocked(b, actor, s), b, s); // 핫딜 게시판 쓰기 자격(이메일 인증·등급·정지)도 이 판정이 본다
         PostWriteRules.requireNotRestricted(actor, b.id());
         BoardSecurityValues sec = s.security();
@@ -178,7 +179,19 @@ public class HotdealDraftPostWriter {
     }
 
     /**
-     * 저장 — 한 트랜잭션: 핫딜 설정 행 잠금(글쓴이가 그사이 바뀌었으면 409 · 하루 상한 429) → 초안 줄 잠금(검수 대기가 아니면 409) → 작성자 잠금·같은 글 반복 → 글 · 딜 · 그림 붙이기 ·
+     * 글쓴이는 힘이 살아 있는 운영자 회원 계정이다(위에서 확인) — 이 게시에서만 이메일 인증 조건을 면제한다(operator-member-account-contract 「로그인 없는 운영 계정 만들기(2026-12-03)」:
+     * 이메일 없는 「로그인 없이」 계정·인증 전 「새 계정 만들기」 계정도 글쓴이가 된다). 공개 사이트 판정({@link BoardActorResolver})은 그대로다. 정지·제재·등급 판정은 바꾸지 않는다.
+     */
+    private static BoardActor operatorAuthor(BoardActor actor) {
+        if (actor.emailVerified()) {
+            return actor;
+        }
+        return new BoardActor(actor.userId(), actor.gradeKey(), actor.gradeLevel(), true, actor.restricted(), actor.business(), actor.permissions(),
+                actor.staffBoardIds(), actor.writeRestrictions());
+    }
+
+    /**
+     * 저장 — 한 트랜잭션:핫딜 설정 행 잠금(글쓴이가 그사이 바뀌었으면 409 · 하루 상한 429) → 초안 줄 잠금(검수 대기가 아니면 409) → 작성자 잠금·같은 글 반복 → 글 · 딜 · 그림 붙이기 ·
      * 초안 게시 → 감사(글 포인트 없음). 커밋 뒤 즉시 승급.
      *
      * @return 새 글 ID

@@ -89,6 +89,8 @@ const HTML_TAG = /<\s*(?:a|img|iframe)\b/i;
 export default class UtilHotdealUrlDraft {
     /** 한 번에 만들 수 있는 건수 — 주소 줄 + HTML 코드 합쳐(서버 `HotdealUrlDraftAdminService.LINES_MAX`) */
     static readonly LINES_MAX = 10;
+    /** 한꺼번에 지울 수 있는 초안 수(서버 일괄 `ids` 1~50 — 관리자 글 일괄과 같다) */
+    static readonly BULK_MAX = 50;
     /** 하루 게시 상한 기본값 · 범위(설정 — 서버 `DAILY_LIMIT_MIN`·`DAILY_LIMIT_MAX`, 기본은 V295) */
     static readonly DAILY_LIMIT_DEFAULT = 50;
     static readonly DAILY_LIMIT_MIN = 1;
