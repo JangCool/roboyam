@@ -128,12 +128,9 @@
     text-align: left;
 }
 
-/* 항목 칸은 본문보다 한 단계 작게 — 같은 크기에 굵으면 내용보다 커 보인다(사용자 2026-12-03) */
 .rich-text th {
     background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
-    font-size: 0.9em;
     font-weight: 600;
-    color: color-mix(in srgb, var(--p-text-color) 80%, transparent);
 }
 
 .rich-text th:has(+ td) {
