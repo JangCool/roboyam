@@ -248,21 +248,47 @@ export default class UtilPost {
     }
 
     /**
-     * 게시판 글 양식(`writeTemplate`, 평문) → 새 글 본문 — 에디터 게시판은 줄마다 한 문단(빈 줄은 빈 문단)으로, 평문 게시판은 그대로.
+     * 게시판 글 양식(평문 + 짧은 표기) → 새 글 본문.
+     * 표기(write-templates-contract): `## 제목`(`#`~`###`) 소제목 · `- `/`* ` 글머리 목록(`-` 만 있으면 빈 칸) · `1. ` 번호 목록 · `> ` 안내 인용, 나머지 줄은 한 문단(빈 줄은 빈 문단).
+     * 에디터 게시판은 표기를 서식으로 바꾼다 — 소제목은 `headings`(고급 에디터)면 `h3`, 아니면 굵은 문단. 평문 게시판은 소제목만 `▍제목` 으로 바꾸고 나머지는 그대로.
      * 글자는 이스케이프한다(양식 속 `<` 는 태그가 아니다).
      * @param {string | null | undefined} template - 게시판 글 양식.
      * @param {ContentFormat} format - 본문 형식.
+     * @param {boolean} headings - 소제목(`h3`)을 쓸 수 있는가(고급 에디터).
      * @returns {string} 미리 채울 본문(양식이 없으면 빈 글자).
      */
-    static templateContent(template: string | null | undefined, format: ContentFormat): string {
+    static templateContent(template: string | null | undefined, format: ContentFormat, headings = false): string {
         if (!template?.trim()) return '';
-        const text = template.replace(/\r\n?/g, '\n');
-        if (format !== 'HTML') return text;
+        const lines = template.replace(/\r\n?/g, '\n').split('\n');
+        const heading = /^#{1,3}\s+(.*)$/;
+        if (format !== 'HTML') return lines.map((line) => line.replace(heading, '▍$1')).join('\n');
         const escape = (line: string) => line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        return text
-            .split('\n')
-            .map((line) => `<p>${escape(line)}</p>`)
-            .join('');
+        const item = (text: string) => `<li><p>${text}</p></li>`;
+        const blocks = [
+            { re: /^[-*](?:\s+(.*))?$/, open: '<ul>', close: '</ul>', wrap: item },
+            { re: /^\d+\.(?:\s+(.*))?$/, open: '<ol>', close: '</ol>', wrap: item },
+            { re: /^>(?:\s?(.*))?$/, open: '<blockquote>', close: '</blockquote>', wrap: (text: string) => `<p>${text}</p>` },
+        ];
+        let html = '';
+        let open: (typeof blocks)[number] | null = null;
+        for (const line of lines) {
+            const block = blocks.find((b) => b.re.test(line)) ?? null;
+            if (open && open !== block) {
+                html += open.close;
+                open = null;
+            }
+            if (block) {
+                if (!open) html += block.open;
+                open = block;
+                html += block.wrap(escape((line.match(block.re)?.[1] ?? '').trim()));
+                continue;
+            }
+            const title = line.match(heading)?.[1]?.trim();
+            if (title !== undefined) html += headings ? `<h3>${escape(title)}</h3>` : `<p><strong>${escape(title)}</strong></p>`;
+            else html += `<p>${escape(line)}</p>`;
+        }
+        if (open) html += open.close;
+        return html;
     }
 
     /**
@@ -275,7 +301,9 @@ export default class UtilPost {
     static isUntouchedTemplate(content: string, applied: string, format: ContentFormat): boolean {
         if (!applied) return false;
         if (content === applied) return true;
-        return format === 'HTML' && UtilRichText.textFromHtml(content).trim() === UtilRichText.textFromHtml(applied).trim();
+        // 에디터는 목록 칸을 `li > p` 로 다듬어 줄바꿈 수가 달라진다 — 보이는 글자만(공백 빼고) 비교
+        const visible = (html: string) => UtilRichText.textFromHtml(html).replace(/\s+/g, '');
+        return format === 'HTML' && visible(content) === visible(applied);
     }
 
     /**
