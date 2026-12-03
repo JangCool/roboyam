@@ -19,6 +19,7 @@ import type { DealEndReason, DealImageUpload, DealLinkCheck, DealPrefill, DealSa
  *  - `POST /api/posts/{id}/deal/moderate/reopen` `{ reason? }`(0~200) 게시판 매니저·스텝 재개(종료된 딜만) → 새 `PostDeal`
  *      오류: 로그인 `401` · 그 게시판 매니저·스텝 아님·정지 `403 DEAL_MODERATE_FORBIDDEN` · 이미 종료 `409 DEAL_ENDED` · 종료 아님 `409 DEAL_NOT_ENDED` ·
  *      핫딜 글 아님 `404 DEAL_NOT_FOUND` · 사유 `400 fields.reason`(사용자 결정 2026-11-01 — 공용 메모 4절)
+ * 구매하기 클릭 `POST /api/deals/{postId}/clicks` → 204(본문 없음, 로그인·CSRF 없이 — 화면이 `targetUrl` 로 바로 열면서 `sendBeacon` 으로 보낸다. 하루 같은 방문자·같은 글 1번).
  * 종료·되돌리기·keep·종료 요청은 서버 2단계(주소·모양은 계약대로 확정).
  * 사업자 글(2차 — `deal.source BUSINESS`)도 같은 주소로 종료 요청·keep·종료를 받는다(되돌리기 없음 — 종료는 환불 없음·노출도 멈춤).
  *   사업자 글의 작성자 되돌리기는 `403 DEAL_BUSINESS_POST_LOCKED`, 작성자 종료는 신청 건 사업자 종료와 같은 효과(처리 기록 `DEAL_ENDED_BY_BUSINESS`).
@@ -33,6 +34,7 @@ const PATH = {
     keep: (postId: string) => `/api/posts/${encodeURIComponent(postId)}/deal/keep`,
     endRequests: (postId: string) => `/api/posts/${encodeURIComponent(postId)}/deal/end-requests`,
     same: (postId: string) => `/api/posts/${encodeURIComponent(postId)}/deal/same`,
+    clicks: (postId: string) => `/api/deals/${encodeURIComponent(postId)}/clicks`,
 };
 
 export function useHotdealApi() {
@@ -42,6 +44,13 @@ export function useHotdealApi() {
     const images = useImageApi();
 
     return {
+        /** 구매하기 클릭 집계 — 링크가 새 탭으로 열리는 중에도 나가야 해서 `sendBeacon`, 못 쓰면 보통 요청(실패는 무시) */
+        buyClick: (postId: string): void => {
+            const url = PATH.clicks(postId);
+            const sent = typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(url);
+            if (!sent) client.post<void>(url).catch(() => undefined);
+        },
+
         /** 링크 판정 + OG + 같은 딜 */
         linkCheck: (url: string, board: string, signal?: AbortSignal): Promise<DealLinkCheck> => client.get<DealLinkCheck>(PATH.linkCheck, { query: { url, board }, signal }),
 

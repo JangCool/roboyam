@@ -75,7 +75,23 @@ public class DealViewAssembler {
                 image, d.getStatus(), view.name(), d.getEndedBy(), d.getEndedAt(), d.reopenUntil(now), requests, d.getFlaggedAt(),
                 autoEndAt, d.getKeepCount(), s.keepMaxCount(), new DealRevisionView(d.getPriceEditCount(), d.isLinkChanged(), d.getLastEditedAt()),
                 !d.isBusiness() && likeCount >= s.hotLikeThreshold(), sameCount, String.format(BUY_PATH, d.getPostId()), affiliateKind, programName,
-                d.isBusiness() ? new DealBusinessView(d.getBusinessName()) : null, affiliateCommission);
+                d.isBusiness() ? new DealBusinessView(d.getBusinessName()) : null, affiliateCommission, buyTarget(d, view, s));
+    }
+
+    /**
+     * 구매하기가 여는 주소 — 화면의 직접 연결({@code targetUrl})과 서버 경유 {@code /go} 가 같은 판정을 쓴다. 지금 링크 규칙상 차단 호스트(최종 호스트 포함)면 null.
+     * 끝난 딜(종료·기간 종료)은 저장된 상품 링크 그대로, 진행 중은 {@code affiliateMode}: MEMBER 저장 링크 그대로 · SITE 개인 제휴(추적) 파라미터를 떼고 켠 사이트 제휴 몰이면
+     * 그 몰의 변환(아니면 뗀 주소). 저장된 상품 링크는 바꾸지 않는다.
+     */
+    public String buyTarget(PostDealEntity d, DealView view, DealSettings s) {
+        if (rules.judge(DealFieldRules.hostsOf(d)).blocked()) {
+            return null;
+        }
+        if (!view.live() || !s.siteMode()) {
+            return d.getProductUrl();
+        }
+        String stripped = DealUrlKey.stripTracking(d.getProductUrl());
+        return rules.siteStore(d.getProductHost(), d.getFinalHost()).map(store -> SiteAffiliateLinker.transform(store, stripped)).orElse(stripped);
     }
 
     /**
