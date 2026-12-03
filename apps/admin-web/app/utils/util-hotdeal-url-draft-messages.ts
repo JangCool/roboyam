@@ -1,5 +1,5 @@
 import type { Translate } from '#layers/i18n/utils/util-i18n';
-import type { UrlDraftSnippet } from '~/composables/hotdeal/api/useHotdealUrlDraftApi.types';
+import type { UrlDraftBulkResult, UrlDraftSnippet } from '~/composables/hotdeal/api/useHotdealUrlDraftApi.types';
 import type { DraftField, DraftProblems, DraftServerFields, UrlLinesCheck } from '~/utils/util-hotdeal-url-draft';
 import UtilHotdealUrlDraft from '~/utils/util-hotdeal-url-draft';
 
@@ -86,5 +86,17 @@ export default class UtilHotdealUrlDraftMessages {
             return label ? `${t(label)}: ${message}` : message;
         });
         return [...parts, ...split.loose].join(' · ');
+    }
+
+    /**
+     * 한꺼번에 지운 결과 한 줄 — 모두 지웠으면 「N개 지웠어요」, 못 지운 게 있으면 「N개 지움 · M개 못 지움 — 까닭」.
+     * 까닭은 서버 문구(없으면 코드)를 겹치지 않게 잇는다.
+     */
+    static bulkDeleteSummary(t: Translate, result: UrlDraftBulkResult): string {
+        const done = result.done.length;
+        const failed = result.failed.length;
+        if (failed === 0) return t('hotdealDraft.bulkDeleted', { n: done });
+        const reasons = [...new Set(result.failed.map((f) => f.message || f.code))].join(' · ');
+        return done === 0 ? t('hotdealDraft.bulkDeleteAllFailed', { n: failed, reasons }) : t('hotdealDraft.bulkDeletePartial', { done, failed, reasons });
     }
 }

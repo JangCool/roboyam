@@ -8,12 +8,15 @@
           iframe 코드로만 풀린 건(이름·그림 없음)이 있으면 블로그형 코드를 붙이라고 amber 로 알린다. 쿠팡 주소의 `FETCH_FAILED` 실패 줄(목록·서랍)에는 HTML 코드로 넣으라는 안내를 덧붙인다.
         - 목록: 최근 200건 · 상태 탭(검수 대기 — 만드는 중 포함 · 게시됨 · 실패 + 건수 — 건수는 전체 기준) · 오른쪽 「오늘 게시 N / 상한」. 줄 = 그림 · 상품(제목, 없으면 주소)·쇼핑몰·호스트 · 딜가(없으면 「가격 입력」) · 상태 · 만든 때
           · (`hotdeal.manage`) 검수 대기·실패 줄 오른쪽 끝 휴지통 단추 = [삭제](서랍의 [삭제]와 같다 — 확인 창 뒤 `DELETE`, 줄을 빼고 그 초안 서랍이 열려 있으면 닫는다).
+          · (`hotdeal.manage`) 여러 개 고르기(관리자 글 관리와 같은 방식): 검수 대기·실패 줄 왼쪽 체크칸 · 머리에 전체 고르기(지금 탭의 고를 수 있는 줄만, 일부 고름 표시).
+            고르면 아래 일괄 줄 「N개 선택 · [선택 삭제 (N)] · [선택 해제]」 → 확인 창 → `bulk`(DELETE, 최대 50 — 넘으면 단추 옆 안내, 누르면 알림) → 지운 줄 빼기 + 결과 토스트(못 지운 게 있으면 까닭 + 목록 다시 받기).
+            탭을 바꾸면 선택을 비우고, 목록을 다시 받으면 없어졌거나 더는 고를 수 없는 줄을 선택에서 뺀다.
           글쓴이가 정해지지 않았으면(검수 대기 줄의 `author` 가 null) 목록 위에 안내 + 핫딜 설정 링크.
           좁은 화면에서는 딜가·상태·만든 때가 상품 아래 한 줄로 내려간다.
         - 서랍(`HotdealUrlDraftDrawer`): 줄을 누르면 연다. 고친 딜 칸은 초안마다 이 화면이 들고 있다가 서랍을 닫거나 다른 줄로 옮길 때 저장한다(`update` — 검수 대기만).
           [게시]는 막지 않는다 — 누르면 칸 문제·빠진 체크를 칸 옆 빨간 글로 알리고 멈춘다(그 뒤로는 고칠 때마다 다시 본다). 하루 상한이면 안내하고 멈춘다.
           서버 칸 오류(`deal.*`)는 그 칸 아래(그 칸을 고치면 사라진다), 칸이 없는 것(`checks`·`boardId`·링크 판정 `deal.productUrl`)과 그 밖의 서버 오류(금칙어·게시판 제재 등)는 서랍 바닥 한 줄에 서버 문구 그대로.
-          그 사이 처리됨·없어짐(`HOTDEAL_DRAFT_STATE_CHANGED`·`NOT_FOUND`)은 토스트 + 목록 다시 받기, 글쓴이 없음(`HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`)은 서랍 위 안내 + 설정 링크.
+          그 사이 처리됨·없어짐(`HOTDEAL_DRAFT_STATE_CHANGED`·`NOT_FOUND`)은 토스트 + 목록 다시 받기, 글쓴이 없음(화면이 아는 `author` null 이면 서버를 부르기 전에, 또는 `HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`)은 서랍 위 안내 + 설정 링크 + 토스트(문구만) + 서랍을 맨 위로.
           게시 성공 → 상태 「게시됨」 + 토스트(글 번호 — 「글 보기」는 서랍. 관리자 토스트에 행동 단추가 없다). [AI 다시 쓰기]는 소개만 새 문장(못 쓰면 토스트), [삭제]는 확인 뒤(되돌릴 수 없다).
         - 권한: 보기 `hotdeal.read`(메뉴), 만들기·게시·삭제·다시 시도 `hotdeal.manage`(없으면 입력 묶음 대신 읽기 전용 안내 · 서랍 단추 없음). 감추는 것은 편의이고 막는 것은 서버다.
     -->
@@ -106,19 +109,42 @@
                 <ErrorState v-else-if="!view" :title="t('hotdealDraft.loadFailed')" :description="loadError?.message" retry :retrying="loading" @retry="load()" />
                 <EmptyState v-else-if="items.length === 0" icon="pi pi-inbox" :title="t(`hotdealDraft.empty.${tab}`)" :description="tab === 'PENDING' && canManage ? t('hotdealDraft.emptyHint') : ''" />
                 <div v-else class="min-w-0 overflow-hidden rounded-lg border border-(--line)">
-                    <!-- 넓은 화면 머리 줄 -->
-                    <div class="hidden items-center gap-3 border-b border-(--line) bg-(--p-content-hover-background) px-3 py-2 text-xs font-medium text-muted-color sm:flex" aria-hidden="true">
-                        <span class="w-10 shrink-0" />
-                        <span class="min-w-0 flex-1">{{ t('hotdealDraft.col.product') }}</span>
-                        <span class="w-28 shrink-0 text-right">{{ t('hotdealDraft.col.price') }}</span>
-                        <span class="w-24 shrink-0 text-center">{{ t('hotdealDraft.col.status') }}</span>
-                        <span class="w-20 shrink-0 text-right">{{ t('hotdealDraft.col.createdAt') }}</span>
+                    <!-- 머리 줄 — 칸 이름은 넓은 화면만. 권한이 있으면 좁은 화면에도 전체 고르기 체크칸(지금 탭의 고를 수 있는 줄만, 일부 고름 표시)으로 남는다 -->
+                    <div class="items-center gap-3 border-b border-(--line) bg-(--p-content-hover-background) px-3 py-2 text-xs font-medium text-muted-color" :class="canManage ? 'flex' : 'hidden sm:flex'">
+                        <span v-if="canManage" class="flex w-5 shrink-0 items-center" data-url-draft-row>
+                            <Checkbox
+                                :input-id="`${uid}-select-all`"
+                                binary
+                                :model-value="allSelected"
+                                :indeterminate="selection.length > 0 && !allSelected"
+                                :disabled="selectableIds.length === 0 || acting !== null"
+                                :aria-label="t('hotdealDraft.selectAll')"
+                                @update:model-value="toggleAll"
+                            />
+                        </span>
+                        <label v-if="canManage" :for="`${uid}-select-all`" class="cursor-pointer sm:hidden" data-url-draft-row>{{ t('hotdealDraft.selectAll') }}</label>
+                        <span class="hidden w-10 shrink-0 sm:block" aria-hidden="true" />
+                        <span class="hidden min-w-0 flex-1 sm:block" aria-hidden="true">{{ t('hotdealDraft.col.product') }}</span>
+                        <span class="hidden w-28 shrink-0 text-right sm:block" aria-hidden="true">{{ t('hotdealDraft.col.price') }}</span>
+                        <span class="hidden w-24 shrink-0 text-center sm:block" aria-hidden="true">{{ t('hotdealDraft.col.status') }}</span>
+                        <span class="hidden w-20 shrink-0 text-right sm:block" aria-hidden="true">{{ t('hotdealDraft.col.createdAt') }}</span>
                         <!-- 줄 오른쪽 삭제 칸(단추 w-9 + 줄 오른쪽 여백 pr-2) 자리 -->
-                        <span v-if="canManage" class="w-11 shrink-0" />
+                        <span v-if="canManage" class="hidden w-11 shrink-0 sm:block" aria-hidden="true" />
                     </div>
                     <ul class="m-0 list-none divide-y divide-(--line) p-0" :aria-busy="loading">
-                        <!-- 줄 = 여는 단추 + (권한 있으면) 오른쪽 삭제 칸 — 단추 안에 단추를 넣지 않으려고 나란히 둔다 -->
+                        <!-- 줄 = (권한 있으면) 왼쪽 체크칸 + 여는 단추 + 오른쪽 삭제 칸 — 단추 안에 단추를 넣지 않으려고 나란히 둔다 -->
                         <li v-for="d in items" :key="d.id" class="flex items-center transition-colors hover:bg-(--p-content-hover-background)" :class="[drawerOpen && openId === d.id ? 'bg-(--p-highlight-background)' : '', canManage ? 'pr-2' : '']">
+                            <!-- 체크칸(검수 대기·실패만 — 만드는 중·게시됨은 자리만) — 줄을 열지 않게 클릭을 막고, 서랍의 바깥 누르기로도 보지 않는다(`data-url-draft-row`). 너비 = 왼쪽 여백 pl-3 + 체크칸 w-5(머리 줄과 맞춤) -->
+                            <span v-if="canManage" class="flex w-8 shrink-0 items-center justify-end" data-url-draft-row @click.stop>
+                                <Checkbox
+                                    v-if="canDelete(d)"
+                                    binary
+                                    :model-value="selection.includes(d.id)"
+                                    :disabled="acting !== null"
+                                    :aria-label="t('hotdealDraft.selectRow', { title: d.deal.title || d.productHost })"
+                                    @update:model-value="toggle(d.id)"
+                                />
+                            </span>
                             <button
                                 type="button"
                                 data-url-draft-row
@@ -176,7 +202,25 @@
             </div>
         </AppGadget>
 
+        <!-- 일괄 줄 — 목록 아래, 화면 바닥에 붙는다(관리자 글 관리와 같은 모양). 서랍의 바깥 누르기로 보지 않는다(`data-url-draft-row`) -->
+        <div
+            v-if="canManage && selection.length > 0"
+            class="sticky bottom-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 shadow-lg dark:border-primary-800 dark:bg-primary-950"
+            role="region"
+            :aria-label="t('hotdealDraft.bulkRegion')"
+            data-url-draft-row
+        >
+            <b class="text-sm">{{ t('hotdealDraft.selected', { n: selection.length }) }}</b>
+            <!-- 한 번에 지울 수 있는 수를 넘었다 — 막지 않고 알린다(누르면 토스트) -->
+            <span v-if="overBulkMax" class="min-w-0 flex-1 basis-48 text-xs text-amber-700 dark:text-amber-400" aria-live="polite">{{ t('hotdealDraft.bulkMaxHint', { max: UtilHotdealUrlDraft.BULK_MAX }) }}</span>
+            <span class="ml-auto flex flex-wrap gap-2">
+                <Button type="button" icon="pi pi-trash" :label="t('hotdealDraft.bulkDelete', { n: selection.length })" size="small" severity="danger" :disabled="acting !== null" :loading="acting === 'bulk'" @click="removeSelected" />
+                <Button type="button" :label="t('hotdealDraft.bulkClear')" size="small" severity="secondary" variant="outlined" :disabled="acting !== null" @click="selection = []" />
+            </span>
+        </div>
+
         <HotdealUrlDraftDrawer
+            ref="drawer"
             v-model:visible="drawerOpen"
             v-model:form="drawerForm"
             v-model:checks="drawerChecks"
@@ -283,7 +327,7 @@ async function create(): Promise<void> {
         const made = await api.create({ urls: sent, ...(sentSnippets.length ? { snippets: sentSnippets } : {}), boardId: boardId.value });
         urlsText.value = '';
         createRejected.value = null;
-        tab.value = 'PENDING';
+        setTab('PENDING');
         toast.success(t('hotdealDraft.created', { n: made.length }), 4000);
         await load(true);
     } catch (e) {
@@ -314,7 +358,30 @@ const limitReached = computed(() => !!view.value && view.value.todayPublished >=
 /** 글쓴이가 정해지지 않았다 — 게시되지 않은 줄의 `author` 는 지금 설정의 글쓴이라 null 이면 설정이 비었다 */
 const authorMissing = computed(() => view.value?.items.some((d) => d.status !== 'PUBLISHED' && d.author === null) ?? false);
 
+/* ── 여러 개 고르기(관리자 글 관리 `/posts` 와 같은 방식) ── */
+
+/** 고른 초안 ID — 지금 탭의 검수 대기·실패 줄만(권한 `hotdeal.manage`) */
+const selection = ref<string[]>([]);
+const selectableIds = computed(() => (canManage.value ? items.value.filter((d) => canDelete(d)).map((d) => d.id) : []));
+const allSelected = computed(() => selectableIds.value.length > 0 && selectableIds.value.every((id) => selection.value.includes(id)));
+/** 한 번에 지울 수 있는 수를 넘게 골랐다 — 고르기는 막지 않고, 단추 옆 안내 + 누를 때 알림 */
+const overBulkMax = computed(() => selection.value.length > UtilHotdealUrlDraft.BULK_MAX);
+
+function toggle(id: string): void {
+    if (selection.value.includes(id)) selection.value = selection.value.filter((x) => x !== id);
+    else if (selectableIds.value.includes(id)) selection.value = [...selection.value, id];
+}
+function toggleAll(): void {
+    selection.value = allSelected.value ? [] : [...selectableIds.value];
+}
+function pruneSelection(): void {
+    const keep = new Set(selectableIds.value);
+    if (selection.value.some((id) => !keep.has(id))) selection.value = selection.value.filter((id) => keep.has(id));
+}
+
+/** 탭을 바꾸면 선택을 비운다(고른 줄은 지금 탭 안에서만) */
 function setTab(value: UrlDraftTab): void {
+    if (tab.value !== value) selection.value = [];
     tab.value = value;
 }
 
@@ -338,6 +405,8 @@ async function load(silent = false): Promise<void> {
         if (mine !== seq) return;
         view.value = found;
         loadError.value = null;
+        // 없어졌거나 더는 고를 수 없는 줄(만드는 중·게시됨으로 바뀜)은 선택에서 뺀다
+        pruneSelection();
         const open = openDraftRow.value;
         if (open) ensureForm(open);
     } catch (e) {
@@ -400,7 +469,7 @@ const errors = computed<Partial<Record<DraftField, string>>>(() => ({ ...clientE
 const formError = ref('');
 /** 게시가 글쓴이 없음(`409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`)으로 막힌 초안과 서버 문구 */
 const authorRejected = ref<{ id: string; message: string } | null>(null);
-const acting = ref<'publish' | 'delete' | 'retry' | 'rewrite' | null>(null);
+const acting = ref<'publish' | 'delete' | 'retry' | 'rewrite' | 'bulk' | null>(null);
 /** 지우는 중인 초안(목록 줄 단추·서랍 단추의 도는 표시) */
 const deletingId = ref<string | null>(null);
 const uploading = ref(false);
@@ -520,6 +589,17 @@ function revalidate(): void {
     blocked.value = n > 0;
 }
 
+const drawer = useTemplateRef<{ scrollToTop: () => Promise<void> }>('drawer');
+
+/**
+ * [게시]가 글쓴이 없음으로 멈췄다 — 목록 위·서랍 위 안내만으로는 눈에 띄지 않아 토스트로도 알리고(관리자 토스트에는 링크 단추가 없어 문구만),
+ * 서랍을 맨 위로 올려 안내·설정 링크를 보인다. 토스트에 경고 톤이 없어 눈에 띄는 오류 톤을 쓴다.
+ */
+function warnAuthorMissing(): void {
+    toast.error(t('hotdealDraft.authorMissing'), 8000);
+    void drawer.value?.scrollToTop();
+}
+
 /** 그 사이 다른 운영자가 처리했거나 초안이 없어졌다 — 알리고 새로 받는다 */
 const STALE_CODES = new Set(['HOTDEAL_DRAFT_STATE_CHANGED', 'HOTDEAL_DRAFT_NOT_FOUND']);
 
@@ -534,10 +614,13 @@ async function publish(): Promise<void> {
     clientErrors.value = problemsNow();
     const n = Object.keys(errors.value).length;
     blocked.value = n > 0;
-    if (n > 0) {
-        formError.value = t('hotdealDraft.publishBlocked', { n });
+    if (n > 0) formError.value = t('hotdealDraft.publishBlocked', { n });
+    // 글쓴이가 없으면(화면이 이미 안다) 서버를 부르지 않고 알린다 — 칸 문제가 있으면 그것도 위에서 함께 표시
+    if (row.author === null) {
+        warnAuthorMissing();
         return;
     }
+    if (n > 0) return;
     if (limitReached.value) {
         formError.value = t('hotdealDraft.limitReached', { max: view.value?.dailyLimit ?? UtilHotdealUrlDraft.DAILY_LIMIT_DEFAULT });
         return;
@@ -560,6 +643,7 @@ async function publish(): Promise<void> {
             void load(true);
         } else if (error.code === 'HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE') {
             authorRejected.value = { id: row.id, message: error.message };
+            warnAuthorMissing();
         } else if (error.code === 'VALIDATION' && error.fields) {
             // `deal.*` 은 그 칸 아래, 칸이 없는 것(`checks`·`boardId`·`deal.productUrl` 등)은 바닥 한 줄
             const split = UtilHotdealUrlDraft.splitServerFields(error.fields);
@@ -580,25 +664,25 @@ function canDelete(d: UrlDraft): boolean {
     return canManage.value && (d.status === 'PENDING' || d.status === 'FAILED');
 }
 
-/** 지운 줄을 목록·탭 건수·초안별 칸에서 뺀다 — 그 초안 서랍이 열려 있으면 닫는다(목록에 없으니 닫을 때 저장하지 않는다) */
-function dropRow(row: UrlDraft): void {
+/** 지운 줄들을 목록·탭 건수·선택·초안별 칸에서 뺀다 — 그 초안 서랍이 열려 있으면 닫는다(목록에 없으니 닫을 때 저장하지 않는다) */
+function dropRows(ids: readonly string[]): void {
+    const gone = new Set(ids);
+    if (gone.size === 0) return;
     if (view.value) {
-        const tabKey = UtilHotdealUrlDraft.tabOf(row);
-        view.value = {
-            ...view.value,
-            items: view.value.items.filter((d) => d.id !== row.id),
-            counts: { ...view.value.counts, [tabKey]: Math.max(0, view.value.counts[tabKey] - 1) },
-        };
+        const counts = { ...view.value.counts };
+        for (const d of view.value.items) {
+            if (!gone.has(d.id)) continue;
+            const tabKey = UtilHotdealUrlDraft.tabOf(d);
+            counts[tabKey] = Math.max(0, counts[tabKey] - 1);
+        }
+        view.value = { ...view.value, items: view.value.items.filter((d) => !gone.has(d.id)), counts };
     }
-    const without = <T>(record: Record<string, T>): Record<string, T> => {
-        const next = { ...record };
-        delete next[row.id];
-        return next;
-    };
+    const without = <T>(record: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(record).filter(([id]) => !gone.has(id)));
     forms.value = without(forms.value);
     savedForms.value = without(savedForms.value);
     checksById.value = without(checksById.value);
-    if (openId.value === row.id) drawerOpen.value = false;
+    if (selection.value.some((id) => gone.has(id))) selection.value = selection.value.filter((id) => !gone.has(id));
+    if (openId.value && gone.has(openId.value)) drawerOpen.value = false;
 }
 
 /** 삭제 — 목록 줄 휴지통 단추와 서랍 [삭제]가 같이 쓴다. 확인 창 뒤 지우고, 그 사이 처리됨·없어짐이면 토스트 + 목록 다시 받기 */
@@ -610,7 +694,7 @@ async function remove(row: UrlDraft): Promise<void> {
     deletingId.value = row.id;
     try {
         await api.remove(row.id);
-        dropRow(row);
+        dropRows([row.id]);
         toast.success(t('hotdealDraft.deleted'));
     } catch (e) {
         const error = errorOf(e);
@@ -619,6 +703,41 @@ async function remove(row: UrlDraft): Promise<void> {
     } finally {
         acting.value = null;
         deletingId.value = null;
+    }
+}
+
+/**
+ * 선택 삭제 — 확인 창 뒤 `bulk`(줄마다 따로). 지운 줄은 목록·탭 건수에서 빼고(열린 서랍이 그 초안이면 닫는다) 선택을 비운다.
+ * 모두 지웠으면 토스트, 못 지운 게 있으면 「N개 지움 · M개 못 지움 — 까닭(서버 문구)」 토스트 후 목록 다시 받기. 한 번에 `BULK_MAX` 를 넘으면 알리고 멈춘다.
+ */
+async function removeSelected(): Promise<void> {
+    if (acting.value || !canManage.value) return;
+    const ids = selection.value.filter((id) => selectableIds.value.includes(id));
+    if (ids.length === 0) return;
+    if (ids.length > UtilHotdealUrlDraft.BULK_MAX) {
+        toast.error(t('hotdealDraft.bulkTooMany', { max: UtilHotdealUrlDraft.BULK_MAX, n: ids.length }), 6000);
+        return;
+    }
+    const ok = await confirm({ title: t('hotdealDraft.bulkDeleteTitle', { n: ids.length }), message: t('hotdealDraft.bulkDeleteMessage'), confirmLabel: t('hotdealDraft.bulkDelete', { n: ids.length }), tone: 'danger' });
+    if (!ok || acting.value) return;
+    acting.value = 'bulk';
+    try {
+        const result = await api.bulk({ action: 'DELETE', ids: [...ids] });
+        const summary = { done: result.done ?? [], failed: result.failed ?? [] };
+        dropRows(summary.done);
+        selection.value = [];
+        const message = UtilHotdealUrlDraftMessages.bulkDeleteSummary(t, summary);
+        if (summary.failed.length === 0) toast.success(message, 4000);
+        else {
+            toast.show(message, { tone: summary.done.length > 0 ? 'default' : 'error', life: 10000 });
+            void load(true);
+        }
+    } catch (e) {
+        // 고른 줄은 그대로 둔다
+        const error = errorOf(e);
+        toast.error(t('hotdealDraft.bulkDeleteFailed', { reason: error.fields?.ids ?? error.fields?.action ?? error.message }), 8000);
+    } finally {
+        acting.value = null;
     }
 }
 

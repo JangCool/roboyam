@@ -1,6 +1,8 @@
 import type {
     UrlDraft,
     UrlDraftBoardOption,
+    UrlDraftBulkRequest,
+    UrlDraftBulkResult,
     UrlDraftCreateRequest,
     UrlDraftDeal,
     UrlDraftListView,
@@ -23,6 +25,7 @@ import type {
  *     딜 칸은 회원 핫딜과 같은 검사(`DealFieldRules` — `fields."deal.*"`, 링크 다시 판정은 `fields."deal.productUrl"`) · 확인 셋(`fields.checks`) · 게시판(`fields.boardId`) ·
  *     글쓴이 없음·멈춤 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE` · 제목·소개·말머리는 공개 글쓰기 판정(`HotdealDraftPostWriter` — 금칙어·게시판 제재·같은 글 반복 등 그 오류 그대로)
  *   - `DELETE /api/admin/hotdeal-url-drafts/{id}` → 삭제(검수 대기·실패만 — 줄이 없어진다. 만드는 중은 `409 HOTDEAL_DRAFT_STATE_CHANGED`, 게시됨은 기록으로 남아 못 지운다)
+ *   - `POST   /api/admin/hotdeal-url-drafts/bulk` `{ action: 'DELETE', ids[1~50] }` → `{ done: [id…], failed: [{ id, code, message }] }`(줄마다 따로 — 만드는 중·게시됨·없음은 `failed`, 감사는 지운 줄마다)
  *   - `POST   /api/admin/hotdeal-url-drafts/{id}/retry` → 실패 줄을 다시 만드는 중으로
  *   - `POST   /api/admin/hotdeal-url-drafts/{id}/rewrite` `UrlDraftDeal` → `{ body }`(소개만 새로 — 저장하지 않는다. 못 쓰면 `503 HOTDEAL_DRAFT_AI_UNAVAILABLE`)
  *   - `POST   /api/admin/hotdeal-url-drafts/images` (multipart `file`) → `{ url }`(그림 바꾸기 — 우리 서버 OG 사본, 못 쓰는 그림은 `fields.file`)
@@ -31,6 +34,7 @@ import type {
  */
 const PATH = {
     root: '/api/admin/hotdeal-url-drafts',
+    bulk: () => `${PATH.root}/bulk`,
     boards: () => `${PATH.root}/boards`,
     images: () => `${PATH.root}/images`,
     settings: () => `${PATH.root}/settings`,
@@ -57,6 +61,9 @@ export function useHotdealUrlDraftApi() {
 
         /** 삭제 — 줄이 없어진다(되돌릴 수 없다) */
         remove: (id: string): Promise<void> => client.del<void>(PATH.one(id)),
+
+        /** 한꺼번에 처리(지금은 삭제) — 줄마다 따로, 못 한 줄은 `failed` */
+        bulk: (body: UrlDraftBulkRequest): Promise<UrlDraftBulkResult> => client.post<UrlDraftBulkResult>(PATH.bulk(), body),
 
         retry: (id: string): Promise<UrlDraft> => client.post<UrlDraft>(PATH.retry(id)),
 

@@ -15,6 +15,7 @@
 
 ## 상태
 `GENERATING`(만드는 중) → `PENDING`(검수 대기) 또는 `FAILED`(실패) · `PENDING` → `PUBLISHED`(게시됨) · `FAILED` → [다시 시도] `GENERATING`. 탭: 검수 대기(만드는 중 포함)·게시됨·실패.
+- **여러 개 고르기·한꺼번에 삭제**(2026-12-03 사용자 「삭제 버튼이 있으면 당연히 다중 선택」 — 관리자 글 관리 `/posts` 일괄 줄과 같은 방식): 목록 줄마다 체크칸(검수 대기·실패만 고를 수 있음, 머리에 전체 고르기·일부 고름 표시), 고르면 아래에 일괄 줄 「N개 선택 · [선택 삭제] · [선택 해제]」 → 확인 창 → `POST /api/admin/hotdeal-url-drafts/bulk` `{ action: "DELETE", ids[1~50] }` → `200 { done: [id…], failed: [{ id, code, message }] }`(줄마다 따로 — 만드는 중·게시됨·없음은 `failed`, 같은 ID 는 한 번만, 요청 차례). 감사는 지운 줄마다 `HOTDEAL_DRAFT_DELETE`. 결과: 모두 지웠으면 토스트, 못 지운 게 있으면 「N개 지움, M개 못 지움(까닭)」 안내 후 목록 다시 받기. 탭을 바꾸면 선택을 비운다.
 - **삭제**(2026-12-03 사용자 「추가했다가 아닌 거 같으면 지울 수 있어야지」 — 「버리기」(버림 상태)를 대신함): 검수 대기·실패 초안은 목록 줄과 서랍에서 [삭제](확인 창) → 줄을 지운다(`DELETE /api/admin/hotdeal-url-drafts/{id}`, `hotdeal.manage`, 감사 `HOTDEAL_DRAFT_DELETE`). 만드는 중(`409 HOTDEAL_DRAFT_STATE_CHANGED`)·게시됨(기록으로 남김)은 못 지운다. 그림 사본은 기존 OG 고아 정리가 치운다. 마이그레이션 없음 — 운영·로컬에 `DISCARDED` 줄이 없었다(2026-12-03 확인, enum·CHECK 의 `DISCARDED` 는 「더 쓰지 않음」으로 남김). V297 은 `write-templates` 세션 몫. 응답은 204, 없으면 `404 HOTDEAL_DRAFT_NOT_FOUND`. 목록 `counts` 에 `DISCARDED` 없음.
 
 ## 필드·검증

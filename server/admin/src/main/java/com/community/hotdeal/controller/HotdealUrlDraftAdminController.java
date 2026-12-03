@@ -76,6 +76,13 @@ public class HotdealUrlDraftAdminController {
         return ResponseEntity.noContent().build();
     }
 
+    /** 일괄 삭제 — 초안마다 따로(200 {@code { done, failed }}). action 은 DELETE 만(400 {@code fields.action}), ids 1~50개(400 {@code fields.ids}) */
+    @RequirePermission(Permission.HOTDEAL_MANAGE)
+    @PostMapping("/bulk")
+    public ResponseEntity<ApiResponse<HotdealUrlDraftView.BulkResult>> bulk(@RequestBody(required = false) HotdealUrlDraftRequest.Bulk body, AdminActor actor) {
+        return HotdealAdminController.ok(service.bulk(actor, body));
+    }
+
     @RequirePermission(Permission.HOTDEAL_MANAGE)
     @PostMapping("/{id}/retry")
     public ResponseEntity<ApiResponse<HotdealUrlDraftView.Draft>> retry(@PathVariable String id) {

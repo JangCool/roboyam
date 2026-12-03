@@ -98,6 +98,29 @@ public class UserEntity {
         return user;
     }
 
+    /**
+     * 관리자가 만드는 로그인 없는 운영 계정(operator-member-account-contract 「로그인 없는 운영 계정 만들기(2026-12-03)」) — 이메일·비밀번호·소셜 연결이 없어
+     * <b>로그인할 수 없다</b>(글쓴이 이름으로만 쓴다). 이메일 인증도 없다(보낼 주소가 없다). 약관 버전·마지막 로그인은 이메일 가입과 같이 둔다(관리자가 운영팀 계정으로 만든 것으로 본다).
+     *
+     * @param termsVersion 지금 약관 버전
+     */
+    public static UserEntity createWithoutLogin(long id, String termsVersion, Instant now) {
+        UserEntity user = new UserEntity();
+        user.id = id;
+        user.email = null;
+        user.passwordHash = null;
+        user.role = Role.USER;
+        user.status = UserStatus.ACTIVE;
+        user.emailVerifiedAt = null;
+        user.termsVersion = termsVersion;
+        user.termsAgreedAt = now;
+        user.ageConfirmedAt = now;
+        user.lastLoginAt = null; // 로그인 없는 계정 — AI 회원 계정과 같이 비운다
+        user.createdAt = now;
+        user.updatedAt = now;
+        return user;
+    }
+
     /** AI 회원 계정의 약관 버전 칸 값 — 사람이 동의한 것이 아니다(ai-members-contract 정책 1) */
     public static final String AI_ACCOUNT_TERMS = "AI-ACCOUNT";
 

@@ -23,9 +23,10 @@ import org.springframework.stereotype.Service;
  * <ol>
  *   <li>입력 형식({@code 400 VALIDATION}, 위반을 한꺼번에): 이메일({@link UserPolicy#emailViolation}) · 닉네임 형식({@link UserPolicy#nicknameViolation} — <b>예약어는 보지 않는다</b>,
  *       운영자 계정이라 「아이로빗」·「운영자」 같은 이름을 쓸 수 있어야 한다) · 비밀번호 방식({@code fields.passwordMode}) · DIRECT 면 비밀번호(공개 가입과 같은 규칙 —
- *       {@link UserPolicy#passwordViolation}, 비면 「입력해 주세요」).</li>
+ *       {@link UserPolicy#passwordViolation}, 비면 「입력해 주세요」). <b>NONE</b>(로그인 없이 — 「로그인 없는 운영 계정 만들기(2026-12-03)」)이면 이메일·비밀번호는
+ *       보지 않고(와도 쓰지 않음) 닉네임만 본다.</li>
  *   <li>비밀번호 해시(트랜잭션 밖 — 느린 해시가 DB 연결을 붙잡지 않게). MAIL 이면 아무도 모르는 무작위 비밀번호의 해시를 둔다 — 링크에서 정할 때까지 로그인할 수 없고,
- *       링크가 지나도 「비밀번호 찾기」로 이어갈 수 있다.</li>
+ *       링크가 지나도 「비밀번호 찾기」로 이어갈 수 있다. NONE 이면 해시가 없다(비밀번호 NULL).</li>
  *   <li>나머지 판정·저장은 한 트랜잭션({@link OperatorMemberAccountAdminService#createLinked}).</li>
  *   <li>커밋 뒤 가입 무료 운영 로보티콘(공개 가입과 같은 길 — 실패해도 계정은 성공).</li>
  * </ol>
@@ -38,6 +39,8 @@ public class OperatorMemberCreateService {
 
     public static final String MODE_DIRECT = "DIRECT";
     public static final String MODE_MAIL = "MAIL";
+    /** 로그인 없이(글쓴이 이름으로만) — 이메일·비밀번호·메일 없음(「로그인 없는 운영 계정 만들기(2026-12-03)」) */
+    public static final String MODE_NONE = "NONE";
 
     private final OperatorMemberAccountAdminService accounts;
     private final PasswordEncoder encoder;
@@ -54,13 +57,17 @@ public class OperatorMemberCreateService {
      */
     public OperatorMemberCreateResult create(AdminActor actor, String operatorId, OperatorMemberCreateRequest body) {
         Map<String, MessageRef> errors = new LinkedHashMap<>();
-        String email = UserPolicy.normalizeEmail(body == null ? null : body.email());
-        UserPolicy.emailViolation(email).ifPresent(message -> errors.put("email", message));
-        String nickname = body == null ? null : body.nickname();
-        UserPolicy.nicknameViolation(nickname).ifPresent(message -> errors.put("nickname", message));
         String mode = body == null ? null : body.passwordMode();
         boolean direct = MODE_DIRECT.equals(mode);
-        if (!direct && !MODE_MAIL.equals(mode)) {
+        boolean none = MODE_NONE.equals(mode);
+        // NONE 이면 이메일을 보지 않는다(와도 쓰지 않음)
+        String email = none ? null : UserPolicy.normalizeEmail(body == null ? null : body.email());
+        if (!none) {
+            UserPolicy.emailViolation(email).ifPresent(message -> errors.put("email", message));
+        }
+        String nickname = body == null ? null : body.nickname();
+        UserPolicy.nicknameViolation(nickname).ifPresent(message -> errors.put("nickname", message));
+        if (!direct && !none && !MODE_MAIL.equals(mode)) {
             errors.put("passwordMode", new MessageRef("operatorMember.passwordMode.invalid"));
         } else if (direct) {
             passwordViolation(body.password()).ifPresent(message -> errors.put("password", message));
@@ -69,7 +76,7 @@ public class OperatorMemberCreateService {
             throw new ValidationException(errors);
         }
 
-        String passwordHash = encoder.encode(direct ? body.password() : Digests.newToken());
+        String passwordHash = none ? null : encoder.encode(direct ? body.password() : Digests.newToken());
         OperatorMemberCreateResult result = accounts.createLinked(actor, operatorId, email, nickname, mode, passwordHash);
         grantSignupEmoticons(Long.parseLong(result.userId()));
         return result;

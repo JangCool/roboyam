@@ -139,6 +139,30 @@ export interface UrlDraftPublishResult {
     todayPublished: number;
 }
 
+/* ── 여러 개 고르기·한꺼번에 처리 ── */
+
+/** 한꺼번에 하는 일 — 지금은 삭제만(검수 대기·실패 초안) */
+export type UrlDraftBulkAction = 'DELETE';
+
+export interface UrlDraftBulkRequest {
+    action: UrlDraftBulkAction;
+    /** 1~`UtilHotdealUrlDraft.BULK_MAX`개 — 같은 ID 는 서버가 한 번만 본다 */
+    ids: string[];
+}
+
+/** 못 한 줄 — 만드는 중·게시됨·없음 등(`message` 는 서버 문구) */
+export interface UrlDraftBulkFailure {
+    id: string;
+    code: string;
+    message: string;
+}
+
+/** 줄마다 따로 처리한 결과(요청 차례) */
+export interface UrlDraftBulkResult {
+    done: string[];
+    failed: UrlDraftBulkFailure[];
+}
+
 /* ── 설정(핫딜 설정 › 주소로 핫딜 쓰기) ── */
 
 /** 글쓴이로 고를 수 있는 운영자 회원 계정(운영자와 회원 계정은 1:1) */

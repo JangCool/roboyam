@@ -31,6 +31,7 @@ import com.community.site.dto.SiteValues;
 import com.community.site.service.SiteSettingsService;
 import com.community.user.entity.ProfileEntity;
 import com.community.user.repository.master.ProfileRepository;
+import com.community.zconfiguration.exception.CommonException;
 import com.community.zconfiguration.exception.ValidationException;
 import com.community.zconfiguration.id.SnowflakeIdGenerator;
 import com.community.zconfiguration.message.MessageRef;
@@ -47,10 +48,13 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -83,8 +87,12 @@ public class HotdealUrlDraftAdminService {
     public static final int LIST_MAX = 200;
     public static final int DAILY_LIMIT_MIN = 1;
     public static final int DAILY_LIMIT_MAX = 200;
+    public static final int BULK_MAX = 50;
+    static final String BULK_DELETE = "DELETE";
     static final String TARGET = "HOTDEAL_URL_DRAFT";
     static final String SETTINGS_TARGET = HotdealSettingsAdminService.TARGET;
+
+    private static final Logger log = LoggerFactory.getLogger(HotdealUrlDraftAdminService.class);
 
     private final HotdealUrlDraftRepository drafts;
     private final HotdealUrlDraftQueries queries;
@@ -331,7 +339,63 @@ public class HotdealUrlDraftAdminService {
      * 만드는 일은 집기(조건부 UPDATE)·다시 읽기·결과 쓰기(잠금 뒤 다시 읽기)에서 줄이 없으면 조용히 넘어간다. 그림 사본은 OG 사본 정리 배치가 고아로 치운다.
      */
     public void delete(AdminActor actor, String idText) {
-        long id = requireId(idText);
+        deleteOne(actor, requireId(idText), false);
+    }
+
+    /**
+     * 일괄 삭제 — 클래스 트랜잭션 없이 초안마다 따로 커밋한다(한 줄 실패가 다른 줄을 되돌리지 않는다). 검사: {@code action} DELETE 만(400 {@code fields.action}) ·
+     * {@code ids} 1~50개(앞뒤 공백을 떼고 같은 ID 는 한 번, 400 {@code fields.ids}) 를 모아 한 번에. 줄마다 단건 삭제와 같은 몸통(잠금·상태·삭제·감사
+     * {@code HOTDEAL_DRAFT_DELETE} + {@code bulk}) — 만드는 중·게시됨은 실패 {@code HOTDEAL_DRAFT_STATE_CHANGED}, 없거나 형식이 틀린 ID 는 {@code HOTDEAL_DRAFT_NOT_FOUND}.
+     */
+    public HotdealUrlDraftView.BulkResult bulk(AdminActor actor, HotdealUrlDraftRequest.Bulk body) {
+        Map<String, MessageRef> invalid = new LinkedHashMap<>();
+        String action = body == null || body.action() == null ? null : body.action().strip().toUpperCase(Locale.ROOT);
+        if (!BULK_DELETE.equals(action)) {
+            invalid.put("action", new MessageRef("hotdeal.draft.bulk.action.invalid"));
+        }
+        Set<String> idTexts = new LinkedHashSet<>();
+        if (body != null && body.ids() != null) {
+            body.ids().stream().filter(Objects::nonNull).map(String::strip).filter(s -> !s.isEmpty()).forEach(idTexts::add);
+        }
+        if (idTexts.isEmpty() || idTexts.size() > BULK_MAX) {
+            invalid.put("ids", new MessageRef("hotdeal.draft.bulk.ids.size", String.valueOf(BULK_MAX)));
+        }
+        if (!invalid.isEmpty()) {
+            throw new ValidationException(invalid);
+        }
+        List<String> done = new ArrayList<>();
+        List<HotdealUrlDraftView.BulkFailure> failed = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
+        for (String raw : idTexts) {
+            Long id = parseId(raw);
+            if (id == null) {
+                failed.add(failure(raw, new HotdealDraftNotFoundException()));
+                continue;
+            }
+            if (!seen.add(id)) {
+                continue; // "007" 과 "7" 처럼 글자는 달라도 같은 ID 는 한 번만
+            }
+            String key = Long.toString(id);
+            try {
+                deleteOne(actor, id, true);
+                done.add(key);
+            } catch (CommonException e) {
+                failed.add(failure(key, e));
+            } catch (RuntimeException e) {
+                log.error("초안 일괄 삭제 중 하나를 처리하지 못했다 draftId={} 원인={}", id, e.getClass().getSimpleName(), e);
+                failed.add(new HotdealUrlDraftView.BulkFailure(key, "INTERNAL", messages.get(new MessageRef("error.INTERNAL"))));
+            }
+        }
+        log.info("주소로 핫딜 쓰기 초안 일괄 삭제 done={} failed={} by operatorId={}", done.size(), failed.size(), actor.operatorId());
+        return new HotdealUrlDraftView.BulkResult(done, failed);
+    }
+
+    private HotdealUrlDraftView.BulkFailure failure(String id, CommonException e) {
+        return new HotdealUrlDraftView.BulkFailure(id, e.getErrorCode(), messages.get(e.getMessageRef()));
+    }
+
+    /** 삭제 몸통(단건·일괄 공용) — 한 트랜잭션: 줄 잠금 → 검수 대기·실패만 → 지우기 → 감사({@code bulk} 면 덧붙임 {@code bulk: true}) */
+    private void deleteOne(AdminActor actor, long id, boolean bulk) {
         tx.executeWithoutResult(status -> {
             HotdealUrlDraftEntity d = drafts.findWithLockById(id).orElseThrow(HotdealDraftNotFoundException::new);
             if (d.getStatus() != HotdealUrlDraftStatus.PENDING && d.getStatus() != HotdealUrlDraftStatus.FAILED) {
@@ -342,8 +406,9 @@ public class HotdealUrlDraftAdminService {
             long boardId = d.getBoardId();
             drafts.delete(d);
             drafts.flush();
-            audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.HOTDEAL_DRAFT_DELETE, AuditResult.SUCCESS).target(TARGET, Long.toString(id))
-                    .with("status", was).with("productHost", productHost).with("boardId", Long.toString(boardId)));
+            AuditEvent event = AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.HOTDEAL_DRAFT_DELETE, AuditResult.SUCCESS).target(TARGET, Long.toString(id))
+                    .with("status", was).with("productHost", productHost).with("boardId", Long.toString(boardId));
+            audit.record(bulk ? event.with("bulk", true) : event);
         });
     }
 
