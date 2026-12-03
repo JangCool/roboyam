@@ -1,5 +1,5 @@
 import type { LocationQueryRaw, RouteLocationRaw } from 'vue-router';
-import type { BoardGuestRules, BoardNewMemberRules } from '~/composables/board/api/useBoardApi.types';
+import type { BoardGuestRules, BoardNewMemberRules, BoardWriteTemplate } from '~/composables/board/api/useBoardApi.types';
 import type { ContentFormat } from '~/composables/board/api/usePostApi.types';
 import UtilRichText from '#layers/rich-editor/utils/util-rich-text';
 
@@ -276,6 +276,18 @@ export default class UtilPost {
         if (!applied) return false;
         if (content === applied) return true;
         return format === 'HTML' && UtilRichText.textFromHtml(content).trim() === UtilRichText.textFromHtml(applied).trim();
+    }
+
+    /**
+     * 게시판의 글 양식 목록 — 여러 양식(`writeTemplates`)이 있으면 그것(빈 본문 제외, 맨 위 = 새 글 처음 본문), 비어 있으면 `writeTemplate` 하나(옛 서버 호환 — 이름 빈 글자, 화면이 「기본」으로 부른다).
+     * @param {{ writeTemplate?: string | null; writeTemplates: BoardWriteTemplate[] }} board - 게시판 상세.
+     * @returns {BoardWriteTemplate[]} 양식(없으면 빈 목록).
+     */
+    static writeTemplates(board: { writeTemplate?: string | null; writeTemplates: BoardWriteTemplate[] }): BoardWriteTemplate[] {
+        // 옛 서버 응답에는 칸이 없을 수 있다(배포 순서) — 없으면 빈 목록으로 본다
+        const many = (board.writeTemplates ?? []).filter((tpl) => tpl.content.trim());
+        if (many.length) return many;
+        return board.writeTemplate?.trim() ? [{ key: 'default', name: '', content: board.writeTemplate }] : [];
     }
 
     /**

@@ -21,6 +21,9 @@
         서버 연결됨(`useBoardApi`): 저장 오류는 400 `VALIDATION` 과 409(`BOARD_NAME_DUPLICATE` `fields.name` · `PREFIX_LIMIT` `fields.prefixes` · `PREFIX_IN_USE` · `BOARD_INVESTMENT_NOTICE_LOCKED`) 모두 `fields` 를 칸 아래에 붙이고, 409 는 서버 문구를 저장 줄에 그대로 보인다.
         핫딜 게시판은 글쓰기 최소 자격에 첫 등급을 고를 수 없다(선택지에서 빼고 화면 검사도 같다). 카드형은 서버가 보기 전환을 늘 끈다.
         커머스 1-3: 「보호·공개 시간·포인트」의 포인트 지급(`pointMode`) 옆에 「적립 최소 글자 수 적용」(`pointMinLengthApplied`, 기본값 따름 가능 — 끄면 글 본문 최소 글자 수만 빠진다). 포인트 지급 안 함이면 비활성 + 안내.
+        글 양식 여러 개(write-templates-contract): 「안내문」의 글 양식 칸이 양식 목록(이름 20자 + 평문 2,000자, 최대 8, 추가·삭제·위/아래, 맨 위 = 새 글 기본) — 저장 요청 `writeTemplates`(바뀌었을 때만, 새 양식 key 는 `t-` + 무작위).
+          말머리 카드마다 「기본 양식」 고르기(`prefixes[].templateKey`·`commonPrefixes[].templateKey`, 지운 양식을 고른 말머리는 없음으로), 「찬반 토론·댓글 추천」의 태그 쓰기 옆에 운영자 추천 태그(`suggestedTags`, 최대 10, 글 태그 규칙 `UtilTag`).
+          호환 칸 `writeTemplate` 은 보내지 않는다(서버가 첫 양식 본문으로 맞춘다). 서버 오류 칸 `writeTemplates[i].name|content` · `writeTemplates` · `suggestedTags(…)` · `prefixes[i].templateKey` · `commonPrefixes[i].templateKey` 는 그 칸 아래에 붙인다.
         게시판 등급(point-board-tier-contract): 포인트 칸 `pointMode` 가 끔·일반·정보·핵심 글(`OFF|NORMAL|INFO|CORE`) 넷 중 하나(기본값 따름 가능). 칸 아래에 그 등급(유효값)의 금액·조건 한 줄
           (포인트 정책 `boardTiers` 에서 읽는다 — `point.read` 가 없거나 못 읽으면 등급 이름만, `usePointBoardTiers`).
     -->
@@ -302,6 +305,8 @@
                 <!-- 3. 말머리 -->
                 <AppGadget :title="t('board.section.prefix')" anchor="board-prefix" :changes="changes.prefix" :invalid="prefixErrorCount">
                     <p class="mb-3 text-xs leading-relaxed text-muted-color">{{ t('board.prefixLead') }}</p>
+                    <!-- 말머리 기본 양식 안내 — 양식이 있을 때만 -->
+                    <p v-if="form.writeTemplates.length" class="-mt-1 mb-3 text-xs leading-relaxed text-muted-color">{{ t('board.prefixTemplateHelp') }}</p>
 
                     <h3 class="mb-2 text-[13px] font-medium">{{ t('board.commonPrefixTitle') }}</h3>
                     <!-- 공통 말머리 — 켜기·끄기 · 지우기(저장 전까지 되돌리기) · 다시 넣기(board-lineup-contract 「공통 말머리 지우기·다시 넣기」). 글이 있는 말머리는 휴지통이 잠기고, 체험단은 자물쇠 -->
@@ -310,7 +315,7 @@
                             <li
                                 v-for="p in form.commonPrefixes"
                                 :key="p.common"
-                                class="flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2"
+                                class="flex min-h-11 flex-wrap items-center gap-2 rounded-lg border px-3 py-2"
                                 :class="p.removed ? 'border-dashed border-red-400 bg-red-50 dark:border-red-500/60 dark:bg-red-500/10' : 'border-(--line)'"
                                 :data-testid="`common-prefix-${p.common}`"
                             >
@@ -340,6 +345,22 @@
                                             @click="removeCommonPrefix(p.common)"
                                         />
                                     </span>
+                                    <!-- 기본 양식 — 고르면 글쓰기에서 이 말머리를 고를 때 본문이 비었으면 이 양식으로 채운다. 카드 아래 줄 -->
+                                    <div v-if="form.writeTemplates.length" class="order-last flex basis-full flex-col gap-1">
+                                        <Select
+                                            :model-value="p.templateKey"
+                                            :options="prefixTemplateOptions"
+                                            option-label="label"
+                                            option-value="value"
+                                            size="small"
+                                            :invalid="Boolean(commonTemplateErrorOf(p.common))"
+                                            :disabled="!canManage || saving"
+                                            :aria-label="t('board.prefixTemplate', { name: t(`board.commonPrefix.${p.common}`) })"
+                                            :data-testid="`common-prefix-template-${p.common}`"
+                                            @update:model-value="setCommonPrefixTemplate(p, $event)"
+                                        />
+                                        <p v-if="commonTemplateErrorOf(p.common)" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ commonTemplateErrorOf(p.common) }}</p>
+                                    </div>
                                 </template>
                             </li>
                         </ul>
@@ -414,6 +435,19 @@
                                         <span class="truncate" :class="{ 'font-mono': p.color && !(UtilBoard.COLORS as readonly string[]).includes(p.color) }">{{ prefixColorName(p.color) }}</span>
                                     </span>
                                 </Button>
+                                <!-- 기본 양식 — 「안내문」의 양식 이름 중 하나 또는 없음(오류는 말머리 이름 칸 아래 — `prefixErrorOf`) -->
+                                <Select
+                                    v-if="form.writeTemplates.length"
+                                    v-model="p.templateKey"
+                                    :options="prefixTemplateOptions"
+                                    option-label="label"
+                                    option-value="value"
+                                    size="small"
+                                    class="w-44"
+                                    :disabled="!canManage || saving"
+                                    :aria-label="t('board.prefixTemplate', { name: p.name || t('board.prefixUnnamed') })"
+                                    :data-testid="`prefix-template-${p.key}`"
+                                />
                                 <div class="flex h-8 items-center gap-1.5">
                                     <Checkbox v-model="p.staffOnly" binary :input-id="`${idBase}-so-${p.key}`" :disabled="!canManage || saving" />
                                     <label :for="`${idBase}-so-${p.key}`" class="text-[13px]">{{ t('board.staffOnly') }}</label>
@@ -472,16 +506,76 @@
                 </AppGadget>
 
                 <!-- 4. 안내문 — 평문 textarea(원본은 정화된 HTML·이미지 5장, 에디터는 후속). 글 양식은 새 글 본문에 미리 채우는 평문(2,000자, 2026-11-06) -->
-                <AppGadget :title="t('board.section.guide')" anchor="board-guide" :changes="changes.guide" :invalid="invalidOf(['introText', 'writeGuideText', 'writeTemplate'])">
+                <AppGadget :title="t('board.section.guide')" anchor="board-guide" :changes="changes.guide" :invalid="invalidOf(['introText', 'writeGuideText']) + templateErrorCount + serverTemplateErrorCount">
                     <div class="grid gap-x-8 gap-y-4 md:grid-cols-2">
                         <LabeledField v-for="field in GUIDE_FIELDS" :key="field" :label="t(`board.field.${field}`)" :help="t(`board.fieldHelp.${field}`)" :error="textErrorOf(field)">
                             <template #aside>
                                 <span class="text-xs tabular-nums" :class="UtilBoard.textLength(form[field]) > guideMax(field) ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ UtilBoard.textLength(form[field]) }} / {{ guideMax(field) }}</span>
                             </template>
                             <template #default="{ id, describedBy, invalid }">
-                                <Textarea :id="id" v-model="form[field]" :name="field" :rows="field === 'writeTemplate' ? 8 : 4" auto-resize :readonly="!canSettings || saving" :invalid="invalid" :aria-describedby="describedBy" fluid />
+                                <Textarea :id="id" v-model="form[field]" :name="field" rows="4" auto-resize :readonly="!canSettings || saving" :invalid="invalid" :aria-describedby="describedBy" fluid />
                             </template>
                         </LabeledField>
+
+                        <!-- 글 양식 목록(`writeTemplates`): 이름 + 평문 본문, 최대 8. 맨 위 양식이 새 글 본문에 미리 채워진다, 나머지는 글쓰기의 「양식」 단추로 고른다 -->
+                        <div class="flex flex-col gap-2 md:col-span-2" data-testid="board-write-templates">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 :id="`${idBase}-tpl-title`" class="m-0 text-sm font-medium">{{ t('board.field.writeTemplate') }}</h3>
+                                <span class="text-xs tabular-nums text-muted-color">{{ t('board.templateCount', { n: form.writeTemplates.length, max: UtilBoard.TEMPLATES_MAX }) }}</span>
+                            </div>
+                            <p class="m-0 text-xs leading-relaxed text-muted-color">{{ t('board.fieldHelp.writeTemplates') }}</p>
+                            <ul v-if="form.writeTemplates.length" class="m-0 flex list-none flex-col gap-3 p-0" :aria-labelledby="`${idBase}-tpl-title`">
+                                <li v-for="(item, i) in form.writeTemplates" :key="item.key" class="flex flex-col gap-2 rounded-lg border border-(--line) p-3" :data-testid="`board-template-${i}`">
+                                    <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+                                        <div class="flex min-w-0 flex-1 basis-48 flex-col gap-1">
+                                            <InputText
+                                                :model-value="item.name"
+                                                :name="`template-name-${item.key}`"
+                                                size="small"
+                                                :maxlength="UtilBoard.TEMPLATE_NAME_MAX"
+                                                :readonly="!canSettings || saving"
+                                                :invalid="Boolean(templateErrorOf(item.key, 'name'))"
+                                                :placeholder="t('board.templateNamePlaceholder')"
+                                                :aria-label="t('board.templateName', { n: i + 1 })"
+                                                :aria-describedby="templateErrorOf(item.key, 'name') ? `${idBase}-tn-${item.key}` : undefined"
+                                                autocomplete="off"
+                                                fluid
+                                                @update:model-value="setTemplate(i, { name: String($event ?? '') })"
+                                            />
+                                            <p v-if="templateErrorOf(item.key, 'name')" :id="`${idBase}-tn-${item.key}`" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ templateErrorOf(item.key, 'name') }}</p>
+                                        </div>
+                                        <Tag v-if="i === 0" class="board-tag" :value="t('board.templateFirst')" severity="info" />
+                                        <div v-if="canSettings" class="ml-auto flex h-8 items-center gap-0.5">
+                                            <Button type="button" icon="pi pi-arrow-up" size="small" severity="secondary" variant="text" rounded :aria-label="t('board.moveUp', { name: item.name || t('board.templateUnnamed') })" :disabled="saving || i === 0" @click="moveTemplate(i, -1)" />
+                                            <Button type="button" icon="pi pi-arrow-down" size="small" severity="secondary" variant="text" rounded :aria-label="t('board.moveDown', { name: item.name || t('board.templateUnnamed') })" :disabled="saving || i === form.writeTemplates.length - 1" @click="moveTemplate(i, 1)" />
+                                            <Button type="button" icon="pi pi-trash" size="small" severity="danger" variant="text" rounded :aria-label="t('board.templateRemove', { name: item.name || t('board.templateUnnamed') })" :disabled="saving" @click="removeTemplate(i)" />
+                                        </div>
+                                    </div>
+                                    <Textarea
+                                        :model-value="item.content"
+                                        :name="`template-content-${item.key}`"
+                                        rows="6"
+                                        auto-resize
+                                        :readonly="!canSettings || saving"
+                                        :invalid="Boolean(templateErrorOf(item.key, 'content'))"
+                                        :aria-label="t('board.templateContent', { name: item.name || t('board.templateUnnamed') })"
+                                        :placeholder="t('board.templateContentPlaceholder')"
+                                        fluid
+                                        @update:model-value="setTemplate(i, { content: String($event ?? '') })"
+                                    />
+                                    <div class="flex items-start justify-between gap-2 text-xs">
+                                        <p class="m-0" :class="templateErrorOf(item.key, 'content') ? 'text-red-600 dark:text-red-400' : 'text-muted-color'" :role="templateErrorOf(item.key, 'content') ? 'alert' : undefined">{{ templateErrorOf(item.key, 'content') || templatePrefixNote(item.key) }}</p>
+                                        <span class="shrink-0 tabular-nums" :class="UtilBoard.textLength(item.content) > UtilBoard.TEMPLATE_MAX ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ UtilBoard.textLength(item.content) }} / {{ UtilBoard.TEMPLATE_MAX }}</span>
+                                    </div>
+                                </li>
+                            </ul>
+                            <p v-else class="m-0 rounded-lg border border-dashed border-(--line) py-4 text-center text-xs text-muted-color">{{ t('board.noTemplate') }}</p>
+                            <p v-if="serverFields.writeTemplates" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ serverFields.writeTemplates }}</p>
+                            <div v-if="canSettings" class="flex flex-wrap items-center gap-3">
+                                <Button type="button" :label="t('board.addTemplate')" icon="pi pi-plus" size="small" severity="secondary" variant="outlined" :disabled="saving || form.writeTemplates.length >= UtilBoard.TEMPLATES_MAX" data-testid="board-template-add" @click="addTemplate" />
+                                <span v-if="form.writeTemplates.length >= UtilBoard.TEMPLATES_MAX" class="text-xs text-muted-color">{{ t('board.templateLimit', { max: UtilBoard.TEMPLATES_MAX }) }}</span>
+                            </div>
+                        </div>
                     </div>
                 </AppGadget>
 
@@ -537,7 +631,7 @@
                 </AppGadget>
 
                 <!-- 7. 찬반 토론·댓글 추천 — 글쓴이 토론(`debateEnabled`) · 글쓴이 투표(`pollEnabled`) · 글쓴이 대표 이미지 고르기(`authorThumbnailEnabled`) · 태그 쓰기(`tagsEnabled` — post-tags-contract) · 비추천 켬 · 추천/비추천 이름(비우면 기본 설정 따름) · 고정 요청 확인자. 토론 의견도 이 게시판 설정을 따른다 -->
-                <AppGadget :title="t('board.section.reaction')" anchor="board-reaction" :changes="changes.reaction" :invalid="invalidOf([...REACTION_FIELDS])">
+                <AppGadget :title="t('board.section.reaction')" anchor="board-reaction" :changes="changes.reaction" :invalid="invalidOf([...REACTION_FIELDS]) + serverSuggestedTagErrorCount">
                     <div class="grid gap-x-8 gap-y-5 md:grid-cols-2">
                         <BoardSettingField
                             v-for="field in REACTION_FIELDS"
@@ -548,6 +642,39 @@
                             :help="UtilBoard.isLabel(field) ? t(`board.fieldHelpBoard.${field}`) : ''"
                             @update:model-value="(value: BoardFieldValue) => onPolicy(field, value)"
                         />
+
+                        <!-- 추천 태그(`suggestedTags`): 운영자가 미리 정하는 태그(최대 10, 글 태그 규칙 `UtilTag`). 쓴 태그가 쌓이기 전까지 글쓰기 추천 칩에 보인다. 태그 쓰기(유효값)가 꺼져 있으면 흐리게 -->
+                        <div class="flex flex-col gap-1.5 md:col-span-2" :class="{ 'opacity-60': !tagsOn }" data-testid="board-suggested-tags">
+                            <div class="flex items-baseline justify-between gap-2">
+                                <label :for="`${idBase}-stags`" class="text-sm font-medium">{{ t('board.field.suggestedTags') }}</label>
+                                <span class="text-xs tabular-nums text-muted-color">{{ form.suggestedTags.length }} / {{ UtilBoard.SUGGESTED_TAGS_MAX }}</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span v-for="(tag, i) in form.suggestedTags" :key="tag" class="inline-flex min-h-7 items-center gap-0.5 rounded-full border border-(--line) pl-2.5 pr-0.5 text-xs leading-none">
+                                    <span><span class="text-muted-color" aria-hidden="true">#</span>{{ tag }}</span>
+                                    <Button type="button" icon="pi pi-times" size="small" severity="secondary" variant="text" rounded class="size-6! p-0!" :aria-label="t('board.suggestedTagRemove', { name: tag })" :disabled="!canSettings || saving" @click="removeSuggestedTag(i)" />
+                                </span>
+                                <InputText
+                                    v-if="canSettings"
+                                    :id="`${idBase}-stags`"
+                                    v-model="suggestedTagText"
+                                    size="small"
+                                    class="w-48"
+                                    maxlength="40"
+                                    :placeholder="t('board.suggestedTagPlaceholder')"
+                                    :invalid="Boolean(suggestedTagProblemText)"
+                                    :disabled="saving || form.suggestedTags.length >= UtilBoard.SUGGESTED_TAGS_MAX"
+                                    :aria-describedby="`${idBase}-stags-help`"
+                                    autocomplete="off"
+                                    enterkeyhint="done"
+                                    @keydown="onSuggestedTagKey"
+                                    @blur="addSuggestedTag(suggestedTagText)"
+                                />
+                            </div>
+                            <p :id="`${idBase}-stags-help`" class="m-0 text-xs leading-relaxed" :class="suggestedTagProblemText ? 'text-red-600 dark:text-red-400' : 'text-muted-color'" :role="suggestedTagProblemText ? 'alert' : undefined">
+                                {{ suggestedTagProblemText || (tagsOn ? t('board.suggestedTagsHelp', { max: UtilBoard.SUGGESTED_TAGS_MAX, len: UtilTag.LEN_MAX }) : t('board.suggestedTagsOff')) }}
+                            </p>
+                        </div>
                     </div>
                     <p class="mt-4 flex items-start gap-2 border-t border-(--line) pt-3 text-xs leading-relaxed text-muted-color">
                         <i class="pi pi-info-circle mt-0.5 text-[11px]" aria-hidden="true" />
@@ -681,12 +808,13 @@
 
 <script setup lang="ts">
 import { ApiError } from '~/composables/common/useApiClient';
-import type { BoardCommonPrefix, BoardDetail, BoardDetailList, BoardPolicyField, BoardPrefixStyle, BoardSecretMode, BoardAuthorMode, BoardStaffCandidate, BoardStaffMember, BoardStaffRole, BoardWriteLock } from '~/composables/board/api/useBoardApi.types';
+import type { BoardCommonPrefix, BoardDetail, BoardDetailList, BoardPolicyField, BoardPrefixStyle, BoardSecretMode, BoardAuthorMode, BoardStaffCandidate, BoardStaffMember, BoardStaffRole, BoardWriteLock, BoardWriteTemplate } from '~/composables/board/api/useBoardApi.types';
 import type { BoardCommonPrefixForm, BoardDetailForm, BoardFieldValue, BoardLevelProblem, BoardPrefixForm } from '~/utils/util-board';
 import UtilBoard from '~/utils/util-board';
 import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilPoint from '~/utils/util-point';
 import UtilPointMessages from '~/utils/util-point-messages';
+import UtilTag, { type TagProblem } from '~/utils/util-tag';
 
 const { t, locale } = useI18n();
 
@@ -719,10 +847,11 @@ const EXPOSURE_FIELDS = ['listSize', 'pinnedMax', 'indexable', 'searchable'] as 
 const PROTECT_FIELDS = ['commentProtectMin', 'commentProtectEdit', 'commentProtectDelete', 'commentProtectDelayMinutes', 'commentGuestDelayMinutes', 'staffHiddenNotice', 'pointMode', 'pointMinLengthApplied'] as const;
 const REACTION_FIELDS = ['debateEnabled', 'pollEnabled', 'authorThumbnailEnabled', 'tagsEnabled', 'commentDislikeEnabled', 'commentLikeLabel', 'commentDislikeLabel', 'pinRequestReviewers'] as const;
 const STAFF_LIMIT_FIELDS = ['managerMax', 'staffPostDailyLimit', 'staffCommentDailyLimit', 'staffSanctionDailyLimit'] as const;
-const GUIDE_FIELDS = ['introText', 'writeGuideText', 'writeTemplate'] as const;
-/** 안내문 칸의 글자 수 상한 — 글 양식만 2,000자 */
-function guideMax(field: (typeof GUIDE_FIELDS)[number]): number {
-    return field === 'writeTemplate' ? UtilBoard.TEMPLATE_MAX : UtilBoard.TEXT_MAX;
+/** 안내문 칸 — 글 양식은 아래 양식 목록(`writeTemplates`)이 따로 그린다 */
+const GUIDE_FIELDS = ['introText', 'writeGuideText'] as const;
+/** 안내문 칸의 글자 수 상한 */
+function guideMax(_field: (typeof GUIDE_FIELDS)[number]): number {
+    return UtilBoard.TEXT_MAX;
 }
 const ROLES: readonly BoardStaffRole[] = ['MANAGER', 'STAFF'];
 
@@ -740,6 +869,10 @@ const formError = ref('');
 const serverFields = ref<Record<string, string>>({});
 /** 저장 요청을 보낼 때의 고유 말머리 행 — 서버 `prefixes[i]` 오류를 행에 붙인다 */
 let sentPrefixes: BoardPrefixForm[] = [];
+/** 저장 요청을 보낼 때의 공통 말머리 차례(요청 배열 차례 — 다시 넣는 체험단은 빠진다) — 서버 `commonPrefixes[i]` 오류를 카드에 붙인다 */
+let sentCommons: BoardCommonPrefixForm['common'][] = [];
+/** 저장 요청을 보낼 때의 글 양식 key 차례 — 서버 `writeTemplates[i]` 오류를 카드에 붙인다 */
+let sentTemplateKeys: string[] = [];
 let prefixSeq = 0;
 
 const grades = computed(() => appearance.grades.value);
@@ -897,6 +1030,7 @@ const adsHiddenModel = computed<boolean>({
 
 // ── 바뀐 칸 · 오류 ─
 
+/** 구획별 바뀐 수 — 양식 목록은 안내문(차례마다) · 말머리 기본 양식은 말머리(말머리마다) · 추천 태그는 찬반 토론·댓글 추천(묶음 하나) */
 const changes = computed(() => (form.value && saved.value ? UtilBoard.detailChanges(form.value, saved.value) : { basic: 0, write: 0, prefix: 0, guide: 0, exposure: 0, protect: 0, reaction: 0, staff: 0 }));
 const changeCount = computed(() => Object.values(changes.value).reduce((a, b) => a + b, 0));
 const dirty = computed(() => changeCount.value > 0);
@@ -931,12 +1065,12 @@ const textProblems = computed(() => {
         description: UtilBoard.descProblem(f.description),
         introText: UtilBoard.textProblem(f.introText),
         writeGuideText: UtilBoard.textProblem(f.writeGuideText),
-        writeTemplate: UtilBoard.templateProblem(f.writeTemplate),
+        // 글 양식은 양식 카드마다 검사한다(`templateProblems`)
         color: UtilBoard.colorProblem(f.color),
     };
     return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
 });
-const localErrorCount = computed(() => Object.keys(textProblems.value).length + Object.keys(prefixProblems.value).length + Object.keys(policyProblems.value).length + Object.keys(levelProblems.value).length + (activeOwn.value > UtilBoard.PREFIX_ACTIVE_MAX ? 1 : 0));
+const localErrorCount = computed(() => templateErrorCount.value + Object.keys(textProblems.value).length + Object.keys(prefixProblems.value).length + Object.keys(policyProblems.value).length + Object.keys(levelProblems.value).length + (activeOwn.value > UtilBoard.PREFIX_ACTIVE_MAX ? 1 : 0));
 const errorCount = computed(() => localErrorCount.value + Object.keys(serverFields.value).filter((k) => !textProblems.value[k] && !(policyProblems.value as Record<string, unknown>)[k]).length);
 const prefixErrorCount = computed(() => Object.keys(prefixProblems.value).length + Object.keys(serverFields.value).filter((k) => k.startsWith('prefixes') || k.startsWith('commonPrefixes')).length + (activeOwn.value > UtilBoard.PREFIX_ACTIVE_MAX ? 1 : 0));
 const canSave = computed(() => (canManage.value || canSettings.value || canStaffLimit.value) && dirty.value && localErrorCount.value === 0);
@@ -956,7 +1090,13 @@ function prefixErrorOf(p: BoardPrefixForm, index: number): string {
     if (problem) return UtilBoardMessages.problem(t, problem);
     const sentAt = sentPrefixes.findIndex((s) => s.key === p.key);
     const at = sentAt >= 0 ? sentAt : index;
-    return serverFields.value[`prefixes[${at}].name`] ?? serverFields.value[`prefixes[${at}].adultOnly`] ?? serverFields.value[`prefixes[${at}].color`] ?? '';
+    return serverFields.value[`prefixes[${at}].name`] ?? serverFields.value[`prefixes[${at}].adultOnly`] ?? serverFields.value[`prefixes[${at}].color`] ?? serverFields.value[`prefixes[${at}].templateKey`] ?? '';
+}
+
+/** 공통 말머리 기본 양식의 서버 오류(`commonPrefixes[i].templateKey` — 보낸 요청 차례로 찾는다) */
+function commonTemplateErrorOf(common: BoardCommonPrefixForm['common']): string {
+    const at = sentCommons.indexOf(common);
+    return at >= 0 ? (serverFields.value[`commonPrefixes[${at}].templateKey`] ?? '') : '';
 }
 
 // ── 정책 칸 ─
@@ -1084,6 +1224,10 @@ function apply(detail: BoardDetail) {
     form.value = UtilBoard.detailFormOf(detail);
     serverFields.value = {};
     sentPrefixes = [];
+    sentCommons = [];
+    sentTemplateKeys = [];
+    suggestedTagText.value = '';
+    suggestedTagProblem.value = null;
 }
 
 function revert() {
@@ -1091,11 +1235,13 @@ function revert() {
     form.value = UtilBoard.detailFormOf(saved.value);
     serverFields.value = {};
     formError.value = '';
+    suggestedTagText.value = '';
+    suggestedTagProblem.value = null;
 }
 
 async function save() {
     if (saving.value || !canSave.value || !form.value || !saved.value) return;
-    const body = UtilBoard.toSaveRequest(form.value, saved.value.kind);
+    const body = UtilBoard.toSaveRequest(form.value, saved.value.kind, saved.value);
     if (!body) return;
     // 투자 고지는 켜기만 된다 — 새로 켜면 먼저 묻는다
     if (body.investmentNotice && !saved.value.investmentNotice) {
@@ -1105,6 +1251,8 @@ async function save() {
     formError.value = '';
     serverFields.value = {};
     sentPrefixes = [...form.value.prefixes];
+    sentCommons = form.value.commonPrefixes.filter((p) => !(p.id === null && p.common === 'TRIAL')).map((p) => p.common);
+    sentTemplateKeys = form.value.writeTemplates.map((x) => x.key);
     saving.value = true;
     const previousSlug = saved.value.slug;
     try {
@@ -1122,6 +1270,136 @@ async function save() {
     } finally {
         saving.value = false;
     }
+}
+
+// ── 글 양식 여러 개 · 말머리 기본 양식 · 추천 태그(write-templates-contract) ─
+
+/** 양식 칸 문제 — `{key}.name`·`{key}.content` → 문구(서버 규칙: 이름 1~20자·겹치지 않게, 본문 1~2,000자) */
+const templateProblems = computed(() => {
+    const out: Record<string, string> = {};
+    const list = form.value?.writeTemplates ?? [];
+    const names = new Map<string, number>();
+    for (const x of list) names.set(x.name.trim(), (names.get(x.name.trim()) ?? 0) + 1);
+    for (const x of list) {
+        const name = x.name.trim();
+        if (!name) out[`${x.key}.name`] = t('board.templateNameRequired');
+        else if ([...name].length > UtilBoard.TEMPLATE_NAME_MAX) out[`${x.key}.name`] = t('board.templateNameLength', { max: UtilBoard.TEMPLATE_NAME_MAX });
+        else if ((names.get(name) ?? 0) > 1) out[`${x.key}.name`] = t('board.templateNameDuplicate');
+        if (!x.content.trim()) out[`${x.key}.content`] = t('board.templateContentRequired');
+        else if (UtilBoard.templateProblem(x.content)) out[`${x.key}.content`] = UtilBoardMessages.problem(t, 'TEMPLATE_LENGTH');
+    }
+    return out;
+});
+const templateErrorCount = computed(() => Object.keys(templateProblems.value).length);
+/** 서버가 거절한 양식 칸 수(`writeTemplates` · `writeTemplates[i].…`) — 안내문 구획의 오류 수에 더한다 */
+const serverTemplateErrorCount = computed(() => Object.keys(serverFields.value).filter((k) => k === 'writeTemplates' || k.startsWith('writeTemplates[')).length);
+/** 양식 카드 칸의 오류 — 화면 검사 먼저, 없으면 서버 `writeTemplates[i].name|content`(보낸 요청 차례로 찾는다) */
+function templateErrorOf(key: string, part: 'name' | 'content'): string {
+    const local = templateProblems.value[`${key}.${part}`];
+    if (local) return local;
+    const at = sentTemplateKeys.indexOf(key);
+    return at >= 0 ? (serverFields.value[`writeTemplates[${at}].${part}`] ?? '') : '';
+}
+/** 양식 칸을 고치면 서버 양식 오류는 모두 지운다(차례가 바뀌어 어느 카드의 것인지 흐려진다) */
+function clearServerTemplates(): void {
+    const rest = Object.fromEntries(Object.entries(serverFields.value).filter(([k]) => k !== 'writeTemplates' && !k.startsWith('writeTemplates[')));
+    if (Object.keys(rest).length !== Object.keys(serverFields.value).length) serverFields.value = rest;
+}
+
+/** 양식 목록을 바꾼다 — 지운 양식을 고른 말머리(고유·공통)는 없음으로 */
+function updateTemplates(next: BoardWriteTemplate[]): void {
+    const f = form.value;
+    if (!f) return;
+    f.writeTemplates = next;
+    const keys = new Set(next.map((x) => x.key));
+    for (const p of f.prefixes) if (p.templateKey && !keys.has(p.templateKey)) p.templateKey = null;
+    for (const p of f.commonPrefixes) if (p.templateKey && !keys.has(p.templateKey)) p.templateKey = null;
+    clearServerTemplates();
+}
+function setTemplate(index: number, change: Partial<BoardWriteTemplate>): void {
+    if (!form.value) return;
+    updateTemplates(form.value.writeTemplates.map((x, at) => (at === index ? { ...x, ...change } : x)));
+}
+async function addTemplate(): Promise<void> {
+    if (!form.value || form.value.writeTemplates.length >= UtilBoard.TEMPLATES_MAX) return;
+    const row: BoardWriteTemplate = { key: UtilBoard.newTemplateKey(form.value.writeTemplates.map((x) => x.key)), name: '', content: '' };
+    updateTemplates([...form.value.writeTemplates, row]);
+    await nextTick();
+    document.querySelector<HTMLInputElement>(`input[name="template-name-${row.key}"]`)?.focus();
+}
+function moveTemplate(index: number, step: -1 | 1): void {
+    if (!form.value) return;
+    updateTemplates(UtilBoard.moved(form.value.writeTemplates, index, step));
+}
+function removeTemplate(index: number): void {
+    if (!form.value) return;
+    updateTemplates(form.value.writeTemplates.filter((_, at) => at !== index));
+}
+
+/** 말머리 「기본 양식」 고르기 — 없음 + 양식 이름들 */
+const prefixTemplateOptions = computed(() => [
+    { value: null as string | null, label: t('board.prefixTemplateNone') },
+    ...(form.value?.writeTemplates ?? []).map((x) => ({ value: x.key as string | null, label: t('board.prefixTemplatePicked', { name: x.name.trim() || t('board.templateUnnamed') }) })),
+]);
+function setCommonPrefixTemplate(p: BoardCommonPrefixForm, value: unknown): void {
+    p.templateKey = typeof value === 'string' ? value : null;
+    const at = sentCommons.indexOf(p.common);
+    if (at >= 0) clearServer(`commonPrefixes[${at}].templateKey`);
+}
+/** 양식 카드 아래 안내 — 이 양식을 기본으로 쓰는 말머리 이름들 */
+function templatePrefixNote(key: string): string {
+    const f = form.value;
+    if (!f) return '';
+    const names = [
+        ...f.commonPrefixes.filter((p) => !p.removed && p.templateKey === key).map((p) => t(`board.commonPrefix.${p.common}`)),
+        ...f.prefixes.filter((p) => p.templateKey === key).map((p) => p.name.trim() || t('board.prefixUnnamed')),
+    ];
+    return names.length ? t('board.templateUsedBy', { names: names.join(', ') }) : '';
+}
+
+/** 추천 태그 — 태그 쓰기(유효값)가 꺼져 있으면 흐리게(값은 그대로 둔다) */
+const tagsOn = computed(() => Boolean(form.value && saved.value && UtilBoard.effective(form.value.policy, saved.value.defaults, 'tagsEnabled')));
+const suggestedTagText = ref('');
+const suggestedTagProblem = ref<TagProblem | null>(null);
+/** 서버가 거절한 추천 태그 칸(`suggestedTags` · `suggestedTags[i]`) */
+const serverSuggestedTagErrors = computed(() => Object.entries(serverFields.value).filter(([k]) => k === 'suggestedTags' || k.startsWith('suggestedTags[')));
+const serverSuggestedTagErrorCount = computed(() => serverSuggestedTagErrors.value.length);
+const suggestedTagProblemText = computed(() => {
+    if (suggestedTagProblem.value === 'TOO_MANY') return t('board.suggestedTagsFull', { max: UtilBoard.SUGGESTED_TAGS_MAX });
+    if (suggestedTagProblem.value === 'TOO_LONG') return t('board.suggestedTagTooLong', { len: UtilTag.LEN_MAX });
+    if (suggestedTagProblem.value === 'INVALID') return t('board.suggestedTagInvalid');
+    return serverSuggestedTagErrors.value[0]?.[1] ?? '';
+});
+watch(suggestedTagText, () => {
+    suggestedTagProblem.value = null;
+});
+/** 추천 태그 목록을 바꾼다 — 서버 추천 태그 오류는 지운다 */
+function updateSuggestedTags(next: string[]): void {
+    if (!form.value) return;
+    form.value.suggestedTags = next;
+    const rest = Object.fromEntries(Object.entries(serverFields.value).filter(([k]) => k !== 'suggestedTags' && !k.startsWith('suggestedTags[')));
+    if (Object.keys(rest).length !== Object.keys(serverFields.value).length) serverFields.value = rest;
+}
+/** 태그 하나 넣기(앞 `#` 떼기·겹치면 조용히 무시 — `UtilTag`) */
+function addSuggestedTag(raw: string): void {
+    if (!raw.trim() || !form.value) return;
+    const r = UtilTag.add(form.value.suggestedTags, raw, UtilBoard.SUGGESTED_TAGS_MAX);
+    if (r.problem) {
+        suggestedTagProblem.value = r.problem;
+        return;
+    }
+    updateSuggestedTags(r.list);
+    suggestedTagText.value = '';
+}
+/** 엔터·쉼표로 넣는다(한글 조합 중 엔터는 조합을 끝내는 엔터 — 넣지 않는다) */
+function onSuggestedTagKey(event: KeyboardEvent): void {
+    if ((event.key !== 'Enter' && event.key !== ',') || event.isComposing) return;
+    event.preventDefault();
+    addSuggestedTag(suggestedTagText.value);
+}
+function removeSuggestedTag(index: number): void {
+    if (!form.value) return;
+    updateSuggestedTags(form.value.suggestedTags.filter((_, at) => at !== index));
 }
 
 // ── 말머리 ─

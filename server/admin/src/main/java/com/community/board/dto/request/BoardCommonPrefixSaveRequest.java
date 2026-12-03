@@ -14,11 +14,18 @@ package com.community.board.dto.request;
  *
  * @param common 다시 넣을 공통 말머리 키 — {@code id} 가 없을 때만 본다(앞뒤 공백·소문자 허용)
  * @param remove true 면 지운다 — {@code id} 가 있을 때만 본다
+ * @param templateKey 기본 글 양식 key(V297 — write-templates-contract). 줄이 오면 이 값으로 정한다(null·빈 글자 = 없음 — 고유 말머리와 같다), 목록에서 빠진 공통 말머리는 그대로.
+ *                    저장 뒤 그 게시판 양식에 없는 key 면 400 {@code fields.commonPrefixes[i].templateKey}
  */
-public record BoardCommonPrefixSaveRequest(String id, Boolean active, String common, Boolean remove) {
+public record BoardCommonPrefixSaveRequest(String id, Boolean active, String common, Boolean remove, String templateKey) {
+
+    /** 기본 글 양식 칸 없이(없음) */
+    public BoardCommonPrefixSaveRequest(String id, Boolean active, String common, Boolean remove) {
+        this(id, active, common, remove, null);
+    }
 
     /** 켜고 끄기만(지우기·다시 넣기 칸 없이) */
     public BoardCommonPrefixSaveRequest(String id, Boolean active) {
-        this(id, active, null, null);
+        this(id, active, null, null, null);
     }
 }

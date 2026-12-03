@@ -25,12 +25,29 @@ import java.util.List;
  *                         켜면 19금 허용도 켠 것으로 보고(성인 전용 말머리도 둘 수 있다) 그 게시판의 기존 글을 모두 19금으로 바꾼다(감사 {@code after.adultMarkedPosts}). 끄면 기존 글은 그대로
  * @param listEmoji        목록 이모지(V257 — mobile-home-list-contract, 기본 정보 묶음 {@code board.manage}). null 이면 바꾸지 않는다, 앞뒤 공백을 떼고
  *                         빈 글자({@code ""})면 지운다(저장 값 null = 게시판 이름 첫 글자), 16자(코드 포인트)를 넘거나 제어 문자가 있으면 400 {@code fields.listEmoji}
+ * @param writeTemplates   글 양식 목록(V297 — write-templates-contract, 안내문 묶음 {@code board.settings}). null 이면 바꾸지 않는다, 빈 목록이면 모두 지운다. 오면 {@code writeTemplate} 은 무시하고
+ *                         서버가 맨 앞 본문(없으면 null)으로 맞춘다. 9개 이상 400 {@code fields.writeTemplates}, 줄마다 {@code fields.writeTemplates[i].key|name|content}.
+ *                         지운 양식을 가리키던 말머리 연결은: 같은 요청의 말머리 줄이 그 key 를 보내면 400, 말머리를 보내지 않은 말머리는 서버가 없음(null)으로 정리한다
+ * @param suggestedTags    추천 태그(V297, 정책 묶음 {@code board.settings}). null 이면 바꾸지 않는다, 글 태그 규칙으로 정리(앞 # 떼기·공백 하나로)하고 띄어쓰기·대소문자만 다르면 처음 것 하나.
+ *                         모양이 틀리면 400 {@code fields.suggestedTags}({@code post.tags.invalid}), 10개 초과 {@code post.tags.tooMany}, 금지어 {@code board.suggestedTags.blocked}
  */
 public record BoardSaveRequest(String name, String nameEn, String description, String layout, Boolean viewToggle, String color, Boolean allowAdult,
                                Boolean investmentNotice, String writeLock, String introText, String writeGuideText, String writeTemplate, BoardPolicyValues policy,
                                List<BoardCommonPrefixSaveRequest> commonPrefixes, List<BoardPrefixSaveRequest> prefixes,
                                List<String> gadgetExclusions, Boolean adsHidden, String secretMode, Boolean statusEnabled, String chipPosition,
-                               String authorMode, String prefixStyle, String detailList, Boolean adultOnly, String listEmoji) {
+                               String authorMode, String prefixStyle, String detailList, Boolean adultOnly, String listEmoji,
+                               List<BoardWriteTemplateSaveRequest> writeTemplates, List<String> suggestedTags) {
+
+    /** 글 양식 목록 · 추천 태그 칸 없이(그대로) */
+    public BoardSaveRequest(String name, String nameEn, String description, String layout, Boolean viewToggle, String color, Boolean allowAdult,
+                            Boolean investmentNotice, String writeLock, String introText, String writeGuideText, String writeTemplate, BoardPolicyValues policy,
+                            List<BoardCommonPrefixSaveRequest> commonPrefixes, List<BoardPrefixSaveRequest> prefixes,
+                            List<String> gadgetExclusions, Boolean adsHidden, String secretMode, Boolean statusEnabled, String chipPosition,
+                            String authorMode, String prefixStyle, String detailList, Boolean adultOnly, String listEmoji) {
+        this(name, nameEn, description, layout, viewToggle, color, allowAdult, investmentNotice, writeLock, introText, writeGuideText, writeTemplate, policy,
+                commonPrefixes, prefixes, gadgetExclusions, adsHidden, secretMode, statusEnabled, chipPosition, authorMode, prefixStyle, detailList, adultOnly, listEmoji,
+                null, null);
+    }
 
     /** 목록 이모지 칸 없이(그대로) */
     public BoardSaveRequest(String name, String nameEn, String description, String layout, Boolean viewToggle, String color, Boolean allowAdult,

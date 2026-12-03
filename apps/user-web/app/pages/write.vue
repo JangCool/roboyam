@@ -22,6 +22,9 @@
         구입 경로(trial-group-contract 「구입 경로」·「구현 결정」 5): 게시판 `purchaseSourceMode` 가 끔이 아니면 본문 바로 아래 「어떻게 구했나요」(`PostPurchaseSourceField`) — 내 돈으로 샀어요(+ 구매 인증 사진 — 글 저장 뒤
           `POST /api/posts/{id}/purchase-proof`, 실패해도 글은 그대로 · 글 보기에서 다시) · 업체에서 받았어요 · 빌려서 써 봤어요 · 뽑힌 체험단 사용기로 쓰기(체험단 사용기 받는 게시판에 쓸 내 뽑힌 체험단이 있을 때).
           `REQUIRED` 면 필수. `/write?board=&trialParticipantId=`(내 체험단 「쓰러 가기」)로 열리면 체험단으로 고정 + 게시판 고르기도 그 게시판만(말머리 [체험단]·표시 상자는 서버가 단다).
+        글 양식 여러 개(write-templates-contract — 게시판 `writeTemplates`): 처음 본문은 맨 위 양식(없고 `writeTemplate` 만 있으면 그것 — 옛 서버). 게시판 양식이 둘 이상이면 본문 라벨 줄에 「양식」 단추 → 양식 이름 목록. 고르면 본문이 비었거나 양식 그대로면 바로, 쓴 내용이 있으면 「지금 쓴 내용이 바뀌어요」 확인 뒤 바꾼다.
+          말머리를 고르면 그 말머리의 기본 양식(`prefixes[].templateKey`)으로 — 본문이 비었거나 양식 그대로일 때만(쓴 내용이 있으면 묻지 않고 그대로). 새 글에만(고치기 화면에는 없다).
+          태그 칸은 쓴 태그 추천이 모자라면 운영자 추천 태그(`suggestedTags`)로 칩을 채운다.
         게시판 제재(board-sanction-contract): 고른 게시판에서 쓰기 제한 중이면 폼 대신 「…까지 글·댓글 쓰기가 제한돼요 · 사유 · [자세히]」. 등록 때 `403 BOARD_WRITE_RESTRICTED` 면 폼 위에 같은 안내(쓰던 글은 그대로).
         가정: 쓸 수 있는 게시판 목록은 서버가 판정해 준다(`GET /api/boards/writable` 후보). `?board` 가 쓸 수 없는 게시판이면 그 까닭을 보인다.
           금지어·작성 간격·하루 한도·같은 글 반복은 서버가 거절하고 그 문구를 폼 아래에 그대로 보인다. 저장하지 않고 나가면 확인을 묻는다.
@@ -70,7 +73,7 @@
             <ErrorState v-else-if="boardState === 'error'" :title="t('post.boardFailed')":description="boardError" retry @retry="loadBoard" />
             <PostEditorForm
                 v-else-if="board && board.viewer.canWrite"
-                v-model="form"
+                :model-value="form"
                 v-model:board-slug="selectedSlug"
                 :board="board"
                 :board-options="options"
@@ -84,6 +87,7 @@
                 :upload="uploadImage"
                 :step="formStep"
                 :paste-sources="sourcesShown"
+                @update:model-value="onFormUpdate"
                 @paste-source="onPasteSource"
                 @attempt="onAttempt"
                 @next="onStepNext"
@@ -116,6 +120,23 @@
                 <!-- 핫딜 제목 안내 — 「상품명만」 + 앞 [몰]·끝 (…원) 지우기 -->
                 <template v-if="isDeal" #titleHint>
                     <HotdealTitleHint :title="form.title" @strip="onStripTitle" />
+                </template>
+                <!-- 글 양식 고르기 — 양식이 둘 이상인 게시판만(본문 라벨 줄, 글자 수 왼쪽) -->
+                <template v-if="templateMenuShown" #contentTools>
+                    <Button
+                        type="button"
+                        :label="t('post.templateButton')"
+                        icon="pi pi-file-edit"
+                        size="small"
+                        variant="text"
+                        severity="secondary"
+                        class="px-2! py-0.5! text-xs"
+                        aria-haspopup="true"
+                        :disabled="submitting"
+                        data-testid="write-template-button"
+                        @click="toggleTemplateMenu"
+                    />
+                    <Menu ref="templateMenu" :model="templateItems" popup :pt="{ root: { class: 'min-w-48' } }" data-testid="write-template-menu" />
                 </template>
                 <template #belowContent="{ imageUpload }">
                     <!-- 구입 경로(trial-group-contract) — 게시판 「구입 경로 받기」가 끔이 아닐 때만 -->
@@ -165,7 +186,7 @@
                         :error="fieldErrors.thumbnail ?? ''"
                     />
                     <!-- 태그(post-tags-contract) — 게시판 옵션 「태그 쓰기」(`tagsEnabled`)를 켠 게시판만(비회원 글도 — 글쓰기 권한 그대로) -->
-                    <PostTagInput v-if="tagsShown" v-model="tags" :board-slug="selectedSlug" :disabled="submitting" :error="tagsError" :required="tagsRequired" />
+                    <PostTagInput v-if="tagsShown" v-model="tags" :board-slug="selectedSlug" :fallback-tags="board?.suggestedTags ?? []" :disabled="submitting" :error="tagsError" :required="tagsRequired" />
                 </template>
                 <!-- 찬반 토론 — 게시판이 글쓴이 토론을 받고(`debateEnabled`) 회원일 때만. 켜면 글과 함께 연다 -->
                 <template #extra>
@@ -179,7 +200,7 @@
 
 <script setup lang="ts">
 import type { RichImageUploader } from '#layers/rich-editor/components/RichEditor.types';
-import type { BoardDetail, BoardView, WriteBlockedReason } from '~/composables/board/api/useBoardApi.types';
+import type { BoardDetail, BoardView, BoardWriteTemplate, WriteBlockedReason } from '~/composables/board/api/useBoardApi.types';
 import type { BoardWriteRestriction } from '~/composables/board/api/useBoardStaffApi.types';
 import UtilBoardSanction from '~/utils/util-board-sanction';
 import { DEFAULT_DEBATE_SETTINGS, type DebateSettingsValues } from '~/components/board/DebateSettingsFields.types';
@@ -359,10 +380,10 @@ async function loadBoard(): Promise<void> {
         if (!detail.allowAdult && form.value.adult) form.value = { ...form.value, adult: false };
         // 본문 형식은 게시판 글 에디터 설정을 따른다 — 다르면 쓰던 본문을 바꿔 들고 간다
         const format = UtilBoard.postFormat(detail);
-        // 글 양식(게시판 `writeTemplate`) — 본문이 비었거나 앞 게시판의 양식 그대로면 이 게시판의 양식으로 바꿔 채운다(손댄 본문은 그대로 둔다)
+        // 글 양식(게시판 맨 위 양식 — 없으면 옛 `writeTemplate`) — 본문이 비었거나 앞 게시판의 양식 그대로면 이 게시판의 양식으로 바꿔 채운다(손댄 본문은 그대로 둔다)
         const untouched = !UtilPost.hasContent(form.value.content, form.value.contentFormat) || UtilPost.isUntouchedTemplate(form.value.content, appliedTemplate, form.value.contentFormat);
         if (untouched) {
-            appliedTemplate = UtilPost.templateContent(detail.writeTemplate, format);
+            appliedTemplate = UtilPost.templateContent(UtilPost.writeTemplates(detail)[0]?.content, format);
             form.value = { ...form.value, content: appliedTemplate, contentFormat: format };
         } else if (form.value.contentFormat !== format) {
             form.value = { ...form.value, content: UtilPost.convertContent(form.value.content, form.value.contentFormat, format), contentFormat: format };
@@ -374,6 +395,49 @@ async function loadBoard(): Promise<void> {
         pinLockedUntil.value = pin?.lockedUntil ?? null;
         boardState.value = pin ? 'pin' : 'error';
     }
+}
+
+/* ── 글 양식 여러 개(write-templates-contract) ── */
+/** 고른 게시판의 양식(여러 양식이 없으면 `writeTemplate` 하나) */
+const templates = computed<BoardWriteTemplate[]>(() => (board.value ? UtilPost.writeTemplates(board.value) : []));
+/** 「양식」 단추 — 양식이 둘 이상일 때만(하나면 처음에 이미 채워져 있다) */
+const templateMenuShown = computed(() => templates.value.length >= 2);
+/** PrimeVue `Menu` — 바깥 누름·Esc 로 닫는 것은 Menu 가 맡는다 */
+const templateMenu = ref<{ toggle: (event: Event) => void } | null>(null);
+const templateItems = computed(() => templates.value.map((tpl) => ({ key: tpl.key, label: tpl.name || t('post.templateDefault'), command: () => void pickTemplate(tpl) })));
+function toggleTemplateMenu(event: Event): void {
+    templateMenu.value?.toggle(event);
+}
+/** 본문이 비었거나 미리 채운 양식(또는 이 게시판의 어느 양식) 그대로인가 — 양식을 바꿔 끼워도 쓴 것을 잃지 않는가 */
+function bodyUntouched(): boolean {
+    const { content, contentFormat } = form.value;
+    if (!UtilPost.hasContent(content, contentFormat)) return true;
+    if (UtilPost.isUntouchedTemplate(content, appliedTemplate, contentFormat)) return true;
+    return templates.value.some((tpl) => UtilPost.isUntouchedTemplate(content, UtilPost.templateContent(tpl.content, contentFormat), contentFormat));
+}
+/** 양식 하나로 본문을 채운다(게시판 글 에디터 형식으로) */
+function applyTemplate(tpl: BoardWriteTemplate): void {
+    if (!board.value) return;
+    const format = UtilBoard.postFormat(board.value);
+    appliedTemplate = UtilPost.templateContent(tpl.content, format);
+    form.value = { ...form.value, content: appliedTemplate, contentFormat: format };
+}
+/** 「양식」 목록에서 골랐다 — 쓴 내용이 있으면 바뀐다고 묻는다 */
+async function pickTemplate(tpl: BoardWriteTemplate): Promise<void> {
+    if (!bodyUntouched()) {
+        const ok = await confirm({ title: t('post.templateReplaceTitle', { name: tpl.name || t('post.templateDefault') }), message: t('post.templateReplaceMessage'), confirmLabel: t('post.templateReplaceConfirm'), tone: 'danger' });
+        if (!ok) return;
+    }
+    applyTemplate(tpl);
+}
+/** 폼 값이 바뀌었다 — 말머리를 새로 골랐으면 그 말머리의 기본 양식으로(본문이 비었거나 양식 그대로일 때만, 묻지 않는다) */
+function onFormUpdate(next: PostFormValues): void {
+    const prefixChanged = next.prefixId !== form.value.prefixId;
+    form.value = next;
+    if (!prefixChanged || !next.prefixId || !board.value) return;
+    const key = board.value.prefixes.find((p) => p.id === next.prefixId)?.templateKey;
+    const tpl = key ? templates.value.find((x) => x.key === key) : undefined;
+    if (tpl && bodyUntouched()) applyTemplate(tpl);
 }
 
 watch(selectedSlug, () => void loadBoard());

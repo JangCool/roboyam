@@ -199,4 +199,9 @@ export default {
     statusActorOperator: '운영자',
     statusActorBoardStaff: '게시판 운영진',
     statusActorGroupStaff: '소모임 운영진',
+    templateButton: '양식',
+    templateDefault: '기본',
+    templateReplaceTitle: '「{name}」 양식으로 바꿀까요?',
+    templateReplaceMessage: '지금 쓴 내용이 바뀌어요.',
+    templateReplaceConfirm: '바꾸기',
 };

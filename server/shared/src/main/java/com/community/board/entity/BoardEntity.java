@@ -1,6 +1,7 @@
 package com.community.board.entity;
 
 import com.community.board.dto.BoardPolicyValues;
+import com.community.board.dto.WriteTemplate;
 import com.community.board.service.BoardFields;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -11,6 +12,8 @@ import java.util.List;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 게시판 — V42__boards.sql 의 {@code boards}. ID 는 Snowflake(앱 발급)라 새 행은 {@code persist()} 로 넣는다.
@@ -21,6 +24,10 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "boards")
 @DynamicUpdate
 public class BoardEntity {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final TypeReference<List<WriteTemplate>> TEMPLATE_LIST = new TypeReference<>() {
+    };
 
     @Id
     private Long id;
@@ -58,7 +65,14 @@ public class BoardEntity {
     private String writeLock;
     private String introText;
     private String writeGuideText;
+    /** 글 양식 한 칸(V153) — 호환용. 늘 {@link #writeTemplates} 의 맨 앞 본문(없으면 NULL)으로 맞춘다({@link #changeWriteTemplates}) */
     private String writeTemplate;
+    /** 글 양식 목록(V297) JSON 배열 {@code [{key,name,content}]} — 정본. 순서 = 보이는 순서, 맨 앞 = 새 글 기본 */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String writeTemplates = "[]";
+    /** 추천 태그(V297) — 글 태그 규칙으로 정리한 값, 최대 10개(적은 차례) */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private String[] suggestedTags = new String[0];
     @JdbcTypeCode(SqlTypes.ARRAY)
     private String[] gadgetExclusions = new String[0];
 
@@ -205,9 +219,16 @@ public class BoardEntity {
         this.writeGuideText = writeGuideText;
     }
 
-    /** 글 양식을 바꾼다(새 글 본문에 미리 채우는 평문, null = 없음) */
-    public void changeWriteTemplate(String writeTemplate) {
-        this.writeTemplate = writeTemplate;
+    /** 글 양식 목록을 바꾼다(검사를 마친 값, null = 빈 목록) — 호환 칸 {@code write_template} 은 맨 앞 본문(없으면 null)으로 맞춘다 */
+    public void changeWriteTemplates(List<WriteTemplate> templates) {
+        List<WriteTemplate> list = templates == null ? List.of() : List.copyOf(templates);
+        this.writeTemplates = JSON.writeValueAsString(list);
+        this.writeTemplate = list.isEmpty() ? null : list.get(0).content();
+    }
+
+    /** 추천 태그를 바꾼다(정리를 마친 값, null = 없음) */
+    public void changeSuggestedTags(List<String> tags) {
+        this.suggestedTags = tags == null ? new String[0] : tags.toArray(String[]::new);
     }
 
     /** 가젯 노출 금지를 바꾼다(enum 순서·중복 없이 저장) */
@@ -387,6 +408,19 @@ public class BoardEntity {
 
     public String getWriteTemplate() {
         return writeTemplate;
+    }
+
+    /** 글 양식 목록(V297, 순서대로) — 없으면 빈 목록 */
+    public List<WriteTemplate> getWriteTemplates() {
+        if (writeTemplates == null || writeTemplates.isBlank()) {
+            return List.of();
+        }
+        return List.copyOf(JSON.readValue(writeTemplates, TEMPLATE_LIST));
+    }
+
+    /** 추천 태그(V297, 적은 차례) — 없으면 빈 목록 */
+    public List<String> getSuggestedTags() {
+        return suggestedTags == null ? List.of() : List.of(suggestedTags);
     }
 
     public String getWriteGuideText() {

@@ -1,5 +1,6 @@
 package com.community.installation.service;
 
+import com.community.board.dto.WriteTemplate;
 import com.community.installation.dto.TablePack;
 import com.community.installation.repository.master.TablePackRepository;
 import com.community.zconfiguration.jpa.IsolatedSideWork;
@@ -39,6 +40,9 @@ public class PresetStructureApplier {
     /** 스냅숏에서 루트 운영자 자리 */
     static final String ROOT_MARK = "$ROOT";
     private static final String ROLE_PERMISSIONS = "role_permissions";
+    private static final String BOARDS = "boards";
+    private static final String WRITE_TEMPLATE = "write_template";
+    private static final String WRITE_TEMPLATES = "write_templates";
 
     private final TablePackRestorer restorer;
     private final TablePackRepository tables;
@@ -56,7 +60,7 @@ public class PresetStructureApplier {
         String root = Long.toString(rootOperatorId);
         String at = now.truncatedTo(ChronoUnit.MICROS).toString();
         List<TablePackRepository.PermissionRow> permissions = InstallPermissions.catalog();
-        TablePack pack = withoutUnknownPermissions(presetId, snapshot, permissions);
+        TablePack pack = withLegacyWriteTemplates(withoutUnknownPermissions(presetId, snapshot, permissions));
         return sideWork.run("preset-structure", () -> {
             try {
                 // 운영자 역할의 권한 줄(role_permissions)은 권한 카탈로그(permissions)를 가리킨다 — 카탈로그는 관리자 서버가 뜰 때 채우므로 설치 때(관리자 서버 전)엔 비어 있다
@@ -81,6 +85,43 @@ public class PresetStructureApplier {
                 throw e;
             }
         }, false);
+    }
+
+    /**
+     * 글 양식 목록 칸({@code boards.write_templates}, V297)이 없는 옛 스냅숏 — 칸을 더하고 게시판마다 예전 글 양식 한 칸({@code write_template})을 양식 하나(「기본」)로 옮긴다
+     * (V297 마이그레이션과 같은 모양 — 없으면 빈 목록). 추천 태그·말머리 기본 양식은 칸이 없으면 DB 기본값(빈 목록·없음)이 된다. 칸이 있는 스냅숏은 그대로.
+     */
+    static TablePack withLegacyWriteTemplates(TablePack snapshot) {
+        boolean legacy = snapshot.tables().stream()
+                .anyMatch(t -> BOARDS.equals(t.table()) && !t.columns().containsKey(WRITE_TEMPLATES) && t.columns().containsKey(WRITE_TEMPLATE));
+        if (!legacy) {
+            return snapshot;
+        }
+        List<TablePack.Table> tables = new ArrayList<>();
+        for (TablePack.Table table : snapshot.tables()) {
+            if (!BOARDS.equals(table.table()) || table.columns().containsKey(WRITE_TEMPLATES) || !table.columns().containsKey(WRITE_TEMPLATE)) {
+                tables.add(table);
+                continue;
+            }
+            LinkedHashMap<String, String> columns = new LinkedHashMap<>(table.columns());
+            columns.put(WRITE_TEMPLATES, "jsonb");
+            List<Map<String, Object>> rows = new ArrayList<>();
+            for (Map<String, Object> row : table.rows()) {
+                Map<String, Object> out = new LinkedHashMap<>(row);
+                Object content = row.get(WRITE_TEMPLATE);
+                out.put(WRITE_TEMPLATES, content == null ? List.of() : WriteTemplate.fromLegacy(content.toString()).stream()
+                        .map(t -> {
+                            Map<String, Object> item = new LinkedHashMap<>();
+                            item.put("key", t.key());
+                            item.put("name", t.name());
+                            item.put("content", t.content());
+                            return item;
+                        }).toList());
+                rows.add(out);
+            }
+            tables.add(new TablePack.Table(table.table(), table.mode(), table.key(), columns, rows, table.late()));
+        }
+        return new TablePack(snapshot.format(), snapshot.preset(), snapshot.exportedAt(), snapshot.source(), tables);
     }
 
     /**

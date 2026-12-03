@@ -29,4 +29,5 @@ export default {
     suggestPopular: 'Popular tags on this board',
     suggestAdd: 'Add tag {name}',
     suggestReplaced: 'Added as the existing tag “#{name}” (only spacing or case differed)',
+    suggestPicked: 'Suggested tags',
 };
