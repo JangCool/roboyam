@@ -383,7 +383,7 @@ async function loadBoard(): Promise<void> {
         // 글 양식(게시판 맨 위 양식 — 없으면 옛 `writeTemplate`) — 본문이 비었거나 앞 게시판의 양식 그대로면 이 게시판의 양식으로 바꿔 채운다(손댄 본문은 그대로 둔다)
         const untouched = !UtilPost.hasContent(form.value.content, form.value.contentFormat) || UtilPost.isUntouchedTemplate(form.value.content, appliedTemplate, form.value.contentFormat);
         if (untouched) {
-            appliedTemplate = UtilPost.templateContent(UtilPost.writeTemplates(detail)[0]?.content, format);
+            appliedTemplate = UtilPost.templateContent(UtilPost.writeTemplates(detail)[0]?.content, format, UtilBoard.postEditor(detail) === 'ADVANCED');
             form.value = { ...form.value, content: appliedTemplate, contentFormat: format };
         } else if (form.value.contentFormat !== format) {
             form.value = { ...form.value, content: UtilPost.convertContent(form.value.content, form.value.contentFormat, format), contentFormat: format };
@@ -413,13 +413,13 @@ function bodyUntouched(): boolean {
     const { content, contentFormat } = form.value;
     if (!UtilPost.hasContent(content, contentFormat)) return true;
     if (UtilPost.isUntouchedTemplate(content, appliedTemplate, contentFormat)) return true;
-    return templates.value.some((tpl) => UtilPost.isUntouchedTemplate(content, UtilPost.templateContent(tpl.content, contentFormat), contentFormat));
+    return templates.value.some((tpl) => UtilPost.isUntouchedTemplate(content, UtilPost.templateContent(tpl.content, contentFormat, UtilBoard.postEditor(board.value) === 'ADVANCED'), contentFormat));
 }
 /** 양식 하나로 본문을 채운다(게시판 글 에디터 형식으로) */
 function applyTemplate(tpl: BoardWriteTemplate): void {
     if (!board.value) return;
     const format = UtilBoard.postFormat(board.value);
-    appliedTemplate = UtilPost.templateContent(tpl.content, format);
+    appliedTemplate = UtilPost.templateContent(tpl.content, format, UtilBoard.postEditor(board.value) === 'ADVANCED');
     form.value = { ...form.value, content: appliedTemplate, contentFormat: format };
 }
 /** 「양식」 목록에서 골랐다 — 쓴 내용이 있으면 바뀐다고 묻는다 */
