@@ -62,7 +62,9 @@ import org.springframework.web.multipart.MultipartFile;
  *
  * <ul>
  *   <li><b>만들기</b>: 주소 1~10줄(앞뒤 공백을 떼고 빈 줄·겹친 줄은 한 번만 — 그래도 0줄이거나 10줄을 넘으면 {@code fields.urls}), 줄마다 {@code http(s)} ≤1000자
- *       ({@code fields."urls[i]"}), 게시판은 켜진 핫딜 게시판({@code fields.boardId}). 줄마다 만드는 중 초안 → 커밋 뒤 만드는 일({@link HotdealUrlDraftWorker}).</li>
+ *       ({@code fields."urls[i]"}), 게시판은 켜진 핫딜 게시판({@code fields.boardId}). 줄마다 만드는 중 초안 → 커밋 뒤 만드는 일({@link HotdealUrlDraftWorker}).
+ *       쿠팡 파트너스 HTML 코드 줄({@code snippets} — 주소 줄과 합쳐 1~10건, 같은 주소는 코드 줄로 한 번만)은 제목·외부 그림 주소를 초안에 담아 두고 만드는 일이 페이지를
+ *       읽지 않고 체인 판정·그림 사본만 한다({@link HotdealUrlDraftReader#readSnippet}).</li>
  *   <li><b>고치기</b>({@code PUT}): 검수 대기만(아니면 409 {@code HOTDEAL_DRAFT_STATE_CHANGED}). 칸의 모양·길이만 보고({@code fields."deal.*"}) 업무 검사는 게시 때 한다.</li>
  *   <li><b>게시</b>: 검수 대기 · 확인 셋({@code fields.checks}) · 딜 칸은 회원 핫딜과 같은 검사({@link DealFieldRules}, 링크는 초안이 따라간 체인을 지금 규칙으로 다시 판정) ·
  *       제목·소개·말머리는 공개 글쓰기와 같은 판정({@link HotdealDraftPostWriter}). 회원 하루 핫딜 수·같은 몰 간격은 보지 않고 이 화면의 하루 상한(한국 시각 하루, 게시 건수 —
@@ -178,7 +180,11 @@ public class HotdealUrlDraftAdminService {
                 urls.add(url);
             }
         }
-        if (urls.isEmpty() || urls.size() > LINES_MAX) {
+        Map<String, HotdealUrlDraftEntity.Snippet> snippets = snippets(body == null ? null : body.snippets(), fields);
+        urls.removeAll(snippets.keySet()); // 같은 주소가 둘 다에 있으면 코드 줄로 한 번만(쿠팡처럼 페이지를 못 읽는 몰이 실패하지 않게)
+        int total = urls.size() + snippets.size();
+        boolean snippetErrors = fields.keySet().stream().anyMatch(k -> k.startsWith("snippets["));
+        if ((total == 0 && !snippetErrors) || total > LINES_MAX) {
             fields.put("urls", new MessageRef("hotdeal.draft.urls.count", LINES_MAX));
         } else {
             int i = 0;
@@ -210,10 +216,59 @@ public class HotdealUrlDraftAdminService {
                 out.add(row);
                 made.add(row.getId());
             }
+            for (Map.Entry<String, HotdealUrlDraftEntity.Snippet> s : snippets.entrySet()) {
+                String url = s.getKey();
+                HotdealUrlDraftEntity row = HotdealUrlDraftEntity.generatingFromSnippet(ids.nextId(), url, DealHosts.hostOf(url), board.id(), actor.operatorId(),
+                        s.getValue(), now.plus(tick++, ChronoUnit.MICROS));
+                drafts.persist(row);
+                out.add(row);
+                made.add(row.getId());
+            }
             worker.startAfterCommit(made);
             return out;
         });
         return readTx.execute(status -> views(rows, settingsStore.urlDraft().authorMemberId()));
+    }
+
+    /**
+     * 쿠팡 파트너스 HTML 코드 줄 — 주소 → 원본 값(제목·그림이 둘 다 없어도 코드 줄 — 페이지를 읽지 않는다). 칸 오류는 보낸 목록의 차례로 {@code fields."snippets[i].url"}(http(s) ≤1000자 아님)·
+     * {@code fields."snippets[i].imageUrl"}(https ≤1000자 아님). 제목은 오류 없이 다듬어 글 제목 최대 길이({@link ContentRules#TITLE_MAX})로 자른다.
+     * 같은 주소는 처음 줄만 남긴다.
+     */
+    private static Map<String, HotdealUrlDraftEntity.Snippet> snippets(List<HotdealUrlDraftRequest.Snippet> raw, Map<String, MessageRef> fields) {
+        Map<String, HotdealUrlDraftEntity.Snippet> out = new LinkedHashMap<>();
+        if (raw == null) {
+            return out;
+        }
+        for (int i = 0; i < raw.size(); i++) {
+            HotdealUrlDraftRequest.Snippet s = raw.get(i);
+            String url = s == null || s.url() == null ? "" : s.url().strip();
+            boolean bad = false;
+            if (url.isEmpty() || url.length() > DealHosts.URL_MAX || !DealHosts.isHttpUrl(url)) {
+                fields.put("snippets[" + i + "].url", new MessageRef("hotdeal.productUrl.invalid", DealHosts.URL_MAX));
+                bad = true;
+            }
+            String imageUrl = s == null ? null : blankToNull(s.imageUrl());
+            if (imageUrl != null && (imageUrl.length() > HotdealUrlDraftEntity.IMAGE_URL_MAX || !imageUrl.regionMatches(true, 0, "https://", 0, 8)
+                    || !DealHosts.isHttpUrl(imageUrl))) {
+                fields.put("snippets[" + i + "].imageUrl", new MessageRef("hotdeal.draft.snippet.imageUrl", HotdealUrlDraftEntity.IMAGE_URL_MAX));
+                bad = true;
+            }
+            if (bad || out.containsKey(url)) {
+                continue;
+            }
+            out.put(url, new HotdealUrlDraftEntity.Snippet(snippetTitle(s.title()), imageUrl));
+        }
+        return out;
+    }
+
+    /** 코드의 상품 이름 — 줄바꿈을 띄어쓰기로, 앞뒤 공백을 떼고 글 제목 최대 길이로(글자 단위) 자른다. 비면 null */
+    static String snippetTitle(String raw) {
+        String t = ContentRules.normalize(raw).replace('\n', ' ').strip();
+        if (t.isEmpty()) {
+            return null;
+        }
+        return t.codePointCount(0, t.length()) > ContentRules.TITLE_MAX ? t.substring(0, t.offsetByCodePoints(0, ContentRules.TITLE_MAX)).strip() : t;
     }
 
     // ── 고치기 ────────────────────────────────────────────────────────────

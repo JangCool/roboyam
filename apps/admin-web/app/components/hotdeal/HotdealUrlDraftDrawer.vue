@@ -69,6 +69,8 @@
                 <span class="flex flex-col gap-0.5">
                     <b class="font-semibold">{{ t('hotdealDraft.failedTitle') }}</b>
                     <span>{{ draft.failure?.message }}</span>
+                    <!-- 쿠팡은 서버 요청을 봇으로 막는다(403) — 파트너스 HTML 코드로 넣으면 페이지를 읽지 않고 만든다 -->
+                    <span v-if="UtilHotdealUrlDraft.coupangFetchFailed(draft)">{{ t('hotdealDraft.coupangFetchHint') }}</span>
                 </span>
             </Message>
 

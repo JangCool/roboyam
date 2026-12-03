@@ -7,9 +7,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 주소로 핫딜 쓰기 초안 한 건 — {@code hotdeal_url_drafts}(shared V295, docs/features/hotdeal-url-draft-contract.md). 운영자가 붙인 상품 주소 한 줄이다.
@@ -29,6 +34,7 @@ public class HotdealUrlDraftEntity {
     public static final int STORE_NAME_MAX = 100;
     public static final int NOTE_MAX = 300;
     public static final int BODY_MAX = 20_000;
+    public static final int IMAGE_URL_MAX = 1000;
 
     @Id
     private Long id;
@@ -74,6 +80,10 @@ public class HotdealUrlDraftEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private String publishChecks;
 
+    /** 쿠팡 파트너스 HTML 코드 줄의 원본 값(shared V296) — {@code {"title":…,"imageUrl":…}}, 일반 주소 줄은 null */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String snippet;
+
     protected HotdealUrlDraftEntity() {
     }
 
@@ -107,6 +117,49 @@ public class HotdealUrlDraftEntity {
         e.createdAt = now;
         e.updatedAt = now;
         return e;
+    }
+
+    /**
+     * 쿠팡 파트너스 HTML 코드 줄의 원본 값(hotdeal-url-draft-contract 「쿠팡 파트너스 HTML 코드 붙여넣기」) — {@code snippet}(jsonb, shared V296) 칸에
+     * {@code {"title":…,"imageUrl":…}} 로 담는다. 만든 뒤에도 지우지 않는다(다시 시도해도 코드 줄로 만든다). 응답에는 내보내지 않는다.
+     *
+     * @param title    상품 이름(없으면 null)
+     * @param imageUrl 외부 그림 주소(https, 없으면 null) — 만드는 일이 우리 서버 OG 사본으로 복사한다
+     */
+    public record Snippet(String title, String imageUrl) {
+    }
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    /** 쿠팡 파트너스 HTML 코드 한 줄 — 만드는 중으로(원본 값을 담아 둔다. 제목·그림이 둘 다 없어도 코드 줄이다 — 페이지를 읽지 않는다) */
+    public static HotdealUrlDraftEntity generatingFromSnippet(long id, String sourceUrl, String productHost, long boardId, long operatorId, Snippet snippet,
+                                                              Instant now) {
+        HotdealUrlDraftEntity e = generating(id, sourceUrl, productHost, boardId, operatorId, now);
+        Map<String, Object> value = new LinkedHashMap<>();
+        value.put("title", snippet.title());
+        value.put("imageUrl", snippet.imageUrl());
+        e.snippet = JSON.writeValueAsString(value);
+        return e;
+    }
+
+    /** 코드 줄의 원본 값(일반 주소 줄은 null) — 상태와 무관하게 칸 그대로 */
+    public Snippet snippet() {
+        if (snippet == null) {
+            return null;
+        }
+        try {
+            JsonNode node = JSON.readTree(snippet);
+            if (node == null || !node.isObject()) {
+                return null;
+            }
+            return new Snippet(text(node.get("title")), text(node.get("imageUrl")));
+        } catch (JacksonException e) {
+            return null;
+        }
+    }
+
+    private static String text(JsonNode node) {
+        return node == null || !node.isString() || node.asString().isBlank() ? null : node.asString();
     }
 
     /** 만들기 끝 — 검수 대기(가격을 못 읽었으면 딜가 null, AI 가 실패했으면 소개 빈칸) */

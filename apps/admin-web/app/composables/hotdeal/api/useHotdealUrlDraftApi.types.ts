@@ -101,9 +101,24 @@ export interface UrlDraftListView {
     autoExpireDays: number;
 }
 
+/**
+ * 쿠팡 파트너스 등 「이미지+텍스트 HTML 코드」에서 화면이 풀어낸 한 건 — `<a href>` + 안의 `<img src·alt>`(`<iframe src>` 꼴이면 주소만).
+ * 서버는 링크의 리디렉션 체인 판정만 하고 상품 페이지를 읽지 않는다(못 읽어도 실패 아님) — 제목 = `title`, 그림 = `imageUrl` 의 우리 서버 사본, 가격은 비운다.
+ */
+export interface UrlDraftSnippet {
+    /** `<a href>`(또는 `<iframe src>`) — http(s) 만 */
+    url: string;
+    /** 안의 `<img alt>`, 없으면 링크 글자 · 비면 null(서버가 앞뒤 공백 정리·최대 길이로 자른다) */
+    title: string | null;
+    /** 안의 `<img src>` — https 만(`//` 로 시작하면 `https:` 를 붙인다), 아니면 null */
+    imageUrl: string | null;
+}
+
 export interface UrlDraftCreateRequest {
-    /** 한 줄에 하나, 앞뒤 공백을 떼고 겹친 줄을 뺀 주소(최대 `UtilHotdealUrlDraft.LINES_MAX`) */
+    /** 한 줄에 하나, 앞뒤 공백을 떼고 겹친 줄을 뺀 주소 — `snippets` 와 합쳐 최대 `UtilHotdealUrlDraft.LINES_MAX`건 */
     urls: string[];
+    /** HTML 코드에서 풀어낸 건(`urls` 와 같은 주소는 없다) — 없으면 보내지 않는다 */
+    snippets?: UrlDraftSnippet[];
     boardId: string;
 }
 

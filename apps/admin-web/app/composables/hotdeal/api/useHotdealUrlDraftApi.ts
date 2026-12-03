@@ -15,8 +15,9 @@ import type {
  * 서버 `HotdealUrlDraftAdminController`·`HotdealUrlDraftAdminService`(계약 `docs/features/hotdeal-url-draft-contract.md`). 권한: 조회 `hotdeal.read`, 나머지 `hotdeal.manage`.
  *   - `GET    /api/admin/hotdeal-url-drafts/boards` → 올릴 수 있는 핫딜 게시판(켜짐 · 종류 DEAL)과 켜진 말머리(성인 전용 제외)
  *   - `GET    /api/admin/hotdeal-url-drafts` → `UrlDraftListView`(최근 만든 순 최대 200건 · 탭별 건수는 전체 · 오늘 게시 수 / 하루 상한)
- *   - `POST   /api/admin/hotdeal-url-drafts` `{ urls[1~10], boardId }` → **201** 만드는 중 줄들(서버가 커밋 뒤 비동기로 읽고 PENDING/FAILED 로 바꾼다).
- *     칸 오류 `fields.urls`(줄 수) · `fields."urls[i]"`(앞뒤 공백을 떼고 겹친 줄을 뺀 i번째 주소) · `fields.boardId`
+ *   - `POST   /api/admin/hotdeal-url-drafts` `{ urls, snippets?, boardId }`(`urls` + `snippets` 합쳐 1~10건) → **201** 만드는 중 줄들(서버가 커밋 뒤 비동기로 읽고 PENDING/FAILED 로 바꾼다).
+ *     `snippets` = HTML 코드에서 풀어낸 `{ url, title, imageUrl }`(쿠팡처럼 페이지 읽기를 막는 몰 — 링크 판정만 하고 페이지는 읽지 않는다).
+ *     칸 오류 `fields.urls`(건수) · `fields."urls[i]"`(앞뒤 공백을 떼고 겹친 줄을 뺀 i번째 주소) · `fields."snippets[i].url|title|imageUrl"` · `fields.boardId`
  *   - `PUT    /api/admin/hotdeal-url-drafts/{id}` `UrlDraftDeal` → 고친 칸 저장(검수 대기만, 아니면 `409 HOTDEAL_DRAFT_STATE_CHANGED`). 칸 모양·길이만 본다(`fields."deal.*"`)
  *   - `POST   /api/admin/hotdeal-url-drafts/{id}/publish` `{ deal, checks }` → 운영자 회원 계정 이름으로 핫딜 글 게시. 회원 하루 글 수·같은 몰 간격 대신 하루 상한(`429 HOTDEAL_DRAFT_DAILY_LIMIT`).
  *     딜 칸은 회원 핫딜과 같은 검사(`DealFieldRules` — `fields."deal.*"`, 링크 다시 판정은 `fields."deal.productUrl"`) · 확인 셋(`fields.checks`) · 게시판(`fields.boardId`) ·
