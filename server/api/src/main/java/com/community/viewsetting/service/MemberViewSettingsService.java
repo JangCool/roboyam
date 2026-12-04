@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
  * (원본 community {@code docs/api-profile.md} {@code GET·PUT /api/me/settings}, 칸 셋).
  *
  * <ul>
- *   <li>읽기는 행을 만들지 않는다 — 행이 없으면 기본값({@code AUTO}·PC {@code 100}·휴대폰 {@code 110}·{@code OLDEST}).</li>
+ *   <li>읽기는 행을 만들지 않는다 — 행이 없으면 기본값({@code DARK}·PC {@code 100}·휴대폰 {@code 110}·{@code OLDEST}).</li>
  *   <li>저장은 세 칸을 통째로 덮는다(휴대폰 글자 크기·메뉴 위치·제목 굵게·다크 종류는 빠지면 그대로, 새 행이면 기본값). 틀린 칸은 한꺼번에 {@code 400 VALIDATION}(아무것도 저장하지 않는다). 기본값과 같은 값을 저장해도 행이 생긴다.</li>
  *   <li>서버는 값만 저장하고 적용은 화면 몫이다. 읽기 취향이라 이메일 인증 전·정지 중에도 쓸 수 있다(제한 검사 없음).</li>
  *   <li>저장은 회원 행을 잠근 뒤 만들거나 고친다(같은 회원의 동시 저장을 줄 세운다). 탈퇴한 계정이면 {@code 401}.</li>

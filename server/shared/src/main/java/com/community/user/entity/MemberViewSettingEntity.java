@@ -19,8 +19,8 @@ import org.hibernate.annotations.DynamicUpdate;
 @DynamicUpdate
 public class MemberViewSettingEntity {
 
-    /** 행이 없을 때의 기본값 — 회원 보기 설정(api {@code ViewSettingsPolicy})과 관리자 회원 상세(admin)가 같이 쓴다 */
-    public static final String DEFAULT_THEME = "AUTO";
+    /** 행이 없을 때의 기본값 — 회원 보기 설정(api {@code ViewSettingsPolicy})과 관리자 회원 상세(admin)가 같이 쓴다. 야간 모드는 다크(사용자 2026-12-04 「다크모드를 기본으로」 — user-web {@code UtilViewSettings.DEFAULTS} 와 같게) */
+    public static final String DEFAULT_THEME = "DARK";
     /** PC 기본 100, 휴대폰 기본 110 — 사용자 2026-11-11 */
     public static final int DEFAULT_TEXT_SCALE = 100;
     public static final int DEFAULT_TEXT_SCALE_MOBILE = 110;

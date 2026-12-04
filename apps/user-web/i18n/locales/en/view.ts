@@ -7,7 +7,7 @@ export default {
     loadFailed: 'Couldn’t load view settings',
     sectionScreen: 'Screen',
     theme: 'Dark mode',
-    themeHint: 'Auto follows your device on PC and stays light on phones. You can also choose yourself',
+    themeHint: 'Dark is the default. Auto follows your device on PC and stays light on phones. You can also choose yourself',
     themeAuto: 'Auto',
     themeLight: 'Light',
     themeDark: 'Dark',
