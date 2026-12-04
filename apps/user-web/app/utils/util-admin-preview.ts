@@ -28,6 +28,10 @@ export interface AdminPreviewGadgetConfig {
     thumbnails?: boolean;
     /** 핫딜 새 글 N(`HOT_DEALS` — 기본 켬) */
     newBadge?: boolean;
+    /** 핫딜 광고 핫딜 위에 보이기(`HOT_DEALS` — 기본 끔) */
+    adTop?: boolean;
+    /** 핫딜 줄 날짜 보이기(`HOT_DEALS` — 기본 켬) */
+    dates?: boolean;
     rowStyle?: string;
     columns?: number | 'AUTO';
     thumbnail?: string;
@@ -40,6 +44,9 @@ export interface AdminPreviewGadgetConfig {
     /** 글 목록 — 추천 표시 · 두 줄 줄 여백 · 모바일 쪽 넘기기(쪽 수 · 쪽당 글 수) */
     likes?: string;
     rowSpacing?: string;
+    /** 글 목록 — 줄 사진 모양 · 말머리 자리 */
+    thumbShape?: string;
+    prefixPlace?: string;
     mobilePages?: number;
     mobilePageSize?: number;
     thumbs?: string;
@@ -47,6 +54,7 @@ export interface AdminPreviewGadgetConfig {
     showAuthor?: boolean;
     /** 하이라이트 — 좁은 칸 모양 */
     narrow?: string;
+    /** 바로가기 `PILL`·`TAB` · 공구 `CAROUSEL`·`SPREAD` */
     shape?: string;
     items?: { label: string; kind: string; value: string | null }[];
     text?: string;

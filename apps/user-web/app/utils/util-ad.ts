@@ -8,7 +8,7 @@ import type {
     PostInlinePosition,
     WingScreen,
 } from '~/composables/ad/api/usePublicAdApi.types';
-import type { AdFallback, AdGadgetData, AdPlacement } from '~/composables/ad/usePublicAds.types';
+import type { AdFallback, AdGadgetData, AdPlacement, HotdealGadgetAds } from '~/composables/ad/usePublicAds.types';
 import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
 
 export interface AdFrame {
@@ -120,6 +120,9 @@ export default class UtilAd {
 
     static readonly WING = WING;
 
+    /** 핫딜 게시판 상단(`HOTDEAL_TOP`)에 한 번에 보이는 광고 수 — 게시판 첫 쪽(`AdHotdealPlacement`)과 핫딜 가젯 「광고 핫딜 위에 보이기」가 같은 값을 쓴다 */
+    static readonly HOTDEAL_TOP_COUNT = 2;
+
     static isBanner(type: string): type is BannerAdType {
         return (BANNER_TYPES as readonly string[]).includes(type);
     }
@@ -212,6 +215,18 @@ export default class UtilAd {
     static gadgetTypes(gadgets: readonly Pick<Gadget, 'type' | 'config'>[]): PublicAdType[] {
         const want = new Set(gadgets.map(UtilAd.gadgetSlotType).filter((t): t is PublicAdType => t !== null));
         return TYPES.filter((t) => want.has(t));
+    }
+
+    /** 핫딜 가젯(`HOT_DEALS`)이 「광고 핫딜 위에 보이기」(`adTop`)를 켰는가 — 로그인 안내만 그리는 가젯·숨긴 가젯은 부르지 않는다 */
+    static wantsHotdealTop(gadget: Pick<Gadget, 'type' | 'config' | 'locked' | 'hidden'>): boolean {
+        return gadget.type === 'HOT_DEALS' && obj(gadget.config).adTop === true && !gadget.locked && gadget.hidden !== true;
+    }
+
+    /** 핫딜 가젯 `data.topAds`(화면이 채운다 — `useAdGadgets`). 칸이 없으면 null(광고 줄 없음), `ads` null 은 받는 중 */
+    static hotdealGadgetAds(data: unknown): HotdealGadgetAds | null {
+        const top = obj(obj(data).topAds);
+        if (top.placement === undefined) return null;
+        return { ads: Array.isArray(top.ads) ? (top.ads as PublicAd[]) : null, placement: PLACEMENTS.find((p) => p === top.placement) ?? 'HOME' };
     }
 
     /** 광고 가젯의 `data` 는 화면이 채운다(`useAdGadgets`) — 모양이 아니면 받는 중 */

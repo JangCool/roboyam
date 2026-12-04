@@ -65,6 +65,9 @@ const POST_LEADS: readonly HomePostLead[] = ['NONE', 'HERO', 'THUMB'];
 /** 글 목록 추천 표시 · 줄 간격 — 서버 `GadgetConfigs.LIKES_STYLES`·`ROW_SPACINGS`(home-news-contract) */
 const LIKES_STYLES: readonly HomePostLikes[] = ['TEXT', 'ICON', 'LEAD'];
 const ROW_SPACINGS: readonly ('NORMAL' | 'TIGHT')[] = ['NORMAL', 'TIGHT'];
+/** 글 목록 줄 사진 모양 · 말머리 자리 — 서버 `GadgetConfigs.THUMB_SHAPES`·`PREFIX_PLACES`(알뜰구매 회원장터 2026-12-04) */
+const THUMB_SHAPES: readonly ('WIDE' | 'SQUARE')[] = ['WIDE', 'SQUARE'];
+const PREFIX_PLACES: readonly ('TITLE' | 'META')[] = ['TITLE', 'META'];
 /** 모바일 쪽 넘기기 쪽 수(1 = 끔) · 한 쪽 글 수 — 서버 `GadgetConfigs.MOBILE_PAGES_MAX`·`MOBILE_PAGE_SIZE_*` */
 const MOBILE_PAGES = { min: 1, max: 3, initial: 1 } as const;
 const MOBILE_PAGE_SIZE = { min: 3, max: 10, initial: 5 } as const;
@@ -198,6 +201,8 @@ export default class UtilGadgetConfig {
     /** 추천 표시 · 줄 간격 · 모바일 쪽 넘기기(쪽 수 · 쪽당 글 수) */
     static readonly LIKES_STYLES = LIKES_STYLES;
     static readonly ROW_SPACINGS = ROW_SPACINGS;
+    static readonly THUMB_SHAPES = THUMB_SHAPES;
+    static readonly PREFIX_PLACES = PREFIX_PLACES;
     static readonly MOBILE_PAGES = MOBILE_PAGES;
     static readonly MOBILE_PAGE_SIZE = MOBILE_PAGE_SIZE;
     /** NEW 배지(최근 N시간, 0 끔) · HOT 배지(추천 N 이상, 0 끔) 범위 */
@@ -212,6 +217,8 @@ export default class UtilGadgetConfig {
     static readonly HIGHLIGHT_NARROWS = HIGHLIGHT_NARROWS;
     /** 바로가기 모양 · 종류 · 한도 */
     static readonly QUICK_SHAPES: readonly ('PILL' | 'TAB')[] = ['PILL', 'TAB'];
+    /** 공구 가젯 보이는 모양 — 한 장씩 넘기기(기본) · 여러 장 나란히(최대 4장) */
+    static readonly GROUP_BUY_SHAPES: readonly ('CAROUSEL' | 'SPREAD')[] = ['CAROUSEL', 'SPREAD'];
     static readonly QUICK_KINDS = QUICK_KINDS;
     static readonly QUICK_LINK_MAX = QUICK_LINK_MAX;
     static readonly QUICK_LABEL_MAX = QUICK_LABEL_MAX;
@@ -308,6 +315,8 @@ export default class UtilGadgetConfig {
                     hotBadgeLikes: 0,
                     likes: 'TEXT',
                     rowSpacing: 'NORMAL',
+                    thumbShape: 'WIDE',
+                    prefixPlace: 'TITLE',
                     mobilePages: MOBILE_PAGES.initial,
                     mobilePageSize: MOBILE_PAGE_SIZE.initial,
                 } satisfies GadgetConfig);
@@ -331,11 +340,16 @@ export default class UtilGadgetConfig {
             case 'AD_TEXT_LINE':
                 out.look = 'BAND';
                 break;
+            case 'GROUP_BUY':
+                out.shape = 'CAROUSEL';
+                break;
             case 'HOT_DEALS':
                 // 비우면 모든 핫딜 게시판
                 out.boards = [];
                 out.thumbnails = true;
                 out.newBadge = true;
+                out.adTop = false;
+                out.dates = true;
                 break;
             case 'ADULT_POSTS':
                 // 비우면 모든 성인 전용 게시판
@@ -392,6 +406,8 @@ export default class UtilGadgetConfig {
                 out.hotBadgeLikes = clamp(c.hotBadgeLikes, UtilGadgetConfig.HOT_BADGE.min, UtilGadgetConfig.HOT_BADGE.max, 0);
                 out.likes = oneOf(c.likes, LIKES_STYLES, 'TEXT');
                 out.rowSpacing = oneOf(c.rowSpacing, ROW_SPACINGS, 'NORMAL');
+                out.thumbShape = oneOf(c.thumbShape, THUMB_SHAPES, 'WIDE');
+                out.prefixPlace = oneOf(c.prefixPlace, PREFIX_PLACES, 'TITLE');
                 out.mobilePages = clamp(c.mobilePages, MOBILE_PAGES.min, MOBILE_PAGES.max, MOBILE_PAGES.initial);
                 out.mobilePageSize = clamp(c.mobilePageSize, MOBILE_PAGE_SIZE.min, MOBILE_PAGE_SIZE.max, MOBILE_PAGE_SIZE.initial);
                 break;
@@ -409,6 +425,9 @@ export default class UtilGadgetConfig {
                 out.narrow = oneOf(c.narrow, HIGHLIGHT_NARROWS, 'DEFAULT');
                 // 곳 — 모양만 본다(없는 곳은 공개 읽기가 home 으로 친다, 서버 `GadgetPatches` 와 같다)
                 out.place = typeof c.place === 'string' && UtilHighlight.PLACE_KEY.test(c.place) ? c.place : HIGHLIGHT_PLACE_HOME;
+                break;
+            case 'GROUP_BUY':
+                out.shape = oneOf(c.shape, UtilGadgetConfig.GROUP_BUY_SHAPES, 'CAROUSEL'); // 칸이 없는 옛 가젯은 한 장씩 넘기기
                 break;
             case 'QUICK_LINKS':
                 out.shape = oneOf(c.shape, UtilGadgetConfig.QUICK_SHAPES, 'PILL');
@@ -435,6 +454,8 @@ export default class UtilGadgetConfig {
                 out.boards = Array.isArray(c.boards) ? [...new Set(c.boards.filter((s): s is string => typeof s === 'string' && SLUG.test(s)))].slice(0, BOARD_PICK_MAX) : [];
                 out.thumbnails = c.thumbnails !== false; // 줄 사진 — 칸이 없는 옛 가젯도 켬
                 out.newBadge = c.newBadge !== false; // 새 글 N — 칸이 없는 옛 가젯도 켬
+                out.adTop = c.adTop === true; // 광고 핫딜 위에 보이기 — 기본 끔
+                out.dates = c.dates !== false; // 줄 날짜 보이기 — 기본 켬
                 break;
             case 'ADULT_POSTS':
                 // 성인 전용 게시판 slug — 핫딜 게시판 고르기와 같은 규칙(모양이 맞는 것만, 겹침 없이 20개까지)

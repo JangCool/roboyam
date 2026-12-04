@@ -142,6 +142,33 @@
                                 </div>
                                 <small class="text-xs text-muted-color">{{ t('homeLayout.hotDealNewBadgeHint') }}</small>
                             </div>
+                            <!-- 핫딜 광고 줄 — 기본 끔. 켜면 핫딜 게시판 상단 광고(HOTDEAL_TOP)를 맨 위에 최대 2줄, 광고 줄도 개수에 든다 -->
+                            <div v-if="gadget.type === 'HOT_DEALS'" class="flex flex-col gap-1">
+                                <div class="flex items-center gap-2">
+                                    <ToggleSwitch v-model="hotDealAdTopModel" :input-id="`${uid}-hotdeal-ad-top`" data-testid="gadget-hotdeal-ad-top" />
+                                    <label :for="`${uid}-hotdeal-ad-top`" class="cursor-pointer text-sm">{{ t('homeLayout.hotDealAdTop') }}</label>
+                                </div>
+                                <small class="text-xs leading-relaxed text-muted-color">{{ t('homeLayout.hotDealAdTopHint') }}</small>
+                            </div>
+                            <!-- 핫딜 줄 날짜 — 기본 켬. 가격 줄 오른쪽 끝에 글 날짜 -->
+                            <div v-if="gadget.type === 'HOT_DEALS'" class="flex items-center gap-2">
+                                <ToggleSwitch v-model="hotDealDatesModel" :input-id="`${uid}-hotdeal-dates`" data-testid="gadget-hotdeal-dates" />
+                                <label :for="`${uid}-hotdeal-dates`" class="cursor-pointer text-sm">{{ t('homeLayout.hotDealDates') }}</label>
+                            </div>
+                            <!-- 공구 보이는 모양 — 한 장씩 넘기기(기본) · 여러 장 나란히(최대 4장, 개수에 맞춰 칸을 나눔) -->
+                            <div v-if="gadget.type === 'GROUP_BUY'" class="flex flex-col gap-1" data-testid="gadget-group-buy-shape">
+                                <span :id="`${uid}-gb-shape`" class="text-sm font-medium">{{ t('homeLayout.groupBuyShape') }}</span>
+                                <SelectButton
+                                    v-model="groupBuyShapeModel"
+                                    :options="optionsOf(UtilGadgetConfig.GROUP_BUY_SHAPES, 'groupBuyShape')"
+                                    option-label="label"
+                                    option-value="value"
+                                    :allow-empty="false"
+                                    size="small"
+                                    :aria-labelledby="`${uid}-gb-shape`"
+                                />
+                                <small class="text-xs leading-relaxed text-muted-color">{{ t('homeLayout.groupBuyShapeHint') }}</small>
+                            </div>
 
                             <!-- 개수 -->
                             <div v-if="spec.count" class="flex flex-col gap-1">
@@ -282,6 +309,35 @@
                                             data-testid="gadget-post-row-spacing"
                                         />
                                         <small :id="`${uid}-spacing-hint`" class="text-xs text-muted-color">{{ t('homeLayout.rowSpacingHint') }}</small>
+                                    </div>
+                                    <!-- 줄 사진 모양 · 말머리 자리(알뜰구매 회원장터 2026-12-04) -->
+                                    <div class="flex flex-col gap-1">
+                                        <span :id="`${uid}-thumb-shape`" class="text-sm font-medium">{{ t('homeLayout.thumbShape') }}</span>
+                                        <SelectButton
+                                            v-model="draft.thumbShape"
+                                            :options="optionsOf(UtilGadgetConfig.THUMB_SHAPES, 'thumbShape')"
+                                            option-label="label"
+                                            option-value="value"
+                                            :allow-empty="false"
+                                            size="small"
+                                            :aria-labelledby="`${uid}-thumb-shape`"
+                                            data-testid="gadget-post-thumb-shape"
+                                        />
+                                    </div>
+                                    <div class="flex flex-col gap-1">
+                                        <span :id="`${uid}-prefix-place`" class="text-sm font-medium">{{ t('homeLayout.prefixPlace') }}</span>
+                                        <SelectButton
+                                            v-model="draft.prefixPlace"
+                                            :options="optionsOf(UtilGadgetConfig.PREFIX_PLACES, 'prefixPlace')"
+                                            option-label="label"
+                                            option-value="value"
+                                            :allow-empty="false"
+                                            size="small"
+                                            :aria-labelledby="`${uid}-prefix-place`"
+                                            :aria-describedby="`${uid}-prefix-place-hint`"
+                                            data-testid="gadget-post-prefix-place"
+                                        />
+                                        <small :id="`${uid}-prefix-place-hint`" class="text-xs text-muted-color">{{ t('homeLayout.prefixPlaceHint') }}</small>
                                     </div>
                                     <div class="flex items-center gap-2 self-end pb-1">
                                         <ToggleSwitch v-model="dividersModel" :input-id="`${uid}-div`" />
@@ -1008,6 +1064,30 @@ const hotDealNewModel = computed<boolean>({
     get: () => draft.value?.newBadge !== false,
     set: (value) => {
         if (draft.value) draft.value.newBadge = value;
+    },
+});
+
+/** 핫딜 줄 날짜 — 기본 켬 */
+const hotDealDatesModel = computed<boolean>({
+    get: () => draft.value?.dates !== false,
+    set: (value) => {
+        if (draft.value) draft.value.dates = value;
+    },
+});
+
+/** 핫딜 광고 줄 — 기본 끔 */
+const hotDealAdTopModel = computed<boolean>({
+    get: () => draft.value?.adTop === true,
+    set: (value) => {
+        if (draft.value) draft.value.adTop = value;
+    },
+});
+
+/** 공구 보이는 모양 — 칸이 없으면 한 장씩 넘기기 */
+const groupBuyShapeModel = computed<'CAROUSEL' | 'SPREAD'>({
+    get: () => (draft.value?.shape === 'SPREAD' ? 'SPREAD' : 'CAROUSEL'),
+    set: (value) => {
+        if (draft.value) draft.value.shape = value;
     },
 });
 

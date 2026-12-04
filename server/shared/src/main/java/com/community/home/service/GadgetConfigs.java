@@ -20,16 +20,16 @@ import tools.jackson.databind.node.ObjectNode;
  * 공개 읽기 user-web {@code UtilGadget} 과 같은 값). 검사는 관리자 서버 {@code GadgetPatches}, 공개 데이터는 {@code GadgetService} 가 같은 범위로 읽는다.
  *
  * <ul>
- *   <li>{@code GROUP_BUY} {@code count} 1~10(5) · {@code sort} · {@code POST_LIST} 대상 게시판 · {@code count} 1~30(10) · {@code sort} · {@code periodTabs} · 보기 모양
+ *   <li>{@code GROUP_BUY} {@code count} 1~10(5) · {@code sort} · {@code shape} CAROUSEL(한 장씩 넘기기 — 기본)·SPREAD(여러 장 나란히 — 넓은 칸은 1개 가로 카드·2개 가로 두 장·3개 3등분·4개 이상 앞 4장, 알뜰구매 페이지 2026-12-04) · {@code dates} 줄 날짜 보이기(기본 켬 — 가격 줄 오른쪽 끝, 2026-12-04) · {@code POST_LIST} 대상 게시판 · {@code count} 1~30(10) · {@code sort} · {@code periodTabs} · 보기 모양
  *       {@code rowStyle}(+ {@code LINE} 뉴스형 한 줄)·{@code columns} 1·2·{@code thumbnail}·{@code titleLines} 0·1·2·{@code lead} NONE·HERO·THUMB(첫 글 작은 사진 줄)·{@code meta}·{@code dividers}·
- *       {@code newBadgeHours} 0~72·{@code hotBadgeLikes} 0~1000 · {@code likes} TEXT·ICON·LEAD(TEXT) · {@code rowSpacing} NORMAL·TIGHT(NORMAL) · {@code mobilePages} 1~3(1) ·
+ *       {@code newBadgeHours} 0~72·{@code hotBadgeLikes} 0~1000 · {@code likes} TEXT·ICON·LEAD(TEXT) · {@code rowSpacing} NORMAL·TIGHT(NORMAL) · {@code thumbShape} WIDE·SQUARE(WIDE) · {@code prefixPlace} TITLE·META(TITLE) · {@code mobilePages} 1~3(1) ·
  *       {@code mobilePageSize} 3~10(5) · {@code excludeBoardIds} 뺄 게시판 slug 0~20(대상 {@code ALL} 일 때만 쓴다) — home-news-contract 「가젯 레이아웃 유형 옵션」 ·
  *       {@code tagTabs} 태그 탭 0~8(태그 글자 규칙 {@link PostTags}, 차례대로 — 공개 데이터가 탭마다 글 줄 {@code tagged} 를 싣는다, post-tags-contract) ·
  *       {@code GALLERY} 대상 게시판 · {@code count} 1~24(6) · {@code BOARD_CARDS} 대상 게시판 · {@code perBoard} 1~10(4) · {@code cardHead} · {@code columns} AUTO·2·3 · {@code outline}·{@code dividers}(카드 외곽선·줄 구분선, 기본 끔 — 2026-11-06) · {@code leadPlaceholder}(사진 없는 대표 글에 「이미지 없음」 자리, 기본 켬) ·
  *       {@code HIGHLIGHT} {@code count} 1~6(5) · {@code lead} NONE·HERO · {@code thumbs} · {@code place} 놓일 곳 키(home — tips-contract) · {@code showAuthor} 작성자 보이기(기본 켬) ·
  *       {@code narrow} DEFAULT·LIST(좁은 칸 모양 — home-news-contract) · {@code GROUPS} {@code count} 1~6(3) · {@code QUICK_LINKS} {@code shape} · {@code items} 0~12 ·
  *       {@code NOTICE_TEXT} {@code text} 0~300 · {@code format} · {@code AD} {@code adType} 배너 넷(WIDE_BANNER) · {@code whenEmpty} HIDE·KEEP·FALLBACK(HIDE) · {@code fallback}({@link #adFallback} — ad-gadget-fallback-contract) · {@code AD_TEXT_LINE} {@code count} 1~5(3) · {@code look} BAND(글 보기 한 줄 광고처럼 — 기본)·CARD(가젯 카드) ·
- *       {@code HOT_DEALS} {@code count} 1~10(5) · {@code sort} LATEST·POPULAR·ENDING_SOON · {@code boards} 핫딜 게시판 slug 0~20(비면 모두 — 종류만의 칸) · {@code thumbnails} 줄 사진 보이기(기본 켬 — 2026-11-15 홈 핫딜 칸) · {@code newBadge} 새 글 N 보이기(기본 켬 — 기준 시간은 사이트 「새 글」 설정, 2026-12-03) ·
+ *       {@code HOT_DEALS} {@code count} 1~10(5) · {@code sort} LATEST·POPULAR·ENDING_SOON · {@code boards} 핫딜 게시판 slug 0~20(비면 모두 — 종류만의 칸) · {@code thumbnails} 줄 사진 보이기(기본 켬 — 2026-11-15 홈 핫딜 칸) · {@code newBadge} 새 글 N 보이기(기본 켬 — 기준 시간은 사이트 「새 글」 설정, 2026-12-03) · {@code adTop} 광고 핫딜 위에 보이기(기본 끔 — 핫딜 게시판 상단 광고를 같은 개수(최대 2)로 맨 위에, 광고 줄도 {@code count} 에 든다, 알뜰구매 페이지 2026-12-04) ·
  *       {@code ADULT_POSTS}(19금 전용 가젯 — adult-board-contract) {@code count} 1~30(10) · {@code boards} 성인 전용 게시판 slug 0~20(비면 모두 — 종류만의 칸).</li>
  *   <li>공통 {@code hover} 마우스 올림 효과(누르면 가는 항목에 옅은 바탕 — 기본 켬, 칸이 없는 옛 가젯도 켬, 사용자 2026-11-10) — 항목이 있는 종류({@link #HOVER_KINDS})만. 안내 글·광고 2종에는 없다.</li>
  *   <li>공통 {@code pageHead} 가젯 페이지 제목 카드에 넣기(켜면 격자에서 빠지고 페이지 제목 아래 굵은 밑줄 뒤에 붙는다 — 기본 끔, 가젯 페이지 가젯만, 사용자 2026-11-10) — {@link #HOVER_KINDS} 와 같은 종류.</li>
@@ -65,6 +65,10 @@ public final class GadgetConfigs {
     public static final List<String> LIKES_STYLES = List.of("TEXT", "ICON", "LEAD");
     /** 글 목록 두 줄 줄(HEADLINE·ARTICLE)의 위아래 여백 — 처음 NORMAL */
     public static final List<String> ROW_SPACINGS = List.of("NORMAL", "TIGHT");
+    /** 글 목록 줄 사진 모양 — 처음 WIDE(16:10) · SQUARE 정사각형(핫딜 목록처럼 — 알뜰구매 회원장터 2026-12-04) */
+    public static final List<String> THUMB_SHAPES = List.of("WIDE", "SQUARE");
+    /** 글 목록 말머리 자리 — 처음 TITLE(제목 앞) · META(제목 아래 줄 정보 맨 앞 — 알뜰구매 회원장터 2026-12-04) */
+    public static final List<String> PREFIX_PLACES = List.of("TITLE", "META");
     /** 글 목록 모바일 쪽 넘기기 쪽 수(1 이면 끔) · 한 쪽 글 수 */
     public static final int MOBILE_PAGES_MAX = 3;
     public static final int MOBILE_PAGE_SIZE_MIN = 3;
@@ -98,6 +102,8 @@ public final class GadgetConfigs {
     public static final int FALLBACK_TEXT_MAX = 40;
     /** 한 줄 광고 가젯 모양 — BAND 글 보기 한 줄 광고처럼(카드·안 여백 없이 옅은 선 띠, 기본 — 사용자 2026-11-06) · CARD 가젯 카드 */
     public static final List<String> TEXT_LINE_LOOKS = List.of("BAND", "CARD");
+    /** 공동구매 가젯 모양 — 한 장씩 넘기기(기본) · 여러 장 나란히 */
+    public static final List<String> GROUP_BUY_SHAPES = List.of("CAROUSEL", "SPREAD");
     public static final int NEW_BADGE_MAX = 72;
     public static final int HOT_BADGE_MAX = 1000;
     public static final int QUICK_LINK_MAX = 12;
@@ -251,6 +257,8 @@ public final class GadgetConfigs {
                 out.put("hotBadgeLikes", HomeLayoutJson.number(config, "hotBadgeLikes", 0, 0, HOT_BADGE_MAX));
                 out.put("likes", oneOf(config, "likes", LIKES_STYLES, "TEXT"));
                 out.put("rowSpacing", oneOf(config, "rowSpacing", ROW_SPACINGS, "NORMAL"));
+                out.put("thumbShape", oneOf(config, "thumbShape", THUMB_SHAPES, "WIDE"));
+                out.put("prefixPlace", oneOf(config, "prefixPlace", PREFIX_PLACES, "TITLE"));
                 out.put("mobilePages", HomeLayoutJson.number(config, "mobilePages", 1, 1, MOBILE_PAGES_MAX));
                 out.put("mobilePageSize", HomeLayoutJson.number(config, "mobilePageSize", MOBILE_PAGE_SIZE_DEFAULT, MOBILE_PAGE_SIZE_MIN, MOBILE_PAGE_SIZE_MAX));
                 ArrayNode exclude = out.putArray("excludeBoardIds"); // 대상이 ALL 이 아니어도 저장 값은 그대로 보인다(다른 범위면 공개 읽기가 무시)
@@ -311,11 +319,14 @@ public final class GadgetConfigs {
                 }
             }
             case GadgetKinds.AD_TEXT_LINE -> out.put("look", oneOf(config, "look", TEXT_LINE_LOOKS, "BAND"));
+            case "GROUP_BUY" -> out.put("shape", oneOf(config, "shape", GROUP_BUY_SHAPES, "CAROUSEL"));
             case GadgetKinds.HOT_DEALS -> {
                 ArrayNode boards = out.putArray("boards");
                 GadgetKinds.hotDealsBoards(config).forEach(boards::add);
                 out.put("thumbnails", bool(config, "thumbnails", true)); // 줄 사진 — 칸이 없는 옛 가젯도 켬
                 out.put("newBadge", bool(config, "newBadge", true)); // 새 글 N — 칸이 없는 옛 가젯도 켬
+                out.put("adTop", bool(config, "adTop", false)); // 광고 핫딜 위에 보이기 — 기본 끔
+                out.put("dates", bool(config, "dates", true)); // 줄 날짜 보이기 — 기본 켬(홈·알뜰구매 모두, 사용자 2026-12-04)
             }
             case GadgetKinds.ADULT_POSTS -> {
                 ArrayNode boards = out.putArray("boards"); // 성인 전용 게시판 slug(비면 모두 — adult-board-contract)

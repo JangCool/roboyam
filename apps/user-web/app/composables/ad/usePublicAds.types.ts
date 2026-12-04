@@ -21,6 +21,16 @@ export interface WingContext {
 }
 
 /** 광고 가젯의 `data` — 서버가 비워 보내고 화면이 채운다(`useAdGadgets`) */
+/**
+ * 핫딜 가젯 「광고 핫딜 위에 보이기」(`HOT_DEALS` `adTop`)의 광고 — `useAdGadgets` 가 가젯 `data.topAds` 에 싣는다(서버 `data` 의 다른 칸은 그대로).
+ * 후보는 핫딜 게시판 상단(`HOTDEAL_TOP`, `board` 없이 부른다), 노출·클릭 집계 `placement` 는 광고 가젯과 같다(홈 `HOME` · 가젯 페이지 `PAGE` · 게시판 레이아웃 `BOARD`).
+ */
+export interface HotdealGadgetAds {
+    /** null = 받는 중 · [] = 없음(못 받음 포함) */
+    ads: PublicAd[] | null;
+    placement: AdPlacement;
+}
+
 export interface AdGadgetData {
     /** null = 받는 중(자리를 비율 틀로 잡는다) */
     ads: PublicAd[] | null;

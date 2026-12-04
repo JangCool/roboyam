@@ -129,8 +129,8 @@
                 <!-- 보통 줄 -->
                 <NuxtLink v-else :to="`/posts/${row.id}`" class="gadget-hover flex items-start gap-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" :class="[rowPad, thumbRoom]">
                     <!-- 줄 사진은 글 두 줄(제목 + 메타) 높이를 넘지 않는다 — 제목 한 줄이면 그 높이에 꼭 맞추고(thumbFit), 두 줄이면 64×40(2026-11-06·11-15 사용자) -->
-                    <span v-if="thumb === 'LEFT' && thumbFit" class="absolute left-0 block aspect-[16/10]" :class="thumbInset"><GadgetThumb :src="row.thumbnailUrl" :variant="thumbVariant" ratio="16 / 10" class="size-full" /></span>
-                    <GadgetThumb v-else-if="thumb === 'LEFT'" :src="row.thumbnailUrl" :variant="thumbVariant" :ratio="listLook ? '4 / 3' : '16 / 10'" :letter="listLook ? boardLetter : null" :letter-color="row.board.color" :emoji="listLook ? boardEmoji : null" class="w-16 shrink-0" />
+                    <span v-if="thumb === 'LEFT' && thumbFit" class="absolute left-0 block" :class="[thumbInset, thumbAspect]"><GadgetThumb :src="row.thumbnailUrl" :variant="thumbVariant" :ratio="thumbRatio" class="size-full" /></span>
+                    <GadgetThumb v-else-if="thumb === 'LEFT'" :src="row.thumbnailUrl" :variant="thumbVariant" :ratio="listLook && !thumbSquare ? '4 / 3' : thumbRatio" :letter="listLook ? boardLetter : null" :letter-color="row.board.color" :emoji="listLook ? boardEmoji : null" class="shrink-0" :class="thumbSquare ? 'w-10' : 'w-16'" />
                     <!-- 촘촘(`COMPACT`)은 한 줄 — 제목 오른쪽에 메타(게시판·추천·시간)를 나란히 둔다(좁은 칸에 글 10개가 들어가게, 2026-11-06).
                          인기글(기간 탭, `dense`)만 한 줄 약 27px(글자 13px · 줄 높이 1.3 · 위아래 5px) — 하이라이트 가젯 높이에 10개가 들어가고, 덜 찬 쪽(11~15)도 줄 간격이 같다. 그 밖의 촘촘 목록은 위아래 4px(2026-11-06 사용자) -->
                     <div class="min-w-0 flex-1" :class="rowStyle === 'COMPACT' ? 'flex items-baseline gap-2' : ''">
@@ -138,9 +138,9 @@
                         <GadgetHighlightMeta v-if="likesLead" tag="span" :post="row" order="author" :board="false" :comments="false" :author="false" :date="false" class="w-10 shrink-0" data-testid="home-post-likes-lead" />
                         <!-- 목록형 제목 살짝 굵게(500, 사용자 2026-11-19) — 두 줄 줄(최신글)은 모두, 모바일 인기글은 1위만 -->
                         <!-- 제목만 말줄임 칸(안쪽 span)에서 자르고 댓글 수는 그 밖(`shrink-0`) — 긴 제목에서 댓글 수가 「…」 뒤로 같이 잘리던 문제(운영 최신글 가젯, 2026-12-01) -->
-                        <p class="flex items-end leading-snug" :class="[titleSize, rowStyle === 'COMPACT' ? ['min-w-0 flex-1', listRows && rank === 1 ? 'font-medium' : ''] : listLook ? 'font-medium' : '']">
+                        <p class="flex items-end leading-snug" :class="[titleSize, rowStyle === 'COMPACT' ? ['min-w-0 flex-1', listRows && rank === 1 ? 'font-medium' : ''] : listLook && !thumbSquare ? 'font-medium' : '']">
                             <span class="min-w-0 break-words" :class="lines === 1 ? 'line-clamp-1' : 'line-clamp-2'">
-                                <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" inline :class="prefixClass" />
+                                <PostPrefixTag v-if="prefixInTitle" :prefix="row.prefix!" inline :class="prefixClass" />
                                 <span v-if="isNew" class="mr-1 inline-flex items-center justify-center rounded bg-primary px-1.5 py-1 align-[1px] text-[0.625rem] font-bold leading-none text-primary-contrast" data-testid="home-post-new">
                                     <span class="chip-label" aria-hidden="true">{{ t('home.newMark') }}</span><span class="sr-only">{{ t('home.newLabel') }}</span>
                                 </span>
@@ -153,7 +153,10 @@
                                 <span class="text-xs font-semibold text-primary"><span class="sr-only">{{ t('home.commentCount', { n: row.commentCount }) }}</span><span aria-hidden="true">{{ look === 'card' ? row.commentCount : `[${row.commentCount}]` }}</span></span>
                             </span>
                         </p>
-                        <p v-if="metaParts.length || bubble" class="flex items-center gap-x-1 gap-y-0.5 text-xs text-muted-color" :class="rowStyle === 'COMPACT' ? 'shrink-0 flex-nowrap' : [listLook ? 'mt-1.5' : 'mt-1', 'flex-wrap']">
+                        <p v-if="metaParts.length || bubble || prefixInMeta" class="flex items-center gap-x-1 gap-y-0.5 text-xs text-muted-color" :class="rowStyle === 'COMPACT' ? 'shrink-0 flex-nowrap' : [listLook ? 'mt-1.5' : 'mt-1', 'flex-wrap']">
+                            <!-- 말머리 아래 줄(`prefixPlace: META`) — 줄 정보 맨 앞, 뒤 조각과는 칩이면 간격만 · 글자 모양이면 가운뎃점(알뜰구매 회원장터 2026-12-04) -->
+                            <PostPrefixTag v-if="prefixInMeta" :prefix="row.prefix!" inline class="shrink-0" :class="prefixStyle === 'TEXT' ? '' : 'mr-0.5'" data-testid="home-post-prefix-meta" />
+                            <span v-if="prefixInMeta && prefixStyle === 'TEXT' && inlineParts.length" aria-hidden="true">·</span>
                             <template v-for="(part, i) in inlineParts" :key="part">
                                 <span v-if="i > 0" aria-hidden="true">·</span>
                                 <!-- 목록형은 게시판 이름을 강조하지 않는다(보통 굵기 · 회색 — 사용자 2026-11-19) -->
@@ -171,8 +174,8 @@
                             </span>
                         </p>
                     </div>
-                    <span v-if="thumb === 'RIGHT' && row.thumbnailUrl && thumbFit" class="absolute right-0 block aspect-[16/10]" :class="thumbInset"><GadgetThumb :src="row.thumbnailUrl" :variant="thumbVariant" ratio="16 / 10" class="size-full" /></span>
-                    <GadgetThumb v-else-if="thumb === 'RIGHT' && row.thumbnailUrl" :src="row.thumbnailUrl" :variant="thumbVariant" ratio="16 / 10" class="w-16 shrink-0" />
+                    <span v-if="thumb === 'RIGHT' && row.thumbnailUrl && thumbFit" class="absolute right-0 block" :class="[thumbInset, thumbAspect]"><GadgetThumb :src="row.thumbnailUrl" :variant="thumbVariant" :ratio="thumbRatio" class="size-full" /></span>
+                    <GadgetThumb v-else-if="thumb === 'RIGHT' && row.thumbnailUrl" :src="row.thumbnailUrl" :variant="thumbVariant" :ratio="thumbRatio" class="shrink-0" :class="thumbSquare ? 'w-10' : 'w-16'" />
                 </NuxtLink>
             </FoldedRow>
         </div>
@@ -232,6 +235,8 @@ const listRows = useGadgetListRows();
  */
 const smallDense = computed(() => rowStyle.value === 'COMPACT' && props.dense && !stacked.value);
 const titleSize = computed(() => {
+    // 정사각형 줄 사진(`thumbShape: SQUARE` — 핫딜 목록처럼)은 핫딜 목록 제목과 같은 글자(14px 기준 · 보통 굵기, 알뜰구매 회원장터 2026-12-04)
+    if (props.cfg.thumbShape === 'SQUARE') return 'text-sm';
     if (smallDense.value) return look === 'card' ? 'text-sm leading-[1.3]!' : 'text-[0.8125rem] leading-[1.3]!';
     return look === 'card' ? 'text-[0.9375rem]' : 'text-sm';
 });
@@ -242,6 +247,14 @@ const rankSize = computed(() => {
 const thumb = computed(() => UtilGadget.thumbPlacement(props.cfg));
 const lines = computed(() => UtilGadget.titleLineCount(props.cfg));
 const prefixShown = computed(() => props.cfg.meta.includes('PREFIX') && props.row.prefix !== null);
+/** 말머리를 제목 아래 줄 정보 맨 앞에(`prefixPlace: META`) — 보통 두 줄 줄만(촘촘·뉴스형 한 줄은 줄 정보가 제목 옆이라 제목 앞 그대로) */
+const prefixInMeta = computed(() => prefixShown.value && props.cfg.prefixPlace === 'META' && rowStyle.value !== 'COMPACT' && rowStyle.value !== 'LINE');
+const prefixInTitle = computed(() => prefixShown.value && !prefixInMeta.value);
+/** 줄 사진 모양(`thumbShape`) — 처음 16:10, `SQUARE` 면 정사각형(핫딜 목록처럼) */
+const thumbSquare = computed(() => props.cfg.thumbShape === 'SQUARE');
+/** 정사각형은 목록형(4:3 칸)이어도 정사각형 — 칸이 정해지지 않은 줄은 40px(글 두 줄 높이 — 줄이 사진 때문에 높아지지 않게, 알뜰구매 회원장터 6줄) */
+const thumbRatio = computed(() => (thumbSquare.value ? '1 / 1' : '16 / 10'));
+const thumbAspect = computed(() => (thumbSquare.value ? 'aspect-square' : 'aspect-[16/10]'));
 const isNew = computed(() => props.cfg.newBadgeHours > 0 && UtilPost.isNew(props.row.createdAt, props.cfg.newBadgeHours, now.value));
 const isHot = computed(() => UtilGadget.isHot(props.row.likeCount, props.cfg.hotBadgeLikes));
 
@@ -273,8 +286,8 @@ const thumbInset = computed(() => (props.cfg.rowSpacing === 'TIGHT' ? 'top-[7px]
 /** 사진 자리 비우기 — 글 두 줄 높이(약 2.54rem)의 16:10 폭 + 간격 0.75rem */
 const thumbRoom = computed(() => {
     if (!thumbFit.value) return '';
-    if (thumb.value === 'LEFT') return 'relative pl-[4.8125rem]';
-    if (thumb.value === 'RIGHT' && props.row.thumbnailUrl) return 'relative pr-[4.8125rem]';
+    if (thumb.value === 'LEFT') return thumbSquare.value ? 'relative pl-[3.3rem]' : 'relative pl-[4.8125rem]';
+    if (thumb.value === 'RIGHT' && props.row.thumbnailUrl) return thumbSquare.value ? 'relative pr-[3.3rem]' : 'relative pr-[4.8125rem]';
     return '';
 });
 /** 보통 줄 위아래 여백 — 촘촘은 4px(인기글 기간 탭 5px), 두 줄 줄은 10px · 줄 간격 좁게(`rowSpacing: TIGHT`) 7px */

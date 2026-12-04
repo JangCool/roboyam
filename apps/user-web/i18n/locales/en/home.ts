@@ -52,6 +52,7 @@ export default {
     groupBuySold: '{n}% sold',
     groupBuyLeft: '{n} left',
     groupBuySalesClosed: 'Orders are paused right now',
+    groupBuyGo: 'View group buy',
     groupBuyPrev: 'Previous group buy',
     groupBuyNext: 'Next group buy',
     groupBuyPick: 'Show group buy {n}',
