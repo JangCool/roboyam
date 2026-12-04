@@ -240,6 +240,10 @@ html[data-palette][data-color-scheme='dark'] {
     --topbar-logo-light: none;
     --topbar-logo-dark: block;
 }
+/* 하늘·크림은 강조색이 파랑 램프라 위 식이면 파랑과 똑같아진다 → 하늘 램프(sky-700)로 눌러 하늘빛 진한 바(사용자 2026-12-04 「하늘크림은 상단에 적용 안 된다」) */
+html[data-palette='sky'][data-color-scheme='dark'] {
+    --topbar-bg: color-mix(in srgb, var(--p-sky-700) 60%, #0d1117);
+}
 html[data-palette][data-color-scheme='dark'] .site-topbar {
     --p-text-color: #ffffff;
     --p-text-muted-color: rgb(255 255 255 / 0.72);
