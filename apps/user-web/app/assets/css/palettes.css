@@ -1,7 +1,7 @@
 /*
  * 색상 테마 — 보기 설정 「색상」(`html[data-palette]`, `plugins/view-theme.client.ts` 가 건다 · 값 목록은 `util-color-palette.ts`). 사용자 결정 2026-11-06.
  * community `palettes.css` 방식: PrimeVue 의 의미 변수(`--p-primary-50…950`·`--p-primary-color` …)만 Aura 원색 램프(`--p-orange-*` 등)로 다시 가리킨다 —
- * PrimeVue 위젯과 Tailwind(`primary-*`)가 함께 바뀐다. 셸 역할 변수는 라이트에서만 바꾼다(다크는 기본 어두운 면 그대로, 강조색만 바뀐다):
+ * PrimeVue 위젯과 Tailwind(`primary-*`)가 함께 바뀐다. 셸 역할 변수는 라이트에서만 바꾼다(다크는 기본 어두운 면 그대로, 강조색만 바뀐다 — 예외: 로고 줄·모바일 상단 바는 다크에서도 테마 색을 어둡게 눌러 칠한다, 2026-12-04):
  *   --page-bg    페이지 바탕(따뜻한 미색 계열)
  *   --topbar-bg / --topbar-fg / --brand-color   PC 로고 줄(`.site-topbar` — 다음식·아이로빗 셸)의 바탕 · 글자·아이콘 · 로고 글자(진한 바만 흰색, 그 밖은 본문 글자색 — 로고는 사이트 얼굴이라 테마를 따르지 않는다, 2026-11-06)
  *   --nav-bg / --nav-fg                          모바일 상단 바(`.app-nav`) — 로고 줄과 같은 색(로고 `.site-brand` 도 PC 와 같은 `--brand-color`, 그라데이션도 같이)
@@ -229,16 +229,48 @@ html:is([data-palette='blue'], [data-palette='navy']):not([data-color-scheme='da
 }
 
 /*
- * 로고 줄의 로그인·가입 단추 — 색상 테마가 로고 줄을 칠하면(라이트) 단추도 그 바 색 기준으로 뒤집는다(`.app-nav` 의 `nav-btn-outline`·`nav-btn-solid` 와 같은 방식, main.css).
- * 진한 바(파랑·남색)에서 테두리 단추 글자가 기본 회색으로 남아 바탕에 묻히고, 채움 단추가 바와 같은 파랑이라 안 보였다(사용자 2026-12-01). 기본 테마·다크는 로고 줄 색이 없어 PrimeVue 기본 그대로.
+ * 다크에서도 로고 줄 색(사용자 2026-12-04 「다크모드일 때 라이트모드처럼 로고 영역 색 바뀌게」) — 색상 테마를 골랐으면 PC 로고 줄(`.site-topbar`)과 모바일 상단 바(`.app-nav`)를
+ * 그 테마 색을 어둡게 눌러 칠한다(테마 700 단계 60% + 거의 검정 — 남색이면 진한 남색, 살구면 진한 갈색 …). 글자·아이콘·로고 글자는 흰색, 로고 그림은 어두운 바탕용(다크 기본 짝 그대로).
+ * 페이지 바탕·카드는 다크 기본 그대로 둔다(로고 줄만). 명시도 0,2,1 이라 다크 기본(`html` 의 `--nav-bg`)·모바일 「흰 바」(0,2,1 — 이 블록이 뒤)를 이긴다.
  */
-html[data-palette]:not([data-color-scheme='dark']) .site-topbar .nav-btn-outline {
+html[data-palette][data-color-scheme='dark'] {
+    --topbar-bg: color-mix(in srgb, var(--p-primary-700) 60%, #0d1117);
+    --topbar-fg: #ffffff;
+    --brand-color: #ffffff;
+    --topbar-logo-light: none;
+    --topbar-logo-dark: block;
+}
+html[data-palette][data-color-scheme='dark'] .site-topbar {
+    --p-text-color: #ffffff;
+    --p-text-muted-color: rgb(255 255 255 / 0.72);
+}
+@media (max-width: 47.99rem) {
+    html[data-palette][data-color-scheme='dark'] .app-nav {
+        --nav-bg: var(--topbar-bg);
+        --nav-fg: var(--topbar-fg);
+        border-color: var(--topbar-bg);
+    }
+}
+@media (hover: hover) {
+    html[data-palette][data-color-scheme='dark'] .site-topbar .hover\:bg-surface-100:hover {
+        background-color: rgb(255 255 255 / 0.16);
+    }
+}
+html[data-palette][data-color-scheme='dark'] .site-topbar .focus-visible\:outline-primary:focus-visible {
+    outline-color: #ffffff;
+}
+
+/*
+ * 로고 줄의 로그인·가입 단추 — 색상 테마가 로고 줄을 칠하면(라이트) 단추도 그 바 색 기준으로 뒤집는다(`.app-nav` 의 `nav-btn-outline`·`nav-btn-solid` 와 같은 방식, main.css).
+ * 진한 바(파랑·남색)에서 테두리 단추 글자가 기본 회색으로 남아 바탕에 묻히고, 채움 단추가 바와 같은 파랑이라 안 보였다(사용자 2026-12-01). 다크도 색상 테마면 로고 줄을 칠하므로(위 블록) 같이 뒤집는다. 기본 테마는 로고 줄 색이 없어 PrimeVue 기본 그대로.
+ */
+html[data-palette] .site-topbar .nav-btn-outline {
     --p-button-outlined-secondary-color: var(--topbar-fg);
     --p-button-outlined-secondary-border-color: color-mix(in srgb, var(--topbar-fg) 55%, transparent);
     --p-button-outlined-secondary-hover-background: color-mix(in srgb, var(--topbar-fg) 14%, transparent);
     --p-button-outlined-secondary-active-background: color-mix(in srgb, var(--topbar-fg) 22%, transparent);
 }
-html[data-palette]:not([data-color-scheme='dark']) .site-topbar .nav-btn-solid {
+html[data-palette] .site-topbar .nav-btn-solid {
     --p-button-primary-background: var(--topbar-fg);
     --p-button-primary-border-color: var(--topbar-fg);
     --p-button-primary-color: var(--topbar-bg);
