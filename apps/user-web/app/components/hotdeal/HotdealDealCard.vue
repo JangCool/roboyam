@@ -23,9 +23,9 @@
         <p v-if="business" class="m-0 flex items-start gap-1.5 rounded-lg bg-surface-100 px-3 py-2 text-sm font-medium dark:bg-surface-800" data-testid="hotdeal-card-business">
             <i class="pi pi-megaphone mt-0.5 text-xs" aria-hidden="true" />{{ t('hotdeal.bizNote', { name: deal.business?.name ?? '' }) }}
         </p>
-        <!-- 제휴 고지 — 카드 첫 줄 고정 -->
-        <p v-if="deal.affiliateKind" class="m-0 flex items-start gap-1.5 rounded-lg bg-sky-50 px-3 py-2 text-sm font-medium text-sky-900 dark:bg-sky-950/60 dark:text-sky-100" data-testid="hotdeal-card-affiliate" :data-affiliate-kind="deal.affiliateKind">
-            <i class="pi pi-info-circle mt-0.5 text-xs" aria-hidden="true" />{{ deal.affiliateKind === 'SITE' ? t('hotdeal.affiliateNoteSite') : t('hotdeal.affiliateNote') }}
+        <!-- 제휴 고지 — 카드 첫 줄 고정. 쿠팡 링크면 쿠팡 파트너스 필수 문구 그대로(2026-12-04 사용자 「필수야」 — 작성자가 지울 수 없게 본문 대신 카드 첫 줄) -->
+        <p v-if="deal.affiliateKind || coupangPartners" class="m-0 flex items-start gap-1.5 rounded-lg bg-sky-50 px-3 py-2 text-sm font-medium text-sky-900 dark:bg-sky-950/60 dark:text-sky-100" data-testid="hotdeal-card-affiliate" :data-affiliate-kind="deal.affiliateKind ?? 'COUPANG'">
+            <i class="pi pi-info-circle mt-0.5 text-xs" aria-hidden="true" />{{ coupangPartners ? t('hotdeal.affiliateNoteCoupang') : deal.affiliateKind === 'SITE' ? t('hotdeal.affiliateNoteSite') : t('hotdeal.affiliateNote') }}
         </p>
 
         <!-- 상태 안내 -->
@@ -289,6 +289,7 @@ const toast = useAppToast();
 const { confirm } = useConfirmDialog();
 const { prompt } = useLoginPrompt();
 const buyNoteId = useId();
+const coupangPartners = computed(() => UtilHotdeal.coupangPartners(props.deal));
 const hotdealApi = useHotdealApi();
 /** 제휴 링크로 바로 열 때만 클릭을 따로 센다(서버 경유 `buyUrl` 은 서버가 센다) */
 function onBuy(): void {

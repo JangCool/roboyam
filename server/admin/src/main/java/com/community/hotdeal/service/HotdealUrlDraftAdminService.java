@@ -103,6 +103,7 @@ public class HotdealUrlDraftAdminService {
     private final HotdealUrlDraftWorker worker;
     private final HotdealDraftIntroWriter intro;
     private final HotdealDraftPostWriter postWriter;
+    private final HotdealDraftPostEditor postEditor;
     private final BoardCatalog catalog;
     private final OperatorMemberAccountService operatorAccounts;
     private final ProfileRepository profiles;
@@ -116,7 +117,7 @@ public class HotdealUrlDraftAdminService {
 
     public HotdealUrlDraftAdminService(HotdealUrlDraftRepository drafts, HotdealUrlDraftQueries queries, DealSettingsStore settingsStore, DealSettingsReader dealSettings,
                                        DealOgImageRepository ogImages, HotdealUrlDraftReader reader, HotdealUrlDraftWorker worker, HotdealDraftIntroWriter intro,
-                                       HotdealDraftPostWriter postWriter, BoardCatalog catalog, OperatorMemberAccountService operatorAccounts, ProfileRepository profiles,
+                                       HotdealDraftPostWriter postWriter, HotdealDraftPostEditor postEditor, BoardCatalog catalog, OperatorMemberAccountService operatorAccounts, ProfileRepository profiles,
                                        SiteSettingsService site, AuditLogService audit, Messages messages, SnowflakeIdGenerator ids, PlatformTransactionManager transactions,
                                        ObjectProvider<Clock> clocks) {
         this.drafts = drafts;
@@ -128,6 +129,7 @@ public class HotdealUrlDraftAdminService {
         this.worker = worker;
         this.intro = intro;
         this.postWriter = postWriter;
+        this.postEditor = postEditor;
         this.catalog = catalog;
         this.operatorAccounts = operatorAccounts;
         this.profiles = profiles;
@@ -354,6 +356,25 @@ public class HotdealUrlDraftAdminService {
             return d;
         });
         return view(row);
+    }
+
+    /**
+     * 게시한 글 고치기 — 게시된 초안 서랍에서 고친 딜 칸·링크를 실제 글에 반영한다({@link HotdealDraftPostEditor}). 칸 모양은 고치기와 같은 검사({@code fields."deal.*"}),
+     * 링크 모양이 틀리면 {@code fields."deal.productUrl"}. 응답은 맞춘 초안.
+     */
+    public HotdealUrlDraftView.Draft editPost(AdminActor actor, String idText, HotdealUrlDraftRequest.PostEdit body) {
+        long id = requireId(idText);
+        Map<String, MessageRef> fields = new LinkedHashMap<>();
+        HotdealUrlDraftEntity.Deal deal = shape(body == null ? null : body.deal(), fields);
+        String url = body == null || body.url() == null || body.url().isBlank() ? null : body.url().strip();
+        if (url != null && (url.length() > DealHosts.URL_MAX || !DealHosts.isHttpUrl(url))) {
+            fields.put("deal.productUrl", new MessageRef("hotdeal.productUrl.invalid", DealHosts.URL_MAX));
+        }
+        if (!fields.isEmpty()) {
+            throw new ValidationException(fields);
+        }
+        postEditor.edit(actor, id, body.deal(), deal, url);
+        return readTx.execute(status -> view(drafts.findById(id).orElseThrow(HotdealDraftNotFoundException::new)));
     }
 
     // ── 게시 ──────────────────────────────────────────────────────────────

@@ -243,7 +243,7 @@ public final class AuditRetention {
             AuditActions.HOTDEAL_DOMAIN_DELETE, AuditActions.HOTDEAL_SUSPICION_DISMISS, AuditActions.HOTDEAL_SETTINGS_UPDATE,
             AuditActions.HOTDEAL_SITE_AFFILIATE_CREATE, AuditActions.HOTDEAL_SITE_AFFILIATE_UPDATE, AuditActions.HOTDEAL_SITE_AFFILIATE_DELETE,
             // 주소로 핫딜 쓰기(hotdeal-url-draft-contract) — 게시·삭제·설정(버림은 지난 기록), 일반 운영
-            AuditActions.HOTDEAL_DRAFT_PUBLISH, AuditActions.HOTDEAL_DRAFT_DELETE, AuditActions.HOTDEAL_DRAFT_DISCARD, AuditActions.HOTDEAL_DRAFT_SETTINGS_UPDATE);
+            AuditActions.HOTDEAL_DRAFT_PUBLISH, AuditActions.HOTDEAL_DRAFT_POST_EDIT, AuditActions.HOTDEAL_DRAFT_DELETE, AuditActions.HOTDEAL_DRAFT_DISCARD, AuditActions.HOTDEAL_DRAFT_SETTINGS_UPDATE);
 
     private static final Map<String, AuditRetentionClass> TABLE = table();
 

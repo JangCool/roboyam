@@ -758,6 +758,8 @@ public final class AuditActions {
     public static final String HOTDEAL_SITE_AFFILIATE_DELETE = "HOTDEAL_SITE_AFFILIATE_DELETE";
     /** 주소로 핫딜 쓰기 게시(대상 HOTDEAL_URL_DRAFT · 초안 ID, hotdeal-url-draft-contract) — {@code postId}·{@code boardId}·{@code authorMemberId}·{@code productHost}·{@code affiliate}·{@code checks}. 일반 */
     public static final String HOTDEAL_DRAFT_PUBLISH = "HOTDEAL_DRAFT_PUBLISH";
+    /** 주소로 핫딜 쓰기로 게시한 글의 딜 칸 고치기(대상 HOTDEAL_URL_DRAFT · 초안 ID, 2026-12-04) — {@code postId}·바뀐 딜 칸 {@code fields}. 일반 */
+    public static final String HOTDEAL_DRAFT_POST_EDIT = "HOTDEAL_DRAFT_POST_EDIT";
     /** 주소로 핫딜 쓰기 초안 버림(대상 HOTDEAL_URL_DRAFT · 초안 ID) — {@code from}(PENDING·FAILED)·{@code productHost}·{@code boardId}. 일반. 더 기록하지 않는다(삭제로 바뀜) — 지난 기록 표시용 */
     public static final String HOTDEAL_DRAFT_DISCARD = "HOTDEAL_DRAFT_DISCARD";
     /** 주소로 핫딜 쓰기 초안 삭제(대상 HOTDEAL_URL_DRAFT · 초안 ID) — 지운 줄의 {@code status}(PENDING·FAILED)·{@code productHost}·{@code boardId}. 일반 */
