@@ -135,7 +135,7 @@ SiteAffiliateStore { id, domain(정규화), programName(≤40), transform: { typ
   - `POST /api/posts/{id}/deal/end` · `POST /api/posts/{id}/deal/reopen`(작성자 되돌리기) · `POST /api/posts/{id}/deal/keep` · `POST /api/posts/{id}/deal/end-requests {reason}` · `GET /api/posts/{id}/deal/same`.
   - 게시판 목록 `?sort=latest|popular|ending&hideEnded=true&prefix=&store=` + 쇼핑몰 칩 목록(`stores: [{name, count}]` 상위 8).
   - 가젯 `HOT_DEALS` 의 `data`.
-  - `GET /api/deals/{postId}/go` → **302** 외부 상품 주소(클릭 시점의 `affiliateMode`·사이트 제휴 몰로 변환, 클릭 집계, `rel="nofollow sponsored noopener"` 는 화면 링크에 그대로). 공개·진행 중이 아니면 원래 링크 또는 글로(서버 판단). `/api` 아래라 개발 프록시·실서버 라우팅을 따로 두지 않는다. 글 상세·목록 줄 `deal.buyUrl` 로 이 주소를 내린다.
+  - `GET /api/deals/{postId}/go` → **302** 외부 상품 주소(클릭 시점의 `affiliateMode`·사이트 제휴 몰로 변환, 클릭 집계, 화면 링크는 `rel="nofollow sponsored noopener noreferrer"` — 2026-12-04 출처가 붙으면 쿠팡이 막는 경우가 있어 noreferrer 추가). 공개·진행 중이 아니면 원래 링크 또는 글로(서버 판단). `/api` 아래라 개발 프록시·실서버 라우팅을 따로 두지 않는다. 글 상세·목록 줄 `deal.buyUrl` 로 이 주소를 내린다.
   - 공개 설정 전달: 핫딜 게시판 응답에 핫딜 설정 공개 칸(`dealAffiliateMode`·`priceMaxWon`·`discountWarnPercent`·`autoExpireDays`) + link-check 응답 `affiliateMode`·`siteAffiliate`.
   - 오류: `429 DEAL_DAILY_POST_LIMIT`·`DEAL_SAME_STORE_TOO_SOON`·`DEAL_END_REQUEST_DAILY_LIMIT`·`DEAL_END_REQUEST_AUTHOR_LIMIT` · `403 DEAL_END_REQUEST_OWN`·`DEAL_END_REQUEST_NOT_ALLOWED`(자격) · `409 DEAL_END_REQUEST_EXISTS`·`DEAL_ENDED`·`DEAL_NOT_FLAGGED`·`DEAL_KEEP_LIMIT`·`DEAL_REOPEN_EXPIRED`·`DEAL_REOPEN_USED`.
 - 관리자(server/admin)

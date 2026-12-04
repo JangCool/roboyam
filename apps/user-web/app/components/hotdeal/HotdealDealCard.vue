@@ -7,7 +7,7 @@
             / 사업자 글 작성자 의심: 자동 종료·「아직 진행 중」 없음(서버 403 `DEAL_BUSINESS_POST_LOCKED`) — 「운영팀이 확인 중이에요」만(운영자가 유지·종료)
             / 남의 글 의심: 「품절 알림이 들어온 딜이에요」 / 끝난 딜: 까닭·시각 + 내 글이고 `reopenUntil` 이 있으면 [다시 진행 중으로] + 남은 시간(D2), 기한 지남·이미 씀이면 안내만)
           → 이미지 · 배지 줄(제휴·수수료·HOT·임박·링크 바뀜·가격 수정 N회) → 가격 줄 → 쇼핑몰(→ 최종 호스트)·배송·재고·기간(마감 없으면 기간 종료 시각)·가격 기준(선택지·관부가세·메모)·쿠폰·딜 정보 수정(D3)
-          → [구매하기](제휴 링크로 바로 — 서버가 계산한 `targetUrl`, 클릭은 `buyClick` 비콘으로 셈. 차단이면 서버 경유 `buyUrl`. 외부 새 탭, `rel="nofollow sponsored noopener"`) · 끝난 딜이면 [이 상품 새 딜 올리기](`/write?board=&from=`) · 작성자 [딜 종료](확인창)
+          → [구매하기](제휴 링크로 바로 — 서버가 계산한 `targetUrl`, 클릭은 `buyClick` 비콘으로 셈. 차단이면 서버 경유 `buyUrl`. 외부 새 탭, `rel="nofollow sponsored noopener noreferrer"` — 출처(irobit.kr)가 붙으면 쿠팡이 「사용권한이 없습니다」로 막는 경우가 있어 뺀다(2026-12-04 Edge 재현, 출처만 빼면 열림)) · 끝난 딜이면 [이 상품 새 딜 올리기](`/write?board=&from=`) · 작성자 [딜 종료](확인창)
           → 「품절·가격 변경을 알려 주세요」(작성자에게는 없음, 비로그인은 로그인 안내, 이미 보냈으면 「보낸 사유: …」) → 사유 대화창 → 토스트
           → 「게시판 관리」(보는 사람이 그 게시판 매니저·스텝일 때만 — `moderation`, 사용자 결정 2026-11-01): 자리 표시 + [핫딜 종료](사유 필수 대화창) / 종료된 딜이면 [다시 진행 중으로](사유 선택 대화창).
             작성자 조치와 따로 그린다 — 작성자 본인이 매니저여도 작성자 종료·24시간 되돌리기·「아직 진행 중」은 그대로 두고 이 영역을 더 보인다(매니저 조치로 작성자 조치를 덮지 않는다).
@@ -109,7 +109,7 @@
                 as="a"
                 :href="deal.targetUrl ?? deal.buyUrl"
                 target="_blank"
-                rel="nofollow sponsored noopener"
+                rel="nofollow sponsored noopener noreferrer"
                 :label="t('hotdeal.buy')"
                 icon="pi pi-external-link"
                 :severity="over ? 'secondary' : undefined"
