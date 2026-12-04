@@ -137,7 +137,8 @@ export function usePublicAds() {
         if (running) return running;
         if (fresh(key)) return Promise.resolve();
         const type: PublicAdType = prefix ? 'HOTDEAL_CATEGORY' : 'HOTDEAL_TOP';
-        const run = fetchInto([{ key, type }], { types: [type], board, prefix: prefix || undefined }).finally(() => inflight.delete(key));
+        // 핫딜 가젯 「광고 핫딜 위에 보이기」는 게시판 없이(`board` 빈 글자) 부른다 — 서버는 `HOTDEAL_TOP` 을 board 없이도 준다
+        const run = fetchInto([{ key, type }], { types: [type], board: board || undefined, prefix: prefix || undefined }).finally(() => inflight.delete(key));
         inflight.set(key, run);
         return run;
     }

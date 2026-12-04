@@ -247,6 +247,8 @@ final class GadgetPatches {
                 // 레이아웃 유형 옵션(home-news-contract) — 추천 표시 · 줄 여백 · 모바일 쪽 넘기기
                 option(raw, out, "likes", GadgetConfigs.LIKES_STYLES, at, opt, fields);
                 option(raw, out, "rowSpacing", GadgetConfigs.ROW_SPACINGS, at, opt, fields);
+                option(raw, out, "thumbShape", GadgetConfigs.THUMB_SHAPES, at, opt, fields); // 줄 사진 모양(처음 WIDE)
+                option(raw, out, "prefixPlace", GadgetConfigs.PREFIX_PLACES, at, opt, fields); // 말머리 자리(처음 TITLE)
                 range(raw, out, "mobilePages", 1, GadgetConfigs.MOBILE_PAGES_MAX, base, fields);
                 range(raw, out, "mobilePageSize", GadgetConfigs.MOBILE_PAGE_SIZE_MIN, GadgetConfigs.MOBILE_PAGE_SIZE_MAX, base, fields);
                 if (present(raw, "excludeBoardIds")) {
@@ -345,6 +347,11 @@ final class GadgetPatches {
                 }
                 bool(raw, out, "thumbnails", base, fields); // 줄 사진 보이기(기본 켬)
                 bool(raw, out, "newBadge", base, fields); // 새 글 N 보이기(기본 켬)
+                bool(raw, out, "adTop", base, fields); // 광고 핫딜 위에 보이기(기본 끔)
+                bool(raw, out, "dates", base, fields); // 줄 날짜 보이기(기본 켬)
+            }
+            case "GROUP_BUY" -> {
+                option(raw, out, "shape", GadgetConfigs.GROUP_BUY_SHAPES, at, opt, fields); // 한 장씩 넘기기 · 여러 장 나란히
             }
             default -> {
             }

@@ -53,6 +53,7 @@ export default {
     groupBuySold: '{n}% 판매됨',
     groupBuyLeft: '남은 수량 {n}개',
     groupBuySalesClosed: '지금은 주문을 받지 않아요',
+    groupBuyGo: '공구 보러 가기',
     groupBuyPrev: '이전 공동구매',
     groupBuyNext: '다음 공동구매',
     groupBuyPick: '{n}번째 공동구매 보기',

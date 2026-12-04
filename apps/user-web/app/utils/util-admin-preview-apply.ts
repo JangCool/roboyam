@@ -25,7 +25,7 @@ const ROW_STYLES: readonly string[] = ['HEADLINE', 'RANK', 'ARTICLE', 'COMPACT',
 const THUMBNAILS: readonly string[] = ['AUTO', 'NONE', 'RIGHT', 'LEFT'];
 const META_KEYS: readonly string[] = ['BOARD', 'PREFIX', 'COMMENTS', 'TIME', 'AUTHOR', 'LIKES'];
 /** 글 목록 보기 모양 칸 — 받은 것만 가젯 `config` 에 덮는다 */
-const POST_VIEW_KEYS = ['rowStyle', 'columns', 'thumbnail', 'titleLines', 'lead', 'meta', 'dividers', 'newBadgeHours', 'hotBadgeLikes', 'likes', 'rowSpacing', 'mobilePages', 'mobilePageSize'] as const;
+const POST_VIEW_KEYS = ['rowStyle', 'columns', 'thumbnail', 'titleLines', 'lead', 'meta', 'dividers', 'newBadgeHours', 'hotBadgeLikes', 'likes', 'rowSpacing', 'thumbShape', 'prefixPlace', 'mobilePages', 'mobilePageSize'] as const;
 /** 데이터를 받지 않고 설정으로 바로 그리는 종류 — 같은 종류가 응답에 없어도 새 가젯을 그린다 */
 const DIRECT_KINDS: readonly string[] = ['QUICK_LINKS', 'NOTICE_TEXT'];
 
@@ -130,7 +130,8 @@ export default class UtilAdminPreviewApply {
             case 'GROUP_BUY': {
                 const count = int(value.count, 1, 10);
                 if (count === undefined || !GROUP_BUY_SORTS.includes(String(value.sort))) return null;
-                return { count, sort: String(value.sort) };
+                // 보이는 모양 — 저장 전에도 바로(SPREAD 가 아니면 한 장씩 넘기기)
+                return { count, sort: String(value.sort), shape: value.shape === 'SPREAD' ? 'SPREAD' : 'CAROUSEL' };
             }
             case 'POST_LIST':
                 return defined({
@@ -152,6 +153,8 @@ export default class UtilAdminPreviewApply {
                     hotBadgeLikes: int(value.hotBadgeLikes, 0, 1000),
                     likes: oneOf(value.likes, ['TEXT', 'ICON', 'LEAD']),
                     rowSpacing: oneOf(value.rowSpacing, ['NORMAL', 'TIGHT']),
+                    thumbShape: oneOf(value.thumbShape, ['WIDE', 'SQUARE']),
+                    prefixPlace: oneOf(value.prefixPlace, ['TITLE', 'META']),
                     mobilePages: int(value.mobilePages, 1, 3),
                     mobilePageSize: int(value.mobilePageSize, 3, 10),
                 });
@@ -179,8 +182,8 @@ export default class UtilAdminPreviewApply {
             case 'GROUPS':
                 return defined({ count: int(value.count, 1, 6) });
             case 'HOT_DEALS':
-                // 저장 전에는 받은 줄 안에서 개수·사진·새 글 N 만(정렬·게시판은 저장하면 서버가 다시 고른다)
-                return defined({ count: int(value.count, 1, 10), thumbnails: value.thumbnails !== false, newBadge: value.newBadge !== false });
+                // 저장 전에는 받은 줄 안에서 개수·사진·새 글 N·광고 줄만(정렬·게시판은 저장하면 서버가 다시 고른다 — 광고 후보는 `useAdGadgets` 가 받는다)
+                return defined({ count: int(value.count, 1, 10), thumbnails: value.thumbnails !== false, newBadge: value.newBadge !== false, adTop: value.adTop === true, dates: value.dates !== false });
             case 'AD':
                 return defined({ adType: oneOf(value.adType, AD_BANNER_TYPES) });
             case 'AD_TEXT_LINE':
@@ -219,7 +222,7 @@ export default class UtilAdminPreviewApply {
 
     /**
      * 저장 전 내용 설정을 받은 데이터 안에서 따른다(서버가 준 줄보다 늘리거나 다른 게시판 글을 가져오지는 못한다 — 저장하면 서버가 그 설정으로 다시 고른다):
-     *   · 공구 — 정렬·개수(`groupBuy`)
+     *   · 공구 — 정렬·개수(`groupBuy`), 보이는 모양(`shape`)은 설정 값으로
      *   · 글 목록 — 정렬·기간 탭은 설정 값으로(탭을 끄면 기간 글을 뺀다), 개수만큼 자른다
      *   · 갤러리 — 개수만큼 자른다
      *   · 게시판 카드 — 직접 고른 게시판이면 그 게시판 카드만(고른 차례), 카드마다 글 수만큼 자른다, 카드 머리 보이기·열 수는 설정 값으로
@@ -269,10 +272,12 @@ export default class UtilAdminPreviewApply {
             if (config.count) gadget.config = { ...gadget.config, count: config.count };
             return;
         } else if (gadget.type === 'HOT_DEALS') {
-            gadget.config = { ...gadget.config, thumbnails: config.thumbnails !== false, newBadge: config.newBadge !== false };
+            gadget.config = { ...gadget.config, thumbnails: config.thumbnails !== false, newBadge: config.newBadge !== false, adTop: config.adTop === true, dates: config.dates !== false };
             if (config.count && data && Array.isArray(data.items)) data.items = data.items.slice(0, config.count);
             return;
         }
+        // 공구 보이는 모양 — 데이터와 상관없이 설정 값으로
+        if (gadget.type === 'GROUP_BUY' && config.shape) gadget.config = { ...gadget.config, shape: config.shape };
         if (!data) return;
         if (gadget.type === 'GROUP_BUY' && Array.isArray(data.items)) {
             gadget.data = UtilAdminPreviewApply.groupBuy(data as unknown as GroupBuyData, config);

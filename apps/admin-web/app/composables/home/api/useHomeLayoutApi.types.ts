@@ -77,13 +77,13 @@ export interface HomeQuickLink {
 
 /**
  * 가젯 내용 설정(실제 화면의 ⚙ → 설정 창 「내용」) — 서버 JSON 그대로의 평평한 모양이고 종류마다 쓰는 칸만 채운다. 고칠 수 있는 칸·범위·처음 값은 `UtilGadgetConfig`.
- *   · `GROUP_BUY` `count`(1~10) · `sort`(HomeGroupBuySort)
+ *   · `GROUP_BUY` `count`(1~10) · `sort`(HomeGroupBuySort) · `shape` CAROUSEL(기본)·SPREAD
  *   · `HOT_DEALS` `boards`(핫딜 게시판 slug, 비우면 전체) · `sort`(HomeHotDealSort) · `count`(1~10, 기본 5) — 진행 중만, 비면 영역을 그리지 않는다(hotdeal-contract)
  *   · `ADULT_POSTS`(19금 전용 가젯 — adult-board-contract) `boards`(성인 전용 게시판 slug, 비우면 모든 성인 전용 게시판) · `count`(1~30, 기본 10) — 목록형, 본인인증 성인에게만 그려진다(성인이 아니면 자리도 없다)
  *   · `POST_LIST` `boardScope`·`boardIds` · `count`(1~30) · `sort`(HomePostListSort) · `periodTabs`(인기일 때 실시간·어제·이번 주 탭)
  *       + `excludeBoardIds`(제외할 게시판 slug, 20개까지 — `boardScope` 가 `ALL` 일 때만 쓴다, 다른 범위면 무시)
  *       + 보기 모양 `rowStyle` · `columns` 1·2 · `thumbnail` · `titleLines` 0·1·2 · `lead` NONE·HERO·THUMB · `meta` · `dividers` · `newBadgeHours` 0~72 · `hotBadgeLikes` 0~1000
- *       · `likes` TEXT·ICON·LEAD(처음 TEXT) · `rowSpacing` NORMAL·TIGHT(처음 NORMAL) · `mobilePages` 1~3(처음 1) · `mobilePageSize` 3~10(처음 5) — home-news-contract
+ *       · `likes` TEXT·ICON·LEAD(처음 TEXT) · `rowSpacing` NORMAL·TIGHT(처음 NORMAL) · `thumbShape` WIDE·SQUARE(처음 WIDE) · `prefixPlace` TITLE·META(처음 TITLE) · `mobilePages` 1~3(처음 1) · `mobilePageSize` 3~10(처음 5) — home-news-contract
  *   · `GALLERY` `boardScope`·`boardIds` · `count`(1~24)
  *   · `BOARD_CARDS` `boardScope`·`boardIds`(카드로 보일 게시판) · `perBoard`(카드마다 제목 수 1~10) · `cardHead`(카드 머리·「게시판 가기」 보이기, 기본 켬) + `columns` AUTO·2·3 · `outline`·`dividers`(카드 외곽선·줄 구분선, 기본 끔) · `leadPlaceholder`(사진 없는 대표 글에 「이미지 없음」 자리, 기본 켬)
  *   · `HIGHLIGHT` `count` 1~6 · `lead` HERO·NONE · `thumbs` ALL·FIRST·NONE · `showAuthor`(작성자 보이기, 기본 켬) · `narrow` DEFAULT·LIST(좁은 칸 모양, 처음 DEFAULT) / `GROUPS` `count` 1~6 /
@@ -114,6 +114,10 @@ export interface GadgetConfig {
     thumbnails?: boolean;
     /** 핫딜(`HOT_DEALS`) 새 글 N 보이기 — 기본 켬(기준 시간은 사이트 「새 글」 설정) */
     newBadge?: boolean;
+    /** 핫딜(`HOT_DEALS`) 광고 핫딜 위에 보이기 — 기본 끔. 켜면 핫딜 게시판 상단 광고(`HOTDEAL_TOP`)를 맨 위에 최대 2줄(광고 줄도 `count` 에 든다) */
+    adTop?: boolean;
+    /** 핫딜(`HOT_DEALS`) 줄 날짜 보이기 — 기본 켬(가격 줄 오른쪽 끝) */
+    dates?: boolean;
     rowStyle?: HomePostRowStyle;
     /** 글 목록 1·2 · 게시판 카드 `AUTO`·2·3 */
     columns?: number | 'AUTO';
@@ -129,6 +133,10 @@ export interface GadgetConfig {
     likes?: HomePostLikes;
     /** 글 목록 — 두 줄 줄(헤드라인·기사) 위아래 여백 보통 10px · 좁게 7px(처음 NORMAL) */
     rowSpacing?: 'NORMAL' | 'TIGHT';
+    /** 글 목록 — 줄 사진 모양 16:10 · 정사각형(처음 WIDE) */
+    thumbShape?: 'WIDE' | 'SQUARE';
+    /** 글 목록 — 말머리 자리 제목 앞 · 아래 줄 정보 맨 앞(처음 TITLE, 두 줄 줄만) */
+    prefixPlace?: 'TITLE' | 'META';
     /** 글 목록 — 모바일(한 열) 쪽 넘기기 쪽 수 1~3(1 = 끔) · 한 쪽 글 수 3~10(처음 5, 쪽 넘기기를 켰을 때만) */
     mobilePages?: number;
     mobilePageSize?: number;
@@ -143,7 +151,8 @@ export interface GadgetConfig {
     hover?: boolean;
     /** 가젯 페이지 제목 카드에 넣기(기본 끔 — 켜면 격자에서 빠지고 페이지 제목 아래 굵은 밑줄 뒤에 붙는다, 가젯 페이지만·한 페이지에 하나, 사용자 2026-11-10) */
     pageHead?: boolean;
-    shape?: 'PILL' | 'TAB';
+    /** 바로가기 `PILL`·`TAB` · 공구(`GROUP_BUY`) `CAROUSEL`(한 장씩 넘기기, 기본)·`SPREAD`(여러 장 나란히, 최대 4장) */
+    shape?: 'PILL' | 'TAB' | 'CAROUSEL' | 'SPREAD';
     items?: HomeQuickLink[];
     text?: string;
     format?: 'PLAIN' | 'BULLETS';

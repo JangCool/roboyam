@@ -214,6 +214,10 @@ export interface PostListConfig {
     likes: PostListLikes;
     /** 두 줄 줄(`HEADLINE`·`ARTICLE`) 위아래 여백 — 보통 10px · 좁게 7px(처음 `NORMAL`) */
     rowSpacing: 'NORMAL' | 'TIGHT';
+    /** 줄 사진 모양 — `WIDE` 16:10(처음) · `SQUARE` 정사각형(핫딜 목록처럼) */
+    thumbShape: 'WIDE' | 'SQUARE';
+    /** 말머리 자리 — `TITLE` 제목 앞(처음) · `META` 제목 아래 줄 정보 맨 앞(두 줄 줄만 — 한 줄 줄은 제목 앞 그대로) */
+    prefixPlace: 'TITLE' | 'META';
     /** 모바일(한 열) 쪽 넘기기 쪽 수 1~3 — 1 이면 끔(처음 1) */
     mobilePages: number;
     /** 모바일 한 쪽 글 수 3~10(처음 5) — 쪽 넘기기를 켰을 때만 */
@@ -333,9 +337,13 @@ export interface GroupBuyData {
     salesOpen: boolean;
 }
 
+/** `GROUP_BUY` 설정 `shape` — 한 장씩 넘기기(기본, 칸이 없으면 이것) · 여러 장 나란히(격자에서 최대 4장, 개수에 맞춰 칸을 나눔 — 알뜰구매 페이지) */
+export type GroupBuyShape = 'CAROUSEL' | 'SPREAD';
+
 /**
  * `HOT_DEALS` 설정(`hotdeal-contract.md` 「가젯 `HOT_DEALS` 설정」 — 공동구매 가젯 ⚙ 방식) — `boards` 핫딜 게시판 slug 목록(비우면 모든 핫딜 게시판) ·
- * `sort` 최신(기본)·인기·마감 임박 · `count` 1~10(기본 5) · `thumbnails` 줄 사진 보이기(기본 켬 — 끄면 제목 / 쇼핑몰·가격 두 줄만) · `newBadge` 새 글 N 보이기(기본 켬 — 기준 시간은 사이트 「새 글」 설정). 화면은 그리기만 하고 줄은 서버가 이 설정대로 골라 `data` 에 싣는다.
+ * `sort` 최신(기본)·인기·마감 임박 · `count` 1~10(기본 5) · `thumbnails` 줄 사진 보이기(기본 켬 — 끄면 제목 / 쇼핑몰·가격 두 줄만) · `newBadge` 새 글 N 보이기(기본 켬 — 기준 시간은 사이트 「새 글」 설정) ·
+ * `adTop` 광고 핫딜 위에 보이기(기본 끔 — 켜면 핫딜 게시판 상단 광고 `HOTDEAL_TOP` 을 맨 위에 최대 2줄, 광고 줄도 `count` 에 든다 — 후보는 화면이 `useAdGadgets` 로 받는다). 화면은 그리기만 하고 줄은 서버가 이 설정대로 골라 `data` 에 싣는다.
  */
 export interface HotDealsConfig {
     boards: string[];
@@ -343,6 +351,9 @@ export interface HotDealsConfig {
     count: number;
     thumbnails: boolean;
     newBadge: boolean;
+    adTop: boolean;
+    /** 줄 날짜 보이기(기본 켬 — 가격 줄 오른쪽 끝, 광고 줄은 없음) */
+    dates: boolean;
 }
 
 /**

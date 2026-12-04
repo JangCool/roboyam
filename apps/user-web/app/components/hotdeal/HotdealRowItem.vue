@@ -80,6 +80,8 @@
                 <!-- 몰 이름 — 6자까지, 넘으면 「…」(전체는 title — 사용자 2026-12-03) -->
                 <span class="max-w-[10rem] truncate text-xs text-muted-color" :title="storeShort !== deal.storeName ? deal.storeName : undefined">{{ storeShort }}</span>
                 <HotdealPriceLine :deal="deal" shipping compact />
+                <!-- 가젯 설정 「날짜 보이기」(`dates`) — 가격 줄 오른쪽 끝(알뜰구매 2026-12-04) -->
+                <PostListDate v-if="date" :iso="row.createdAt" :mode="dateDisplay" class="ml-auto shrink-0 text-xs text-muted-color" data-testid="hotdeal-row-date" />
             </p>
         </div>
     </NuxtLink>
@@ -100,13 +102,15 @@ interface Props {
     compact?: boolean;
     /** 좁은 줄의 사진(가젯 설정 `thumbnails` — 기본 켬) */
     thumb?: boolean;
+    /** 좁은 줄의 날짜(가젯 설정 `dates` — 가젯 기본 켬, 가격 줄 오른쪽 끝) */
+    date?: boolean;
     /** 글 링크에 붙일 목록 문맥 쿼리(post-detail-board-list-contract) — 게시판 목록·글 상세 아래 목록만 */
     linkQuery?: LocationQueryRaw | null;
     /** 지금 보는 글(글 상세 아래 목록) — 링크에 `aria-current="page"`(바탕 강조는 줄을 감싼 목록이 준다) */
     current?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { dateDisplay: 'STANDARD', compact: false, thumb: true, linkQuery: null, current: false });
+const props = withDefaults(defineProps<Props>(), { dateDisplay: 'STANDARD', compact: false, thumb: true, date: false, linkQuery: null, current: false });
 
 const { t } = useI18n();
 const deal = computed(() => props.row.deal ?? null);

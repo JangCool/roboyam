@@ -211,7 +211,7 @@ export default {
 
     placementHelp: {
         NONE: 'The post only appears on the deal board.',
-        HOME_TOP: 'Shown at the top of the deal board’s first page with an “Ad” label.',
+        HOME_TOP: 'Shown at the top of the deal board’s first page with an “Ad” label. As a bonus, it also appears at the top of the hot deal list on the Smart Shopping page (this may change depending on operations).',
         CATEGORY_TOP: 'Shown at the top of the category you chose, with an “Ad” label.',
     },
 

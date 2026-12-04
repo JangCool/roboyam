@@ -18,6 +18,7 @@ import type {
     HighlightConfig,
     Gadget,
     GadgetsResponse,
+    GroupBuyShape,
     HomeHighlight,
     HotDealsConfig,
     NoticeTextData,
@@ -422,6 +423,8 @@ export default class UtilGadget {
             dividers: bool(c.dividers, false), // 구분선은 켠 가젯만(기본 끔 — 2026-11-06 사용자)
             likes: oneOf(c.likes, ['TEXT', 'ICON', 'LEAD'] as const, 'TEXT'),
             rowSpacing: oneOf(c.rowSpacing, ['NORMAL', 'TIGHT'] as const, 'NORMAL'),
+            thumbShape: oneOf(c.thumbShape, ['WIDE', 'SQUARE'] as const, 'WIDE'),
+            prefixPlace: oneOf(c.prefixPlace, ['TITLE', 'META'] as const, 'TITLE'),
             mobilePages: int(c.mobilePages, 1, 1, 3),
             mobilePageSize: int(c.mobilePageSize, 5, 3, 10),
             allBoards: !Array.isArray(c.boardIds) || c.boardIds.length === 0,
@@ -704,7 +707,16 @@ export default class UtilGadget {
         const boards = list(config.boards).filter((v): v is string => typeof v === 'string' && SLUG.test(v));
         const sort = config.sort === 'POPULAR' || config.sort === 'ENDING_SOON' ? config.sort : 'LATEST';
         const count = typeof config.count === 'number' && Number.isInteger(config.count) ? Math.min(10, Math.max(1, config.count)) : 5;
-        return { boards, sort, count, thumbnails: config.thumbnails !== false, newBadge: config.newBadge !== false };
+        return { boards, sort, count, thumbnails: config.thumbnails !== false, newBadge: config.newBadge !== false, adTop: config.adTop === true, dates: config.dates !== false };
+    }
+
+    /**
+     * 공구 가젯 보이는 모양(`config.shape`) — `SPREAD` 가 아니면(칸이 없는 옛 가젯 포함) 한 장씩 넘기기
+     * @param {Record<string, unknown>} config - 가젯 `config`.
+     * @returns {GroupBuyShape} 모양.
+     */
+    static groupBuyShape(config: Record<string, unknown>): GroupBuyShape {
+        return config.shape === 'SPREAD' ? 'SPREAD' : 'CAROUSEL';
     }
 
     /**

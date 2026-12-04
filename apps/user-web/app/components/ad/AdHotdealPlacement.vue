@@ -42,7 +42,7 @@ interface Props {
     count?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), { prefixName: '', count: 2 });
+const props = withDefaults(defineProps<Props>(), { prefixName: '', count: UtilAd.HOTDEAL_TOP_COUNT });
 
 const { t } = useI18n();
 const tracking = usePublicAds();
