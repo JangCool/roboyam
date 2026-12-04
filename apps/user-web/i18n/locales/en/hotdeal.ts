@@ -195,6 +195,8 @@ export default {
     repost: 'Post a new deal for this',
     notSeller: 'IROBIT is not the seller. Prices and stock follow the store.',
     affiliateNote: 'Affiliate link — the author receives a commission from the seller when you buy through this link',
+    /** Coupang Partners required notice — Coupang's exact Korean wording (do not translate) */
+    affiliateNoteCoupang: '이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.',
     affiliateNoteSite: 'IROBIT affiliate link — IROBIT receives a commission from the seller when you buy through this link',
     badgeAd: 'Ad',
     bizNote: 'Ad — a business deal {name} paid to post',

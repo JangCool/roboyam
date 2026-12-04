@@ -3,13 +3,15 @@
         주소로 핫딜 쓰기 서랍 — 목록 줄을 누르면 연다. 핫딜 글 서랍(`HotdealDetailDrawer`)과 같은 손놀림: 열리는 쪽은 `prefs.drawerPosition`, 목록을 가리지 않고(`modal=false`)
         열린 채 다른 줄을 누르면 그 초안으로 바뀐다. 서랍·목록 줄·떠 있는 창 밖을 누르면 닫는다(고친 칸은 부른 화면이 닫힐 때 저장한다).
         머리: 제목(없으면 주소의 호스트) · 이전/다음. 본문 맨 위 요약(`DrawerSummary`): 글쓴이 · 게시판 · 쇼핑몰 → 최종 호스트 · 제휴 링크 · 상태 · 만든 때 + 붙여 넣은 주소 열기.
-        검수 대기면 주소 옆 [링크 바꾸기] — 처음에 빠뜨린 제휴 링크를 넣는다(`relink` — 서버가 링크를 다시 판정, 딜 칸은 그대로).
+        검수 대기·게시됨이면 주소 옆 [링크 바꾸기] — 처음에 빠뜨린 제휴 링크를 넣는다(`relink` — 서버가 링크를 다시 판정, 딜 칸은 그대로).
         상태별 본문:
           · 만드는 중 — 안내(AI 초안이면 「소개를 쓰는 중」까지) + 자리표시
           · 검수 대기 — (제휴 링크면 제휴 고지 안내) (하루 상한이면 안내) → 딜 칸(`HotdealDraftDealFields`) → 게시 전 확인 셋(① 평소 판매가보다 쌈(정가 대비 아님) — 참고용 다나와·폴센트 새 창 ② 실제 결제가 ③ 마감)
-          · 실패 — 실패 이유(서버 문구) · 게시됨 — 언제 글 몇 번 + 「글 보기」(새 탭 — 사이트 공개 주소가 없으면 글 번호만). 게시됨은 딜 칸을 막은 채 보인다.
+          · 실패 — 실패 이유(서버 문구) · 게시됨 — 언제 글 몇 번 + 「글 보기」(새 탭 — 사이트 공개 주소가 없으면 글 번호만).
+            게시됨은 권한(`hotdeal.manage`)이 있으면 딜 칸·링크를 고쳐 바닥 [수정 저장]으로 실제 글에 반영한다(`save-post` · 링크 바꾸기도 고친 딜 칸과 함께 바로 저장 — 2026-12-04).
+            제목·말머리·소개는 막는다(글 쪽 칸 — 여기서 고치지 않는다). 권한이 없으면 모든 칸을 막은 채 보인다.
           · 검수 대기인데 글쓴이가 없으면(설정이 비었거나 게시가 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`) 맨 위에 안내 + 핫딜 설정 링크. [게시]가 그 까닭으로 멈추면 부른 화면이 토스트를 띄우고 `scrollToTop()` 으로 이 안내를 보인다.
-        바닥: 검수 대기 [삭제] [AI 다시 쓰기 — 소개가 비어 있으면 「AI 소개 쓰기」] [게시] · 실패 [삭제] [다시 시도] — 권한(`hotdeal.manage`)이 없으면 단추 없이 읽기 전용 안내. [삭제]의 확인 창·호출은 부른 화면이 한다.
+        바닥: 검수 대기 [삭제] [AI 다시 쓰기 — 소개가 비어 있으면 「AI 소개 쓰기」] [게시] · 게시됨 [수정 저장](바뀐 칸이 있을 때만) · 실패 [삭제] [다시 시도] — 권한(`hotdeal.manage`)이 없으면 단추 없이 읽기 전용 안내. [삭제]의 확인 창·호출은 부른 화면이 한다.
         [게시]는 막지 않는다 — 누르면 부른 화면이 칸 문제·빠진 체크를 칸 옆 빨간 글로 알리고 멈춘다. 서버 호출은 하지 않는다(부른 화면이 한다).
     -->
     <Drawer
@@ -50,7 +52,7 @@
                         <i class="pi pi-external-link text-[10px]" aria-hidden="true" />{{ t('hotdealDraft.openSource') }}
                     </a>
                     <Button
-                        v-if="pending && canManage && !linkEditing"
+                        v-if="editable && !linkEditing"
                         type="button"
                         :label="t('hotdealDraft.linkEdit')"
                         icon="pi pi-pencil"
@@ -82,7 +84,7 @@
                             <Button type="button" :label="t('hotdealDraft.linkCancel')" size="small" severity="secondary" variant="text" :disabled="linkSaving" @click="linkEditing = false" />
                         </div>
                         <p v-if="linkMessage" :id="`${titleId}-link-msg`" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ linkMessage }}</p>
-                        <p v-else :id="`${titleId}-link-msg`" class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.linkHelp') }}</p>
+                        <p v-else :id="`${titleId}-link-msg`" class="m-0 text-xs text-muted-color">{{ t(published ? 'hotdealDraft.linkHelpPublished' : 'hotdealDraft.linkHelp') }}</p>
                     </form>
                 </template>
             </DrawerSummary>
@@ -118,6 +120,7 @@
                         </a>
                     </span>
                 </Message>
+                <p v-if="published && canManage" class="m-0 text-xs leading-relaxed text-muted-color">{{ t('hotdealDraft.publishedEditNote') }}</p>
 
                 <template v-if="pending">
                     <Message v-if="authorNotice" severity="warn" size="small" :closable="false" icon="pi pi-user" role="alert">
@@ -133,7 +136,8 @@
                 <HotdealDraftDealFields
                     v-model="form"
                     :errors="errors"
-                    :locked="!pending || !canManage"
+                    :locked="!editable"
+                    :lock-post="published"
                     :prefixes="prefixes"
                     :discount-warn-percent="discountWarnPercent"
                     :auto-expire-days="autoExpireDays"
@@ -173,7 +177,7 @@
             </div>
         </template>
 
-        <template v-if="draft && (pending || draft.status === 'FAILED')" #footer>
+        <template v-if="draft && (pending || draft.status === 'FAILED' || (published && canManage))" #footer>
             <div class="flex w-full flex-col gap-2 border-t border-(--line) pt-3">
                 <Message v-if="formError" severity="error" variant="simple" size="small" role="alert">{{ formError }}</Message>
                 <p v-if="!canManage" class="m-0 flex items-center gap-1.5 text-xs text-muted-color"><i class="pi pi-lock" aria-hidden="true" />{{ t('hotdealDraft.readOnly') }}</p>
@@ -181,6 +185,9 @@
                     <Button type="button" :label="t('hotdealDraft.delete')" icon="pi pi-trash" size="small" severity="danger" variant="text" :disabled="busy && !deleting" :loading="deleting" @click="emit('delete')" />
                     <Button type="button" :label="bodyEmpty ? t('hotdealDraft.rewriteEmpty') : t('hotdealDraft.rewrite')" icon="pi pi-sparkles" size="small" severity="secondary" variant="outlined" :disabled="busy" :loading="rewriting" @click="emit('rewrite')" />
                     <Button type="button" :label="t('hotdealDraft.publish')" icon="pi pi-send" size="small" :disabled="busy && !publishing" :loading="publishing" @click="emit('publish')" />
+                </div>
+                <div v-else-if="published" class="flex flex-wrap justify-end gap-2">
+                    <Button type="button" :label="t('hotdealDraft.savePost')" icon="pi pi-check" size="small" :disabled="(busy && !savingPost) || !postDirty" :loading="savingPost" @click="emit('save-post')" />
                 </div>
                 <div v-else class="flex flex-wrap justify-end gap-2">
                     <Button type="button" :label="t('hotdealDraft.delete')" icon="pi pi-trash" size="small" severity="danger" variant="text" :disabled="busy && !deleting" :loading="deleting" @click="emit('delete')" />
@@ -233,6 +240,9 @@ interface Props {
     /** 링크 바꾸는 중 · 링크 칸 문제(서버 `fields.url` 또는 실패 문구) — 호출은 부른 화면 */
     linkSaving?: boolean;
     linkError?: string;
+    /** 게시한 글 고치는 중 · 고친 딜 칸이 있다(없으면 [수정 저장]을 막는다) — 판단·호출은 부른 화면 */
+    savingPost?: boolean;
+    postDirty?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -259,6 +269,8 @@ const props = withDefaults(defineProps<Props>(), {
     bodyByAi: false,
     linkSaving: false,
     linkError: '',
+    savingPost: false,
+    postDirty: false,
 });
 const emit = defineEmits<{
     publish: [];
@@ -267,6 +279,7 @@ const emit = defineEmits<{
     rewrite: [];
     'pick-image': [file: File];
     relink: [url: string];
+    'save-post': [];
     prev: [];
     next: [];
     closed: [];
@@ -279,6 +292,9 @@ const time = useDisplayTime();
 const titleId = useId();
 
 const pending = computed(() => props.draft?.status === 'PENDING');
+const published = computed(() => props.draft?.status === 'PUBLISHED');
+/** 딜 칸·링크를 고칠 수 있다 — 검수 대기(게시 전) · 게시됨(게시한 글 고치기), 권한이 있을 때 */
+const editable = computed(() => (pending.value || published.value) && props.canManage);
 /** 소개가 비었다 — [AI 다시 쓰기] 단추 이름을 「AI 소개 쓰기」로(누르면 같은 rewrite) */
 const bodyEmpty = computed(() => !form.value?.body.trim());
 const heading = computed(() => form.value?.title.trim() || props.draft?.deal.title || props.draft?.productHost || t('hotdealDraft.drawerTitle'));

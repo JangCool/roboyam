@@ -29,7 +29,7 @@
             <div class="flex min-w-0 flex-col gap-3">
                 <div class="flex flex-col gap-1">
                     <label :for="`${uid}-title`" class="text-sm font-medium">{{ t('hotdealDraft.field.titleLabel') }}</label>
-                    <InputText :id="`${uid}-title`" :model-value="modelValue.title" :invalid="Boolean(errors.title)" :disabled="locked" autocomplete="off" fluid @update:model-value="patch({ title: String($event ?? '') })" @keydown.enter.prevent />
+                    <InputText :id="`${uid}-title`" :model-value="modelValue.title" :invalid="Boolean(errors.title)" :disabled="locked || lockPost" autocomplete="off" fluid @update:model-value="patch({ title: String($event ?? '') })" @keydown.enter.prevent />
                     <p v-if="errors.title" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ errors.title }}</p>
                     <p v-else class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.field.titleHelp') }}</p>
                 </div>
@@ -238,7 +238,7 @@
                 option-label="label"
                 option-value="value"
                 :invalid="Boolean(errors.prefixId)"
-                :disabled="locked"
+                :disabled="locked || lockPost"
                 class="w-48"
                 @update:model-value="patch({ prefixId: $event === NONE ? null : $event })"
             />
@@ -252,10 +252,10 @@
                 <span v-if="bodyByAi" class="inline-flex items-center justify-center rounded bg-violet-100 px-1.5 py-1 text-[10px] font-semibold leading-none text-violet-800 dark:bg-violet-900/50 dark:text-violet-200"><span class="chip-label">{{ t('hotdealDraft.field.bodyAiTag') }}</span></span>
                 <i v-if="rewriting" class="pi pi-spin pi-spinner text-xs text-muted-color" aria-hidden="true" />
             </div>
-            <Textarea :id="`${uid}-body`" :model-value="modelValue.body" rows="8" auto-resize fluid :invalid="Boolean(errors.body)" :disabled="locked || rewriting" @update:model-value="patch({ body: String($event ?? '') })" />
+            <Textarea :id="`${uid}-body`" :model-value="modelValue.body" rows="8" auto-resize fluid :invalid="Boolean(errors.body)" :disabled="locked || lockPost || rewriting" @update:model-value="patch({ body: String($event ?? '') })" />
             <p v-if="errors.body" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ errors.body }}</p>
             <p v-else-if="bodyByAi" class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.field.bodyHelp') }}</p>
-            <p v-else-if="!locked && !modelValue.body.trim()" class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.field.bodyEmptyHelp') }}</p>
+            <p v-else-if="!locked && !lockPost && !modelValue.body.trim()" class="m-0 text-xs text-muted-color">{{ t('hotdealDraft.field.bodyEmptyHelp') }}</p>
         </div>
     </fieldset>
 </template>
@@ -269,8 +269,10 @@ interface Props {
     modelValue: DraftDealForm;
     /** 칸 문제 문구(칸 이름 → 한 줄) — [게시] 때 부르는 쪽이 채운다 */
     errors?: Partial<Record<string, string>>;
-    /** 게시됨 — 모든 칸을 막는다 */
+    /** 모든 칸을 막는다(권한 없음 등) */
     locked?: boolean;
+    /** 게시한 글 고치기 — 글 쪽 칸(제목·말머리·소개)만 막고 딜 칸은 연다 */
+    lockPost?: boolean;
     /** 게시판의 말머리 */
     prefixes?: UrlDraftPrefix[];
     /** 할인율 경고 문턱 %(핫딜 설정) */
@@ -289,6 +291,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
     errors: () => ({}),
     locked: false,
+    lockPost: false,
     prefixes: () => [],
     discountWarnPercent: 90,
     autoExpireDays: 30,

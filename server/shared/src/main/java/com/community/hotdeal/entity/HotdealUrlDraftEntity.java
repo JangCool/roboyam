@@ -223,6 +223,14 @@ public class HotdealUrlDraftEntity {
         this.updatedAt = now;
     }
 
+    /** 게시한 글을 고쳤다 — 초안의 딜 칸·주소·링크를 글과 맞춘다(게시됨 그대로, 부르는 쪽이 상태를 본다) */
+    public void editPublished(Deal deal, String sourceUrl, String productHost, String finalHost, List<String> chainHosts, boolean affiliate, Instant now) {
+        apply(deal);
+        this.sourceUrl = sourceUrl;
+        link(productHost, finalHost, chainHosts, affiliate);
+        this.updatedAt = now;
+    }
+
     /** 게시 — 게시한 딜 칸 · 글 · 글쓴이 · 게시한 운영자 · 확인 셋(JSON) */
     public void publish(Deal deal, long postId, long authorMemberId, long operatorId, String checksJson, Instant now) {
         apply(deal);

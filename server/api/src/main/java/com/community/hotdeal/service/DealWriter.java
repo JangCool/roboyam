@@ -17,27 +17,19 @@ import com.community.hotdeal.exception.DealEndedException;
 import com.community.hotdeal.exception.DealSameStoreTooSoonException;
 import com.community.hotdeal.repository.master.DealQueries;
 import com.community.hotdeal.repository.master.PostDealRepository;
-import com.community.hotdeal.repository.master.PostDealRevisionRepository;
 import com.community.hotdeal.service.DealLinkJudge.ChainVerdict;
 import com.community.media.repository.master.FileRepositoryQDSL;
-import com.community.notification.dto.NotificationContext;
-import com.community.notification.entity.AdminNotificationEvent;
-import com.community.notification.service.NotificationPublisher;
 import com.community.post.entity.PostEntity;
 import com.community.post.service.PostWriteService;
 import com.community.zconfiguration.exception.CommonException;
 import com.community.zconfiguration.exception.ErrorCode;
-import com.community.zconfiguration.id.SnowflakeIdGenerator;
 import com.community.zconfiguration.message.MessageRef;
 import com.community.zconfiguration.time.ServiceTime;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.beans.factory.ObjectProvider;
@@ -79,28 +71,21 @@ public class DealWriter {
     private final DealRuleBook rules;
     private final DealFieldRules fieldRules;
     private final PostDealRepository deals;
-    private final PostDealRevisionRepository revisions;
     private final FileRepositoryQDSL files;
     private final DealQueries queries;
-    private final SnowflakeIdGenerator ids;
-    private final NotificationPublisher publisher;
     private final ObjectProvider<Clock> clocks;
-    private final DealEndService ends;
+    private final DealEditApplier editApplier;
 
-    public DealWriter(DealSettingsReader settings, DealRuleBook rules, DealFieldRules fieldRules, PostDealRepository deals, PostDealRevisionRepository revisions,
-                      FileRepositoryQDSL files, DealQueries queries, SnowflakeIdGenerator ids, NotificationPublisher publisher, ObjectProvider<Clock> clocks,
-                      DealEndService ends) {
-        this.ends = ends;
+    public DealWriter(DealSettingsReader settings, DealRuleBook rules, DealFieldRules fieldRules, PostDealRepository deals, FileRepositoryQDSL files, DealQueries queries,
+                      ObjectProvider<Clock> clocks, DealEditApplier editApplier) {
         this.settings = settings;
         this.rules = rules;
         this.fieldRules = fieldRules;
         this.deals = deals;
-        this.revisions = revisions;
         this.files = files;
         this.queries = queries;
-        this.ids = ids;
-        this.publisher = publisher;
         this.clocks = clocks;
+        this.editApplier = editApplier;
     }
 
     /** 검사를 마친 딜 — 저장할 값 · 링크 판정 · 경고 */
@@ -280,23 +265,7 @@ public class DealWriter {
         if (current.isEnded()) {
             throw new DealEndedException();
         }
-        List<Map<String, String>> changes = diff(current, c.values());
-        if (!changes.isEmpty()) {
-            boolean priceEdit = !Objects.equals(current.getDealPrice(), c.values().dealPrice()) || !Objects.equals(current.getNormalPrice(), c.values().normalPrice());
-            boolean hostChanged = !Objects.equals(storeHost(current.getProductHost(), current.getFinalHost()), storeHost(c.link()));
-            revisions.persist(PostDealRevisionEntity.create(ids.nextId(), postId, PostDealRevisionEntity.BY_AUTHOR, current.getAuthorId(), json(changes), hostChanged,
-                    priceEdit, now));
-            current.edit(c.values(), c.link(), priceEdit, hostChanged, now);
-            deals.flush();
-            if (current.isEnded()) {
-                ends.rewardRequesters(current); // 재고를 품절로 저장 = 작성자 종료(규칙 6) — 의심이었으면 의심 구간 요청자 보상(규칙 5)
-            }
-            if (hostChanged) {
-                publisher.publish(AdminNotificationEvent.HOTDEAL_LINK_HOST_CHANGED,
-                        NotificationContext.empty().dedupe(Long.toString(postId)).link("postId", Long.toString(postId)));
-            }
-        }
-        attachImage(postId, c.values(), now);
+        editApplier.apply(current, c.values(), c.link(), PostDealRevisionEntity.BY_AUTHOR, current.getAuthorId(), now); // 이력·종료 보상·판매처 알림·이미지(shared — 운영자 고치기와 같은 저장)
         return c.warnings();
     }
 
@@ -339,43 +308,6 @@ public class DealWriter {
     }
 
     static String storeHost(String productHost, String finalHost) {
-        return finalHost != null ? finalHost : productHost;
-    }
-
-    /** 바뀐 딜 칸 [{field, before, after}](값은 글자, 이미지는 주소) */
-    static List<Map<String, String>> diff(PostDealEntity d, DealValues v) {
-        List<Map<String, String>> out = new ArrayList<>();
-        add(out, "storeName", d.getStoreName(), v.storeName());
-        add(out, "productUrl", d.getProductUrl(), v.productUrl());
-        add(out, "normalPrice", d.getNormalPrice(), v.normalPrice());
-        add(out, "dealPrice", d.getDealPrice(), v.dealPrice());
-        add(out, "shippingFee", d.getShippingFee(), v.shippingFee());
-        add(out, "couponNote", d.getCouponNote(), v.couponNote());
-        add(out, "priceBasisKind", d.getPriceBasisKind(), v.priceBasisKind());
-        add(out, "dutyIncluded", d.isDutyIncluded(), v.dutyIncluded());
-        add(out, "priceBasis", d.getPriceBasis(), v.priceBasis());
-        add(out, "endsAt", d.getEndsAt(), v.endsAt());
-        add(out, "stockState", d.getStockState(), v.stockState());
-        add(out, "affiliate", d.isAffiliate(), v.affiliate());
-        add(out, "image", d.getImageUrl(), v.imageUrl());
-        return out;
-    }
-
-    private static void add(List<Map<String, String>> out, String field, Object before, Object after) {
-        if (!Objects.equals(before, after)) {
-            Map<String, String> change = new LinkedHashMap<>();
-            change.put("field", field);
-            change.put("before", before == null ? null : before.toString());
-            change.put("after", after == null ? null : after.toString());
-            out.add(change);
-        }
-    }
-
-    private static String json(List<Map<String, String>> changes) {
-        try {
-            return MAPPER.writeValueAsString(changes);
-        } catch (JacksonException e) {
-            throw new IllegalStateException("이력 JSON", e);
-        }
+        return DealEditApplier.storeHost(productHost, finalHost);
     }
 }

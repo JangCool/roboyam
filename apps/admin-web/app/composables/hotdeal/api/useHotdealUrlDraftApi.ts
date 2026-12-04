@@ -25,6 +25,8 @@ import type {
  *   - `PUT    /api/admin/hotdeal-url-drafts/{id}` `UrlDraftDeal` → 고친 칸 저장(검수 대기만, 아니면 `409 HOTDEAL_DRAFT_STATE_CHANGED`). 칸 모양·길이만 본다(`fields."deal.*"`)
  *   - `PUT    /api/admin/hotdeal-url-drafts/{id}/link` `{ url }` → 링크 바꾸기(검수 대기만 — 처음에 빠뜨린 제휴 링크 등). 링크를 다시 판정해 호스트·체인·제휴를 바꾸고 딜 칸은 그대로.
  *     칸 오류 `fields.url`(주소 모양·단축 주소·차단 몰)
+ *   - `PUT    /api/admin/hotdeal-url-drafts/{id}/post` `{ deal, url? }` → 게시한 글 고치기(게시됨만 — 이 화면으로 게시한 글의 딜 칸·링크를 실제 글에 반영, 제목·소개·말머리는 쓰지 않는다).
+ *     회원 고치기와 같은 검사(`fields."deal.*"`, 바꾼 링크 판정은 `fields."deal.productUrl"`) · 종료된 딜 `409 DEAL_ENDED` · 게시됨이 아니거나 글이 없으면 `409 HOTDEAL_DRAFT_STATE_CHANGED` · 감사 `HOTDEAL_DRAFT_POST_EDIT`
  *   - `POST   /api/admin/hotdeal-url-drafts/{id}/publish` `{ deal, checks }` → 운영자 회원 계정 이름으로 핫딜 글 게시. 회원 하루 글 수·같은 몰 간격 대신 하루 상한(`429 HOTDEAL_DRAFT_DAILY_LIMIT`).
  *     딜 칸은 회원 핫딜과 같은 검사(`DealFieldRules` — `fields."deal.*"`, 링크 다시 판정은 `fields."deal.productUrl"`) · 확인 셋(`fields.checks`) · 게시판(`fields.boardId`) ·
  *     글쓴이 없음·멈춤 `409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE` · 제목·소개·말머리는 공개 글쓰기 판정(`HotdealDraftPostWriter` — 금칙어·게시판 제재·같은 글 반복 등 그 오류 그대로)
@@ -34,7 +36,7 @@ import type {
  *   - `POST   /api/admin/hotdeal-url-drafts/{id}/rewrite` `UrlDraftDeal` → `{ body }`(소개만 새로 — 저장하지 않는다. 못 쓰면 `503 HOTDEAL_DRAFT_AI_UNAVAILABLE`)
  *   - `POST   /api/admin/hotdeal-url-drafts/images` (multipart `file`) → `{ url }`(그림 바꾸기 — 우리 서버 OG 사본, 못 쓰는 그림은 `fields.file`)
  *   - `GET/PUT /api/admin/hotdeal-url-drafts/settings` `{ authorMemberId, dailyLimit(1~200) }`(+ 응답에 고를 수 있는 운영자 회원 계정 `authors`) — 기존 핫딜 설정과 따로 저장
- * 없는 초안 `404 HOTDEAL_DRAFT_NOT_FOUND`. 감사 `HOTDEAL_DRAFT_PUBLISH`·`HOTDEAL_DRAFT_DELETE`·`HOTDEAL_DRAFT_SETTINGS_UPDATE`.
+ * 없는 초안 `404 HOTDEAL_DRAFT_NOT_FOUND`. 감사 `HOTDEAL_DRAFT_PUBLISH`·`HOTDEAL_DRAFT_POST_EDIT`·`HOTDEAL_DRAFT_DELETE`·`HOTDEAL_DRAFT_SETTINGS_UPDATE`.
  */
 const PATH = {
     root: '/api/admin/hotdeal-url-drafts',
@@ -46,6 +48,7 @@ const PATH = {
     publish: (id: string) => `${PATH.one(id)}/publish`,
     retry: (id: string) => `${PATH.one(id)}/retry`,
     link: (id: string) => `${PATH.one(id)}/link`,
+    post: (id: string) => `${PATH.one(id)}/post`,
     rewrite: (id: string) => `${PATH.one(id)}/rewrite`,
 };
 
@@ -74,6 +77,9 @@ export function useHotdealUrlDraftApi() {
 
         /** 링크 바꾸기 — 검수 대기 초안의 주소(제휴 링크 등). 딜 칸은 그대로 */
         relink: (id: string, url: string): Promise<UrlDraft> => client.put<UrlDraft>(PATH.link(id), { url }),
+
+        /** 게시한 글 고치기 — 딜 칸(+ 새 링크, 없으면 지금 링크 그대로)을 실제 글에 저장. 응답은 맞춘 초안 */
+        editPost: (id: string, deal: UrlDraftDeal, url?: string): Promise<UrlDraft> => client.put<UrlDraft>(PATH.post(id), url ? { deal, url } : { deal }),
 
         /** AI 다시 쓰기(소개가 비어 있으면 화면 이름 「AI 소개 쓰기」) — 소개만 새 문장(저장하지 않는다 — 고친 칸 값을 보내 그 제목·가격으로 쓴다) */
         rewrite: (id: string, deal: UrlDraftDeal): Promise<{ body: string }> => client.post<{ body: string }>(PATH.rewrite(id), deal),

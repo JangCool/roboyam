@@ -62,6 +62,10 @@ public final class HotdealUrlDraftRequest {
     public record Publish(Deal deal, Checks checks) {
     }
 
+    /** 게시한 글 고치기({@code PUT /{id}/post}) — 딜 칸 + 새 링크(없으면 지금 글의 링크 그대로, http(s) ≤ {@code DealHosts.URL_MAX}자). 제목·소개·말머리는 쓰지 않는다 */
+    public record PostEdit(Deal deal, String url) {
+    }
+
     /** 링크 바꾸기({@code PUT /{id}/link}) — 새 상품·제휴 링크(http(s) ≤ {@code DealHosts.URL_MAX}자) */
     public record Link(String url) {
     }

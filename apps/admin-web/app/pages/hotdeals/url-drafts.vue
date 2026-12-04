@@ -17,6 +17,7 @@
           글쓴이가 정해지지 않았으면(검수 대기 줄의 `author` 가 null) 목록 위에 안내 + 핫딜 설정 링크.
           좁은 화면에서는 딜가·상태·만든 때가 상품 아래 한 줄로 내려간다.
         - 서랍(`HotdealUrlDraftDrawer`): 줄을 누르면 연다. 고친 딜 칸은 초안마다 이 화면이 들고 있다가 서랍을 닫거나 다른 줄로 옮길 때 저장한다(`update` — 검수 대기만).
+          게시됨은 [수정 저장](`savePost` → `editPost`)을 눌러야 실제 글에 저장한다 — 저장하지 않고 닫으면 고친 칸은 버리고 다음에 열 때 서버 값으로 다시 보인다.
           [게시]는 막지 않는다 — 누르면 칸 문제·빠진 체크를 칸 옆 빨간 글로 알리고 멈춘다(그 뒤로는 고칠 때마다 다시 본다). 하루 상한이면 안내하고 멈춘다.
           서버 칸 오류(`deal.*`)는 그 칸 아래(그 칸을 고치면 사라진다), 칸이 없는 것(`checks`·`boardId`·링크 판정 `deal.productUrl`)과 그 밖의 서버 오류(금칙어·게시판 제재 등)는 서랍 바닥 한 줄에 서버 문구 그대로.
           그 사이 처리됨·없어짐(`HOTDEAL_DRAFT_STATE_CHANGED`·`NOT_FOUND`)은 토스트 + 목록 다시 받기, 글쓴이 없음(화면이 아는 `author` null 이면 서버를 부르기 전에, 또는 `HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`)은 서랍 위 안내 + 설정 링크 + 토스트(문구만) + 서랍을 맨 위로.
@@ -344,7 +345,10 @@
             :body-by-ai="bodyByAi"
             :link-saving="linkSaving"
             :link-error="linkError"
+            :saving-post="acting === 'savePost'"
+            :post-dirty="postDirty"
             @publish="publish"
+            @save-post="savePost()"
             @delete="openDraftRow && remove(openDraftRow)"
             @retry="retry"
             @rewrite="rewrite"
@@ -701,7 +705,7 @@ const errors = computed<Partial<Record<DraftField, string>>>(() => ({ ...clientE
 const formError = ref('');
 /** 게시가 글쓴이 없음(`409 HOTDEAL_DRAFT_AUTHOR_UNAVAILABLE`)으로 막힌 초안과 서버 문구 */
 const authorRejected = ref<{ id: string; message: string } | null>(null);
-const acting = ref<'publish' | 'delete' | 'retry' | 'rewrite' | 'bulk' | null>(null);
+const acting = ref<'publish' | 'savePost' | 'delete' | 'retry' | 'rewrite' | 'bulk' | null>(null);
 /** 지우는 중인 초안(목록 줄 단추·서랍 단추의 도는 표시) */
 const deletingId = ref<string | null>(null);
 const uploading = ref(false);
@@ -726,6 +730,17 @@ const authorNotice = computed(() => {
 });
 
 const NO_CHECKS: UrlDraftChecks = { lowestPrice: false, finalPrice: false, endsAt: false };
+/** 게시한 글 고치기는 게시 전 확인 셋을 보지 않는다(이미 게시하며 확인했다) */
+const ALL_CHECKS: UrlDraftChecks = { lowestPrice: true, finalPrice: true, endsAt: true };
+const editingPost = computed(() => openDraftRow.value?.status === 'PUBLISHED');
+/** 게시됨 서랍에서 딜 칸을 고쳤다 — [수정 저장]을 연다 */
+const postDirty = computed(() => {
+    const id = openId.value;
+    const form = id ? forms.value[id] : undefined;
+    const saved = id ? savedForms.value[id] : undefined;
+    if (!editingPost.value || !form || !saved) return false;
+    return !UtilHotdealUrlDraft.sameDeal(form, saved);
+});
 
 const drawerForm = computed<DraftDealForm | null>({
     get: () => (openId.value ? (forms.value[openId.value] ?? null) : null),
@@ -815,7 +830,7 @@ function problemsNow(): Partial<Record<DraftField, string>> {
     const form = drawerForm.value;
     if (!form) return {};
     const warn = view.value?.discountWarnPercent ?? 90;
-    return UtilHotdealUrlDraftMessages.problems(t, UtilHotdealUrlDraft.problems(form, drawerChecks.value, warn), warn);
+    return UtilHotdealUrlDraftMessages.problems(t, UtilHotdealUrlDraft.problems(form, editingPost.value ? ALL_CHECKS : drawerChecks.value, warn), warn);
 }
 
 function revalidate(): void {
@@ -823,8 +838,13 @@ function revalidate(): void {
     clientErrors.value = problemsNow();
     if (!blocked.value) return;
     const n = Object.keys(errors.value).length;
-    formError.value = n > 0 ? t('hotdealDraft.publishBlocked', { n }) : '';
+    formError.value = n > 0 ? blockedLine(n) : '';
     blocked.value = n > 0;
+}
+
+/** 칸 문제로 멈췄을 때 바닥 한 줄 — 게시 전이면 「게시 전에」, 게시한 글 고치기면 「저장하기 전에」 */
+function blockedLine(n: number): string {
+    return editingPost.value ? t('hotdealDraft.editBlocked', { n }) : t('hotdealDraft.publishBlocked', { n });
 }
 
 const drawer = useTemplateRef<{ scrollToTop: () => Promise<void> }>('drawer');
@@ -997,12 +1017,70 @@ async function retry(): Promise<void> {
     }
 }
 
-/** 링크 바꾸기(검수 대기 — 처음에 빠뜨린 제휴 링크 등) — 서버가 링크를 다시 판정해 호스트·제휴를 바꾼다. 고친 딜 칸(`forms`)은 그대로 둔다 */
+/**
+ * 게시한 글 고치기 — 게시됨 서랍에서 고친 딜 칸(+ 링크 바꾸기면 새 링크)을 실제 글에 저장한다(서버가 회원 고치기와 같은 검사). 칸 문제는 [게시]와 같은 화면 검사(확인 셋은 보지 않는다).
+ * 서버 칸 오류는 칸 아래, 바꾼 링크의 판정 오류(`deal.productUrl`)는 링크 칸 아래. 종료된 딜(`409 DEAL_ENDED`)은 바닥 한 줄.
+ */
+async function savePost(url?: string): Promise<void> {
+    const row = openDraftRow.value;
+    const form = drawerForm.value;
+    if (!row || row.status !== 'PUBLISHED' || !form || acting.value || !canManage.value) return;
+    triedPublish.value = true;
+    formError.value = '';
+    serverErrors.value = {};
+    clientErrors.value = problemsNow();
+    const n = Object.keys(errors.value).length;
+    blocked.value = n > 0;
+    if (n > 0) {
+        formError.value = blockedLine(n);
+        return;
+    }
+    acting.value = 'savePost';
+    try {
+        const updated = await api.editPost(row.id, UtilHotdealUrlDraft.toDeal(form), url);
+        replaceRow(updated);
+        forms.value = { ...forms.value, [row.id]: UtilHotdealUrlDraft.toForm(updated.deal) };
+        savedForms.value = { ...savedForms.value, [row.id]: UtilHotdealUrlDraft.toForm(updated.deal) };
+        resetDrawerState();
+        toast.success(t('hotdealDraft.postSaved', { postId: updated.published?.postId ?? '' }));
+    } catch (e) {
+        const error = errorOf(e);
+        if (STALE_CODES.has(error.code)) {
+            toast.error(t('hotdealDraft.postSaveFailed', { reason: error.message }), 8000);
+            void load(true);
+        } else if (error.code === 'VALIDATION' && error.fields) {
+            const linkProblem = url ? error.fields['deal.productUrl'] : undefined;
+            if (linkProblem) linkError.value = linkProblem;
+            const split = UtilHotdealUrlDraft.splitServerFields(error.fields);
+            const loose = split.loose.filter((m) => m !== linkProblem);
+            serverErrors.value = split.fields;
+            blocked.value = loose.length === 0 && Object.keys(split.fields).length > 0;
+            formError.value = loose.length ? loose.join(' ') : linkProblem ? '' : error.message;
+        } else {
+            formError.value = error.message;
+        }
+    } finally {
+        acting.value = null;
+    }
+}
+
+/**
+ * 링크 바꾸기 — 검수 대기(처음에 빠뜨린 제휴 링크 등)는 서버가 링크를 다시 판정해 호스트·제휴를 바꾸고 고친 딜 칸(`forms`)은 그대로 둔다.
+ * 게시됨은 게시한 글 고치기(`savePost`)로 고친 딜 칸과 함께 바로 글에 저장한다.
+ */
 async function relink(url: string): Promise<void> {
     const row = openDraftRow.value;
     if (!row || acting.value || linkSaving.value || !canManage.value) return;
     linkSaving.value = true;
     linkError.value = '';
+    if (row.status === 'PUBLISHED') {
+        try {
+            await savePost(url);
+        } finally {
+            linkSaving.value = false;
+        }
+        return;
+    }
     try {
         replaceRow(await api.relink(row.id, url));
         toast.success(t('hotdealDraft.linkChanged'));

@@ -133,6 +133,16 @@ export default class UtilHotdeal {
      * @param {string} url - 상품 링크.
      * @returns {string | null} 호스트.
      */
+    /**
+     * 쿠팡 링크인가(처음·최종 호스트 — coupang.com·그 하위·coupa.ng) — 쿠팡 파트너스 필수 고지(「이 게시물은 쿠팡 파트너스 활동의 일환으로…」)를 카드 첫 줄에 쓸지.
+     * 파트너스 링크(link.coupang.com·coupa.ng)는 제휴 표시가 없어도 늘 참이고, 그 밖의 쿠팡 주소는 제휴 표시가 있을 때만.
+     */
+    static coupangPartners(deal: Pick<PostDeal, 'productHost' | 'finalHost' | 'affiliateKind'>): boolean {
+        const hosts = [deal.productHost, deal.finalHost].filter((h): h is string => Boolean(h)).map((h) => h.toLowerCase());
+        if (hosts.some((h) => h === 'link.coupang.com' || h === 'coupa.ng')) return true;
+        return Boolean(deal.affiliateKind) && hosts.some((h) => h === 'coupang.com' || h.endsWith('.coupang.com'));
+    }
+
     static hostOf(url: string): string | null {
         const trimmed = url.trim();
         if (!/^https?:\/\//i.test(trimmed)) return null;

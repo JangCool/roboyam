@@ -61,6 +61,14 @@ public class HotdealUrlDraftAdminController {
         return HotdealAdminController.ok(service.update(id, body));
     }
 
+    /** 게시한 글 고치기 — 이 화면으로 게시한 글의 딜 칸·링크(회원 고치기와 같은 검사·저장, 감사 HOTDEAL_DRAFT_POST_EDIT) */
+    @RequirePermission(Permission.HOTDEAL_MANAGE)
+    @PutMapping("/{id}/post")
+    public ResponseEntity<ApiResponse<HotdealUrlDraftView.Draft>> editPost(@PathVariable String id, @RequestBody(required = false) HotdealUrlDraftRequest.PostEdit body,
+                                                                         AdminActor actor) {
+        return HotdealAdminController.ok(service.editPost(actor, id, body));
+    }
+
     /** 링크 바꾸기 — 검수 대기 초안의 주소(처음에 빠뜨린 제휴 링크 등). 링크를 다시 판정해 호스트·체인·제휴를 바꾼다 */
     @RequirePermission(Permission.HOTDEAL_MANAGE)
     @PutMapping("/{id}/link")
