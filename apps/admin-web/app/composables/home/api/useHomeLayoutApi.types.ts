@@ -18,14 +18,14 @@ export type HomeAdBannerType = 'WIDE_BANNER' | 'STRIP_BANNER' | 'SQUARE_BANNER' 
 
 /** 광고 배너 가젯(`AD`)에 걸린 광고가 없을 때 — 숨기기(기본 · 값 없는 옛 가젯도) · 자리 비워 두기 · 대신 보일 내용(ad-gadget-fallback-contract) */
 export type AdWhenEmpty = 'HIDE' | 'KEEP' | 'FALLBACK';
-/** 대신 보일 내용 종류 — 사이트 소개 배너(올릴 그림 없음) · 그림 배너 · 안내 문구 · 글 하나(자동) */
-export type AdFallbackKind = 'ABOUT' | 'IMAGE' | 'TEXT' | 'POST';
+/** 대신 보일 내용 종류 — 사이트 소개 배너(올릴 그림 없음) · 차분한 자리 채움 배너(올릴 그림 없음 · 누를 수 없음) · 그림 배너 · 안내 문구 · 글 하나(자동) */
+export type AdFallbackKind = 'ABOUT' | 'QUIET' | 'IMAGE' | 'TEXT' | 'POST';
 /** 글 하나(`POST`)를 고르는 곳 — 그 화면 하이라이트 곳에서 아직 안 보인 것 · 최신 공지 1개 */
 export type AdFallbackSource = 'HIGHLIGHT' | 'NOTICE';
 
 /**
  * 대신 보일 내용(`whenEmpty: FALLBACK` 일 때만 저장) — 종류마다 쓰는 칸만 보낸다(`UtilGadgetConfig.normalize`).
- *   · `IMAGE` `imageFileId`(파일 API 로 올린 그림) + `href` · `TEXT` `text`(1~40자) + `href` · `POST` `source` · `ABOUT` 칸 없음
+ *   · `IMAGE` `imageFileId`(파일 API 로 올린 그림) + `href` · `TEXT` `text`(1~40자) + `href` · `POST` `source` · `ABOUT`·`QUIET` 칸 없음
  *   · `href` 는 사이트 안 경로(`/…`) 또는 `https://…` — 비우면(null) 누를 수 없다
  *   · 관리자 응답이 저장된 그림의 주소(`imageUrl`)를 함께 주면 설정 창이 미리보기로만 쓴다(보내지 않는다 — 서버 결과에 맞춰 확인할 칸)
  */

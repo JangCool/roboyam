@@ -638,6 +638,8 @@
 
                                 <!-- 사이트 소개 — 올릴 것 없음 -->
                                 <p v-if="adFallback.kind === 'ABOUT'" class="m-0 text-xs leading-relaxed text-muted-color" data-testid="gadget-ad-fallback-about">{{ t('homeLayout.fallbackAboutNote') }}</p>
+                                <!-- 차분한 배너 — 올릴 것 없음 -->
+                                <p v-if="adFallback.kind === 'QUIET'" class="m-0 text-xs leading-relaxed text-muted-color" data-testid="gadget-ad-fallback-quiet">{{ t('homeLayout.fallbackQuietNote') }}</p>
 
                                 <!-- 그림 배너 — 그림 올리기 + 누르면 갈 곳 -->
                                 <div v-if="adFallback.kind === 'IMAGE'" class="flex flex-col gap-1.5">

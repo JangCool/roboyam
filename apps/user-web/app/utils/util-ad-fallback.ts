@@ -14,7 +14,7 @@ import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
  */
 
 const MODES: readonly AdWhenEmpty[] = ['HIDE', 'KEEP', 'FALLBACK'];
-const KINDS: readonly AdFallback['kind'][] = ['ABOUT', 'IMAGE', 'TEXT', 'POST'];
+const KINDS: readonly AdFallback['kind'][] = ['ABOUT', 'QUIET', 'IMAGE', 'TEXT', 'POST'];
 const SOURCES: readonly ('HIGHLIGHT' | 'NOTICE')[] = ['HIGHLIGHT', 'NOTICE'];
 /** 안내 문구 글자 한도 — 관리자 `UtilGadgetConfig.AD_FALLBACK_TEXT_MAX` 와 같다 */
 const TEXT_MAX = 40;
@@ -71,6 +71,8 @@ function fallbackOf(raw: Record<string, unknown>): AdFallback | null {
     switch (oneOf(raw.kind, KINDS)) {
         case 'ABOUT':
             return { kind: 'ABOUT' };
+        case 'QUIET':
+            return { kind: 'QUIET' };
         case 'IMAGE': {
             const imageUrl = imageOf(raw.imageUrl);
             return imageUrl ? { kind: 'IMAGE', imageUrl, href: hrefOf(raw.href) } : null;
