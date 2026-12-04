@@ -4,7 +4,7 @@
         매니저가 아니면(목록이 404·403) 다른 운영 화면과 같은 「찾을 수 없어요」. 위에 「처리 내역 · 제재 내역 · 칭호 신청」 탭 머리(`BoardStaffTabs`).
         한 줄: 칭호 칩 · 신청한 회원(→ 공개 프로필) · 상태 · 조건 충족 표시 · (심사 중이고 내 신청이 아니면) [승인]·[거절]. 거절은 사유 필수, 승인 사유는 비워도 된다. 승인·거절은 감사 기록에 남는다(서버).
     -->
-    <div class="content-card">
+    <div class="gadget-card" data-headless>
         <div v-if="state === 'loading' && !page" role="status" :aria-label="t('memberTitle.loading')" data-testid="board-titles-loading">
             <div class="h-6 w-40 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />
             <div v-for="n in 3" :key="n" class="mt-3 h-20 animate-pulse rounded-lg bg-surface-200 dark:bg-surface-800" />
@@ -19,7 +19,7 @@
         <template v-else-if="page && board">
             <BoardStaffTabs :slug="slug" :board-name="localizedName(board.name, board.nameEn)" active="titles" :purchase-proofs="(board.purchaseSourceMode ?? 'OFF') !== 'OFF'" />
             <header class="mt-3">
-                <h1 class="m-0 text-lg font-bold">{{ t('memberTitle.staffTitle') }}</h1>
+                <h2 class="m-0 text-lg font-bold">{{ t('memberTitle.staffTitle') }}</h2>
                 <p class="m-0 mt-0.5 text-xs text-muted-color">{{ t('memberTitle.staffHint') }}</p>
             </header>
 

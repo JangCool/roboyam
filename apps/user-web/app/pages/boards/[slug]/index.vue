@@ -14,6 +14,9 @@
           「게시판 운영 중 · 오늘 남은 처리 글 n · 댓글 n · 제재 n · [처리 내역]」(`viewer.staffTools` — 할 수 있는 처리만, [처리 내역] → `/boards/{slug}/actions`, 그 위 탭으로 제재 내역),
           운영자 회원 계정(`staffTools.operator` — 모든 게시판)이면 「운영자 계정으로 관리 중 · 하루 한도 없음 · [처리 내역]」,
           이 게시판에서 쓰기 제한 중이면 「…까지 글·댓글 쓰기가 제한돼요 · 사유 · [자세히]」(`viewer.writeRestriction`)이고 글쓰기 단추는 흐리게(누르면 같은 한 줄).
+          매니저·스텝·운영자 회원 계정(글 삭제나 제재를 할 수 있을 때)은 정렬 줄의 [글 관리]로 「선택」 모드 — 목록 자리에 체크칸 목록(`BoardStaffSelectList`, 테마·목록 모양과 관계없이 한 모양) + 머리 [전체 선택],
+            고르면 화면 바닥에 붙는 일괄 줄 「N개 선택 · [선택 삭제] · [선택 제재] · [선택 해제]」 → 확인 창(`BoardStaffBulkDialog`) → 이미 있는 단건 API 를 글마다 차례로(`useBoardStaffBulk`) → 결과(처리됨/못 함 + 까닭) → 목록 다시 받기.
+            선택은 지금 쪽 안에서만이고 쪽·거르기를 바꾸면 비운다.
           이 게시판에서 받고 확인하지 않은 경고가 있으면 「이 게시판에서 경고를 받았어요 · 사유 · [자세히] · [확인했어요]」(`viewer.pendingWarnings`, 쓰기는 막지 않는다).
         운영 게시판(버그 신고·기능 요청): 처리 상태가 켜진 게시판(`statusEnabled`)은 말머리 아래 상태 거르기 칩(전체 + 7개, `?status=`)과 줄마다 상태 딱지,
           비밀글(`secret`)은 줄 제목 앞 자물쇠(제목은 그대로). 줄 모양은 `PostRowTitle` 이 그린다.
@@ -209,6 +212,19 @@
                             <i :class="m === 'LIST' ? 'pi pi-list' : 'pi pi-th-large'" class="mr-1 text-[0.625rem]" aria-hidden="true" />{{ t(m === 'LIST' ? 'board.viewList' : 'board.viewGallery') }}
                         </button>
                     </div>
+                    <!-- 다중 선택(운영진) — 누르면 목록 자리가 체크칸 목록으로 바뀐다 -->
+                    <Button
+                        v-if="bulkEnabled && list && !isEmpty"
+                        type="button"
+                        :label="selecting ? t('boardStaffAction.bulkSelectEnd') : t('boardStaffAction.bulkSelect')"
+                        :icon="selecting ? 'pi pi-times' : 'pi pi-shield'"
+                        size="small"
+                        :severity="selecting ? undefined : 'secondary'"
+                        :variant="selecting ? undefined : 'outlined'"
+                        :aria-pressed="selecting"
+                        data-testid="board-bulk-toggle"
+                        @click="toggleSelecting"
+                    />
                     <form class="ml-auto flex w-full items-center gap-1 sm:w-auto" role="search" @submit.prevent="onSearch">
                         <IconField class="min-w-0 flex-1 sm:w-56">
                             <InputIcon class="pi pi-search" />
@@ -282,13 +298,57 @@
                         </EmptyState>
                     </template>
 
+                    <template v-else-if="list && selecting">
+                        <BoardStaffSelectList
+                            v-model:selected="selection"
+                            :rows="list.items"
+                            :pinned="list.pinned"
+                            :my-id="user?.id ?? null"
+                            :date-display="display.dateDisplay"
+                            :new-post-hours="display.newPostHours"
+                            :disabled="bulk.running.value"
+                        />
+                        <BoardPager :page="list.page" :total-pages="list.totalPages" :to="pageLink" />
+                    </template>
                     <template v-else-if="list">
                         <component :is="listComponent" v-bind="listExtra" :rows="list.items" :pinned="list.pinned" :global-pinned="list.globalPinned ?? []" :date-display="display.dateDisplay" :new-post-hours="display.newPostHours" :feed-ad="feedAd" :feed-adsense="feedAdsense" :chip-position="chipPosition" :link-query="rowLinkQuery" />
                         <BoardPager :page="list.page" :total-pages="list.totalPages" :to="pageLink" />
                     </template>
                 </div>
+
+                <!-- 일괄 줄 — 화면 바닥에 붙는다(관리자 글 관리와 같은 모양) -->
+                <div
+                    v-if="selecting && selection.length > 0"
+                    class="sticky bottom-3 z-20 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 shadow-lg dark:border-primary-800 dark:bg-primary-950"
+                    role="region"
+                    :aria-label="t('boardStaffAction.bulkRegion')"
+                    data-testid="board-bulk-bar"
+                >
+                    <b class="text-sm">{{ t('boardStaffAction.bulkSelected', { n: selection.length }) }}</b>
+                    <span v-if="overBulkMax" class="min-w-0 flex-1 basis-48 text-xs text-amber-700 dark:text-amber-400" aria-live="polite">{{ t('boardStaffAction.bulkMaxHint', { max: UtilBoardStaffBulk.BULK_MAX }) }}</span>
+                    <span class="ml-auto flex flex-wrap gap-2">
+                        <Button v-if="staffTools?.abilities.postDelete" type="button" icon="pi pi-trash" :label="t('boardStaffAction.bulkDelete')" size="small" severity="danger" :disabled="bulk.running.value" data-testid="board-bulk-delete" @click="openBulk('DELETE')" />
+                        <Button v-if="staffTools?.abilities.sanction" type="button" icon="pi pi-ban" :label="t('boardStaffAction.bulkSanction')" size="small" severity="danger" variant="outlined" :disabled="bulk.running.value" data-testid="board-bulk-sanction" @click="openBulk('SANCTION')" />
+                        <Button type="button" :label="t('boardStaffAction.bulkClear')" size="small" severity="secondary" variant="outlined" :disabled="bulk.running.value" data-testid="board-bulk-clear" @click="selection = []" />
+                    </span>
+                </div>
             </div>
         </BoardLayoutFrame>
+
+        <!-- 일괄 처리 확인 창 → 처리 중 → 결과 -->
+        <BoardStaffBulkDialog
+            v-model:visible="bulkOpen"
+            :action="bulkAction"
+            :posts="bulkPosts"
+            :plan="bulkPlan"
+            :quota="bulkAction === 'DELETE' ? (staffTools?.post ?? null) : (staffTools?.sanction ?? null)"
+            :unlimited="staffTools?.operator === true"
+            :running="bulk.running.value"
+            :progress="bulk.progress.value"
+            :result="bulkResult"
+            @delete="runBulkDelete"
+            @sanction="runBulkSanction"
+        />
     </div>
 </template>
 
@@ -298,6 +358,8 @@ import type { DealPostListQuery, PostListQuery, PostListResponse, PostSort } fro
 import type { DealSort, DealStoreChip } from '~/composables/hotdeal/api/useHotdealApi.types';
 import type { CounselRanking } from '~/composables/counsel/api/useCounselApi.types';
 import type { BoardViewMode } from '~/composables/board/useBoardViewMode';
+import type { BoardStaffBulkResult, BoardStaffBulkSanctionStep } from '~/composables/board/useBoardStaffBulk';
+import type { BoardSanctionReasonCode, BoardStaffActionReasonCode } from '~/composables/board/api/useBoardStaffApi.types';
 import UtilAdultBoard from '~/utils/util-adult-board';
 import UtilBoard from '~/utils/util-board';
 import UtilBoardMessages from '~/utils/util-board-messages';
@@ -305,6 +367,7 @@ import UtilBoardQuery from '~/utils/util-board-query';
 import UtilBoardStaffAction from '~/utils/util-board-staff-action';
 import UtilBoardStaffActionMessages from '~/utils/util-board-staff-action-messages';
 import UtilBoardSanctionMessages from '~/utils/util-board-sanction-messages';
+import UtilBoardStaffBulk from '~/utils/util-board-staff-bulk';
 import UtilHotdeal from '~/utils/util-hotdeal';
 import UtilHotdealMessages from '~/utils/util-hotdeal-messages';
 import UtilPostOps from '~/utils/util-post-ops';
@@ -425,6 +488,63 @@ const staffBarLabel = computed(() => {
 });
 /** 게시판 운영 줄의 오늘 남은 처리 — 할 수 있는 것만(비면 줄에서 뺀다). 운영자 회원 계정이면 「하루 한도 없음」 */
 const staffRemaining = computed(() => (staffTools.value ? UtilBoardStaffActionMessages.remainingLine(t, staffTools.value) : ''));
+
+/* ── 다중 선택·일괄 처리(매니저·스텝·운영자 회원 계정 — 글 삭제나 제재를 할 수 있을 때) ── */
+const bulkEnabled = computed(() => UtilBoardStaffBulk.enabled(staffTools.value));
+/** 「선택」 모드 — 목록 자리에 체크칸 목록 */
+const selecting = ref(false);
+/** 고른 글 ID(고른 차례) — 지금 쪽 안에서만 */
+const selection = ref<string[]>([]);
+const overBulkMax = computed(() => selection.value.length > UtilBoardStaffBulk.BULK_MAX);
+const bulk = useBoardStaffBulk(() => detail.value);
+const bulkOpen = ref(false);
+const bulkAction = ref<'DELETE' | 'SANCTION'>('DELETE');
+const bulkResult = ref<BoardStaffBulkResult | null>(null);
+/** 고른 글(고른 차례) — 확인 창을 연 때의 목록에서 */
+const bulkPosts = computed(() => {
+    const rows = new Map([...(list.value?.pinned ?? []), ...(list.value?.items ?? [])].map((row) => [row.id, row]));
+    return selection.value.map((id) => rows.get(id)).filter((row) => row !== undefined);
+});
+const bulkPlan = computed(() => UtilBoardStaffBulk.sanctionPlan(bulkPosts.value));
+
+function toggleSelecting(): void {
+    selecting.value = !selecting.value;
+    selection.value = [];
+    // 게시판 정보보다 목록이 먼저 와 운영진 글 표시 없이 받은 첫 쪽이면 그때만 다시 받는다(보통은 이미 받은 목록을 그대로 쓴다)
+    if (selecting.value && !listStaffView.value) void loadList();
+}
+
+function openBulk(action: 'DELETE' | 'SANCTION'): void {
+    if (overBulkMax.value) {
+        toast.error(t('boardStaffAction.bulkTooMany', { max: UtilBoardStaffBulk.BULK_MAX, n: selection.value.length }), 6000);
+        return;
+    }
+    bulkAction.value = action;
+    bulkResult.value = null;
+    bulkOpen.value = true;
+}
+
+/** 다 돌면 결과를 창에 보이고 선택을 비운 뒤 목록을 다시 받는다(지운 글·숨김 자리가 바뀐다) */
+function finishBulk(result: BoardStaffBulkResult): void {
+    bulkResult.value = result;
+    selection.value = [];
+    void loadList();
+}
+
+async function runBulkDelete(reasonCode: BoardStaffActionReasonCode): Promise<void> {
+    finishBulk(await bulk.deletePosts(bulkPosts.value, reasonCode));
+}
+
+async function runBulkSanction(payload: { step: BoardStaffBulkSanctionStep; reasonCode: BoardSanctionReasonCode; reasonText: string | null }): Promise<void> {
+    finishBulk(await bulk.sanction(bulkPlan.value.targets, payload.step, payload.reasonCode, payload.reasonText));
+}
+
+// 운영 도구가 없어지면(로그아웃·다른 게시판) 선택 모드를 끈다
+watch(bulkEnabled, (on) => {
+    if (on) return;
+    selecting.value = false;
+    selection.value = [];
+});
 const writeRestriction = computed(() => detail.value?.viewer.writeRestriction ?? null);
 const pendingWarnings = computed(() => detail.value?.viewer.pendingWarnings ?? []);
 const sanctionApi = useSanctionApi();
@@ -607,16 +727,25 @@ const feedAdsense = useBoardFeedAdSense(
 );
 
 let listRequest = 0;
+/** 지금 목록을 운영진 글 표시와 함께 받았나(`staffView`) */
+const listStaffView = ref(false);
 let listAbort: AbortController | null = null;
 async function loadList(): Promise<void> {
     const mine = ++listRequest;
     listAbort?.abort();
     listAbort = new AbortController();
     listState.value = 'loading';
+    // 쪽·거르기가 바뀌면 고른 글은 비운다(선택은 지금 쪽 안에서만)
+    if (!bulk.running.value) selection.value = [];
     try {
         // 핫딜 게시판은 핫딜 조건(정렬·종료 숨기기)으로 — 게시판 종류를 아직 모르면 일반 목록으로 받고, 알게 되면 다시 받는다(아래 감시)
-        const result = isDeal.value ? await boardApi.dealPosts(slug.value, dealQuery.value, listAbort.signal) : await boardApi.posts(slug.value, query.value, listAbort.signal);
+        // 운영진이면 운영진 글 표시를 같이 받는다(게시판 정보가 아직이면 없이 — 「글 관리」를 켤 때 그 경우만 다시 받는다)
+        const staffView = Boolean(staffTools.value) || undefined;
+        const result = isDeal.value
+            ? await boardApi.dealPosts(slug.value, { ...dealQuery.value, staffView }, listAbort.signal)
+            : await boardApi.posts(slug.value, { ...query.value, staffView }, listAbort.signal);
         if (mine !== listRequest) return;
+        listStaffView.value = Boolean(staffView);
         list.value = result;
         dealStores.value = isDeal.value ? (result.stores ?? []) : [];
         listState.value = 'ready';

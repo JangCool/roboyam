@@ -271,6 +271,12 @@ export interface PostRow {
     purchaseProofApproved?: boolean;
     /** AI 연애상담소 상태(「AI 상담소」 말머리 글만 — 칩 채택 · AI 답변 n · 답변 기다리는 중, ai-love-counsel-contract). 게시판 글 목록만 준다(섞인 목록·프로필·숨긴 글·그 밖·옛 응답은 null·없음) */
     counsel?: PostCounselRow | null;
+    /**
+     * 같은 게시판 매니저·스텝(운영자 회원 계정 포함)의 글 — **보는 사람이 그 게시판 운영진일 때만** true(그 밖·옛 응답은 false·없음, 누가 운영진인지 새지 않게).
+     * 글 상세의 `staffProtected` 와 같은 판정이고, 목록 「선택」 모드가 「운영진 글」 딱지를 붙이고 고르지 못하게 한다(스텝 처리·제재가 `409 BOARD_STAFF_TARGET_PROTECTED` 로 막히는 글).
+     * 서버 연결됨(2026-12-04, `PostRowView.staffProtected`) — 게시판 글 목록에 `staffView=true` 를 보냈을 때만 채운다(그 밖·섞인 목록·프로필은 늘 false).
+     */
+    staffProtected?: boolean;
 }
 
 /**
@@ -309,6 +315,11 @@ export interface PostListQuery {
      * 응답 `page` 가 계산된 쪽. 주소(`UtilBoardQuery`)에는 쓰지 않는다
      */
     around?: string;
+    /**
+     * 보는 내가 이 게시판 운영진이다(게시판 응답의 `viewer.staffTools` 가 있다) — 그때만 보내 줄마다 운영진 글 표시(`PostRow.staffProtected`)를 받는다.
+     * 일반 회원은 보내지 않아 서버가 운영진 판정을 하지 않는다(보내도 운영진이 아니면 늘 false). 주소(`UtilBoardQuery`)에는 쓰지 않는다
+     */
+    staffView?: boolean;
 }
 
 /**
@@ -327,6 +338,8 @@ export interface DealPostListQuery {
     page: number;
     /** 이 글이 들어 있는 쪽을 서버가 정한다(`PostListQuery.around` 와 같다) — 있으면 `page` 를 보내지 않는다 */
     around?: string;
+    /** `PostListQuery.staffView` 와 같다 */
+    staffView?: boolean;
 }
 
 /**

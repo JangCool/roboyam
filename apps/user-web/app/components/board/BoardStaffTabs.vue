@@ -1,11 +1,16 @@
 <template>
     <!--
         게시판 운영 내역 탭 머리 — 「처리 내역」(`/boards/{slug}/actions`) · 「제재 내역」(`/boards/{slug}/sanctions`) · 「칭호 신청」(`/boards/{slug}/titles` — member-title-contract 「구현 결정」 5, 매니저 심사) · 「구매 인증」(`/boards/{slug}/purchase-proofs` — trial-group-contract, 구입 경로 받는 게시판만) 화면 위에 같이 선다(board-staff-action-contract 「화면 > user-web」).
-        게시판 이름(→ 게시판) + 세 탭(주소 링크 — 지금 화면은 `aria-current="page"`). 운영진 판정은 각 화면의 목록 응답이 한다.
+        게시판 이름(→ 게시판 — 게시판 목록과 같은 제목 머리 `PageTitleHead`, 사용자 2026-12-04 「타이틀이 너무 작게 붙어 있다」) + 탭(주소 링크 — 지금 화면은 `aria-current="page"`). 운영진 판정은 각 화면의 목록 응답이 한다.
+        화면 제목은 게시판 이름(h1)이고 각 화면의 「처리 내역」 등은 그 아래 구획 제목(h2)이다. 감싸는 카드는 게시판 목록과 같은 `gadget-card`(머리 없음).
     -->
-    <div class="flex flex-col gap-2">
-        <NuxtLink :to="`/boards/${encodeURIComponent(slug)}`" class="self-start text-xs font-semibold text-primary hover:underline">{{ boardName }}</NuxtLink>
-        <nav class="flex gap-1 border-b border-surface" :aria-label="t('boardStaffAction.tabsLabel')" data-testid="board-staff-tabs">
+    <div>
+        <PageTitleHead :title="boardName" title-testid="board-staff-board-name">
+            <template #title>
+                <NuxtLink :to="`/boards/${encodeURIComponent(slug)}`" class="hover:underline">{{ boardName }}</NuxtLink>
+            </template>
+        </PageTitleHead>
+        <nav class="mt-3 flex gap-1 border-b border-surface" :aria-label="t('boardStaffAction.tabsLabel')" data-testid="board-staff-tabs">
             <NuxtLink
                 v-for="tab in tabs"
                 :key="tab.key"

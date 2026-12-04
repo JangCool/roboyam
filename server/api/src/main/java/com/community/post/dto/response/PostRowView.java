@@ -17,18 +17,29 @@ import java.time.Instant;
  * @param purchaseProofApproved 구매 인증이 승인된 글인가 — 「구매 인증」 칩
  * @param debate       찬반 토론 요약(찬·반·중 수) — 토론 글만, 그 밖·숨긴 글·읽을 수 없는 비밀글은 null. 게시판 글 목록만 채운다(섞인 목록은 {@link PostFeedRowView#debate}) — feed-debate-counts-contract
  * @param counsel      AI 연애상담소 상태(V274 — 「AI 상담소」 말머리 글만, 그 밖·숨긴 글은 null). 게시판 글 목록만 채운다 — ai-love-counsel-contract
+ * @param staffProtected 보는 사람이 그 게시판 매니저·스텝(운영자 회원 계정 포함)이고 글쓴이가 같은 게시판 운영진이다 — 글 상세 {@code staffProtected} 의 작성자 판정과 같다
+ *                     (소모임·익명 글은 늘 false, 운영진이 아닌 보는 사람은 늘 false — 누가 운영진인지 새지 않게). 게시판 글 목록만 채운다 — 목록 「글 관리」 모드가 고르지 못하게 한다
  */
 public record PostRowView(String id, PostPrefixRefView prefix, String title, int commentCount, boolean hasImage, String thumbnailUrl, PostAuthorView author,
                           Instant createdAt, int viewCount, int likeCount, boolean pinned, boolean adult, String hiddenReason, String blocked, boolean hasPoll,
                           PostDealView deal, boolean secret, String processStatus, PostFeedDebateView debate, String purchaseSource, boolean purchaseProofApproved,
-                          PostCounselRowView counsel) {
+                          PostCounselRowView counsel, boolean staffProtected) {
+
+    /** 운영진 글 표시 없이(그 밖 목록 — 늘 false) */
+    public PostRowView(String id, PostPrefixRefView prefix, String title, int commentCount, boolean hasImage, String thumbnailUrl, PostAuthorView author,
+                       Instant createdAt, int viewCount, int likeCount, boolean pinned, boolean adult, String hiddenReason, String blocked, boolean hasPoll,
+                       PostDealView deal, boolean secret, String processStatus, PostFeedDebateView debate, String purchaseSource, boolean purchaseProofApproved,
+                       PostCounselRowView counsel) {
+        this(id, prefix, title, commentCount, hasImage, thumbnailUrl, author, createdAt, viewCount, likeCount, pinned, adult, hiddenReason, blocked, hasPoll, deal, secret,
+                processStatus, debate, purchaseSource, purchaseProofApproved, counsel, false);
+    }
 
     /** 상담 칸 없이(프로필 글 목록 등 — 늘 비어 있다) */
     public PostRowView(String id, PostPrefixRefView prefix, String title, int commentCount, boolean hasImage, String thumbnailUrl, PostAuthorView author,
                        Instant createdAt, int viewCount, int likeCount, boolean pinned, boolean adult, String hiddenReason, String blocked, boolean hasPoll,
                        PostDealView deal, boolean secret, String processStatus, PostFeedDebateView debate, String purchaseSource, boolean purchaseProofApproved) {
         this(id, prefix, title, commentCount, hasImage, thumbnailUrl, author, createdAt, viewCount, likeCount, pinned, adult, hiddenReason, blocked, hasPoll, deal, secret,
-                processStatus, debate, purchaseSource, purchaseProofApproved, null);
+                processStatus, debate, purchaseSource, purchaseProofApproved, null, false);
     }
 
     /** 구입 경로 칸 없이(섞인 목록 — 늘 비어 있다) */
@@ -36,6 +47,6 @@ public record PostRowView(String id, PostPrefixRefView prefix, String title, int
                        Instant createdAt, int viewCount, int likeCount, boolean pinned, boolean adult, String hiddenReason, String blocked, boolean hasPoll,
                        PostDealView deal, boolean secret, String processStatus, PostFeedDebateView debate) {
         this(id, prefix, title, commentCount, hasImage, thumbnailUrl, author, createdAt, viewCount, likeCount, pinned, adult, hiddenReason, blocked, hasPoll, deal, secret,
-                processStatus, debate, null, false, null);
+                processStatus, debate, null, false, null, false);
     }
 }

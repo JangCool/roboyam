@@ -225,6 +225,16 @@ public class PostQueryService {
     @Transactional(readOnly = true)
     public PostListResponse list(String slug, String prefix, String sort, String q, Integer page, Long viewerId, Boolean hideEnded, String store, String status,
                                  String tag, String around, String purchase) {
+        return list(slug, prefix, sort, q, page, viewerId, hideEnded, store, status, tag, around, purchase, false);
+    }
+
+    /**
+     * 운영진 글 표시까지({@code ?staffView=true} — board-staff-action-contract 「목록 일괄 처리」): 켜면 줄마다 {@code staffProtected} 를 채운다(보는 사람이 그 게시판 운영진이 아니면 늘 false).
+     * 끄면 운영진 판정 질의를 하지 않는다 — 화면은 게시판 정보로 운영진임을 알 때만 켠다(일반 회원 목록에 질의를 더하지 않게).
+     */
+    @Transactional(readOnly = true)
+    public PostListResponse list(String slug, String prefix, String sort, String q, Integer page, Long viewerId, Boolean hideEnded, String store, String status,
+                                 String tag, String around, String purchase, boolean staffView) {
         BoardCatalogSnapshot s = catalog.snapshot();
         EffectiveBoard b = PublicBoardService.requireActive(s, slug);
         adultBoards.requireBoard(b, viewerId); // 성인 전용 게시판 — 숨김이면 없는 게시판 404, 핀이 필요하면 403 ADULT_BOARD_PIN_REQUIRED(around 포함 — adult-board-pin-contract)
@@ -297,6 +307,8 @@ public class PostQueryService {
         List<Long> authorIds = Stream.concat(pinned.stream(), result.items().stream()).map(PostRowData::authorId).toList();
         AuthorMembers members = authors.forPosts(authors.members(authorIds), Stream.concat(pinned.stream(), result.items().stream()).map(PostRowData::id).toList());
         ViewerBlocks.Lens lens = viewerBlocks.lens(viewerId, authorIds);
+        // 같은 게시판 운영진의 글 — `staffView` 일 때만 판정한다(보는 사람이 그 게시판 운영진이 아니면 빈 집합). 끄면·비로그인은 질의하지 않는다
+        Set<Long> staffAuthors = staffView ? staffActions.protectedAuthorsFor(b.id(), viewerId) : Set.of();
         Set<Long> polls = pollQueries.postIdsWithPoll(Stream.concat(pinned.stream(), result.items().stream()).map(PostRowData::id).toList());
         Map<Long, String> thumbs = thumbnails.of(Stream.concat(pinned.stream(), result.items().stream()).filter(r -> !r.hiddenAt(now) && !sealed.contains(r.id()))
                 .map(PostRowData::id).toList());
@@ -319,8 +331,8 @@ public class PostQueryService {
         // 전체 공지(V174) — 고정 공지와 같은 조건(첫 쪽 · 거르기 없음)일 때만 맨 위에
         List<GlobalNoticeView> global = plain && current == 1 ? globalNotices.forBoard(b, now) : List.of();
         return new PostListResponse(global,
-                pinned.stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels)).toList(),
-                result.items().stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels)).toList(),
+                pinned.stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors)).toList(),
+                result.items().stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors)).toList(),
                 current, totalPages, result.total(), stores);
     }
 
@@ -339,10 +351,13 @@ public class PostQueryService {
         };
     }
 
-    /** @param sealed 보는 사람이 읽을 수 없는 비밀글 — 제목·작성자는 그대로, 내용이 드러나는 칸(썸네일·이미지·투표·딜)을 비운다 */
+    /**
+     * @param sealed       보는 사람이 읽을 수 없는 비밀글 — 제목·작성자는 그대로, 내용이 드러나는 칸(썸네일·이미지·투표·딜)을 비운다
+     * @param staffAuthors 보호되는 작성자(같은 게시판 운영진 — {@link BoardStaffActionService#protectedAuthorsFor}, 보는 사람이 운영진이 아니면 빈 집합)
+     */
     private PostRowView row(PostRowData r, EffectiveBoard b, BoardCatalogSnapshot s, AuthorMembers members, Instant now, ViewerBlocks.Lens lens,
                             Set<Long> polls, Map<Long, PostDealView> deals, Map<Long, String> thumbs, Map<Long, PostFeedDebateView> debates, boolean sealed,
-                            Map<Long, TrialPostLinker.ListInfo> purchaseInfo, Map<Long, PostCounselRowView> counsels) {
+                            Map<Long, TrialPostLinker.ListInfo> purchaseInfo, Map<Long, PostCounselRowView> counsels, Set<Long> staffAuthors) {
         TrialPostLinker.ListInfo purchase = purchaseInfo.get(r.id());
         boolean hidden = r.hiddenAt(now);
         boolean bare = hidden || sealed;
@@ -353,7 +368,8 @@ public class PostQueryService {
                 r.pinnedAt() != null, !hidden && Boolean.TRUE.equals(r.adult()), r.publicHiddenReason(now, b.staffHiddenNotice()),
                 hidden ? null : lens.blockedOf(r.authorId(), r.title()), !bare && polls.contains(r.id()), bare ? null : deals.get(r.id()), r.secretPost(),
                 hidden ? null : PostProcessStatus.effective(b, r.processStatus()), bare ? null : debates.get(r.id()), purchase == null ? null : purchase.source(),
-                purchase != null && purchase.proofApproved(), hidden ? null : counsels.get(r.id()));
+                purchase != null && purchase.proofApproved(), hidden ? null : counsels.get(r.id()),
+                r.groupId() == null && !r.anonymousPost() && r.authorId() != null && staffAuthors.contains(r.authorId()));
     }
 
     /**

@@ -5,7 +5,7 @@
         매니저·스텝이 아니면(목록이 `404 BOARD_STAFF_NOT_FOUND`) 404 안내 — 누가 운영진인지 새지 않게 다른 화면과 같은 「찾을 수 없어요」.
         범위 거르기(전체·진행 중·끝남) + 쪽 번호. 주소의 쿼리가 화면 상태다. 「진행 중」은 진행 중인 쓰기 제한만이다(경고 제외 — 결정 11).
     -->
-    <div class="content-card">
+    <div class="gadget-card" data-headless>
         <div v-if="state === 'loading' && !page" role="status" :aria-label="t('boardSanction.listLoading')" data-testid="board-sanctions-loading">
             <div class="h-6 w-40 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />
             <div class="mt-4 h-9 w-64 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />
@@ -22,7 +22,7 @@
             <BoardStaffTabs :slug="slug" :board-name="localizedName(board.name, board.nameEn)" active="sanctions" :purchase-proofs="(board.purchaseSourceMode ?? 'OFF') !== 'OFF'" />
             <header class="mt-3 flex flex-wrap items-start gap-x-3 gap-y-1">
                 <div class="min-w-0 flex-1">
-                    <h1 class="m-0 text-lg font-bold">{{ t('boardSanction.listTitle') }}</h1>
+                    <h2 class="m-0 text-lg font-bold">{{ t('boardSanction.listTitle') }}</h2>
                     <p class="m-0 mt-0.5 text-xs text-muted-color">{{ page.manager ? t('boardSanction.listHintManager') : t('boardSanction.listHintStaff') }}</p>
                 </div>
                 <span v-if="staffTools?.abilities.sanction" class="text-xs tabular-nums text-muted-color" data-testid="board-sanctions-quota">{{ UtilBoardSanctionMessages.quotaLine(t, staffTools.sanction) }}</span>

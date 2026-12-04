@@ -5,7 +5,7 @@
         한 줄(서버 `PurchaseProof`): 글 제목(→ 글) · 글쓴이(→ 공개 프로필) · 상태 · 올린 때 · 사진(비공개 — 눌러야 받는다 `…/{id}/photo`, 열람 기록) · (대기 + 내 글 아님) [승인]·[거절](사유 필수 — 글쓴이에게 보인다).
         승인되면 글에 「구매 인증」 칩 + 보너스 포인트(서버). 사진은 확인 뒤 설정 일수(기본 30일)가 지나면 파기된다(파기되면 「사진 보관 기간이 지났어요」).
     -->
-    <div class="content-card">
+    <div class="gadget-card" data-headless>
         <div v-if="state === 'loading' && !page" role="status" :aria-label="t('common.loading')">
             <div class="h-6 w-40 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />
             <div v-for="n in 3" :key="n" class="mt-3 h-24 animate-pulse rounded-lg bg-surface-200 dark:bg-surface-800" />
@@ -20,7 +20,7 @@
         <template v-else-if="page && board">
             <BoardStaffTabs :slug="slug" :board-name="localizedName(board.name, board.nameEn)" active="purchaseProofs" :purchase-proofs="true" />
             <header class="mt-3">
-                <h1 class="m-0 text-lg font-bold">{{ t('trial.staffTitle') }}</h1>
+                <h2 class="m-0 text-lg font-bold">{{ t('trial.staffTitle') }}</h2>
                 <p class="m-0 mt-0.5 text-xs text-muted-color">{{ t('trial.staffHint') }}</p>
             </header>
 
