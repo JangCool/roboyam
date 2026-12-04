@@ -29,8 +29,8 @@ function writeStored(key: string, value: string): 'device' | 'memory' {
 
 export function useColorPalette() {
     const palette = useState<ColorPalette>('color-palette', () => UtilColorPalette.sanitize(readStored(UtilColorPalette.STORAGE_KEY)));
-    // 상단 그라데이션은 기본 켬(사용자 2026-11-16) — 끈 기기(`off`)만 끔
-    const gradient = useState<boolean>('color-palette-gradient', () => readStored(UtilColorPalette.GRADIENT_STORAGE_KEY) !== 'off');
+    // 상단 그라데이션은 기본 끔(사용자 2026-12-04 「그라데이션은 기본 끔으로」 — 11-16 기본 켬을 뒤집음) — 켠 기기(`on`)만 켬
+    const gradient = useState<boolean>('color-palette-gradient', () => readStored(UtilColorPalette.GRADIENT_STORAGE_KEY) === 'on');
     const background = useState<PageBackground>('color-palette-background', () => UtilColorPalette.sanitizeBackground(readStored(UtilColorPalette.BACKGROUND_STORAGE_KEY)));
 
     /**
