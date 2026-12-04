@@ -365,7 +365,7 @@ final class GadgetPatches {
      * 보낸 {@code fallback} 은 통째로 바꾼다(안쪽 칸을 합치지 않는다).
      *
      * <ul>
-     *   <li>{@code kind} ABOUT·IMAGE·TEXT·POST(틀리면 {@code config.fallback.kind})</li>
+     *   <li>{@code kind} ABOUT·QUIET·IMAGE·TEXT·POST(틀리면 {@code config.fallback.kind})</li>
      *   <li>IMAGE: {@code imageFileId} 올린 GADGET_IMAGE 파일(틀리면 {@code config.fallback.imageFileId}) · {@code href} 선택</li>
      *   <li>TEXT: {@code text} 앞뒤 공백을 떼고 1~{@value GadgetConfigs#FALLBACK_TEXT_MAX}자 · 제어 문자 없음(틀리면 {@code config.fallback.text}) · {@code href} 선택</li>
      *   <li>POST: {@code source} HIGHLIGHT·NOTICE(틀리면 {@code config.fallback.source})</li>

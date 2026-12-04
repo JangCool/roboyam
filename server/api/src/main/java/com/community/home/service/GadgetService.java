@@ -483,7 +483,7 @@ public class GadgetService {
             String kind = fb.get("kind").asString();
             String href = HomeLayoutJson.text(fb, "href", null);
             switch (kind) {
-                case GadgetConfigs.FALLBACK_ABOUT -> view = new AdFallbackView(kind, null, null, null, null);
+                case GadgetConfigs.FALLBACK_ABOUT, GadgetConfigs.FALLBACK_QUIET -> view = new AdFallbackView(kind, null, null, null, null);
                 case GadgetConfigs.FALLBACK_IMAGE -> view = new AdFallbackView(kind, HomeLayoutJson.text(fb, "imageUrl", null), href, null, null);
                 case GadgetConfigs.FALLBACK_TEXT -> view = new AdFallbackView(kind, null, href, HomeLayoutJson.text(fb, "text", ""), null);
                 case GadgetConfigs.FALLBACK_POST -> {

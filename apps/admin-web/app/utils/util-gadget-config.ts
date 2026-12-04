@@ -83,7 +83,7 @@ const AD_BANNER_TYPES: readonly HomeAdBannerType[] = ['WIDE_BANNER', 'STRIP_BANN
 const AD_KINDS: readonly string[] = ['AD', 'AD_TEXT_LINE'];
 /** 광고 배너가 없을 때(보일 차례 — 첫 값이 처음 값) · 대신 보일 내용 종류(사이트 소개가 첫째) · 글 하나 고르는 곳 — ad-gadget-fallback-contract */
 const AD_WHEN_EMPTY: readonly AdWhenEmpty[] = ['HIDE', 'KEEP', 'FALLBACK'];
-const AD_FALLBACK_KINDS: readonly AdFallbackKind[] = ['ABOUT', 'IMAGE', 'TEXT', 'POST'];
+const AD_FALLBACK_KINDS: readonly AdFallbackKind[] = ['ABOUT', 'QUIET', 'IMAGE', 'TEXT', 'POST'];
 const AD_FALLBACK_SOURCES: readonly AdFallbackSource[] = ['HIGHLIGHT', 'NOTICE'];
 /** 안내 문구 글자 한도 · 누르면 갈 곳 글자 한도 */
 const AD_FALLBACK_TEXT_MAX = 40;

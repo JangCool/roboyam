@@ -88,12 +88,13 @@ public final class GadgetConfigs {
     public static final String WHEN_EMPTY_KEEP = "KEEP";
     public static final String WHEN_EMPTY_FALLBACK = "FALLBACK";
     public static final List<String> WHEN_EMPTY = List.of(WHEN_EMPTY_HIDE, WHEN_EMPTY_KEEP, WHEN_EMPTY_FALLBACK);
-    /** 대신 보일 내용 {@code fallback.kind} — ABOUT 사이트 소개 배너 · IMAGE 올린 그림 · TEXT 안내 문구 · POST 글 하나 자동 */
+    /** 대신 보일 내용 {@code fallback.kind} — ABOUT 사이트 소개 배너 · QUIET 차분한 자리 채움 배너(흰 바탕·옅은 로봇·이름, 누를 수 없음) · IMAGE 올린 그림 · TEXT 안내 문구 · POST 글 하나 자동 */
     public static final String FALLBACK_ABOUT = "ABOUT";
+    public static final String FALLBACK_QUIET = "QUIET";
     public static final String FALLBACK_IMAGE = "IMAGE";
     public static final String FALLBACK_TEXT = "TEXT";
     public static final String FALLBACK_POST = "POST";
-    public static final List<String> FALLBACK_KINDS = List.of(FALLBACK_ABOUT, FALLBACK_IMAGE, FALLBACK_TEXT, FALLBACK_POST);
+    public static final List<String> FALLBACK_KINDS = List.of(FALLBACK_ABOUT, FALLBACK_QUIET, FALLBACK_IMAGE, FALLBACK_TEXT, FALLBACK_POST);
     /** 글 하나 자동의 출처 {@code fallback.source} — HIGHLIGHT 그 화면 하이라이트 · NOTICE 최신 공지 */
     public static final String FALLBACK_SOURCE_HIGHLIGHT = "HIGHLIGHT";
     public static final String FALLBACK_SOURCE_NOTICE = "NOTICE";
@@ -383,7 +384,7 @@ public final class GadgetConfigs {
 
     /**
      * 광고 가젯의 저장된 대신 보일 내용({@code fallback}) — 종류별 칸만 다듬어 돌려준다. 칸이 없거나 모양이 틀리면 null(대신 보일 내용 없음 = 숨김처럼).
-     * {@code {kind: ABOUT}} · {@code {kind: IMAGE, imageFileId, imageUrl, href}} · {@code {kind: TEXT, text, href}} · {@code {kind: POST, source}} — {@code href} 는 비었거나 틀리면 null(누를 수 없음).
+     * {@code {kind: ABOUT}} · {@code {kind: QUIET}} · {@code {kind: IMAGE, imageFileId, imageUrl, href}} · {@code {kind: TEXT, text, href}} · {@code {kind: POST, source}} — {@code href} 는 비었거나 틀리면 null(누를 수 없음).
      * {@code imageUrl} 은 관리자 저장이 파일에서 채운 공개 주소다(보낸 값은 믿지 않는다 — 제목 아이콘 {@code iconUpload} 와 같다).
      */
     public static ObjectNode adFallback(JsonNode config) {

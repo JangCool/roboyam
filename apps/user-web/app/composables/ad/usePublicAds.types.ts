@@ -58,12 +58,13 @@ export interface AdFallbackPost {
 
 /**
  * 대신 보일 내용(읽은 값) — 서버 응답의 모양은 `UtilAdFallback.read` 한 곳에서만 읽는다.
- *   · `ABOUT` 사이트 소개 배너(사이트 로고·이름·한 줄 소개 → `/about`) · `IMAGE` 운영자가 올린 그림 + 누르면 갈 곳 ·
+ *   · `ABOUT` 사이트 소개 배너(사이트 로고·이름·한 줄 소개 → `/about`) · `QUIET` 차분한 자리 채움 배너(흰 바탕 · 옅은 로봇·이름 · 누를 수 없음) · `IMAGE` 운영자가 올린 그림 + 누르면 갈 곳 ·
  *     `TEXT` 안내 문구(1~40자) + 누르면 갈 곳 · `POST` 서버가 고른 글 하나(`source` 하이라이트 · 공지)
  *   · `href` 는 사이트 안 경로(`/…`) 또는 `https://…` — null 이면 누를 수 없다
  */
 export type AdFallback =
     | { kind: 'ABOUT' }
+    | { kind: 'QUIET' }
     | { kind: 'IMAGE'; imageUrl: string; href: string | null }
     | { kind: 'TEXT'; text: string; href: string | null }
     | { kind: 'POST'; source: 'HIGHLIGHT' | 'NOTICE'; post: AdFallbackPost };
