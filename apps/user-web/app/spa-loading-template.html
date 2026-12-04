@@ -127,11 +127,11 @@
     (function () {
         var dark = false;
         try {
-            var theme = 'AUTO';
+            var theme = 'DARK'; // 기본 다크(사용자 2026-12-04 — `UtilViewSettings.DEFAULTS` 와 같게). 고른 값(자동·라이트·다크)이 있으면 그것
             var soft = true;
             try {
                 var saved = JSON.parse(localStorage.getItem('irobit:view-settings') || 'null');
-                if (saved && (saved.theme === 'DARK' || saved.theme === 'LIGHT')) theme = saved.theme;
+                if (saved && (saved.theme === 'DARK' || saved.theme === 'LIGHT' || saved.theme === 'AUTO')) theme = saved.theme;
                 soft = !saved || saved.darkVariant !== 'DEEP'; // 기본 부드러운 다크(진하게를 고른 사람만 진하게)
             } catch (e) {}
             var mobile = window.matchMedia('(max-width: 767.98px)').matches;

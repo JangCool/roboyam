@@ -41,7 +41,7 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li><b>표시 형식</b>: 회원 행(V52)이 있으면 그 값({@code displayOwn=true}), 없으면 사이트 표시 기본값(설정 행이 없으면 처음 값) — 회원 화면 {@code MemberDisplayService} 와 같은 층.</li>
- *   <li><b>보기 설정</b>: 회원 행(V73)이 있으면 그 값({@code own=true}), 없으면 기본값 {@code AUTO}·{@code 100}·{@code OLDEST}.</li>
+ *   <li><b>보기 설정</b>: 회원 행(V73)이 있으면 그 값({@code own=true}), 없으면 기본값 {@code DARK}·{@code 100}·{@code OLDEST}.</li>
  *   <li><b>알림 설정</b>: 회원 이벤트 카탈로그 전부(준비 중 포함, 카탈로그 차례). 잠금 = 코드 잠금 또는 운영자 「회원이 끌 수 있음」 꺼짐(표에 줄이 없으면 코드의 처음 값) —
  *       잠긴 이벤트는 받기가 늘 true, 아니면 회원이 고른 값(줄이 없으면 true). 회원 화면 {@code MyNotificationSettingsService} 와 같은 잠금 셈이지만,
  *       운영자가 보내지 않는 채널도 회원이 고른 값 그대로 보인다(운영자 끔은 이벤트 설정 화면이 보여 준다).</li>
