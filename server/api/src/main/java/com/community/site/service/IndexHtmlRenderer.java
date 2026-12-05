@@ -30,7 +30,7 @@ import org.springframework.web.util.HtmlUtils;
  *   <li>빌드가 만든 {@code classpath:/static/index.html} 을 틀로 쓴다. 없으면(화면을 아직 빌드하지 않은 환경) {@link Optional#empty()} — 부르는 쪽이 그대로 지나가게 한다.</li>
  *   <li>틀 머리에 이미 있는 {@code <title>}·{@code description}·{@code og:*}·{@code twitter:*}·매니페스트 링크는 지우고 우리 것을 머리 앞({@code <meta charset>} 바로 뒤)에 넣는다.
  *       {@code <script>}·{@code <style>} 안은 건드리지 않는다. 아이콘 링크는 운영자가 아이콘을 올렸을 때만 틀의 것을 지우고 바꿔 넣는다(없으면 틀의 링크를 두고, 틀에도 없으면 기본 SVG 아이콘).</li>
- *   <li>올린 로고가 있으면 첫 로딩 스플래시용 {@code <meta name="irobit-site-logo">} 도 넣는다(SVG 로고는 주소 대신 {@code inline}).</li>
+ *   <li>올린 로고가 있으면 첫 로딩 스플래시용 {@code <meta name="irobit-site-logo">}(② 어두운 바탕용 칸이 있으면 {@code irobit-site-logo-dark} 도)를 넣는다(SVG 로고는 주소 대신 {@code inline}).</li>
  *   <li>이름·소개·주소는 모두 HTML 이스케이프한다(속성값 포함). 설정 행이 없으면(설치 전) 틀을 그대로 내린다.</li>
  *   <li>결과는 설정 사본({@link PublicSiteSnapshot})이 바뀔 때까지 캐시한다.</li>
  *   <li>검색 엔진 소유 확인 코드(V271 — 네이버·구글·빙)가 있으면 그 메타를 {@code </head>} 바로 앞에 넣는다(값이 있는 것만, 사본에 함께 캐시).</li>
@@ -50,7 +50,7 @@ public class IndexHtmlRenderer {
     /** 첫 로딩 스플래시가 읽는 로고 메타 이름(user-web {@code app/spa-loading-template.html}) · SVG 로고일 때의 값 */
     static final String SPLASH_LOGO_META = "irobit-site-logo";
     static final String SPLASH_LOGO_INLINE = "inline";
-    /** 올린 로고가 없을 때 어두운 바탕용 기본 로고 메타(밝은 바탕용은 {@link #SPLASH_LOGO_META}) */
+    /** 어두운 바탕용 로고 메타 — 올린 로고의 ② 칸, 로고가 없으면 기본 로고(밝은 바탕용은 {@link #SPLASH_LOGO_META}) */
     static final String SPLASH_LOGO_DARK_META = "irobit-site-logo-dark";
     /** 스플래시 기본 로고(올린 로고가 없을 때 — user-web {@code spa-loading-template.html} 의 기본 그림과 같은 주소) */
     static final String DEFAULT_SPLASH_LOGO_LIGHT = "/brand/irobit-logo-ko-light.svg";
@@ -309,28 +309,42 @@ public class IndexHtmlRenderer {
         b.append(meta("name", "twitter:image", info.ogImageUrl()));
         // 첫 로딩 스플래시(user-web `spa-loading-template.html`)가 JS 전에 읽는 로고 — 올린 로고가 그림 파일이면 그 주소,
         // SVG 로고(data URI, 최대 약 133KB)면 "inline"(머리를 키우지 않는다 — 스플래시는 아이콘·이름으로 대신한다).
+        // 올린 로고에 ② 한글·어두운 바탕용 칸이 있으면 어두운 바탕용 메타도 넣는다(비면 ① 을 쓰는 화면 규칙 `UtilSiteLogo` 와 같게 넣지 않는다).
         // 로고가 없으면 기본 로고(밝은 바탕용 · 어두운 바탕용)를 내용 해시 붙은 주소로 — 미리 받기와 같은 주소라 한 번만 받는다
+        String light;
+        String dark;
         if (info.logoUrl() != null) {
-            b.append(meta("name", SPLASH_LOGO_META, info.logoUrl().startsWith("data:") ? SPLASH_LOGO_INLINE : info.logoUrl()));
+            light = info.logoUrl();
+            dark = info.logos() == null ? null : info.logos().koDark();
         } else {
-            b.append(meta("name", SPLASH_LOGO_META, StaticAssetUrls.of(DEFAULT_SPLASH_LOGO_LIGHT)));
-            b.append(meta("name", SPLASH_LOGO_DARK_META, StaticAssetUrls.of(DEFAULT_SPLASH_LOGO_DARK)));
+            light = StaticAssetUrls.of(DEFAULT_SPLASH_LOGO_LIGHT);
+            dark = StaticAssetUrls.of(DEFAULT_SPLASH_LOGO_DARK);
         }
-        b.append(splashLogoPreload(info.logoUrl()));
+        b.append(meta("name", SPLASH_LOGO_META, splashLogoValue(light)));
+        if (dark != null) b.append(meta("name", SPLASH_LOGO_DARK_META, splashLogoValue(dark)));
+        b.append(splashLogoPreload(light, dark));
         return b.toString();
+    }
+
+    private static String splashLogoValue(String url) {
+        return url.startsWith("data:") ? SPLASH_LOGO_INLINE : url;
     }
 
     /**
      * 스플래시 로고 미리 받기 — 스플래시 스크립트가 돌기 전에 HTML 과 함께 받기 시작한다(예전에는 스크립트가 그림을 만든 뒤에야 받아 로고 자리가 비어 보였다, 사용자 2026-11-14).
-     * 올린 로고(그림 파일)면 그것 하나. 없으면 스플래시가 쓰는 기본 로고 둘을 화면 바탕에 맞춰 — 스플래시의 다크 판정(자동이면 휴대폰 폭은 라이트, 그 밖은 기기 설정)과 같은 미디어 조건.
+     * 어두운 바탕용이 없으면 밝은 바탕용 하나. 둘이면(기본 로고, 또는 ② 칸까지 올린 로고) 화면 바탕에 맞춰 — 스플래시의 다크 판정(자동이면 휴대폰 폭은 라이트, 그 밖은 기기 설정)과 같은 미디어 조건.
      * 이 브라우저에 저장한 보기 설정(다크·라이트 직접 고름)은 서버가 모르므로 그때는 미리 받은 쪽을 쓰지 않을 수 있다(스플래시가 다시 받는다). SVG 로고(inline)는 아이콘을 쓰므로 받지 않는다.
      */
-    private static String splashLogoPreload(String logoUrl) {
-        if (logoUrl != null) {
-            return logoUrl.startsWith("data:") ? "" : preloadImage(logoUrl, null);
+    private static String splashLogoPreload(String light, String dark) {
+        if (dark == null) {
+            return preloadImageUnlessInline(light, null);
         }
-        return preloadImage(StaticAssetUrls.of(DEFAULT_SPLASH_LOGO_LIGHT), "(prefers-color-scheme: light), (max-width: 767.98px)")
-                + preloadImage(StaticAssetUrls.of(DEFAULT_SPLASH_LOGO_DARK), "(prefers-color-scheme: dark) and (min-width: 768px)");
+        return preloadImageUnlessInline(light, "(prefers-color-scheme: light), (max-width: 767.98px)")
+                + preloadImageUnlessInline(dark, "(prefers-color-scheme: dark) and (min-width: 768px)");
+    }
+
+    private static String preloadImageUnlessInline(String href, String media) {
+        return href.startsWith("data:") ? "" : preloadImage(href, media);
     }
 
     private static String preloadImage(String href, String media) {
