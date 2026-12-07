@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
- * 주식 페이지 설정 1행({@code stock_settings}, shared V300) — 출처 켜기/끄기 · 가격 튐 기준 · 투표 질문 · 휴게소 게시판·보기 조건.
+ * 주식 페이지 설정 1행({@code stock_settings}, shared V300) — 출처 켜기/끄기 · 가격 튐 기준 · 투표 질문 · 휴게소 게시판·보기 조건 · 정보 게시판.
  * 관리자 서버만 바꾼다({@link #change}), 공개 사이트 서버와 수집기는 읽는다.
  */
 @Entity
@@ -26,6 +26,8 @@ public class StockSettingsEntity {
     private BigDecimal jumpPct;
     private String voteQuestion;
     private String restBoardSlugs;
+    /** 정보 게시판 주소(shared V301, 기본 stock-info) — 인기글이 이 게시판과 산업·주식(stock)에서 고른다 */
+    private String infoBoardSlug;
 
     @Enumerated(EnumType.STRING)
     private StockRestAccess restAccess;
@@ -51,12 +53,13 @@ public class StockSettingsEntity {
     }
 
     /** 모든 칸을 한 번에 바꾼다(관리자 저장 — 검사는 서비스가 끝냈다) */
-    public void change(boolean hyperliquid, BigDecimal jump, String question, String restBoards, StockRestAccess access,
+    public void change(boolean hyperliquid, BigDecimal jump, String question, String restBoards, String infoBoard, StockRestAccess access,
                        long operatorId, Instant now) {
         this.hyperliquidEnabled = hyperliquid;
         this.jumpPct = jump;
         this.voteQuestion = question;
         this.restBoardSlugs = restBoards;
+        this.infoBoardSlug = infoBoard;
         this.restAccess = access;
         this.updatedBy = operatorId;
         this.updatedAt = now;
@@ -92,6 +95,10 @@ public class StockSettingsEntity {
 
     public String getRestBoardSlugs() {
         return restBoardSlugs;
+    }
+
+    public String getInfoBoardSlug() {
+        return infoBoardSlug;
     }
 
     public StockRestAccess getRestAccess() {

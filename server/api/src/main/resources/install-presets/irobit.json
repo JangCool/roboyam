@@ -414,6 +414,108 @@
       ]
     },
     {
+      "slug": "stock-info",
+      "name": "주식 정보",
+      "nameEn": "Stock Info",
+      "kind": "GENERAL",
+      "sortOrder": 51,
+      "description": "시황·공시·실적·리포트 같은 주식 정보를 모아 보는 게시판",
+      "layout": "LIST",
+      "viewToggle": false,
+      "investmentNotice": true,
+      "staffOnlyWrite": false,
+      "color": "BLUE",
+      "commonPrefixes": [],
+      "prefixes": [
+        {
+          "name": "시황",
+          "nameEn": "시황",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 10
+        },
+        {
+          "name": "공시",
+          "nameEn": "공시",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 20
+        },
+        {
+          "name": "실적",
+          "nameEn": "실적",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 30
+        },
+        {
+          "name": "리포트",
+          "nameEn": "리포트",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 40
+        },
+        {
+          "name": "뉴스",
+          "nameEn": "뉴스",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 50
+        },
+        {
+          "name": "일정",
+          "nameEn": "일정",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        }
+      ]
+    },
+    {
+      "slug": "stock-rest",
+      "name": "주식 휴게소",
+      "nameEn": "Stock Lounge",
+      "kind": "GENERAL",
+      "sortOrder": 52,
+      "description": "장 마감 뒤 쉬어 가는 곳 — 사진·일상·가벼운 이야기",
+      "layout": "GALLERY",
+      "viewToggle": true,
+      "investmentNotice": false,
+      "staffOnlyWrite": false,
+      "color": "ORANGE",
+      "commonPrefixes": [],
+      "prefixes": [
+        {
+          "name": "사진",
+          "nameEn": "사진",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 10
+        },
+        {
+          "name": "일상",
+          "nameEn": "일상",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 20
+        },
+        {
+          "name": "유머",
+          "nameEn": "유머",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 30
+        },
+        {
+          "name": "인증",
+          "nameEn": "인증",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 40
+        }
+      ]
+    },
+    {
       "slug": "game",
       "name": "게임",
       "nameEn": "Games",

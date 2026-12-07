@@ -2,8 +2,6 @@
  * 주식 페이지(`/stock`, `docs/features/stock-page-contract.md`) 서버 모양 — 화면 단계는 목업(`./mock/stock-mock.ts`)이 이 모양을 흉내 낸다.
  * 이름·주소는 계약 「API 후보」를 따르고, 시안 전체(해외 추정가 · 공포·탐욕 · 변동성 · 실시간 채팅 · 종목 이야기 · 화제 종목 · 지금 이슈)를 담는다(화면 확정 뒤 서버와 다시 맞춘다).
  */
-import type { PostRow } from '~/composables/board/api/usePostApi.types';
-
 /**
  * 시세 묶음 — 해외 추정가(국내) · 미국 주식(해외 추정가) · 코인. 키 없이 실시간으로 받는 공개 API 값만 둔다(사용자 2026-12-07 「open api로 볼 수 있는 항목으로만」 —
  * 공식 종가·환율·금리·유가·코스피·코스닥 종목은 키가 필요해 뺐다).
@@ -427,8 +425,65 @@ export interface StockDisclosureList {
     items: StockDisclosure[];
 }
 
-/** 주식 정보 글 — 산업·주식 게시판의 「정보」 말머리 글(최신 순). `prefixId` 는 「더보기」가 그 말머리로 거른 목록으로 가는 데 쓴다(말머리가 없으면 null) */
-export interface StockInfoPosts {
-    prefixId: string | null;
-    items: PostRow[];
+/** 주식 페이지가 쓰는 게시판 하나 */
+export interface StockBoardRef {
+    slug: string;
+    name: string;
+    nameEn: string | null;
+}
+
+/** `GET /api/stock/boards` — 이야기(산업·주식) · 정보 · 휴게소 게시판(관리자 설정). 꺼졌거나 없는 게시판은 null 이거나 목록에서 빠진다 */
+export interface StockBoards {
+    talk: StockBoardRef | null;
+    info: StockBoardRef | null;
+    rest: StockBoardRef[];
+}
+
+/** 투표 기록 묶음 단위 — 일 · 주(월~일) · 달 */
+export type StockVoteHistoryUnit = 'DAY' | 'WEEK' | 'MONTH';
+
+/** 그날 투표의 판정 — 실제 코스피200 이 오름 · 내림 · 무효(0 · 휴장) · 아직 판정 전 */
+export type StockVoteOutcome = 'UP' | 'DOWN' | 'VOID' | 'PENDING';
+
+/** 일별 투표 기록 한 줄 */
+export interface StockVoteHistoryDay {
+    /** 투표한 날(`YYYY-MM-DD`) */
+    date: string;
+    question: string;
+    upCount: number;
+    downCount: number;
+    /** 오른다 비율(%) — 아무도 안 했으면 null */
+    upPct: number | null;
+    /** 실제 코스피200 등락률(%) — 판정 전 · 무효면 null */
+    actualChangePct: number | null;
+    outcome: StockVoteOutcome;
+    /** 내 선택 · 맞혔는지 — 비회원 · 안 함이면 null(맞혔는지는 판정 전에도 null) */
+    myChoice: StockVoteChoice | null;
+    myHit: boolean | null;
+}
+
+/** 주별 · 월별 투표 기록 한 줄(아무도 투표하지 않은 주 · 달은 빠진다) */
+export interface StockVoteHistoryPeriod {
+    /** 묶음 첫날 · 끝날(`YYYY-MM-DD`, 주는 월~일) */
+    from: string;
+    to: string;
+    /** 투표가 있던 날 · 그중 판정된 날 */
+    votedDays: number;
+    judgedDays: number;
+    /** 참여한 사람 수(겹치지 않게) */
+    participants: number;
+    /** 다수 예측이 맞은 날 */
+    majorityHitDays: number;
+    /** 실제로 오른 날 · 내린 날 */
+    upDays: number;
+    downDays: number;
+    /** 내 투표 수 · 맞힌 수 — 비회원이면 null */
+    myVotes: number | null;
+    myHits: number | null;
+}
+
+/** `GET /api/stock/vote/history?unit&before&size` — 최근 순. `nextBefore` 를 다음 요청의 `before` 로 보낸다(없으면 끝) */
+export interface StockVoteHistory<T> {
+    items: T[];
+    nextBefore: string | null;
 }

@@ -3,6 +3,9 @@ package com.community.stock.controller;
 import com.community.auth.dto.AuthUser;
 import com.community.stock.dto.request.StockVoteRequest;
 import com.community.stock.dto.response.StockBoardView;
+import com.community.stock.dto.response.StockBoardsView;
+import com.community.stock.dto.response.StockPopularView;
+import com.community.stock.dto.response.StockVoteHistoryView;
 import com.community.stock.dto.response.StockEventListView;
 import com.community.stock.dto.response.StockIssueView;
 import com.community.stock.dto.response.StockNightView;
@@ -14,6 +17,8 @@ import com.community.stock.dto.response.StockVoteResultView;
 import com.community.stock.dto.response.StockVoteView;
 import com.community.stock.dto.response.StockWatchlistView;
 import com.community.stock.service.StockBoardService;
+import com.community.stock.service.StockCommunityService;
+import com.community.stock.service.StockVoteHistoryService;
 import com.community.stock.service.StockEventQueryService;
 import com.community.stock.service.StockNightService;
 import com.community.stock.service.StockRestService;
@@ -56,9 +61,12 @@ public class StockController {
     private final StockEventQueryService events;
     private final StockRestService rest;
     private final StockDisclosureService disclosures;
+    private final StockVoteHistoryService voteHistory;
+    private final StockCommunityService community;
 
     public StockController(StockBoardService board, StockSeriesService series, StockNightService night, StockSentimentService sentiment, StockWatchlistService watchlist, StockVoteService votes,
-                           StockEventQueryService events, StockRestService rest, StockDisclosureService disclosures) {
+                           StockEventQueryService events, StockRestService rest, StockDisclosureService disclosures,
+                           StockVoteHistoryService voteHistory, StockCommunityService community) {
         this.board = board;
         this.series = series;
         this.night = night;
@@ -68,6 +76,8 @@ public class StockController {
         this.events = events;
         this.rest = rest;
         this.disclosures = disclosures;
+        this.voteHistory = voteHistory;
+        this.community = community;
     }
 
     @GetMapping("/board")
@@ -104,11 +114,7 @@ public class StockController {
     /** 공시 소식 — {@code size} 기본 6 · 최대 20(숫자가 아니면 기본). 수집이 꺼져 있으면 {@code configured: false} · 빈 목록 */
     @GetMapping("/disclosures")
     public ResponseEntity<ApiResponse<StockDisclosureListView>> disclosures(@RequestParam(required = false) String size) {
-        Integer n = null;
-        if (size != null && size.matches("\\d{1,3}")) {
-            n = Integer.parseInt(size);
-        }
-        return noStore(disclosures.disclosures(n));
+        return noStore(disclosures.disclosures(size(size)));
     }
 
     @GetMapping("/events")
@@ -149,6 +155,28 @@ public class StockController {
         return noStore(votes.result(userId(authentication)));
     }
 
+    /**
+     * 투표 기록 — {@code unit} DAY(기본)·WEEK·MONTH(그 밖 400 {@code fields.unit}) · {@code before} YYYY-MM-DD 앞의 기록(틀리면 400 {@code fields.before}) ·
+     * {@code size} DAY 기본 10·최대 60, WEEK·MONTH 기본 10·최대 24(숫자가 아니면 기본). 비회원은 내 칸이 null
+     */
+    @GetMapping("/vote/history")
+    public ResponseEntity<ApiResponse<StockVoteHistoryView<?>>> voteHistory(@RequestParam(required = false) String unit, @RequestParam(required = false) String before,
+                                                                             @RequestParam(required = false) String size, Authentication authentication) {
+        return noStore(voteHistory.history(unit, before, size(size), userId(authentication)));
+    }
+
+    /** 주식 페이지가 잇는 게시판 — 산업·주식(talk) · 정보(info) · 휴게소(rest) */
+    @GetMapping("/boards")
+    public ResponseEntity<ApiResponse<StockBoardsView>> boards() {
+        return noStore(community.boards());
+    }
+
+    /** 주식 인기글 — {@code size} 기본 6 · 최대 20(숫자가 아니면 기본) */
+    @GetMapping("/popular")
+    public ResponseEntity<ApiResponse<StockPopularView>> popular(@RequestParam(required = false) String size, Authentication authentication) {
+        return noStore(community.popular(size(size), userId(authentication)));
+    }
+
     @GetMapping("/rest")
     public ResponseEntity<ApiResponse<StockRestListView>> rest(Authentication authentication) {
         return noStore(rest.rest(userId(authentication)));
@@ -156,6 +184,11 @@ public class StockController {
 
     private static <T> ResponseEntity<ApiResponse<T>> noStore(T data) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success(data));
+    }
+
+    /** 쪽 크기 글자 — 숫자(세 자리까지)가 아니면 null(서비스가 기본값) */
+    private static Integer size(String size) {
+        return size != null && size.matches("\\d{1,3}") ? Integer.valueOf(size) : null;
     }
 
     private static Long userId(Authentication authentication) {

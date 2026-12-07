@@ -52,7 +52,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <ul>
  *   <li>설정: 하이퍼리퀴드 켜기 · 가격 튐 기준 {@code jumpPct}(0 초과 100 이하) · 투표 질문(비우면 기본 문구, {@value #QUESTION_MAX}자까지) ·
- *       휴게소 게시판 주소(있는 게시판만, {@value #SLUGS_MAX}개까지) · 휴게소 보기 조건(ALL·MEMBER·ADULT). 감사 {@code STOCK_SETTINGS_UPDATE}.</li>
+ *       휴게소 게시판 주소(있는 게시판만, {@value #SLUGS_MAX}개까지) · 휴게소 보기 조건(ALL·MEMBER·ADULT) · 정보 게시판 주소(있는 게시판만, 보내지 않으면 그대로). 감사 {@code STOCK_SETTINGS_UPDATE}.</li>
  *   <li>항목: 켜기·하이퍼리퀴드 기호(필수)·배수(0 초과). 감사 {@code STOCK_ITEM_UPDATE}.</li>
  *   <li>일정: 날짜·시각(선택)·제목({@value #TITLE_MAX}자)·나라(두 글자)·중요도. 감사 {@code STOCK_EVENT_CREATE/UPDATE/DELETE}.</li>
  *   <li>DART 인증키(공시 소식): {@link SecretEncryptor} 암호문만 저장한다(택배 조회 키 {@code ParcelTrackingSettingsService} 와 같은 방식). 저장 전에 DART 를 한 번 시험해
@@ -148,8 +148,13 @@ public class StockAdminService {
             throw ValidationException.of("restAccess", new MessageRef("stock.admin.access.invalid"));
         }
         StockSettingsEntity s = row();
+        // 정보 게시판 — 보내지 않으면(null) 그대로, 보내면 있는 게시판이어야 한다
+        String info = body.infoBoardSlug() == null ? s.getInfoBoardSlug() : body.infoBoardSlug().strip();
+        if (body.infoBoardSlug() != null && (info.isEmpty() || !boards.existsBySlug(info))) {
+            throw ValidationException.of("infoBoardSlug", new MessageRef("stock.admin.board.notFound", info));
+        }
         Map<String, Object> before = settingsMap(s);
-        s.change(Boolean.TRUE.equals(body.hyperliquid()), jump, question, String.join(",", slugs),
+        s.change(Boolean.TRUE.equals(body.hyperliquid()), jump, question, String.join(",", slugs), info,
                 access, operatorId, clocks.getIfUnique(Clock::systemUTC).instant());
         settings.update(s);
         Map<String, Object> after = settingsMap(s);
@@ -328,6 +333,7 @@ public class StockAdminService {
         m.put("jumpPct", s.getJumpPct().stripTrailingZeros().toPlainString());
         m.put("voteQuestion", s.getVoteQuestion());
         m.put("restBoardSlugs", s.getRestBoardSlugs());
+        m.put("infoBoardSlug", s.getInfoBoardSlug());
         m.put("restAccess", s.getRestAccess().name());
         return m;
     }

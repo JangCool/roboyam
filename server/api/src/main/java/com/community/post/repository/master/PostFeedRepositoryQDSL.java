@@ -73,6 +73,21 @@ public class PostFeedRepositoryQDSL extends IrobitRepositoryQDSL {
     }
 
     /**
+     * 반응 많은 글 — 주어진 게시판에서 {@code since} 뒤에 쓴 글({@link #latest} 와 같은 거름, 19금 글은 늘 뺀다) 중 좋아요 + 댓글 수가 1 이상인 것, 그 합이 많은 차례(같으면 최근 글).
+     * 주식 페이지 인기글이 인기글 스냅샷으로 모자랄 때 채운다({@code StockCommunityService}).
+     */
+    public List<PostRowData> mostReacted(Collection<Long> boardIds, Instant since, int limit, Instant now) {
+        if (boardIds.isEmpty()) {
+            return List.of();
+        }
+        var score = POST.likeCount.add(POST.commentCount);
+        return query.select(row()).from(POST)
+                .where(POST.boardId.in(boardIds), POST.createdAt.goe(since), score.gt(0), PostRepositoryQDSL.alive(POST, now), PostRepositoryQDSL.notHidden(POST, now),
+                        PostRepositoryQDSL.feedVisible(POST), PostRepositoryQDSL.adultVisible(POST, false))
+                .orderBy(score.desc(), POST.id.desc()).limit(limit).fetch();
+    }
+
+    /**
      * 글 ID 로 줄 읽기 — 지금 보이고 숨기지 않은 글만(게시판 판정은 부르는 쪽). 순서는 정하지 않는다. 소모임 글은 지금 비멤버에게 보이는 것만
      * ({@link PostRepositoryQDSL#feedVisible} — 인기글 스냅샷 뒤에 멤버 전용으로 돌린 글은 빠진다). 성인이 아니면 19금 글도 빠진다
      */

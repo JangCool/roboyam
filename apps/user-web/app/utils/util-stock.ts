@@ -1,5 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router';
-import type { StockBoard, StockBoardGroup, StockFearGreedTarget, StockPeriod, StockQuote, StockRestAccess, StockVote } from '~/composables/stock/api/useStockApi.types';
+import type { StockBoard, StockBoardGroup, StockFearGreedTarget, StockPeriod, StockQuote, StockRestAccess, StockVote, StockVoteHistoryDay } from '~/composables/stock/api/useStockApi.types';
 
 /**
  * 주식 페이지(`/stock?tab=`)의 규칙 — 모바일 탭 쿼리, 숫자·등락 글자, 등락 방향, 네이버 증권 링크, 차트 축 날짜, 작은 선, 공포·탐욕 단계·계기판,
@@ -80,7 +80,7 @@ function first(value: LocationQuery[string] | undefined): string {
 }
 
 export default class UtilStock {
-    /** 주식 인기글·최신글을 가져오는 게시판(데모 「산업·주식」) — 가정: 나중에 운영자 설정 칸 후보(계약 「미확정」) */
+    /** 산업·주식(이야기) 게시판 — `GET /api/stock/boards` 의 `talk` 이 없을 때(꺼짐 · 받기 전) 「게시판 ›」이 가는 곳 */
     static readonly BOARD_SLUG = 'stock';
     static readonly PATH = '/stock';
     static readonly PERIODS: readonly StockPeriod[] = ['DAY', 'WEEK', 'MONTH'];
@@ -93,8 +93,11 @@ export default class UtilStock {
     static readonly POST_SIZE = 8;
     /** 공시 소식 · 정보 글 줄 수 — lg 이상 두 카드는 이 줄 수에 맞춘 높이로 고정한다 */
     static readonly FEED_SIZE = 6;
-    /** 정보 글 말머리 이름(산업·주식 게시판) — 가정: 나중에 운영자 설정 칸 후보 */
-    static readonly INFO_PREFIX_NAME = '정보';
+    /** 투표 카드 안 지난 결과 줄 수 */
+    static readonly VOTE_HISTORY_PREVIEW = 5;
+    /** 지난 결과 창 한 번에 받는 줄 수 — 일별 · 주별/월별(서버 최대 60 · 24) */
+    static readonly VOTE_HISTORY_DAY_PAGE = 20;
+    static readonly VOTE_HISTORY_PERIOD_PAGE = 12;
     /** 금융감독원 전자공시시스템 */
     static readonly DART_HOME = 'https://dart.fss.or.kr';
     /** 채팅 한 줄 최대 글자 */
@@ -422,6 +425,22 @@ export default class UtilStock {
      * @param {StockVote} vote - 투표.
      * @returns {{ up: number; down: number; total: number }} 비율과 참여 수.
      */
+    /**
+     * 지난 투표 하루의 다수 예측 판정 — 판정 전(PENDING) · 무효(VOID — 0 · 휴장) · 투표 없음(NONE) · 반반(TIE) · 적중(HIT) · 빗나감(MISS).
+     * 다수 = 표가 더 많은 쪽(같으면 다수 없음) — 서버 주별 · 월별 「다수 적중 날」과 같은 셈.
+     */
+    static majorityResult(day: StockVoteHistoryDay): 'PENDING' | 'VOID' | 'NONE' | 'TIE' | 'HIT' | 'MISS' {
+        if (day.outcome === 'PENDING' || day.outcome === 'VOID') return day.outcome;
+        if (day.upCount + day.downCount === 0) return 'NONE';
+        if (day.upCount === day.downCount) return 'TIE';
+        return (day.upCount > day.downCount ? 'UP' : 'DOWN') === day.outcome ? 'HIT' : 'MISS';
+    }
+
+    /** `YYYY-MM-DD` → `YYYY.MM.DD` */
+    static fullDate(ymd: string): string {
+        return ymd.replaceAll('-', '.');
+    }
+
     static voteShare(vote: StockVote): { up: number; down: number; total: number } {
         const total = vote.upCount + vote.downCount;
         if (total <= 0) return { up: 50, down: 50, total: 0 };

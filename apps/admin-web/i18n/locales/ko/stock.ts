@@ -41,6 +41,11 @@ export default {
     voteQuestionPlaceholder: '내일 코스피200 오를까?',
 
     // 설정 — 휴게소
+    infoSection: '정보 게시판',
+    infoBoard: '게시판',
+    infoBoardHelp: '공개 화면 「주식 정보」 카드가 이 게시판 최신 글을 보여 줘요. 주식 인기글은 이 게시판과 산업·주식 게시판 글에서 골라요.',
+    infoBoardPlaceholder: '게시판 고르기',
+
     restSection: '휴게소(사진 글)',
     restBoards: '게시판',
     restBoardsHelp: '사진이 있는 글을 모아 보여 줄 게시판이에요. 10개까지 고를 수 있어요.',
