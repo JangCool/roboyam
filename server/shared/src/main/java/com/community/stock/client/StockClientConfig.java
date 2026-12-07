@@ -1,0 +1,27 @@
+package com.community.stock.client;
+
+import java.net.http.HttpClient;
+import java.time.Duration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
+
+/**
+ * 시세 출처 HTTP({@link StockHttp}) — 몇 초마다 부르는 실시간 출처가 있어 짧게 기다린다(연결 3초 · 읽기 8초). 다른 곳으로 넘기지 않는다(redirect 막음).
+ * 관리자 서버의 수집기만 부른다(회원 요청 안이 아니다).
+ */
+@Configuration
+public class StockClientConfig {
+
+    static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    static final Duration READ_TIMEOUT = Duration.ofSeconds(8);
+
+    @Bean
+    public StockHttp stockHttp() {
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
+                .connectTimeout(CONNECT_TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build());
+        factory.setReadTimeout(READ_TIMEOUT);
+        return new StockHttp(RestClient.builder().requestFactory(factory).defaultHeader("User-Agent", "irobit-stock/1.0").build());
+    }
+}

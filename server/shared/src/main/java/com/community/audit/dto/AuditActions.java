@@ -433,6 +433,22 @@ public final class AuditActions {
     /** 공공데이터 공휴일 「지금 받기」(운영자) — 대상 SITE_HOLIDAY/{@code sync}, {@code outcome}·{@code appliedYears}·{@code failedYears}·{@code changed}. 일반(예약 실행은 배치 실행 로그가 남긴다) */
     public static final String SITE_HOLIDAY_SYNC = "SITE_HOLIDAY_SYNC";
 
+    // ── 주식 페이지(stock-page-contract 「서버 1차」 — 관리 API /api/admin/stock) — 대상 STOCK ──
+    /** 주식 설정 저장(출처 켜기·가격 튐 기준·투표 질문·휴게소 조건) — 대상 STOCK/{@code settings}, 바뀐 칸만. 일반 */
+    public static final String STOCK_SETTINGS_UPDATE = "STOCK_SETTINGS_UPDATE";
+    /** 주식 항목 켜기·기호·배수 고치기 — 대상 STOCK/{@code item:<키>}, 전→후. 일반 */
+    public static final String STOCK_ITEM_UPDATE = "STOCK_ITEM_UPDATE";
+    /** 경제 일정 더하기 — 대상 STOCK/{@code event:<ID>}, {@code date}·{@code title}. 일반 */
+    public static final String STOCK_EVENT_CREATE = "STOCK_EVENT_CREATE";
+    /** 경제 일정 고치기 — 대상 STOCK/{@code event:<ID>}, {@code date}·{@code title}. 일반 */
+    public static final String STOCK_EVENT_UPDATE = "STOCK_EVENT_UPDATE";
+    /** 경제 일정 지우기 — 대상 STOCK/{@code event:<ID>}, {@code date}·{@code title}. 일반 */
+    public static final String STOCK_EVENT_DELETE = "STOCK_EVENT_DELETE";
+    /** DART 인증키 저장(공시 소식) — 대상 STOCK/{@code dart-key}, 칸 이름 {@code fields} 만(값 없음). 일반 */
+    public static final String STOCK_DART_KEY_UPDATE = "STOCK_DART_KEY_UPDATE";
+    /** DART 인증키 지우기 — 대상 STOCK/{@code dart-key}, 칸 이름 {@code field} 만. 일반 */
+    public static final String STOCK_DART_KEY_DELETE = "STOCK_DART_KEY_DELETE";
+
     // ── 커머스 1-2 포인트 상점(commerce-stage1-contract 「B」) — 대상 POINT_SHOP_ITEM·POINT_SHOP_AVATARS·POINT_SHOP_SETTINGS·POINT_SHOP_PURCHASE ──
     /** 품목 만들기 — 대상 POINT_SHOP_ITEM + 품목 ID, {@code code}·{@code kind}·{@code after}(칸 값) */
     public static final String POINT_SHOP_ITEM_CREATE = "POINT_SHOP_ITEM_CREATE";

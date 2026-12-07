@@ -398,6 +398,7 @@ const BUILTIN_ICONS: Readonly<Record<string, string>> = {
     LATEST: 'pi pi-clock',
     SEARCH: 'pi pi-search',
     TRIALS: 'pi pi-box',
+    STOCK: 'pi pi-chart-line',
     GROUP_BUYS: 'pi pi-shopping-bag',
     GROUP_BUY_ORDERS: 'pi pi-receipt',
     MY_GRADE: 'pi pi-star',

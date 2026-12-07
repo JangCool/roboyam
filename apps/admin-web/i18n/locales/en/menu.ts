@@ -91,6 +91,7 @@ export default {
     notices: 'Notices',
     highlights: 'Highlights',
     popups: 'Popups',
+    stockPage: 'Stock page',
     popularPosts: 'Popular posts',
     popularSettings: 'Popular post settings',
     point: 'Points',

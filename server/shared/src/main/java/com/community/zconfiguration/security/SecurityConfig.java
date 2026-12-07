@@ -125,6 +125,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/jjals").permitAll()
                         // 공개 공휴일(달력 표시 — 공휴일만, 회사 휴무일은 보내지 않는다) — 비회원도 읽는다(공개 사이트 서버(api)에만 있는 주소)
                         .requestMatchers(HttpMethod.GET, "/api/holidays").permitAll()
+                        // 주식 페이지(stock-page-contract 「서버 1차」) — 시세·차트·야간 추정·일정·투표 읽기·휴게소는 비회원도 읽는다. 관심 항목·투표하기는 로그인 필요(공개 사이트 서버(api)에만 있는 주소)
+                        .requestMatchers(HttpMethod.GET, "/api/stock/board", "/api/stock/universe", "/api/stock/series", "/api/stock/night", "/api/stock/issue", "/api/stock/sentiment", "/api/stock/disclosures",
+                                "/api/stock/events", "/api/stock/vote", "/api/stock/vote/result", "/api/stock/rest").permitAll()
                         // 비회원 글·댓글의 자동입력 방지 문제(guest-captcha-contract) — 비회원이 받는다(공개 사이트 서버(api)에만 있는 주소)
                         .requestMatchers(HttpMethod.GET, "/api/captcha/challenge").permitAll()
                         // 소모임(docs/features/group-contract.md 1단계) — 목록·분류·개설 규칙 안내·상세는 비회원도 읽는다(보는 사람에 따라 칸이 달라진다). 멤버 탭·쓰기는 로그인 필요

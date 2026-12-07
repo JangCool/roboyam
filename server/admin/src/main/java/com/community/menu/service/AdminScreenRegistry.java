@@ -94,7 +94,10 @@ public final class AdminScreenRegistry {
                             s("popularPosts", "/content/popular", "menu.popularPosts", "pi pi-thumbs-up", Permission.POPULAR_READ),
                             s("popularSettings", "/content/popular/settings", "menu.popularSettings", "pi pi-sliders-h", Permission.POPULAR_READ)),
                     // 팝업 관리(docs/features/site-popup-contract.md) — 보기 site.read(바꾸기는 화면 안에서 site.manage)
-                    leaf(s("sitePopups", "/content/popups", "menu.popups", "pi pi-window-maximize", Permission.POPUP_READ))),
+                    leaf(s("sitePopups", "/content/popups", "menu.popups", "pi pi-window-maximize", Permission.POPUP_READ)),
+                    // 주식 페이지(stock-page-contract) — 수집 출처·가격 튐 기준·투표 질문·휴게소 조건 · 시세 항목(기호·배수) · 경제 일정. 보기 site.read(바꾸기는 화면 안에서 site.manage).
+                    // 저장한 메뉴 구성에는 admin V15 가 넣는다. admin-web util-admin-menu 와 같은 키·주소·문구 키·아이콘·권한·차례
+                    leaf(s("stockPage", "/content/stock", "menu.stockPage", "pi pi-chart-line", Permission.SITE_READ))),
             section(NORMAL, "menu.group", "pi pi-comments",
                     leaf(s("groups", "/groups", "menu.groups", "pi pi-users", Permission.GROUP_READ)),
                     leaf(s("groupRequests", "/group-requests", "menu.groupRequests", "pi pi-inbox", Permission.GROUP_READ)),

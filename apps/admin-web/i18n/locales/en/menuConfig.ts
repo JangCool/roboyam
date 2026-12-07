@@ -211,6 +211,7 @@ export default {
         LATEST: 'Latest',
         SEARCH: 'Search',
         TRIALS: 'Product trials',
+        STOCK: 'Stocks',
         GROUP_BUYS: 'Group buys',
         GROUP_BUY_ORDERS: 'Group buy orders',
         GROUPS_ALL: 'All clubs',

@@ -228,6 +228,8 @@ export default class UtilAdminMenu {
                 },
                 // 팝업 관리 — 공개 사이트에 들어오면 가운데 뜨는 이벤트·프로모션 창(docs/features/site-popup-contract.md). 서버 `AdminScreenRegistry` 와 같은 키·주소·권한·아이콘
                 { key: 'sitePopups', to: '/content/popups', icon: 'pi pi-window-maximize', labelKey: 'menu.popups', permission: 'popup.read' },
+                // 주식 페이지 — 수집 출처·투표 질문·휴게소 조건 · 시세 항목 · 경제 일정(docs/features/stock-page-contract.md). 서버 `AdminScreenRegistry` 와 같은 키·주소·권한·아이콘
+                { key: 'stockPage', to: '/content/stock', icon: 'pi pi-chart-line', labelKey: 'menu.stockPage', permission: 'site.read' },
             ],
         },
         // 소모임 묶음 — 소모임 목록(열림·비활성, 상세 서랍에서 비활성화·다시 열기) · 개설 승인 · 분류(소모임 게시판 할당) · 설정(개설 규칙·매니저·공개 범위·운영 한도). community 관리자 앱의 「소모임」 묶음에 대응한다.

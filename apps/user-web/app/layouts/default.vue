@@ -4,6 +4,7 @@
           모바일(테마 공통): 상단 바(오른쪽 끝 내 정보 아이콘) + 상단 가로 탭 + 하단 탭(홈·인기글·최신글·커뮤니티·소모임·메뉴) + 글쓰기 버튼. 햄버거 서랍은 없다 — 메뉴는 전체 화면 `/menu`
           데스크톱: 테마가 정한다 — 기본 테마는 상단 바 + 왼쪽 메뉴 + 본문 + 푸터, 다음식·네이버식은 상단 메뉴(왼쪽 메뉴 없음)
         안쪽 화면(글 상세·글쓰기)은 `definePageMeta({ shell: 'inner' })` — 모바일에서 상단 바·탭·하단 탭을 숨기고 페이지가 ‹ 헤더를 그린다.
+        넓은 화면(주식 페이지)은 `definePageMeta({ wide: true })` — 본문 폭(`--content-max`)을 넓힌다(`<html data-wide>`, `main.css`).
         오른쪽 사이드(광고·공동구매 등)는 가젯이 본문 옆에 그린다.
     -->
     <!-- 바탕은 역할 변수 `--page-bg`(테마가 채운다, 기본 = surface-50 · 다크 surface-950) -->
@@ -79,6 +80,12 @@ const route = useRoute();
 const inner = computed(() => route.meta.shell === 'inner');
 /** 데스크톱 메뉴 — 글쓰기처럼 넓은 화면이 필요한 곳은 페이지가 끈다. 어디에 놓느냐는 테마가 정한다 */
 const sideMenu = computed(() => route.meta.sideMenu !== false);
+/**
+ * 넓은 본문 — `definePageMeta({ wide: true })` 화면(주식 페이지 3단 시세판)만 `<html data-wide>` 를 달아 `main.css` 가 `--content-max` 를 넓힌다(헤더·본문·푸터가 같이).
+ * 다른 화면으로 가면 속성이 빠진다(값이 `undefined` 면 unhead 가 지운다)
+ */
+const wide = computed(() => route.meta.wide === true);
+useHead(() => ({ htmlAttrs: { 'data-wide': wide.value ? 'true' : undefined } }));
 /** 내 정보 메뉴 틀 — 로그인했을 때만. 공개 프로필(`'self'`)은 내 프로필일 때만 */
 const { user } = useAuth();
 const meMenu = computed(() => {

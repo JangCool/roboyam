@@ -388,7 +388,19 @@ public enum BatchCatalog implements BatchDefinition {
      * 체험단 하루 정리(Java 배치 {@code TrialDailyJob}, trial-group-contract 「구현 결정」 11) — 신청 마감 · 받음 자동(송장 뒤 7일) · 사용기 기한 넘김(신청 금지·리뷰어 정지) · 반납 독촉 · 미반납 확정 ·
      * 파손 이의 기한 · 구매 인증 사진 파기 · 입고 보관 기한 알림 · 주소 사본 파기 · 붙지 않은 사진 정리 · 다 끝난 모집 끝내기. 기본 매일 00:20 KST(칭호 자동 판정 뒤). 분류는 회원(MEMBER).
      */
-    TRIAL_DAILY("trial-daily", BatchCategory.MEMBER, BatchSource.JAVA, "0 20 0 * * *", true);
+    TRIAL_DAILY("trial-daily", BatchCategory.MEMBER, BatchSource.JAVA, "0 20 0 * * *", true),
+
+    /**
+     * 주식 페이지 하루 단위 수집 — 원/달러(ECB) · 지난 흐름·빠진 마감 스냅샷(하이퍼리퀴드 캔들) · 오늘의 투표 판정(코스피200 추정 15:30 스냅샷 등락) · 코인 공포·탐욕(alternative.me) ·
+     * 14일 지난 5분 칸 정리(Java 배치 {@code StockDailyJob}, stock-page-contract 「서버 1차」). 모두 키 없는 공개 API. 외부 호출이라 DB 배치가 아니다. 멱등이라 매시 30분.
+     */
+    STOCK_DAILY("stock-daily", BatchCategory.SYSTEM, BatchSource.JAVA, "0 30 * * * *", true),
+
+    /**
+     * 주식 페이지 공시 소식 — DART 오픈API 공시검색(무료 인증키 — 관리자 화면에서 넣어 암호화해 stock_settings 에 둔다, 없으면 아무것도 부르지 않는다)에서 유가·코스닥 「주요」 공시를 받고 7일 지난 줄을 지운다
+     * (Java 배치 {@code StockDisclosureJob}, stock-page-contract 「공시 소식」). 10분마다 — 07:00~20:00(한국) 밖에서는 수집기가 한 시간에 한 번만 받는다.
+     */
+    STOCK_DISCLOSURE("stock-disclosure", BatchCategory.SYSTEM, BatchSource.JAVA, "0 */10 * * * *", true);
 
     private static final Pattern PROCEDURE_NAME = Pattern.compile("[a-z][a-z0-9_]{0,62}");
 
