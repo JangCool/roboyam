@@ -22,6 +22,8 @@ public enum MenuBuiltin {
     SEARCH("GENERAL", "/search", true, false, false),
     /** 체험단 페이지(trial-group-contract 「사용기 쓰는 곳」 — 모집 중·진행 중·끝난 모집, 상세 /trials/{id} 도 이 메뉴로 본다) */
     TRIALS("GENERAL", "/trials", true, false, false),
+    /** 주식 페이지(stock-page-contract — 시세·차트·야간 추정·투표·일정·휴게소) */
+    STOCK("GENERAL", "/stock", true, false, false),
     GROUP_BUYS("GROUP_BUY", "/group-buys", true, false, true),
     GROUP_BUY_ORDERS("GROUP_BUY", "/me/orders", true, true, true),
     GROUPS_ALL("GROUPS", "/groups", true, false, false),

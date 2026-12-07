@@ -931,6 +931,14 @@ body {
 :root {
     --content-max: 1100px;
 }
+/*
+ * 넓은 본문 — 페이지 메타 `wide: true`(지금은 주식 페이지 `/stock` — 3단 시세판) 화면만 `layouts/default.vue` 가 `<html data-wide>` 를 단다.
+ * 헤더·본문·푸터가 같은 `--content-max` 를 읽어 같이 넓어진다. `:root[data-wide]`(0,2,0)는 위 기본값과 테마 값(`html:is([data-theme=…])` — 0,1,1)보다 세서 순서와 상관없이 이긴다.
+ * 다른 화면으로 가면 속성이 빠져 원래 폭으로 돌아온다. 모바일은 화면이 이 값보다 좁아 영향이 없다.
+ */
+:root[data-wide] {
+    --content-max: calc(1480px * var(--ui-scale, 1));
+}
 
 /*
  * 토론 입장 색 — 찬성 = 파랑 · 반대 = 빨강 · 중립 = 초록(emerald) · 일반(입장 없음) = surface. admin-web·user-web 이 **같은 값**을 둔다(두 앱 main.css 의 이 구획을 함께 고친다 — 계약 `popular-highlight-contract.md` 「결정」 찬성·반대 색).
@@ -991,6 +999,30 @@ body {
 @utility stance-neutral-solid {
     background-color: var(--stance-neutral-solid-bg);
     color: var(--stance-neutral-solid-text);
+}
+
+/*
+ * 시세 등락 색(주식 페이지 `/stock`) — 오름 = 빨강 · 내림 = 파랑(국내 관례). 색만으로 가르지 않는다 — 늘 `+`·`-` 부호가 붙은 글자와 함께 쓴다.
+ * 다크는 사이트 다크 판정(`html[data-color-scheme='dark']`)을 따른다 — CSS `color-scheme` 속성은 쓰지 않아 `light-dark()` 로는 안 바뀐다. 대비: 라이트 red-600 4.8:1 · blue-600 5.2:1(흰 바탕) / 다크 red-400 · blue-400 6:1 이상(카드 바탕).
+ * 옅은 바탕(`*-soft-bg`)은 투표 단추처럼 고른 것을 표시할 때 쓴다. 차트(ECharts)는 이 변수를 CSS 식(`var(--price-up)`)으로 받아 풀어 쓴다.
+ */
+:root {
+    --price-up: var(--p-red-600);
+    --price-down: var(--p-blue-600);
+    --price-up-soft-bg: var(--p-red-50);
+    --price-down-soft-bg: var(--p-blue-50);
+}
+html[data-color-scheme='dark'] {
+    --price-up: var(--p-red-400);
+    --price-down: var(--p-blue-400);
+    --price-up-soft-bg: color-mix(in srgb, var(--p-red-400) 16%, transparent);
+    --price-down-soft-bg: color-mix(in srgb, var(--p-blue-400) 16%, transparent);
+}
+@utility price-up {
+    color: var(--price-up);
+}
+@utility price-down {
+    color: var(--price-down);
 }
 
 /*

@@ -1,0 +1,92 @@
+/** 휴게소(사진 글) 보기 조건 — 서버 `StockRestAccess` */
+export type StockRestAccess = 'ALL' | 'MEMBER' | 'ADULT';
+
+/** 경제 일정 중요도 — 서버 `StockEventImportance` */
+export type StockEventImportance = 'HIGH' | 'NORMAL' | 'HOLIDAY';
+
+/** `GET/PUT /api/admin/stock/settings` 응답 */
+export interface StockSettings {
+    /** 시세 출처(하이퍼리퀴드 하나 — 바이낸스·업비트는 약관 때문에 뺐다, stock-page-contract 「시세 출처」) 켜기 */
+    hyperliquid: boolean;
+    /** 가격 튐 기준 — 기준값 대비 ±N% 밖이면 「확인 중」(0 초과 100 이하, 소수 둘째 자리까지) */
+    jumpPct: number;
+    /** 투표 질문 — null 이면 기본 문구(「내일 코스피200 오를까?」) */
+    voteQuestion: string | null;
+    /** 휴게소 게시판 주소(slug) — 차례대로 */
+    restBoardSlugs: string[];
+    restAccess: StockRestAccess;
+    updatedAt: string | null;
+    /** 공시(DART) 인증키가 저장돼 있는지 — 키 값은 어디에도 돌려주지 않는다 */
+    dartKeyConfigured: boolean;
+    dartKeyUpdatedAt: string | null;
+    /** 키를 바꾼 운영자 이름 */
+    dartKeyUpdatedBy: string | null;
+    /** 서버 암호화 키(`IROBIT_CRYPTO_KEY`)가 있는지 — 없으면 키를 저장할 수 없다(`503 CRYPTO_KEY_MISSING`) */
+    cryptoConfigured: boolean;
+}
+
+/** `PUT /api/admin/stock/settings` 본문(키 상태 칸은 빼고 — 키는 `PUT/DELETE /api/admin/stock/dart-key` 로 따로) */
+export type StockSettingsRequest = Omit<StockSettings, 'updatedAt' | 'dartKeyConfigured' | 'dartKeyUpdatedAt' | 'dartKeyUpdatedBy' | 'cryptoConfigured'>;
+
+/** 항목의 최신 값(수집기가 쓴 표) */
+export interface StockItemQuote {
+    value: number;
+    /** 기준 스냅샷이 아직 없으면 null */
+    changePct: number | null;
+    /** 가격 튐을 걸러 공개 화면에 「확인 중」으로 보이는 중 */
+    checking: boolean;
+    source: string;
+    /** 등락을 셀 때 쓴 기준(종가 또는 스냅샷) — 없으면 null */
+    refValue: number | null;
+    updatedAt: string;
+}
+
+/** `GET /api/admin/stock/items` 한 줄 */
+export interface StockItem {
+    key: string;
+    group: string;
+    sortOrder: number;
+    type: string;
+    name: string;
+    nameEn: string | null;
+    code: string | null;
+    source: string;
+    estimate: boolean;
+    enabled: boolean;
+    /** 하이퍼리퀴드 기호(`xyz:SMSN` · `BTC`) */
+    hlSymbol: string;
+    /** 1계약 = 몇 주(원화 환산에 곱한다) */
+    multiplier: number;
+    updatedAt: string | null;
+    quote: StockItemQuote | null;
+}
+
+/** `PUT /api/admin/stock/items/{key}` 본문 */
+export interface StockItemRequest {
+    enabled: boolean;
+    /** 필수 — 비우면 `400 VALIDATION` */
+    hlSymbol: string;
+    multiplier: number;
+}
+
+/** 경제 일정 한 줄 */
+export interface StockEvent {
+    id: string;
+    /** `YYYY-MM-DD`(서비스 날짜) */
+    date: string;
+    /** 시각이 정해진 일정의 순간(ISO) — 하루 종일·미정이면 null */
+    at: string | null;
+    title: string;
+    /** 두 글자 나라 코드(KR·US …) */
+    country: string;
+    importance: StockEventImportance;
+}
+
+/** `POST /api/admin/stock/events` · `PUT /api/admin/stock/events/{id}` 본문 — `at` 은 비우면 시각 미정 */
+export interface StockEventRequest {
+    date: string;
+    at: string | null;
+    title: string;
+    country: string;
+    importance: StockEventImportance;
+}

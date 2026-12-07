@@ -91,6 +91,7 @@ export default {
     notices: '공지 관리',
     highlights: '하이라이트',
     popups: '팝업 관리',
+    stockPage: '주식 페이지',
     popularPosts: '인기글 관리',
     popularSettings: '인기글 설정',
     point: '포인트',

@@ -74,8 +74,11 @@ const fullBar = computed(() => props.menuWidth === 'FULL');
  * 메뉴 카드 한 단계 작게(`compactBar`) · 본문을 내리면 메뉴 카드를 창 위에 붙이기(`stickyMenu`, 윗줄은 사라진다)
  */
 const { pickSideGroups, compactBar: compact, stickyMenu, menuBold } = useMenuStyle();
-/** 사이드 그룹 탭 — 설정이 「골라 보기」이고 상단 막대와 사이드가 함께 있는 배치일 때만 */
-const sideTabs = computed(() => pickSideGroups.value && hasBar.value && side.value !== null);
+/**
+ * 사이드 그룹 탭 — 설정이 「골라 보기」이고 상단 막대와 사이드가 함께 있는 배치일 때만.
+ * 탭은 상단 메뉴의 일부라 페이지가 사이드 메뉴를 꺼도(`sideMenu=false` — 글쓰기·주식) 그대로 둔다 — 배치(`menuPosition`)로만 판단한다
+ */
+const sideTabs = computed(() => pickSideGroups.value && hasBar.value && UtilMenuPosition.sideOf(props.menuPosition) !== null);
 /**
  * 메뉴 카드가 붙을 때 사이드 메뉴가 그 아래에 붙도록 붙는 머리 높이(`--shell-header-h`, `main.css` 의 `.side-menu`)를 카드 높이로 채운다 —
  * 작은 카드 = 첫 줄 56 + 선 1 + 둘째 줄 46 = 103px, 보통 = 70 + 1 + 55 = 126px(`DaumMenuBar` 의 줄 높이). 붙지 않으면 테마 값(0) 그대로.

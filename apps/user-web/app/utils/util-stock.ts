@@ -1,0 +1,445 @@
+import type { LocationQuery, LocationQueryRaw } from 'vue-router';
+import type { StockBoard, StockBoardGroup, StockFearGreedTarget, StockPeriod, StockQuote, StockRestAccess, StockVote } from '~/composables/stock/api/useStockApi.types';
+
+/**
+ * 주식 페이지(`/stock?tab=`)의 규칙 — 모바일 탭 쿼리, 숫자·등락 글자, 등락 방향, 네이버 증권 링크, 차트 축 날짜, 작은 선, 공포·탐욕 단계·계기판,
+ * 개장까지 남은 시간, 채팅(닉네임 색 · 글자 수 · 보내기 간격), 투표 비율, 휴게소 잠금. 상태도 요청도 없다(stock-page-contract).
+ * 문구가 낀 것은 `UtilStockMessages`.
+ */
+
+/** 모바일 탭 — `QUOTES` 시세(기본, 주소에서 뺀다) · `CHAT` 채팅(`?tab=chat`) · `POSTS` 글(`?tab=posts`) */
+export type StockTab = 'QUOTES' | 'CHAT' | 'POSTS';
+
+/** 시세 목록 탭 — `NOW` 지금(기본 묶음) · `WATCH` 관심(회원별 저장) · `ALL` 전체(검색). 화면 상태(주소에 넣지 않는다 — 모바일 `?tab=` 과 겹친다) */
+export type StockListTab = 'NOW' | 'WATCH' | 'ALL';
+
+/** 시세 목록 한 줄 — 항목과 그 항목의 원래 묶음(보조 글의 기준일) */
+export interface StockQuoteRow {
+    quote: StockQuote;
+    group: StockBoardGroup;
+}
+
+/** 시세 목록 한 덩어리 — `group` 이 있으면 그 묶음 머리, null 이면 「관심 종목」 머리 */
+export interface StockQuoteSection {
+    key: string;
+    group: StockBoardGroup | null;
+    rows: StockQuoteRow[];
+}
+
+/** 공포·탐욕 단계 — 0~24 극단적 공포 · 25~44 공포 · 45~55 중립 · 56~75 탐욕 · 76~100 극단적 탐욕(시안) */
+export type StockFearGreedLevel = 'EXTREME_FEAR' | 'FEAR' | 'NEUTRAL' | 'GREED' | 'EXTREME_GREED';
+
+/** 등락 방향 — 오름 빨강 · 내림 파랑(국내 관례) · 보합 */
+export type StockDirection = 'UP' | 'DOWN' | 'FLAT';
+
+/** 휴게소 잠금 — `NONE` 보임 · `LOGIN` 로그인 필요 · `IDENTITY` 본인인증(성인) 필요 */
+export type StockRestLock = 'NONE' | 'LOGIN' | 'IDENTITY';
+
+const NAVER_ITEM = 'https://finance.naver.com/item/main.naver?code=';
+const NAVER_INDEX = 'https://finance.naver.com/sise/sise_index.naver?code=';
+/** 네이버 해외주식(미국) — 종목 `NVDA.O` · 지수 `.INX` */
+const NAVER_WORLD = 'https://m.stock.naver.com/worldstock/';
+
+/** 쉼표 숫자 — 언어와 상관없이 같은 모양(시세판 관례) */
+const formatters = new Map<number, Intl.NumberFormat>();
+function formatter(decimals: number): Intl.NumberFormat {
+    let f = formatters.get(decimals);
+    if (!f) {
+        f = new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        formatters.set(decimals, f);
+    }
+    return f;
+}
+
+/** 채팅 닉네임 색 후보 */
+const NICK_CLASSES = [
+    'text-amber-700 dark:text-amber-400',
+    'text-sky-700 dark:text-sky-400',
+    'text-violet-700 dark:text-violet-400',
+    'text-green-700 dark:text-green-400',
+    'text-pink-700 dark:text-pink-400',
+    'text-teal-700 dark:text-teal-400',
+    'text-orange-700 dark:text-orange-400',
+    'text-indigo-700 dark:text-indigo-400',
+];
+
+/** 계기판 위의 점 — 200×112 칸, 가운데 (100, 100), 값 0 왼쪽 → 100 오른쪽 반원 */
+function gaugePoint(value: number, radius: number): [string, string] {
+    const a = Math.PI * (1 - value / 100);
+    return [(100 + radius * Math.cos(a)).toFixed(1), (100 - radius * Math.sin(a)).toFixed(1)];
+}
+
+/** 검색 비교용 — 소문자, 띄어쓰기 뺌 */
+function normalize(text: string): string {
+    return text.toLowerCase().replace(/\s+/g, '');
+}
+
+function first(value: LocationQuery[string] | undefined): string {
+    const v = Array.isArray(value) ? value[0] : value;
+    return typeof v === 'string' ? v : '';
+}
+
+export default class UtilStock {
+    /** 주식 인기글·최신글을 가져오는 게시판(데모 「산업·주식」) — 가정: 나중에 운영자 설정 칸 후보(계약 「미확정」) */
+    static readonly BOARD_SLUG = 'stock';
+    static readonly PATH = '/stock';
+    static readonly PERIODS: readonly StockPeriod[] = ['DAY', 'WEEK', 'MONTH'];
+    static readonly TABS: readonly StockTab[] = ['QUOTES', 'CHAT', 'POSTS'];
+    /** 처음 고른 항목 — 코스피200 해외 추정가(시안), 없으면 첫 항목 */
+    static readonly DEFAULT_KEY = 'k200-est';
+    /** 등락 기준(스냅샷)이 아직 없을 때 등락 자리에 보이는 글자 */
+    static readonly NO_CHANGE = '—';
+    /** 인기글·최신글 줄 수 */
+    static readonly POST_SIZE = 8;
+    /** 공시 소식 · 정보 글 줄 수 — lg 이상 두 카드는 이 줄 수에 맞춘 높이로 고정한다 */
+    static readonly FEED_SIZE = 6;
+    /** 정보 글 말머리 이름(산업·주식 게시판) — 가정: 나중에 운영자 설정 칸 후보 */
+    static readonly INFO_PREFIX_NAME = '정보';
+    /** 금융감독원 전자공시시스템 */
+    static readonly DART_HOME = 'https://dart.fss.or.kr';
+    /** 채팅 한 줄 최대 글자 */
+    static readonly CHAT_MAX = 200;
+    /** 채팅 보내기 간격(ms) — 화면이 먼저 막고 서버가 다시 막는다(`429 CHAT_TOO_FAST`) */
+    static readonly CHAT_GAP_MS = 3000;
+    /** 채팅 새 메시지 묻는 간격(ms) — 화면 단계의 흉내(서버는 SSE 후보) */
+    static readonly CHAT_POLL_MS = 8000;
+    /** 화면에 남겨 두는 채팅 줄 수 */
+    static readonly CHAT_KEEP = 200;
+    /** 시세 목록 탭 차례 */
+    static readonly LIST_TABS: readonly StockListTab[] = ['NOW', 'WATCH', 'ALL'];
+    /** 관심 항목 한도(서버가 다시 막는다 — `409 WATCHLIST_FULL`) */
+    static readonly WATCH_LIMIT = 30;
+    /** 공포·탐욕 대상 차례 — 받은 대상만 단추로 보인다(지금 서버는 키 없는 코인 지수만 — 국장은 키 없는 출처가 없어 뺐다) */
+    static readonly FEAR_GREED_TARGETS: readonly StockFearGreedTarget[] = ['KR', 'COIN'];
+
+    /**
+     * 주소의 쿼리 → 모바일 탭(틀리면 시세)
+     * @param {LocationQuery} query - 라우트 쿼리.
+     * @returns {StockTab} 탭.
+     */
+    static parseTab(query: LocationQuery): StockTab {
+        const v = first(query.tab);
+        if (v === 'posts') return 'POSTS';
+        if (v === 'chat') return 'CHAT';
+        return 'QUOTES';
+    }
+
+    /**
+     * 탭 → 주소 쿼리(기본 탭은 뺀다)
+     * @param {StockTab} tab - 탭.
+     * @returns {LocationQueryRaw} 쿼리.
+     */
+    static tabQuery(tab: StockTab): LocationQueryRaw {
+        if (tab === 'POSTS') return { tab: 'posts' };
+        if (tab === 'CHAT') return { tab: 'chat' };
+        return {};
+    }
+
+    /**
+     * 등락 방향
+     * @param {number | null} changePct - 등락률(%). 기준이 없으면 null(보합으로 본다).
+     * @returns {StockDirection} 방향.
+     */
+    static direction(changePct: number | null): StockDirection {
+        if (changePct === null) return 'FLAT';
+        if (changePct > 0) return 'UP';
+        if (changePct < 0) return 'DOWN';
+        return 'FLAT';
+    }
+
+    /**
+     * 등락 글자색 클래스(`main.css` 의 `price-up`·`price-down`)
+     * @param {number | null} changePct - 등락률(%). null 이면 흐린 글자색.
+     * @returns {string} 클래스.
+     */
+    static toneClass(changePct: number | null): string {
+        const d = UtilStock.direction(changePct);
+        return d === 'UP' ? 'price-up' : d === 'DOWN' ? 'price-down' : 'text-muted-color';
+    }
+
+    /**
+     * 값 글자 — 쉼표 + 소수 자리
+     * @param {number} value - 값.
+     * @param {number} decimals - 소수 자리.
+     * @returns {string} 글자.
+     */
+    static value(value: number, decimals: number): string {
+        return formatter(decimals).format(value);
+    }
+
+    /**
+     * 등락률 글자 — `+1.12%` · `-5.01%` · `0.00%` · 기준이 없으면 `—`
+     * @param {number | null} changePct - 등락률(%).
+     * @param {number} [decimals] - 소수 자리(기본 2 — 채팅 종목 칩은 1).
+     * @returns {string} 글자.
+     */
+    static pct(changePct: number | null, decimals = 2): string {
+        if (changePct === null) return UtilStock.NO_CHANGE;
+        const sign = changePct > 0 ? '+' : changePct < 0 ? '-' : '';
+        return `${sign}${formatter(decimals).format(Math.abs(changePct))}%`;
+    }
+
+    /**
+     * 변화 화살표 글자 — `▲1.37` · `▼0.52` · `0.00`
+     * @param {number} change - 변화(부호 포함).
+     * @param {number} decimals - 소수 자리.
+     * @returns {string} 글자.
+     */
+    static arrow(change: number, decimals: number): string {
+        const mark = change > 0 ? '▲' : change < 0 ? '▼' : '';
+        return `${mark}${formatter(decimals).format(Math.abs(change))}`;
+    }
+
+    /**
+     * 부호 붙은 수 — `+1.37` · `-0.52` · `0.00` · 기준이 없으면 `—`
+     * @param {number | null} value - 값.
+     * @param {number} decimals - 소수 자리.
+     * @returns {string} 글자.
+     */
+    static signed(value: number | null, decimals: number): string {
+        if (value === null) return UtilStock.NO_CHANGE;
+        const sign = value > 0 ? '+' : value < 0 ? '-' : '';
+        return `${sign}${formatter(decimals).format(Math.abs(value))}`;
+    }
+
+    /**
+     * 줄 옆 작은 선(SVG path) — 60×24 칸에 맞춘다
+     * @param {number[]} values - 값(오래된 차례).
+     * @returns {string} path. 두 칸이 안 되면 빈 글자.
+     */
+    static sparkPath(values: number[]): string {
+        if (values.length < 2) return '';
+        const lo = Math.min(...values);
+        const range = Math.max(...values) - lo || 1;
+        return values
+            .map((v, i) => {
+                const x = (i / (values.length - 1)) * 60;
+                const y = 2 + (1 - (v - lo) / range) * 20;
+                return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
+            })
+            .join(' ');
+    }
+
+    /**
+     * 공포·탐욕 단계
+     * @param {number} value - 0~100.
+     * @returns {StockFearGreedLevel} 단계.
+     */
+    static fearGreedLevel(value: number): StockFearGreedLevel {
+        if (value < 25) return 'EXTREME_FEAR';
+        if (value < 45) return 'FEAR';
+        if (value <= 55) return 'NEUTRAL';
+        if (value <= 75) return 'GREED';
+        return 'EXTREME_GREED';
+    }
+
+    /**
+     * 공포·탐욕 단계 글자색 — 공포 파랑 · 탐욕 빨강 · 중립 흐림(시안)
+     * @param {number} value - 0~100.
+     * @returns {string} 클래스.
+     */
+    static fearGreedTone(value: number): string {
+        const level = UtilStock.fearGreedLevel(value);
+        if (level === 'NEUTRAL') return 'text-muted-color';
+        return level === 'GREED' || level === 'EXTREME_GREED' ? 'price-up' : 'price-down';
+    }
+
+    /**
+     * 계기판 띠 한 칸(SVG path, 200×112 칸 · 가운데 (100, 100) · 0 왼쪽 → 100 오른쪽 반원) — 칸 사이는 1만큼 띄운다
+     * @param {number} from - 시작 값.
+     * @param {number} to - 끝 값.
+     * @returns {string} path.
+     */
+    static gaugeArc(from: number, to: number): string {
+        const [sx, sy] = gaugePoint(from + 1, 80);
+        const [ex, ey] = gaugePoint(to - 1, 80);
+        return `M${sx} ${sy}A80 80 0 0 1 ${ex} ${ey}`;
+    }
+
+    /**
+     * 계기판 바늘 끝
+     * @param {number} value - 0~100.
+     * @returns {{ x: string; y: string }} 좌표.
+     */
+    static gaugeNeedle(value: number): { x: string; y: string } {
+        const [x, y] = gaugePoint(Math.min(100, Math.max(0, value)), 62);
+        return { x, y };
+    }
+
+    /**
+     * 남은 시간 → `HH:MM:SS`(지났으면 `00:00:00`)
+     * @param {number} ms - 남은 밀리초.
+     * @returns {string} 글자.
+     */
+    static countdown(ms: number): string {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        const pad = (n: number) => String(n).padStart(2, '0');
+        return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+    }
+
+    /**
+     * 채팅 닉네임 색 — 닉네임마다 같은 색(밝은·어두운 화면 둘 다 읽히는 색)
+     * @param {string} nickname - 닉네임.
+     * @returns {string} 클래스.
+     */
+    static nickClass(nickname: string): string {
+        let h = 0;
+        for (const ch of nickname) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+        return NICK_CLASSES[h % NICK_CLASSES.length] ?? '';
+    }
+
+    /**
+     * 화제 종목 막대 길이(%) — 가장 많이 언급된 것이 100
+     * @param {number} mentions - 언급 수.
+     * @param {number} max - 가장 많은 언급 수.
+     * @returns {number} 0~100.
+     */
+    static barWidth(mentions: number, max: number): number {
+        return max > 0 ? Math.round((mentions / max) * 100) : 0;
+    }
+
+    /**
+     * 서비스 날짜 → `MM.DD`
+     * @param {string | null} ymd - `YYYY-MM-DD`.
+     * @returns {string} 글자. 없으면 빈 글자.
+     */
+    static monthDay(ymd: string | null): string {
+        if (!ymd) return '';
+        const [, m = '', d = ''] = ymd.split('-');
+        return `${m}.${d}`;
+    }
+
+    /**
+     * 공시 원문 주소(DART 공시 뷰어)
+     * @param {string} rcpNo - 접수번호(14자리).
+     * @returns {string} 주소.
+     */
+    static dartUrl(rcpNo: string): string {
+        return `${UtilStock.DART_HOME}/dsaf001/main.do?rcpNo=${encodeURIComponent(rcpNo)}`;
+    }
+
+    /**
+     * 차트 x 축 날짜 — 일봉·주봉 `MM.DD`, 월봉 `YY.MM`
+     * @param {string} ymd - `YYYY-MM-DD`.
+     * @param {StockPeriod} period - 기간.
+     * @returns {string} 글자.
+     */
+    static axisDate(ymd: string, period: StockPeriod): string {
+        const [y = '', m = '', d = ''] = ymd.split('-');
+        return period === 'MONTH' ? `${y.slice(2)}.${m}` : `${m}.${d}`;
+    }
+
+    /**
+     * 네이버 증권 바깥 링크 — 종목·지수만(미국은 해외주식 화면 — `extCode`). 환율·코인·금리는 null
+     * @param {StockQuote} quote - 항목.
+     * @returns {string | null} 주소.
+     */
+    static naverUrl(quote: StockQuote): string | null {
+        if (quote.market === 'US') {
+            if (!quote.extCode) return null;
+            if (quote.type === 'STOCK') return `${NAVER_WORLD}stock/${encodeURIComponent(quote.extCode)}/total`;
+            if (quote.type === 'INDEX') return `${NAVER_WORLD}index/${encodeURIComponent(quote.extCode)}/total`;
+            return null;
+        }
+        if (!quote.code) return null;
+        if (quote.type === 'STOCK') return NAVER_ITEM + encodeURIComponent(quote.code);
+        if (quote.type === 'INDEX') return NAVER_INDEX + encodeURIComponent(quote.code);
+        return null;
+    }
+
+    /** 바깥 링크로만 두는 국내 지수(값은 키 없는 무료 출처가 없어 가져오지 않는다 — stock-page-contract 「시세 출처」) */
+    static readonly KR_INDEX_LINKS = [
+        { key: 'KOSPI', url: `${NAVER_INDEX}KOSPI` },
+        { key: 'KOSDAQ', url: `${NAVER_INDEX}KOSDAQ` },
+    ] as const;
+
+    /**
+     * 키로 항목과 그 묶음 찾기
+     * @param {StockBoard | null} board - 시세 목록.
+     * @param {string} key - 항목 키.
+     * @returns {{ quote: StockQuote; group: StockBoardGroup } | null} 찾은 것.
+     */
+    static find(board: StockBoard | null, key: string): { quote: StockQuote; group: StockBoardGroup } | null {
+        for (const group of board?.groups ?? []) {
+            const quote = group.items.find((i) => i.key === key);
+            if (quote) return { quote, group };
+        }
+        return null;
+    }
+
+    /**
+     * 고른 키가 목록에 없으면 기본 항목(코스피200 해외 추정가 → 첫 항목)
+     * @param {StockBoard | null} board - 시세 목록.
+     * @param {string} key - 고른 키.
+     * @returns {string} 쓸 키. 목록이 비면 빈 글자.
+     */
+    static resolveKey(board: StockBoard | null, key: string): string {
+        if (UtilStock.find(board, key)) return key;
+        if (UtilStock.find(board, UtilStock.DEFAULT_KEY)) return UtilStock.DEFAULT_KEY;
+        return board?.groups.find((g) => g.items.length)?.items[0]?.key ?? '';
+    }
+
+    /**
+     * 묶음들 → 시세 목록 덩어리(묶음마다 한 덩어리)
+     * @param {StockBoardGroup[]} groups - 묶음.
+     * @returns {StockQuoteSection[]} 덩어리.
+     */
+    static sections(groups: StockBoardGroup[]): StockQuoteSection[] {
+        return groups.map((group) => ({ key: group.key, group, rows: group.items.map((quote) => ({ quote, group })) }));
+    }
+
+    /**
+     * 관심 덩어리 — 담은 차례대로, 목록에서 찾은 항목만(아직 모르는 키는 뺀다)
+     * @param {StockBoardGroup[]} groups - 찾을 묶음(전체 목록).
+     * @param {string[]} keys - 관심 키(담은 차례).
+     * @returns {StockQuoteRow[]} 줄.
+     */
+    static watchRows(groups: StockBoardGroup[], keys: string[]): StockQuoteRow[] {
+        const rows: StockQuoteRow[] = [];
+        for (const key of keys) {
+            const found = UtilStock.find({ groups }, key);
+            if (found) rows.push(found);
+        }
+        return rows;
+    }
+
+    /**
+     * 검색 — 이름·영문명·코드에 검색어가 들어 있는 줄만(대소문자·띄어쓰기 무시, 초성 검색은 하지 않는다). 빈 묶음은 뺀다
+     * @param {StockBoardGroup[]} groups - 묶음.
+     * @param {string} query - 검색어(비면 그대로).
+     * @returns {StockQuoteSection[]} 덩어리.
+     */
+    static search(groups: StockBoardGroup[], query: string): StockQuoteSection[] {
+        const q = normalize(query);
+        if (!q) return UtilStock.sections(groups);
+        return UtilStock.sections(groups)
+            .map((s) => ({ ...s, rows: s.rows.filter(({ quote }) => [quote.name, quote.nameEn ?? '', quote.code ?? ''].some((v) => normalize(v).includes(q))) }))
+            .filter((s) => s.rows.length > 0);
+    }
+
+    /**
+     * 투표 비율(%) — 반올림, 둘의 합은 100. 아무도 안 했으면 50 · 50
+     * @param {StockVote} vote - 투표.
+     * @returns {{ up: number; down: number; total: number }} 비율과 참여 수.
+     */
+    static voteShare(vote: StockVote): { up: number; down: number; total: number } {
+        const total = vote.upCount + vote.downCount;
+        if (total <= 0) return { up: 50, down: 50, total: 0 };
+        const up = Math.round((vote.upCount / total) * 100);
+        return { up, down: 100 - up, total };
+    }
+
+    /**
+     * 휴게소 잠금 — 보기 조건과 보는 사람으로(화면 편의 — 서버가 다시 막는다)
+     * @param {StockRestAccess} access - 보기 조건.
+     * @param {boolean} member - 로그인했는가.
+     * @param {boolean} adult - 만 19세 이상 본인인증을 마쳤는가.
+     * @returns {StockRestLock} 잠금.
+     */
+    static restLock(access: StockRestAccess, member: boolean, adult: boolean): StockRestLock {
+        if (access === 'ALL') return 'NONE';
+        if (!member) return 'LOGIN';
+        if (access === 'ADULT' && !adult) return 'IDENTITY';
+        return 'NONE';
+    }
+}

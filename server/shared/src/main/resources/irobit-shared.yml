@@ -198,3 +198,7 @@ irobit:
     runner-enabled: ${IROBIT_AI_MEMBER_RUNNER:true}
     poll-millis: 60000           # 실행기 한 바퀴 간격(승인 줄 등록 + 할 일 생성)
     calls-per-tick: 3            # 한 바퀴의 생성 호출 수 상한(계정당 1건)
+  # 주식 페이지(stock-page-contract 「서버 1차」) — 실시간 수집기(하이퍼리퀴드, 키 없음)는 irobit.batch.enabled 인 관리자 서버만 돈다(api 에는 예약이 없다).
+  # 값은 키 없는 공개 API 만 쓴다(지난 흐름 = 거래소 캔들, 원/달러 = ECB 기준환율) — 키 설정이 없다.
+  stock:
+    live-poll-millis: ${IROBIT_STOCK_LIVE_POLL_MILLIS:5000}
