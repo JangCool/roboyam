@@ -133,6 +133,37 @@ public class StockVoteStore extends IrobitRepositoryQDSL {
         return new Tally(h == null ? 0 : h, t == null ? 0 : t);
     }
 
+    /** 한 회원의 투표 한 줄(기록용) */
+    public record BallotRow(long voteId, StockVoteChoice choice, Boolean hit) {
+    }
+
+    /** 투표 기록 — {@code before}(없으면 끝없이) 앞의 투표, 최근 차례로 {@code limit} 줄. {@code votedOnly} 면 한 사람 이상 투표한 날만 */
+    public List<StockVoteEntity> history(LocalDate before, boolean votedOnly, int limit) {
+        var where = new com.querydsl.core.BooleanBuilder();
+        if (before != null) {
+            where.and(V.voteDate.lt(before));
+        }
+        if (votedOnly) {
+            where.and(V.upCount.add(V.downCount).gt(0));
+        }
+        return query.selectFrom(V).where(where).orderBy(V.voteDate.desc()).limit(limit).fetch();
+    }
+
+    /** 한 회원이 이 투표들에 낸 표 */
+    public List<BallotRow> ballots(long userId, java.util.Collection<Long> voteIds) {
+        if (voteIds.isEmpty()) {
+            return List.of();
+        }
+        return query.select(Projections.constructor(BallotRow.class, BALLOT.voteId, BALLOT.choice, BALLOT.hit)).from(BALLOT)
+                .where(BALLOT.userId.eq(userId), BALLOT.voteId.in(voteIds)).fetch();
+    }
+
+    /** {@code from}~{@code to}(투표한 날, 양 끝 포함)에 한 번이라도 투표한 회원 수 */
+    public long participants(LocalDate from, LocalDate to) {
+        Long n = query.select(BALLOT.userId.countDistinct()).from(BALLOT).join(V).on(V.id.eq(BALLOT.voteId)).where(V.voteDate.between(from, to)).fetchOne();
+        return n == null ? 0 : n;
+    }
+
     /** 한 회원의 최근 판정된 투표의 적중(최근 차례) — 연속 적중 셈 */
     public List<Boolean> recentHits(long userId, int limit) {
         return query.select(BALLOT.hit).from(BALLOT).join(V).on(V.id.eq(BALLOT.voteId)).where(BALLOT.userId.eq(userId), BALLOT.hit.isNotNull())

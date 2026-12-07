@@ -15,6 +15,8 @@ export interface StockSettings {
     /** 휴게소 게시판 주소(slug) — 차례대로 */
     restBoardSlugs: string[];
     restAccess: StockRestAccess;
+    /** 정보 게시판 주소(slug) — 공개 「주식 정보」 카드가 이 게시판 글을 싣고, 주식 인기글은 이 게시판과 산업·주식 글에서 고른다. 보내지 않으면(null) 그대로 둔다 */
+    infoBoardSlug: string | null;
     updatedAt: string | null;
     /** 공시(DART) 인증키가 저장돼 있는지 — 키 값은 어디에도 돌려주지 않는다 */
     dartKeyConfigured: boolean;

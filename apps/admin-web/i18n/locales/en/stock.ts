@@ -37,6 +37,11 @@ export default {
     voteQuestionHelp: 'Leave empty to use the default. Settlement is always the next Korean trading day 15:30 KOSPI 200 snapshot change (0 means void). A new question shows from the next day.',
     voteQuestionPlaceholder: 'Will KOSPI 200 rise tomorrow?',
 
+    infoSection: 'Info board',
+    infoBoard: 'Board',
+    infoBoardHelp: 'The public "Stock info" card shows this board's latest posts. Popular stock posts are picked from this board and the Industry & Stocks board.',
+    infoBoardPlaceholder: 'Choose a board',
+
     restSection: 'Lounge (photo posts)',
     restBoards: 'Boards',
     restBoardsHelp: 'Boards whose photo posts are collected. Up to 10.',

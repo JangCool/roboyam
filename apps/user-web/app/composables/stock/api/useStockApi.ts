@@ -1,13 +1,13 @@
-import type { PostRow } from '~/composables/board/api/usePostApi.types';
+import type { PostFeedRow, PostRow } from '~/composables/board/api/usePostApi.types';
 import type {
     StockBoard,
+    StockBoards,
     StockBuzz,
     StockChat,
     StockChatMessage,
     StockChatSendRequest,
     StockDisclosureList,
     StockEventList,
-    StockInfoPosts,
     StockIssue,
     StockNight,
     StockPeriod,
@@ -16,6 +16,10 @@ import type {
     StockSeries,
     StockStory,
     StockVote,
+    StockVoteHistory,
+    StockVoteHistoryDay,
+    StockVoteHistoryPeriod,
+    StockVoteHistoryUnit,
     StockVoteRequest,
     StockVoteResult,
     StockUniverse,
@@ -31,10 +35,10 @@ import UtilStock from '~/utils/util-stock';
 
 /**
  * 주식 페이지 API(`/stock`, `docs/features/stock-page-contract.md`) — 서버 주소 문자열(`/api/stock/…`)이 있는 **유일한 곳**이다. 상태는 없다.
- * 서버 1차(2026-12-07)로 붙은 것 — board · universe · watchlist(담기·빼기) · series · issue · night · sentiment(코인 공포·탐욕만) · events · vote(투표하기) · vote/result · rest(`// REAL:`). 정보 글은 기존 게시판 API(실제 글).
+ * 서버로 붙은 것 — board · universe · watchlist(담기·빼기) · series · issue · night · sentiment(코인 공포·탐욕만) · disclosures · events · vote(투표하기) · vote/result · vote/history · boards · rest · popular(`// REAL:`). 정보 글은 정보 게시판의 기존 글 목록 API(실제 글).
  * 값은 무료이고 상업적으로 다시 보여 줘도 되는 실제 출처 것만 쓴다(사용자 2026-12-07) — 등락 종목 수(KRX) · 변동성(VIX·VKOSPI) · 국장 공포·탐욕은 뺐다.
  * 공시(DART)는 무료 인증키가 필요하지만 상업적 활용이 허용돼 되살렸다(admin 배치가 모은다 — 키가 없으면 `configured: false` 로 카드를 숨긴다).
- * ⚠ MOCK: 아직 서버가 없는 커뮤니티 기능(buzz · story · chat · popular)은 `./mock/stock-mock.ts` 의 목업을 부른다. 서버가 붙으면 `// MOCK:` 줄을 지우고 `// REAL:` 줄을 살린다.
+ * ⚠ MOCK: 아직 서버가 없는 커뮤니티 기능(buzz · story · chat)은 `./mock/stock-mock.ts` 의 목업을 부른다. 서버가 붙으면 `// MOCK:` 줄을 지우고 `// REAL:` 줄을 살린다.
  *
  *  - `GET /api/stock/board` 왼쪽 시세 목록(묶음 · 항목 · 기준일 · 작은 선) — 해외 추정가 묶음 포함
  *  - `GET /api/stock/universe` 「전체」 탭 항목 전체(지금은 시세 목록과 같은 항목)
@@ -50,9 +54,11 @@ import UtilStock from '~/utils/util-stock';
  *  - `GET /api/stock/events?from&to` 경제 일정(출처 미정 — 운영자 입력 표 후보)
  *  - `GET /api/stock/vote` · `POST /api/stock/vote` 오늘의 투표(하루 한 번, 회원만)
  *  - `GET /api/stock/vote/result` 어제 투표 결과 · 이번 주 적중왕 · 내 적중 기록(회원만 — 비회원은 `me: null`)
+ *  - `GET /api/stock/vote/history?unit=DAY|WEEK|MONTH&before&size` 지난 투표 기록(일별 · 주별(월~일) · 월별, 최근 순 — `nextBefore` 로 이어 받기)
+ *  - `GET /api/stock/boards` 이야기(산업·주식) · 정보 · 휴게소 게시판(관리자 설정)
  *  - `GET /api/stock/rest` 휴게소 사진 글(보기 조건 포함)
- *  - `GET /api/stock/popular?size` 주식 인기글(후보 — 게시판 지정 인기글 API 가 아직 없다)
- * 주식 정보 글은 기존 게시판 글 목록을 「정보」 말머리로 거른다(새 API 없음). 주식 최신글은 기존 게시판 글 목록(`useBoardApi().posts` — 산업·주식 게시판)을 그대로 쓴다(실제 데이터).
+ *  - `GET /api/stock/popular?size` 주식 인기글(정보 · 산업·주식 게시판 글 — 이번 주 인기글 스냅샷 순 + 최근 7일 반응 순)
+ * 주식 정보 글은 정보 게시판(`boards().info`)의 기존 글 목록 첫 쪽이다. 주식 최신글은 기존 게시판 글 목록(`useBoardApi().posts` — 산업·주식 게시판)을 그대로 쓴다(실제 데이터).
  */
 const PATH = {
     board: '/api/stock/board',
@@ -69,6 +75,8 @@ const PATH = {
     events: '/api/stock/events',
     vote: '/api/stock/vote',
     voteResult: '/api/stock/vote/result',
+    voteHistory: '/api/stock/vote/history',
+    boards: '/api/stock/boards',
     rest: '/api/stock/rest',
     popular: '/api/stock/popular',
 };
@@ -187,24 +195,34 @@ export function useStockApi() {
             // REAL:
             client.get<StockRestList>(PATH.rest, { signal }),
 
-        /**
-         * 주식 인기글 — 게시판 지정 인기글 API 가 아직 없다.
-         * MOCK 은 실제 산업·주식 게시판 첫 쪽을 반응(추천 + 댓글) 많은 차례로 다시 늘어놓은 근사값이다(링크는 실제 글로 간다).
-         */
-        popular: async (size: number, signal?: AbortSignal): Promise<PostRow[]> =>
-            // MOCK:
-            [...(await boardFirstPage(signal))].sort((a, b) => b.likeCount + b.commentCount - (a.likeCount + a.commentCount)).slice(0, size),
-        // REAL: (await client.get<{ items: PostRow[] }>(PATH.popular, { query: { size }, signal })).items,
+        /** 지난 투표 기록 — 일별(한 번에 최대 60) */
+        voteHistoryDays: (before: string | null, size: number, signal?: AbortSignal): Promise<StockVoteHistory<StockVoteHistoryDay>> =>
+            // REAL:
+            client.get<StockVoteHistory<StockVoteHistoryDay>>(PATH.voteHistory, { query: { unit: 'DAY', before: before ?? undefined, size }, signal }),
 
-        /**
-         * 주식 정보 글 — 산업·주식 게시판의 「정보」 말머리 글 최신 순(기존 게시판 상세 · 글 목록 API, 실제 글).
-         */
-        info: async (size: number, signal?: AbortSignal): Promise<StockInfoPosts> => {
-            const prefixId = (await boards.board(UtilStock.BOARD_SLUG, signal)).prefixes.find((p) => p.name === UtilStock.INFO_PREFIX_NAME)?.id ?? null;
-            if (!prefixId) return { prefixId: null, items: [] };
-            const res = await boards.posts(UtilStock.BOARD_SLUG, { prefix: prefixId, sort: 'LATEST', q: '', page: 1 }, signal);
-            return { prefixId, items: res.items.slice(0, size) };
-        },
+        /** 지난 투표 기록 — 주별(월~일) · 월별(한 번에 최대 24) */
+        voteHistoryPeriods: (
+            unit: Exclude<StockVoteHistoryUnit, 'DAY'>,
+            before: string | null,
+            size: number,
+            signal?: AbortSignal,
+        ): Promise<StockVoteHistory<StockVoteHistoryPeriod>> =>
+            // REAL:
+            client.get<StockVoteHistory<StockVoteHistoryPeriod>>(PATH.voteHistory, { query: { unit, before: before ?? undefined, size }, signal }),
+
+        /** 이야기(산업·주식) · 정보 · 휴게소 게시판 */
+        boards: (signal?: AbortSignal): Promise<StockBoards> =>
+            // REAL:
+            client.get<StockBoards>(PATH.boards, { signal }),
+
+        /** 주식 인기글 — 정보 · 산업·주식 게시판 글(줄마다 그 글의 게시판) */
+        popular: async (size: number, signal?: AbortSignal): Promise<PostFeedRow[]> =>
+            // REAL:
+            (await client.get<{ items: PostFeedRow[] }>(PATH.popular, { query: { size }, signal })).items,
+
+        /** 주식 정보 글 — 정보 게시판 글 목록 첫 쪽(고정 공지 빼고, 최신 순 — 기존 게시판 글 목록 API) */
+        info: async (slug: string, size: number, signal?: AbortSignal): Promise<PostRow[]> =>
+            (await boards.posts(slug, { prefix: '', sort: 'LATEST', q: '', page: 1 }, signal)).items.slice(0, size),
 
         /** 주식 최신글 — 산업·주식 게시판 글 목록 첫 쪽(실제 데이터) */
         latest: async (size: number, signal?: AbortSignal): Promise<PostRow[]> => (await boardFirstPage(signal)).slice(0, size),

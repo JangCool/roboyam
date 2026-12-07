@@ -60,6 +60,29 @@
                             </div>
                         </AppGadget>
 
+                        <AppGadget :title="t('stock.infoSection')" anchor="stock-info">
+                            <div class="grid max-w-2xl gap-3 sm:grid-cols-2">
+                                <LabeledField :label="t('stock.infoBoard')" :help="t('stock.infoBoardHelp')" :error="settingsFieldError('infoBoardSlug')">
+                                    <template #default="{ id, describedBy, invalid }">
+                                        <Select
+                                            v-model="form.infoBoardSlug"
+                                            :input-id="id"
+                                            :options="infoBoardOptions"
+                                            option-label="label"
+                                            option-value="value"
+                                            :loading="boardsLoading"
+                                            filter
+                                            :placeholder="t('stock.infoBoardPlaceholder')"
+                                            fluid
+                                            :disabled="!canManage"
+                                            :invalid="invalid"
+                                            :aria-describedby="describedBy"
+                                        />
+                                    </template>
+                                </LabeledField>
+                            </div>
+                        </AppGadget>
+
                         <AppGadget :title="t('stock.restSection')" anchor="stock-rest">
                             <div class="grid max-w-2xl gap-3 sm:grid-cols-2">
                                 <LabeledField :label="t('stock.restBoards')" :help="t('stock.restBoardsHelp')" :error="settingsFieldError('restBoardSlugs')">
@@ -361,7 +384,7 @@ const boards = ref<{ slug: string; name: string; nameEn: string | null }[]>([]);
 const boardsLoading = ref(false);
 
 function requestOf(s: StockSettings): StockSettingsRequest {
-    return { hyperliquid: s.hyperliquid, jumpPct: s.jumpPct, voteQuestion:s.voteQuestion ?? '', restBoardSlugs: [...s.restBoardSlugs], restAccess: s.restAccess };
+    return { hyperliquid: s.hyperliquid, jumpPct: s.jumpPct, voteQuestion:s.voteQuestion ?? '', restBoardSlugs: [...s.restBoardSlugs], restAccess: s.restAccess, infoBoardSlug: s.infoBoardSlug };
 }
 
 async function loadSettings(): Promise<void> {
@@ -392,6 +415,12 @@ const boardOptions = computed(() => {
     const known = boards.value.map((b) => ({ value: b.slug, label: `${localizedName(b.name, b.nameEn)} (${b.slug})` }));
     const missing = (form.value?.restBoardSlugs ?? []).filter((slug) => !boards.value.some((b) => b.slug === slug)).map((slug) => ({ value: slug, label: slug }));
     return [...known, ...missing];
+});
+/** 정보 게시판 고르기 목록 — 저장된 주소가 목록에 없어도(지운 게시판) 보이게 넣는다 */
+const infoBoardOptions = computed(() => {
+    const known = boards.value.map((b) => ({ value: b.slug, label: `${localizedName(b.name, b.nameEn)} (${b.slug})` }));
+    const slug = form.value?.infoBoardSlug;
+    return slug && !boards.value.some((b) => b.slug === slug) ? [...known, { value: slug, label: slug }] : known;
 });
 const accessOptions = computed(() => ACCESS.map((value) => ({ value, label: t(`stock.access.${value}`) })));
 

@@ -166,12 +166,12 @@
                 @retry="loadBuzz"
             />
 
-            <!-- 가운데 2줄 오른쪽 — 실시간 채팅(붙지 않는다). lg 이상은 투표 · 어제 결과 · 화제 종목 세 줄에 걸치고 높이는 그 셋 + 사이 간격 둘(10 + 23.1 + 17.1 + 2 = 52.2rem) 고정, md 는 화제 종목 아래 560px, 모바일은 채팅 탭(화면 높이) -->
+            <!-- 가운데 2줄 오른쪽 — 실시간 채팅(붙지 않는다). lg 이상은 투표 · 어제 결과 · 화제 종목 세 줄에 걸치고 높이는 그 셋 + 사이 간격 둘(19.75 + 23.1 + 17.1 + 2 = 61.95rem) 고정, md 는 화제 종목 아래 560px, 모바일은 채팅 탭(화면 높이) -->
             <StockChatCard
                 v-model:filter="chatFilter"
                 v-model:draft="chatDraft"
                 v-model:stock-key="chatStockKey"
-                class="max-md:order-7 max-md:h-[calc(100dvh-var(--shell-header-h)-7.5rem)] max-md:min-h-96 md:col-[2/3] md:row-[5/6] md:h-[35rem] lg:col-[3/4] lg:row-[2/5] lg:h-[calc(10rem+23.1rem+17.1rem+2rem)] xl:row-[2/5]"
+                class="max-md:order-7 max-md:h-[calc(100dvh-var(--shell-header-h)-7.5rem)] max-md:min-h-96 md:col-[2/3] md:row-[5/6] md:h-[35rem] lg:col-[3/4] lg:row-[2/5] lg:h-[calc(19.75rem+23.1rem+17.1rem+2rem)] xl:row-[2/5]"
                 :class="hideUnless('CHAT')"
                 :messages="chat.messages.value"
                 :stocks="chat.stocks.value"
@@ -187,9 +187,9 @@
                 @retry="chat.load"
             />
 
-            <!-- 가운데 3줄 — 공시 소식(DART) | 정보 글(lg 이상 나란히 · 높이 21rem 고정 — 6줄). 공시는 수집이 꺼져 있으면(인증키 없음) 숨기고 정보 글이 폭 전체를 쓴다.
+            <!-- 가운데 3줄 — 공시 소식(DART) | 정보 글(정보 게시판 — lg 이상 나란히 · 높이 21rem 고정 — 6줄). 공시는 수집이 꺼져 있으면(인증키 없음), 정보 글은 정보 게시판이 없거나 꺼져 있으면 숨기고 남은 하나가 폭 전체를 쓴다.
                  모바일은 상자를 풀어 공시는 시세 탭(일정 다음), 정보는 글 탭(인기글 다음) -->
-            <div class="grid min-w-0 gap-4 max-md:contents md:col-[2/3] md:row-[6/7] lg:col-[2/4] lg:row-[5/6] xl:row-[5/6]" :class="showDisclosures ? 'lg:grid-cols-2' : ''" data-testid="stock-feed-row">
+            <div class="grid min-w-0 gap-4 max-md:contents md:col-[2/3] md:row-[6/7] lg:col-[2/4] lg:row-[5/6] xl:row-[5/6]" :class="showDisclosures && showInfo ? 'lg:grid-cols-2' : ''" data-testid="stock-feed-row">
                 <StockDisclosureCard
                     v-if="showDisclosures"
                     class="max-md:order-5 lg:h-[21rem]"
@@ -200,6 +200,7 @@
                     @retry="loadDisclosures"
                 />
                 <StockPostList
+                    v-if="showInfo"
                     class="max-md:order-9 lg:h-[21rem] lg:overflow-hidden"
                     :class="hideUnless('POSTS')"
                     :title="t('stock.infoTitle')"
@@ -209,7 +210,6 @@
                     :error-message="infoError"
                     :more-to="infoLink"
                     :more-label="t('stock.infoMore')"
-                    :show-prefix="false"
                     :show-date="false"
                     :empty-title="t('stock.infoEmpty')"
                     testid="stock-info"
@@ -237,14 +237,18 @@
                 />
                 <StockVoteCard
                     :class="STRIP_CARD"
-                    class="max-md:w-72 md:col-[2/3] md:row-[2/3] lg:row-[2/3] lg:h-[10rem] lg:overflow-hidden xl:row-[2/3]"
+                    class="max-md:w-72 md:col-[2/3] md:row-[2/3] lg:row-[2/3] lg:h-[19.75rem] lg:overflow-hidden xl:row-[2/3]"
                     compact-lg
                     :vote="vote"
                     :status="voteStatus"
                     :error-message="voteError"
                     :busy="voteBusy"
+                    :history="voteHistoryPreview"
+                    :history-status="voteHistoryStatus"
                     @choose="choose"
                     @retry="loadVote"
+                    @retry-history="loadVoteHistory"
+                    @history="voteHistoryOpen = true"
                 />
             </div>
 
@@ -262,6 +266,7 @@
                     :more-label="t('stock.toBoard')"
                     :columns="2"
                     :show-prefix="false"
+                    show-board
                     narrow-xl
                     testid="stock-posts"
                     @retry="loadPopular"
@@ -273,6 +278,8 @@
             <!-- 고지 — 가운데 열 맨 아래(md ~ xl 은 오른쪽 카드까지 다 쌓은 뒤) -->
             <p class="m-0 text-xs leading-relaxed text-muted-color max-md:order-last md:col-[2/3] md:row-[10/11] lg:col-[2/4] lg:row-[9/10] xl:row-[7/8]" :class="tab === 'CHAT' ? 'max-md:hidden' : ''" data-testid="stock-disclaimer">{{ t('stock.disclaimer') }}</p>
         </div>
+
+        <StockVoteHistoryDialog v-model:visible="voteHistoryOpen" :member="!!user" />
 
         <!-- 모바일 채팅 미리 보기 — 시세·글 탭에서 하단 탭 위에 붙는다 -->
         <NuxtLink
@@ -295,9 +302,10 @@
 </template>
 
 <script setup lang="ts">
-import type { PostRow } from '~/composables/board/api/usePostApi.types';
+import type { PostFeedRow, PostRow } from '~/composables/board/api/usePostApi.types';
 import type {
     StockBoard,
+    StockBoards,
     StockBuzzItem,
     StockDisclosure,
     StockEvent,
@@ -309,6 +317,7 @@ import type {
     StockSeries,
     StockVote,
     StockVoteChoice,
+    StockVoteHistoryDay,
     StockVoteResult,
 } from '~/composables/stock/api/useStockApi.types';
 import { ApiError } from '~/composables/common/useApiClient';
@@ -319,8 +328,8 @@ import UtilStock, { type StockTab } from '~/utils/util-stock';
 
 /**
  * 주식 페이지(stock-page-contract) — 메뉴 BUILTIN(STOCK) 으로 들어온다.
- * - 시세 목록·차트·야간 추정·공포·탐욕(코인)·경제 일정·투표·휴게소는 서버(키 없는 공개 API 값만), 정보 글·주식 최신글은 실제 산업·주식 게시판 글.
- *   화제 종목·채팅·종목 이야기는 아직 목업(`useStockApi` 의 `// MOCK:`), 주식 인기글은 게시판 글을 반응 순으로 늘어놓은 근사값.
+ * - 시세 목록·차트·야간 추정·공포·탐욕(코인)·공시·경제 일정·투표(지난 결과 포함)·휴게소·주식 인기글은 서버(무료 · 상업적 재게시 허용 실값만), 정보 글은 정보 게시판의 실제 글.
+ *   화제 종목·채팅·종목 이야기는 아직 목업(`useStockApi` 의 `// MOCK:`).
  * - 줄(시세 목록 · 화제 종목 · 지금 이슈)을 누르면 차트가 그 항목으로 바뀐다(고른 항목은 화면 상태 — 주소에 남기지 않는다). 차트는 받은 것을 기억한다.
  * - 처음 고른 항목은 코스피200 해외 추정가(시안). 종목 이야기 카드(`StockStoryCard`)는 3차(종목 태그) 후보로 페이지에서 뺐다.
  * - 투표: 비회원이 고르면 로그인 안내 시트(`useLoginPrompt('vote')`). 휴게소: 보기 조건에 막히면 흐리게 + 로그인/본인인증 안내(`UtilStock.restLock`).
@@ -641,6 +650,22 @@ async function loadVoteResult(): Promise<void> {
     }
 }
 
+// ── 지난 투표 결과(투표 카드 안 최근 줄 · 전체 창 — 내 선택은 사람마다라 보는 사람이 바뀌면 다시 받는다) ──
+const voteHistory = ref<StockVoteHistoryDay[]>([]);
+const voteHistoryStatus = ref<LoadStatus>('loading');
+const voteHistoryOpen = ref(false);
+/** 오늘 투표(위 단추로 하는 것)는 빼고 최근 몇 줄 */
+const voteHistoryPreview = computed(() => voteHistory.value.filter((d) => d.date !== vote.value?.date).slice(0, UtilStock.VOTE_HISTORY_PREVIEW));
+async function loadVoteHistory(): Promise<void> {
+    voteHistoryStatus.value = 'loading';
+    try {
+        voteHistory.value = (await api.voteHistoryDays(null, UtilStock.VOTE_HISTORY_PREVIEW + 1)).items;
+        voteHistoryStatus.value = 'ready';
+    } catch {
+        voteHistoryStatus.value = 'error';
+    }
+}
+
 // ── 실시간 채팅 ──
 const chatFilter = ref('');
 const chatDraft = ref('');
@@ -676,9 +701,23 @@ async function verifyAdult(): Promise<void> {
     await gate.ensure({ purpose: 'ADULT_CONTENT', requireAdult: true });
 }
 
-// ── 주식 인기글(사용자 2026-12-07 「인기글만, 말머리 빼」 — 최신 탭 없음) ──
-const boardLink = `/boards/${UtilStock.BOARD_SLUG}`;
-const popular = ref<PostRow[]>([]);
+// ── 주식 게시판(이야기 · 정보 · 휴게소 — 관리자 설정, 사용자 2026-12-07 「정보 게시판 · 휴게소 게시판 따로」) ──
+const stockBoards = ref<StockBoards | null>(null);
+let stockBoardsPromise: Promise<StockBoards> | null = null;
+/** 한 번만 받는다(정보 글을 다시 받을 때도 같은 값) */
+function loadStockBoards(): Promise<StockBoards> {
+    if (!stockBoardsPromise) {
+        stockBoardsPromise = api.boards().then((b) => (stockBoards.value = b));
+        // 실패하면 다음에 다시 묻는다
+        stockBoardsPromise.catch(() => (stockBoardsPromise = null));
+    }
+    return stockBoardsPromise;
+}
+
+// ── 주식 인기글(정보 · 산업·주식 게시판 글 — 줄 앞에 게시판 이름. 사용자 2026-12-07 「인기글만, 말머리 빼」 — 최신 탭 없음) ──
+/** 「게시판 ›」 — 산업·주식(이야기) 게시판 */
+const boardLink = computed(() => `/boards/${stockBoards.value?.talk?.slug ?? UtilStock.BOARD_SLUG}`);
+const popular = ref<PostFeedRow[]>([]);
 const popularStatus = ref<LoadStatus>('loading');
 const popularError = ref('');
 async function loadPopular(): Promise<void> {
@@ -692,19 +731,19 @@ async function loadPopular(): Promise<void> {
     }
 }
 
-// ── 정보 글(산업·주식 게시판 「정보」 말머리 — 말머리 칩 · 날짜 없이 제목 + [댓글 수]) ──
+// ── 정보 글(정보 게시판 최신 글 — 말머리 칩 · 제목 + [댓글 수], 날짜 없이) ──
 const info = ref<PostRow[]>([]);
-const infoPrefixId = ref<string | null>(null);
 const infoStatus = ref<LoadStatus>('loading');
 const infoError = ref('');
-/** 「더보기」 — 그 말머리로 거른 게시판 목록(말머리를 모르면 게시판 전체) */
-const infoLink = computed(() => (infoPrefixId.value ? { path: boardLink, query: { prefix: infoPrefixId.value } } : boardLink));
+/** 「더보기」 — 정보 게시판 */
+const infoLink = computed(() => (stockBoards.value?.info ? `/boards/${stockBoards.value.info.slug}` : boardLink.value));
+/** 정보 게시판이 없거나 꺼져 있으면 카드를 숨긴다(받는 중 · 오류는 보인다) */
+const showInfo = computed(() => infoStatus.value !== 'ready' || !!stockBoards.value?.info);
 async function loadInfo(): Promise<void> {
     infoStatus.value = 'loading';
     try {
-        const res = await api.info(UtilStock.FEED_SIZE);
-        info.value = res.items;
-        infoPrefixId.value = res.prefixId;
+        const slug = (await loadStockBoards()).info?.slug ?? null;
+        info.value = slug ? await api.info(slug, UtilStock.FEED_SIZE) : [];
         infoStatus.value = 'ready';
     } catch (e) {
         infoError.value = messageOf(e);
@@ -722,12 +761,13 @@ onMounted(() => {
     void loadEvents();
     void chat.load().then(() => chat.start());
 });
-// 보는 사람이 바뀌면(로그인·로그아웃) 사람마다 다른 것을 다시 받는다 — 내 투표 · 내 적중 기록 · 휴게소 보기 조건 · 글 줄(인기글 · 정보)의 차단 접기
+// 보는 사람이 바뀌면(로그인·로그아웃) 사람마다 다른 것을 다시 받는다 — 내 투표 · 내 적중 기록 · 지난 결과의 내 선택 · 휴게소 보기 조건 · 글 줄(인기글 · 정보)의 차단 접기
 watch(
     () => user.value?.id ?? null,
     () => {
         void loadVote();
         void loadVoteResult();
+        void loadVoteHistory();
         void loadRest();
         void loadPopular();
         void loadInfo();
