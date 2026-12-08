@@ -24,7 +24,6 @@ import com.community.stock.exception.StockChatRejectedException;
 import com.community.stock.repository.master.StockChatImageRepository;
 import com.community.stock.repository.master.StockChatMessageRepository;
 import com.community.stock.repository.master.StockChatStore;
-import com.community.stock.repository.master.StockItemRepository;
 import com.community.stock.repository.master.StockSettingsRepository;
 import com.community.zconfiguration.crypto.BlindIndex;
 import com.community.zconfiguration.exception.CommonException;
@@ -64,7 +63,7 @@ class StockChatServiceSendTest {
         ObjectProvider<Clock> clocks = fake(ObjectProvider.class);
         when(clocks.getIfUnique(any())).thenReturn(Clock.fixed(NOW, ZoneOffset.UTC));
         service = new StockChatService(store, fake(StockChatMessageRepository.class), fake(StockChatImageRepository.class), settingsRepo,
-                fake(StockItemRepository.class), fake(StockChatViews.class), actors, fake(BoardCatalog.class), fake(EmoticonGuard.class), captcha, index,
+                fake(StockChatStockService.class), fake(StockChatViews.class), actors, fake(BoardCatalog.class), fake(EmoticonGuard.class), captcha, index,
                 fake(SnowflakeIdGenerator.class), clocks, fake(PlatformTransactionManager.class));
         when(settingsRepo.findById(StockSettingsEntity.ID)).thenReturn(Optional.of(settings));
         when(settings.isChatGuestWriteEnabled()).thenReturn(true);

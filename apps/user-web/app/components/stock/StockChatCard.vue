@@ -80,7 +80,19 @@
                     <div class="flex min-w-0 items-center gap-1.5 text-xs">
                         <span class="whitespace-nowrap font-bold" :class="m.guestCode ? 'text-muted-color' : UtilStock.nickClass(m.nickname)">{{ UtilStockMessages.chatName(t, m) }}</span>
                         <span v-if="m.level !== null" class="shrink-0 rounded border border-hairline-strong px-1 text-[0.625rem] leading-4 text-muted-color">{{ t('stock.chatLevel', { n: m.level }) }}</span>
-                        <span v-if="m.stock" class="min-w-0 truncate font-semibold tabular-nums" :class="UtilStock.toneClass(m.stock.changePct)">
+                        <!-- 종목 칩 — 시세 항목은 누르면 그 차트(사용자 2026-12-08), 국내 상장사(시세 없음)는 이름과 「—」만 -->
+                        <button
+                            v-if="m.stock?.quoted"
+                            type="button"
+                            class="min-w-0 cursor-pointer truncate rounded font-semibold tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                            :class="UtilStock.toneClass(m.stock.changePct)"
+                            :title="t('stock.chatStockOpen', { name: localizedName(m.stock.name, m.stock.nameEn) })"
+                            data-testid="stock-chat-stock"
+                            @click="emit('open-stock', m.stock.key)"
+                        >
+                            {{ UtilStockMessages.chatStock(t, m.stock, localizedName(m.stock.name, m.stock.nameEn)) }}
+                        </button>
+                        <span v-else-if="m.stock" class="min-w-0 truncate font-semibold tabular-nums text-muted-color" data-testid="stock-chat-stock">
                             {{ UtilStockMessages.chatStock(t, m.stock, localizedName(m.stock.name, m.stock.nameEn)) }}
                         </span>
                         <span v-if="m.mine" class="sr-only">({{ t('stock.chatMine') }})</span>
@@ -166,6 +178,22 @@
                     입력 줄(사용자 2026-12-08 「종목 선택 빼고 그 자리에 굵게·색상」): [굵게 · 글자색(팔레트) · 이모지·로보티콘] [입력 칸] [보내기].
                     모바일은 두 줄(사용자 2026-12-08 「상단에 굵게·글자색·이모티콘, 아래에 입력 칸 가로로 넓게」) — 도구 줄이 한 줄을 다 차지하고, 입력 칸 · 보내기가 아랫줄.
                 -->
+                <!-- 「/」 로 고른 종목(메시지 하나에 하나) — 보내면 메시지에 칩으로 붙는다, × 로 뺀다 -->
+                <div v-if="stockKey && picked" class="mb-1.5 flex" data-testid="stock-chat-picked">
+                    <span class="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-2.5 pr-1 text-xs font-semibold text-primary">
+                        <i class="pi text-[0.6875rem]" :class="picked.quoted ? 'pi-chart-line' : 'pi-building'" aria-hidden="true" />
+                        <span class="truncate">{{ localizedName(picked.name, picked.nameEn) }}</span>
+                        <button
+                            type="button"
+                            class="grid size-5 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"
+                            :aria-label="t('stock.chatStockRemove', { name: localizedName(picked.name, picked.nameEn) })"
+                            data-testid="stock-chat-picked-remove"
+                            @click="clearStock"
+                        >
+                            <i class="pi pi-times text-[0.625rem]" aria-hidden="true" />
+                        </button>
+                    </span>
+                </div>
                 <form class="flex gap-1.5 max-md:flex-wrap max-md:gap-y-1" data-testid="stock-chat-form" @submit.prevent="submit">
                     <div class="flex shrink-0 items-center gap-0.5 max-md:basis-full max-md:gap-1" role="toolbar" :aria-label="t('stock.chatTools')" :aria-controls="inputId">
                         <button
@@ -334,7 +362,7 @@
 
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
-import type { StockChatImage, StockChatStock } from '~/composables/stock/api/useStockApi.types';
+import type { StockChatImage, StockChatStock, StockChatStockOption } from '~/composables/stock/api/useStockApi.types';
 import type { StockChatAttachment, StockChatConnection, StockChatLine } from '~/composables/stock/useStockChat.types';
 import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 import type { StockChatRun } from '~/utils/util-stock-chat';
@@ -393,11 +421,10 @@ const props = withDefaults(defineProps<Props>(), {
 const filter = defineModel<string>('filter', { default: '' });
 /** 입력 중인 글 — 정리한 HTML(strong · span style="color:팔레트값") */
 const draft = defineModel<string>('draft', { default: '' });
-/**
- * 종목 태그 키(빈 글자 = 종목 없음) — 입력 줄의 종목 고르기는 뺐다(사용자 2026-12-08). 지금은 늘 빈 글자로 보낸다.
- * 부르는 쪽(`pages/stock/index.vue` 의 `v-model:stock-key`)과 보내기 API 모양을 그대로 두려고 칸만 남긴다.
- */
-defineModel<string>('stockKey', { default: '' });
+/** 종목 태그 키(빈 글자 = 종목 없음) — 입력 칸에서 「/이름」 으로 고른다(시세 항목 또는 국내 상장사 `kr:종목코드`). 부르는 쪽이 보낸 뒤 비운다 */
+const stockKey = defineModel<string>('stockKey', { default: '' });
+/** 고른 종목(칩 이름 · 보내는 중 줄의 칩) — 부르는 쪽이 키를 비우면 같이 비운다 */
+const picked = defineModel<StockChatStockOption | null>('picked', { default: null });
 
 const emit = defineEmits<{
     /** 보내기 — 비회원 자동입력 방지 토큰(필요 없으면 빈 글자) */
@@ -410,6 +437,8 @@ const emit = defineEmits<{
     'remove-image': [];
     /** 카드가 막은 까닭(자동입력 방지 · 비회원 이미지 · 글자 수) — 부르는 쪽이 입력 줄 아래 안내로 */
     notice: [text: string];
+    /** 메시지의 종목 칩(시세 항목)을 눌렀다 — 그 차트로 */
+    'open-stock': [key: string];
 }>();
 
 const { t } = useI18n();
@@ -489,6 +518,21 @@ const SLASH = [
     { key: 'bold', glyph: 'B', words: ['굵게', '강조', 'bold'] },
     { key: 'color', icon: 'pi-palette', words: ['글자색', '색', 'color'] },
 ] as const;
+/** 「/」 종목 후보 — 서버가 시세 항목 먼저, 그다음 국내 상장사(최대 12개). 친 글자가 바뀌면 잠깐 기다렸다 다시 찾는다 */
+const api = useStockApi();
+const stockOptions = ref<StockChatStockOption[]>([]);
+let stockAbort: AbortController | null = null;
+let stockTimer: ReturnType<typeof setTimeout> | undefined;
+function pickStock(o: StockChatStockOption): void {
+    inputRef.value?.replaceTrigger('');
+    stockKey.value = o.key;
+    picked.value = o;
+}
+function clearStock(): void {
+    stockKey.value = '';
+    picked.value = null;
+    inputRef.value?.focus();
+}
 /** 「@」 후보 수 */
 const MENTION_MAX = 8;
 const menuId = useId();
@@ -509,13 +553,22 @@ const menuItems = computed<MenuItem[]>(() => {
     if (!tr) return [];
     const q = tr.query.toLowerCase();
     if (tr.kind === '/') {
-        return SLASH.filter((s) => (!('memberOnly' in s) || props.member) && (!q || s.words.some((w) => w.toLowerCase().includes(q)) || t(`stock.chatSlash.${s.key}`).toLowerCase().includes(q))).map((s) => ({
+        const stocks: MenuItem[] = stockOptions.value.map((o) => ({
+            key: `stock-${o.key}`,
+            label: localizedName(o.name, o.nameEn),
+            icon: o.quoted ? 'pi-chart-line' : 'pi-building',
+            hint: o.code ?? '',
+            run: () => pickStock(o),
+        }));
+        // 글자를 치면 종목이 먼저(「/삼」 — 사용자 2026-12-08), 빈 「/」 는 넣기 항목 다음에 시세 항목
+        const commands: MenuItem[] = SLASH.filter((s) => (!('memberOnly' in s) || props.member) && (!q || s.words.some((w) => w.toLowerCase().includes(q)) || t(`stock.chatSlash.${s.key}`).toLowerCase().includes(q))).map((s) => ({
             key: s.key,
             label: t(`stock.chatSlash.${s.key}`),
             icon: 'icon' in s ? s.icon : undefined,
             glyph: 'glyph' in s ? s.glyph : undefined,
             run: () => slashRun(s.key),
         }));
+        return q ? [...stocks, ...commands] : [...commands, ...stocks];
     }
     // 지금 대화에 보이는 회원 닉네임 — 최근 순, 나 · 비회원 빼고
     const seen = new Set<string>();
@@ -538,7 +591,36 @@ const menuItems = computed<MenuItem[]>(() => {
 });
 const menuOpen = computed(() => menuItems.value.length > 0);
 const activeOptionId = computed(() => (menuOpen.value ? `${menuId}-${menuIndex.value}` : ''));
-const menuTitle = computed(() => t(trigger.value?.kind === '@' ? 'stock.chatMenuMention' : 'stock.chatMenuSlash'));
+const menuTitle = computed(() => t(trigger.value?.kind === '@' ? 'stock.chatMenuMention' : stockOptions.value.length ? 'stock.chatMenuSlashStock' : 'stock.chatMenuSlash'));
+watch(
+    () => (trigger.value?.kind === '/' ? trigger.value.query.trim() : null),
+    (q) => {
+        clearTimeout(stockTimer);
+        stockAbort?.abort();
+        stockAbort = null;
+        if (q === null) {
+            stockOptions.value = [];
+            return;
+        }
+        stockTimer = setTimeout(
+            async () => {
+                const ctl = new AbortController();
+                stockAbort = ctl;
+                try {
+                    const res = await api.chatStocks(q, ctl.signal);
+                    if (!ctl.signal.aborted) stockOptions.value = res.items;
+                } catch {
+                    // 못 찾으면 넣기 항목만 — 안내는 띄우지 않는다
+                    if (!ctl.signal.aborted) stockOptions.value = [];
+                }
+            },
+            q ? 150 : 0,
+        );
+    },
+);
+watch(stockKey, (key) => {
+    if (!key) picked.value = null;
+});
 watch(menuItems, (items) => {
     if (menuIndex.value >= items.length) menuIndex.value = 0;
 });
@@ -583,7 +665,11 @@ function mentionsMe(m: StockChatLine): boolean {
     }
     return false;
 }
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
+onBeforeUnmount(() => {
+    document.removeEventListener('pointerdown', onOutside);
+    clearTimeout(stockTimer);
+    stockAbort?.abort();
+});
 
 
 // ── 비회원 자동입력 방지 ──

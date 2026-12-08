@@ -8,6 +8,7 @@ import com.community.zconfiguration.jpa.IrobitRepositoryQDSL;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Predicate;
+import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.JPAExpressions;
@@ -106,6 +107,19 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     public List<String> taggedSince(Instant from, int limit) {
         return query.select(M.stockKey).from(M).where(M.stockKey.isNotNull(), M.createdAt.goe(from), M.hidden.isFalse())
                 .groupBy(M.stockKey).orderBy(M.createdAt.max().desc()).limit(limit).fetch();
+    }
+
+    /** 종목 키 하나의 언급 수(가려지지 않은 메시지) · 마지막 언급 시각 */
+    public record Mention(String stockKey, Long mentions, Instant lastAt) {
+    }
+
+    /** {@code from} 뒤 종목 키별 언급 수 — 많은 차례(같으면 마지막 언급이 최근인 차례). 색인 {@code ix_stock_chat_messages_stock} 범위 */
+    public List<Mention> mentionsSince(Instant from, int limit) {
+        var count = M.id.count();
+        var last = M.createdAt.max();
+        return query.select(Projections.constructor(Mention.class, M.stockKey, count, last)).from(M)
+                .where(M.stockKey.isNotNull(), M.createdAt.goe(from), M.hidden.isFalse())
+                .groupBy(M.stockKey).orderBy(count.desc(), last.desc(), M.stockKey.asc()).limit(limit).fetch();
     }
 
     /**

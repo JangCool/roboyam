@@ -9,6 +9,7 @@ import type {
     StockChatPage,
     StockChatSendRequest,
     StockChatSent,
+    StockChatStockOptions,
     StockChatUploadedImage,
     StockDisclosureKind,
     StockDisclosureList,
@@ -33,7 +34,6 @@ import type {
     StockWatchlist,
 } from '~/composables/stock/api/useStockApi.types';
 import {
-    mockStockBuzz,
     mockStockStory,
 } from '~/composables/stock/api/mock/stock-mock';
 import UtilStock from '~/utils/util-stock';
@@ -43,7 +43,7 @@ import UtilStock from '~/utils/util-stock';
  * 서버로 붙은 것 — board · universe · watchlist(담기·빼기) · series · issue · night · chat · day · sentiment(코인 공포·탐욕만) · disclosures · events · vote(투표하기) · vote/result · vote/history · boards · rest · popular(`// REAL:`). 정보 글은 정보 게시판의 기존 글 목록 API(실제 글).
  * 값은 무료이고 상업적으로 다시 보여 줘도 되는 실제 출처 것만 쓴다(사용자 2026-12-07) — 등락 종목 수(KRX) · 변동성(VIX·VKOSPI) · 국장 공포·탐욕은 뺐다.
  * 공시(DART)는 무료 인증키가 필요하지만 상업적 활용이 허용돼 되살렸다(admin 배치가 모은다 — 키가 없으면 `configured: false` 로 카드를 숨긴다).
- * ⚠ MOCK: 아직 서버가 없는 커뮤니티 기능(buzz · story)은 `./mock/stock-mock.ts` 의 목업을 부른다. 서버가 붙으면 `// MOCK:` 줄을 지우고 `// REAL:` 줄을 살린다.
+ * ⚠ MOCK: 아직 서버가 없는 커뮤니티 기능(story)은 `./mock/stock-mock.ts` 의 목업을 부른다. 서버가 붙으면 `// MOCK:` 줄을 지우고 `// REAL:` 줄을 살린다.
  *
  *  - `GET /api/stock/board` 왼쪽 시세 목록(묶음 · 항목 · 기준일 · 작은 선) — 해외 추정가 묶음 포함
  *  - `GET /api/stock/universe` 「전체」 탭 항목 전체(지금은 시세 목록과 같은 항목)
@@ -82,6 +82,7 @@ const PATH = {
     story: '/api/stock/story',
     chat: '/api/stock/chat',
     chatImages: '/api/stock/chat/images',
+    chatStocks: '/api/stock/chat/stocks',
     chatStream: '/api/stock/chat/stream',
     events: '/api/stock/events',
     vote: '/api/stock/vote',
@@ -166,9 +167,13 @@ export function useStockApi() {
 
         /** 커뮤니티 화제 종목 */
         buzz: (signal?: AbortSignal): Promise<StockBuzz> =>
-            // MOCK:
-            mockStockBuzz(),
-        // REAL: client.get<StockBuzz>(PATH.buzz, { signal }),
+            // REAL: (최근 24시간 채팅 종목 태그 수)
+            client.get<StockBuzz>(PATH.buzz, { signal }),
+
+        /** 채팅 「/」 종목 고르기 후보 — 빈 글자면 시세 항목만, 아니면 이름·종목코드로(시세 항목 먼저, 그다음 국내 상장사) */
+        chatStocks: (q: string, signal?: AbortSignal): Promise<StockChatStockOptions> =>
+            // REAL:
+            client.get<StockChatStockOptions>(PATH.chatStocks, { query: { q: q || undefined }, signal }),
 
         /** 고른 항목의 이야기 */
         story: (key: string, signal?: AbortSignal): Promise<StockStory> =>

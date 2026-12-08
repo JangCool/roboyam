@@ -4,7 +4,6 @@
 // 채팅 스위치: `stock-chat-guest-off` 비회원 쓰기 꺼짐 · `stock-chat-flaky` 보내기 절반 실패(다시 보내기 확인) · `stock-chat-drop` 붙은 뒤 15초마다 끊김(다시 연결 중 확인) · `stock-chat-image-fail` 이미지 올리기 실패.
 
 import type {
-    StockBuzz,
     StockChat,
     StockChatEvent,
     StockChatImage,
@@ -35,11 +34,11 @@ async function common(): Promise<{ empty: boolean }> {
 // ── 종목 이야기 · 채팅 종목 ──
 
 const CHAT_STOCKS: StockChatStock[] = [
-    { key: 'k200-est', name: '코스피200', nameEn: 'KOSPI 200', changePct: null, estimate: true },
-    { key: '005930-est', name: '삼성전자', nameEn: 'Samsung Electronics', changePct: null, estimate: true },
-    { key: '000660-est', name: 'SK하이닉스', nameEn: 'SK hynix', changePct: null, estimate: true },
-    { key: 'nvda-est', name: '엔비디아', nameEn: 'NVIDIA', changePct: null, estimate: true },
-    { key: 'btc', name: '비트코인', nameEn: 'Bitcoin', changePct: null, estimate: false },
+    { key: 'k200-est', name: '코스피200', nameEn: 'KOSPI 200', changePct: null, estimate: true, quoted: true },
+    { key: '005930-est', name: '삼성전자', nameEn: 'Samsung Electronics', changePct: null, estimate: true, quoted: true },
+    { key: '000660-est', name: 'SK하이닉스', nameEn: 'SK hynix', changePct: null, estimate: true, quoted: true },
+    { key: 'nvda-est', name: '엔비디아', nameEn: 'NVIDIA', changePct: null, estimate: true, quoted: true },
+    { key: 'btc', name: '비트코인', nameEn: 'Bitcoin', changePct: null, estimate: false, quoted: true },
 ];
 
 function sp(id: string, prefix: string, title: string, commentCount: number, daysAgo: number): StockStoryPost {
@@ -212,20 +211,6 @@ function chatSettings(): StockChatSettings {
         guestVerifiedUntil: until > now ? new Date(until).toISOString() : null,
         imageLimit: limit,
         imageUsedAt: s.imageUsedAt.filter((at) => now - at < limit.windowMinutes * MINUTE_MS).map((at) => new Date(at).toISOString()),
-    };
-}
-
-export async function mockStockBuzz(): Promise<StockBuzz> {
-    const { empty } = await common();
-    if (empty) return { items: [] };
-    return {
-        items: [
-            { key: '000660-est', name: 'SK하이닉스', nameEn: 'SK hynix', mentions: 96, changePct: null },
-            { key: '005930-est', name: '삼성전자', nameEn: 'Samsung Electronics', mentions: 71, changePct: null },
-            { key: 'k200-est', name: '코스피200', nameEn: 'KOSPI 200', mentions: 33, changePct: null },
-            { key: 'nvda-est', name: '엔비디아', nameEn: 'NVIDIA', mentions: 18, changePct: null },
-            { key: 'btc', name: '비트코인', nameEn: 'Bitcoin', mentions: 9, changePct: null },
-        ],
     };
 }
 

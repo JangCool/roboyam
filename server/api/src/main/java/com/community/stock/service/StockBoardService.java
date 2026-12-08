@@ -120,7 +120,7 @@ public class StockBoardService {
                 checking || q.getChangePct() == null ? null : round(q.getChangePct().doubleValue(), 2), i.getUnit(), i.getDecimals(), spark);
     }
 
-    private static int rank(String group) {
+    static int rank(String group) {
         int i = ORDER.indexOf(group);
         return i < 0 ? ORDER.size() : i;
     }

@@ -296,8 +296,11 @@ export default {
     chatEstimate: 'est.',
     chatLevel: 'Lv.{n}',
     chatInput: 'Chat message',
-    chatPlaceholder: "Say something · / insert · {'@'} mention",
+    chatPlaceholder: "Say something · / stock·insert · {'@'} mention",
     chatMenuSlash: 'Insert',
+    chatMenuSlashStock: 'Stocks · Insert',
+    chatStockOpen: 'Show the {name} chart',
+    chatStockRemove: 'Remove {name}',
     chatMenuMention: 'Mention — members in this chat',
     chatSlash: {
         emoticon: 'Robotikon · emoji',
