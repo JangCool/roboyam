@@ -1,12 +1,8 @@
 export default {
     title: '주식',
     seoDescription: '코스피200 야간 추정, 국내·미국 종목 해외 추정가, 코인 시세, 주식 이야기·실시간 채팅을 한 화면에서 봐요.',
-    tabsLabel: '주식 화면 보기',
-    tabQuotes: '시세',
-    tabChat: '채팅',
-    tabChatCount: '채팅 {n}',
     quoteListLabel: '시세 목록',
-    quoteFootnote: '모두 키 없이 받는 공개 API의 실시간 값이에요 · 시세는 하이퍼리퀴드의 무기한 선물 가격(국내·미국 거래소 체결가 아닌 참고값) · 등락은 기준 시각(국내 15:30 · 미국 16:00 뉴욕) 값이 쌓인 뒤부터 보여요 · 코인 원화가는 달러 가격 × ECB 기준율',
+    quoteFootnote: '하이퍼리퀴드 선물가 기준 참고값이에요(거래소 체결가 아님) · 코인 원화가 = 달러가 × ECB 환율',
     listTabs: '시세 목록 보기',
     listTab: {
         NOW: '지금',
@@ -298,6 +294,9 @@ export default {
     chatInput: '채팅 입력',
     chatPlaceholder: "한마디 남기기 · / 종목·넣기 · {'@'} 부르기",
     chatMenuSlash: '넣기',
+    chatBack: '불장연구소',
+    chatBackLabel: '불장연구소로 돌아가기',
+    chatClose: '채팅 닫기',
     chatMenuSlashStock: '종목 · 넣기',
     chatStockOpen: '{name} 차트 보기',
     chatStockRemove: '{name} 빼기',

@@ -1,8 +1,9 @@
 <template>
     <!--
         멘탈회복센터(stock-page-contract 「세션 정리 결정 — 1층·2층」, 사용자 2026-12-08) — 카드 하나에 층 둘. 「센터」 건물의 층으로 나눠 카드 제목과 겹치지 않게 한다.
-        · 1층 개미 응급실(설정 1층 게시판) — 최근 글 8칸(PC 4열 × 2줄 · 모바일 2열 × 2줄 = 4칸, 나머지 숨김). 사진이 없는 글은 빈 썸네일(`EmptyThumb` — 게시판 카드 가젯과 같은 모양).
-        · 2층 현실도피 상영관(설정 2층 게시판) — 사진 있는 글만 한 줄(PC 4칸 · 모바일 2칸). 설정이 비었거나 글이 없으면 2층을 그리지 않는다.
+        · 두 층 모두 홈 가젯 글 목록 모양(사용자 2026-12-08 「홈가젯 형식으로」) — 줄마다 왼쪽 작은 사진 · 제목 · 게시판 이름 · 날짜 …… 오른쪽 추천 수, 층마다 4줄.
+          카드 폭이 36rem 이상이면 두 층을 나란히(1층 왼쪽 · 2층 오른쪽 — 칸 폭 기준 `@container`), 좁으면 위아래.
+        · 1층 개미 응급실(설정 1층 게시판) — 최근 글(사진 없는 글은 빈 썸네일). 2층 현실도피 상영관(설정 2층 게시판) — 사진 있는 글만. 설정이 비었거나 글이 없으면 2층을 그리지 않는다.
         층마다 「더보기 ›」가 그 층 첫 게시판으로 간다(칸 위 게시판 이름표는 없다 — 층이 구분해 준다).
         1층은 옅은 회색 바탕(음영)으로 2층과 나눈다(사용자 2026-12-08 「1층만 음영처리」).
         보기 조건(`access` — ALL·MEMBER·ADULT)은 카드 전체에 하나: 막히면(`lock`) 두 층을 함께 흐리게(blur) 덮고 닿지 못하게(`inert`) 한 뒤 가운데 자물쇠 + 안내 + 단추
@@ -20,19 +21,28 @@
             </span>
         </div>
 
-        <div v-if="status === 'loading'" role="status" :aria-label="t('stock.restLoading')" class="flex flex-col gap-4">
-            <div v-for="floor in SKELETON" :key="floor.no" class="grid grid-cols-2 gap-2.5 md:grid-cols-4" aria-hidden="true">
-                <div v-for="n in floor.count" :key="n" class="aspect-[4/3] animate-pulse rounded-[var(--gadget-thumb-radius)] bg-surface-100 dark:bg-surface-800" :class="n > floor.mobile ? 'max-md:hidden' : ''" />
+        <div v-if="status === 'loading'" role="status" :aria-label="t('stock.restLoading')" class="@container">
+            <div class="grid gap-4 @xl:grid-cols-2">
+                <div v-for="floor in 2" :key="floor" class="flex flex-col" aria-hidden="true">
+                    <div v-for="n in ROWS" :key="n" class="flex items-center gap-3 py-2.5">
+                        <div class="aspect-[16/10] w-[4.5rem] shrink-0 animate-pulse rounded-md bg-surface-100 dark:bg-surface-800" />
+                        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                            <div class="h-4 w-3/4 animate-pulse rounded bg-surface-100 dark:bg-surface-800" />
+                            <div class="h-3 w-1/3 animate-pulse rounded bg-surface-100 dark:bg-surface-800" />
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
         <ErrorState v-else-if="status === 'error' || !list" :title="t('stock.restLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
         <EmptyState v-else-if="floors.length === 0" :title="t('stock.restEmpty')" icon="pi pi-image" />
-        <div v-else class="relative">
-            <div class="flex flex-col gap-4" :class="locked ? 'pointer-events-none select-none blur-md' : ''" :inert="locked" :aria-hidden="locked ? 'true' : undefined" data-testid="stock-rest-floors">
+        <div v-else class="@container relative">
+            <div class="grid gap-4" :class="[floors.length > 1 ? '@xl:grid-cols-2' : '', locked ? 'pointer-events-none select-none blur-md' : '']" :inert="locked" :aria-hidden="locked ? 'true' : undefined" data-testid="stock-rest-floors">
                 <section
                     v-for="floor in floors"
                     :key="floor.no"
-                    :class="floor.no === 1 ? '-mx-2 rounded-lg bg-surface-100/70 px-2 pb-2.5 pt-2 dark:bg-surface-800/60' : ''"
+                    class="min-w-0"
+                    :class="floor.no === 1 ? '-mx-2 rounded-lg bg-surface-100/70 px-2 pb-1 pt-2 dark:bg-surface-800/60' : 'pt-2'"
                     :aria-labelledby="`${headingId}-f${floor.no}`"
                     :data-testid="`stock-rest-floor${floor.no}`"
                 >
@@ -52,16 +62,25 @@
                         </NuxtLink>
                     </div>
                     <p v-if="floor.items.length === 0" class="m-0 py-6 text-center text-xs text-muted-color">{{ t('stock.restEmpty') }}</p>
-                    <ul v-else class="m-0 grid list-none grid-cols-2 gap-2.5 p-0 md:grid-cols-4" data-testid="stock-rest-grid">
-                        <li v-for="(item, i) in floor.items.slice(0, floor.max)" :key="item.id" :class="i >= floor.mobile ? 'max-md:hidden' : ''">
-                            <NuxtLink :to="`/posts/${item.id}`" class="group block rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" data-testid="stock-rest-item">
-                                <span class="relative block aspect-[4/3] overflow-hidden rounded-[var(--gadget-thumb-radius)] bg-surface-200 dark:bg-surface-700">
+                    <ul v-else class="m-0 list-none p-0" data-testid="stock-rest-list">
+                        <li v-for="item in floor.items.slice(0, ROWS)" :key="item.id" class="border-b border-surface last:border-b-0">
+                            <NuxtLink :to="`/posts/${item.id}`" class="gadget-hover flex min-w-0 items-center gap-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" data-testid="stock-rest-item">
+                                <span class="relative block aspect-[16/10] w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-surface-200 dark:bg-surface-700">
                                     <img v-if="item.imageUrl && !locked" :src="item.imageUrl" alt="" class="size-full object-cover" loading="lazy" decoding="async" />
-                                    <i v-else-if="item.hasImage" class="pi pi-image absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-2xl text-surface-400 dark:text-surface-500" aria-hidden="true" />
+                                    <i v-else-if="item.hasImage" class="pi pi-image absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-base text-surface-400 dark:text-surface-500" aria-hidden="true" />
                                     <EmptyThumb v-else class="absolute inset-0" data-testid="stock-rest-empty-thumb" />
                                 </span>
-                                <span class="mt-1.5 block truncate text-[0.8125rem] group-hover:underline">{{ item.title }}</span>
-                                <span class="block text-[0.6875rem] tabular-nums text-muted-color">{{ t('stock.restStats', { likes: item.likeCount, comments: item.commentCount }) }}</span>
+                                <span class="flex min-w-0 flex-1 flex-col">
+                                    <span class="gadget-hover-title truncate text-[0.9375rem] font-bold leading-snug">{{ item.title }}</span>
+                                    <span class="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-color">
+                                        <span class="min-w-0 truncate font-semibold text-primary">{{ localizedName(item.boardName, item.boardNameEn) }}</span>
+                                        <span aria-hidden="true">·</span>
+                                        <PostListDate :iso="item.createdAt" :mode="display.dateDisplay" class="shrink-0 tabular-nums" />
+                                        <span class="ml-auto inline-flex shrink-0 items-center gap-0.5 pl-2 tabular-nums">
+                                            <i class="pi pi-thumbs-up text-[0.6875rem]" aria-hidden="true" /><span class="sr-only">{{ t('board.likesShort', { n: item.likeCount }) }}</span><span aria-hidden="true">{{ item.likeCount.toLocaleString() }}</span>
+                                        </span>
+                                    </span>
+                                </span>
                             </NuxtLink>
                         </li>
                     </ul>
@@ -98,29 +117,26 @@ const emit = defineEmits<{ retry: []; verify: [] }>();
 
 const { t } = useI18n();
 const { localizedName } = useLocalizedName();
+const { display } = useBoardDisplay();
+/** 층마다 줄 수 */
+const ROWS = 4;
 const headingId = useId();
 
 const locked = computed(() => props.lock !== 'NONE');
 
-/** 그릴 층 — 번호 · 이름 · 칸 수(PC `max` · 모바일 `mobile`). 2층은 설정이 비었거나(null) 사진 글이 없으면 뺀다 */
+/** 그릴 층 — 번호 · 이름 · 「더보기」 게시판 · 글. 2층은 설정이 비었거나(null) 사진 글이 없으면 뺀다 */
 interface FloorView {
     no: 1 | 2;
     name: string;
     boardSlug: string;
     items: StockRestPost[];
-    max: number;
-    mobile: number;
 }
-const SKELETON = [
-    { no: 1, count: 8, mobile: 4 },
-    { no: 2, count: 4, mobile: 2 },
-] as const;
 const floors = computed<FloorView[]>(() => {
     const out: FloorView[] = [];
     const f1: StockRestFloor | null = props.list?.floor1 ?? null;
     const f2: StockRestFloor | null = props.list?.floor2 ?? null;
-    if (f1) out.push({ no: 1, name: t('stock.restFloor1'), boardSlug: f1.boardSlug, items: f1.items, max: 8, mobile: 4 });
-    if (f2 && f2.items.length) out.push({ no: 2, name: t('stock.restFloor2'), boardSlug: f2.boardSlug, items: f2.items, max: 4, mobile: 2 });
+    if (f1) out.push({ no: 1, name: t('stock.restFloor1'), boardSlug: f1.boardSlug, items: f1.items });
+    if (f2 && f2.items.length) out.push({ no: 2, name: t('stock.restFloor2'), boardSlug: f2.boardSlug, items: f2.items });
     // 1층 게시판이 없고 2층에도 글이 없으면 빈 상태 하나로
     return out.length === 1 && out[0]!.no === 1 && out[0]!.items.length === 0 ? [] : out;
 });

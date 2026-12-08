@@ -11,14 +11,13 @@
             lg 이상 이 줄의 네 카드는 높이를 고정한다(사용자 2026-12-07 — 내용이 적다고 줄거나 넘친다고 늘지 않는다, 목록은 카드 안에서 스크롤). 채팅 = 세 카드 + 사이 간격 둘.
             xl 격자 줄 틀(`grid-rows-[…]`)은 맨 아래에 빈 `1fr` 줄을 하나 둔다 — 오른쪽 묶음이 가운데보다 길면 남는 높이를 그 줄이 받아, 빈틈이 가운데 줄 사이가 아니라 격자 맨 아래에 생긴다.
             오른쪽은 [공포·탐욕(1줄 위 14rem) · 나머지 묶음(1줄 ~ 맨 아래 빈 줄, 위를 14rem + 틈만큼 비운다)] 으로 둔다 — 한 칸에 겹쳐 두고 공포·탐욕을 위에 그린다(`z-10`).
-            (오른쪽 열 하나를 묶음 하나로 만들지 않는 것은 모바일 채팅 탭의 가로 줄 [공포·탐욕 · 투표] 를 한 상자로 그려야 해서다 — md 이상은 그 상자를 `contents` 로 푼다. 같은 까닭으로 투표 · 어제 결과 · 화제 종목도 묶음 상자 없이 격자 칸으로 쌓는다.)
+            (오른쪽 열 하나를 묶음 하나로 만들지 않는 것은 모바일의 가로 줄 [공포·탐욕 · 투표] 를 한 상자로 그려야 해서다 — md 이상은 그 상자를 `contents` 로 푼다. 같은 까닭으로 투표 · 어제 결과 · 화제 종목도 묶음 상자 없이 격자 칸으로 쌓는다.)
             위치는 시작·끝을 함께 적는 `col-[a/b]` · `row-[a/b]` 만 쓴다(Tailwind 4 의 `col-span` · `row-span` 은 줄임 속성이라 다른 중단점의 시작 위치를 덮는다).
           · md ~ xl 2단 — 왼쪽 시세 목록 | 가운데. lg 이상: 야간 추정(또는 차트) → [투표 · 어제 결과 · 화제 종목 | 채팅] → 정보 → 휴게소 → 공포·탐욕 → 주식 글 → 경제 일정 → 고지.
             md: 같은 차례를 모두 위아래로(투표 → 어제 결과 → 화제 종목 → 채팅 → 정보).
-          · md 미만 — 위에 시세 띠(흐름) + 탭 「시세」·「채팅 312」·「글」(주소 `?tab=chat`·`?tab=posts`, 기본 시세는 주소에서 뺀다).
-            시세 탭 = 차트 → 시세 목록 → 경제 일정 → 휴게소(2×2) · 채팅 탭 = 가로 줄(공포·탐욕 · 투표) → 채팅(화면 높이) · 글 탭 = 주식 인기글 → 정보.
-            시세·글 탭에서는 하단 탭 위에 채팅 미리 보기 띠(접속 수 · 마지막 한마디 · 「채팅 ›」). 지금 이슈 띠 · 어제 결과 · 화제 종목은 모바일 시안에 없어 숨긴다.
-        조각은 한 번씩만 그린다 — 모바일에서는 열 상자를 `contents` 로 풀고 `order` 로 차례를 바꾼다(탭에 없는 조각은 `max-md:hidden`).
+          · md 미만 — 탭 없이 한 화면(사용자 2026-12-08): 위에 시세 띠(흐름) → 차트 → 시세 목록 → LIVE CHAT 가젯 → 가로 줄(공포·탐욕 · 투표) → 정보 → 인기글 → 경제 일정 → 공시 → 휴게소.
+            채팅은 LIVE CHAT 가젯 「채팅 참여하기」 → 주소 `?tab=chat` 이면 채팅 카드가 화면 전체를 덮는다(위 「‹ 불장연구소」 · ✕ → `/stock`). 지금 이슈 띠 · 어제 결과 · 화제 종목은 모바일 시안에 없어 숨긴다.
+        조각은 한 번씩만 그린다 — 모바일에서는 열 상자를 `contents` 로 풀고 `order` 로 차례를 바꾼다(모바일에 없는 조각은 `max-md:hidden`).
         서버와 말하는 곳은 `useStockApi` 한 겹(서버 1차로 붙은 것 + 아직 목업인 커뮤니티 기능), 채팅 상태는 `useStockChat`.
     -->
     <div data-testid="stock-page">
@@ -33,27 +32,11 @@
             </div>
         </div>
 
-        <!-- 모바일 탭 — 주소의 `?tab=` 이 화면 상태다(누르면 주소를 바꾼다 · 뒤로 가기 기록을 쌓지 않는다) -->
-        <nav class="-mx-4 mb-3 grid grid-cols-2 border-b border-hairline bg-card md:hidden" :class="tape.length ? '' : '-mt-4'" :aria-label="t('stock.tabsLabel')" data-testid="stock-tabs">
-            <NuxtLink
-                v-for="tb in UtilStock.TABS"
-                :key="tb"
-                :to="{ path: UtilStock.PATH, query: UtilStock.tabQuery(tb) }"
-                replace
-                class="-mb-px inline-flex h-11 items-center justify-center border-b-2 text-[0.9375rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-                :class="tab === tb ? 'border-(--p-text-color) font-bold text-color' : 'border-transparent font-semibold text-muted-color hover:text-color'"
-                :aria-current="tab === tb ? 'page' : undefined"
-                :data-testid="`stock-tab-${tb}`"
-            >
-                {{ tabLabel(tb) }}
-            </NuxtLink>
-        </nav>
 
         <div class="flex flex-col gap-[var(--gadget-gap)] md:grid md:grid-cols-[17rem_minmax(0,1fr)] md:items-start md:gap-4 lg:grid-cols-[17rem_16rem_minmax(0,1fr)] xl:grid-cols-[18.5rem_16rem_minmax(0,1fr)_20rem] xl:grid-rows-[auto_auto_auto_auto_auto_auto_auto_1fr]" :style="stickyVars">
             <!-- 왼쪽 시세 목록 — md 이상 창 위에 붙고(셸의 붙는 머리 아래), 창보다 길면 안에서 스크롤 -->
             <aside
                 class="gadget-card max-md:order-3 md:sticky md:col-[1/2] md:row-[1/11] md:top-[var(--stock-sticky-top)] md:max-h-[calc(100dvh-var(--stock-sticky-top)-1rem)] md:overflow-y-auto md:overscroll-contain md:px-2.5 md:[scrollbar-width:thin] lg:row-[1/10] xl:row-[1/9]"
-                :class="hideUnless('QUOTES')"
                 :aria-label="t('stock.quoteListLabel')"
                 data-testid="stock-quote-list"
             >
@@ -109,7 +92,6 @@
                 <StockNightCard
                     v-if="showNight"
                     class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[29rem]"
-                    :class="hideUnless('QUOTES')"
                     fill
                     :night="night"
                     :status="nightStatus"
@@ -124,7 +106,6 @@
                 <StockChartCard
                     v-else-if="active"
                     class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[29rem]"
-                    :class="hideUnless('QUOTES')"
                     fill
                     :quote="active.quote"
                     :group="active.group"
@@ -140,14 +121,14 @@
                     @period="period = $event"
                     @retry="loadSeries"
                 />
-                <div v-else-if="boardStatus === 'loading'" class="gadget-card max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[29rem] xl:overflow-hidden" :class="hideUnless('QUOTES')" aria-hidden="true">
+                <div v-else-if="boardStatus === 'loading'" class="gadget-card max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[29rem] xl:overflow-hidden" aria-hidden="true">
                     <div class="mt-3 h-7 w-1/2 animate-pulse rounded bg-surface-100 dark:bg-surface-800" />
                     <div class="mt-3 animate-pulse rounded-lg bg-surface-100 dark:bg-surface-800" :style="{ height: `${chartHeight}px` }" />
                 </div>
             </div>
 
             <!-- 가운데 2줄 왼쪽 가운데 — 어제 결과 · 적중왕. lg 이상은 16rem 열에서 투표 아래, 높이 23.1rem 고정(적중왕이 넘치면 안에서 스크롤).
-                 투표(그 위 칸)는 모바일 채팅 탭의 가로 줄 상자 안에 있다(md 이상은 그 상자를 풀어 각자 자리에 둔다) -->
+                 투표(그 위 칸)는 모바일 가로 줄 상자 안에 있다(md 이상은 그 상자를 풀어 각자 자리에 둔다) -->
             <StockVoteResultCard
                 class="max-md:hidden md:col-[2/3] md:row-[3/4] lg:h-[23.1rem] xl:row-[3/4]"
                 :result="voteResult"
@@ -170,14 +151,15 @@
                 @retry="loadBuzz"
             />
 
-            <!-- 가운데 2줄 오른쪽 — 실시간 채팅(붙지 않는다). lg 이상은 투표 · 어제 결과 · 화제 종목 세 줄에 걸치고 높이는 그 셋 + 사이 간격 둘(19.75 + 23.1 + 17.1 + 2 = 61.95rem) 고정, md 는 화제 종목 아래 560px, 모바일은 채팅 탭(화면 높이) -->
+            <!-- 가운데 2줄 오른쪽 — 실시간 채팅(붙지 않는다). lg 이상은 투표 · 어제 결과 · 화제 종목 세 줄에 걸치고 높이는 그 셋 + 사이 간격 둘(19.75 + 23.1 + 17.1 + 2 = 61.95rem) 고정, md 는 화제 종목 아래 560px, 모바일은 평소 숨기고 `?tab=chat` 이면 화면 전체 -->
             <StockChatCard
                 v-model:filter="chatFilter"
                 v-model:draft="chatDraft"
                 v-model:stock-key="chatStockKey"
                 v-model:picked="chatPicked"
-                class="max-md:order-7 max-md:h-[calc(100dvh-var(--shell-header-h)-7.5rem)] max-md:min-h-96 md:col-[2/3] md:row-[5/6] md:h-[35rem] lg:col-[3/4] lg:row-[2/5] lg:h-[calc(19.75rem+23.1rem+17.1rem+2rem)] xl:row-[2/5]"
-                :class="hideUnless('CHAT')"
+                class="md:col-[2/3] md:row-[5/6] md:h-[35rem] lg:col-[3/4] lg:row-[2/5] lg:h-[calc(19.75rem+23.1rem+17.1rem+2rem)] xl:row-[2/5]"
+                :class="chatOpen ? CHAT_OVERLAY : 'max-md:hidden'"
+                :close-to="chatOpen ? chatCloseTo : null"
                 :messages="chat.messages.value"
                 :stocks="chat.stocks.value"
                 :online="chat.online.value"
@@ -206,12 +188,11 @@
             />
 
             <!-- 가운데 3줄 — 공시 소식(DART) | 정보 글(정보 게시판 — lg 이상 나란히 · 높이 21rem 고정 — 6줄). 공시는 수집이 꺼져 있으면(인증키 없음), 정보 글은 정보 게시판이 없거나 꺼져 있으면 숨기고 남은 하나가 폭 전체를 쓴다.
-                 모바일은 상자를 풀어 시세 탭에 — LIVE CHAT 다음 정보(최신 글) → 인기글 → 경제 일정 → 공시(글 탭은 없앴다 — 사용자 2026-12-08) -->
+                 모바일은 상자를 풀어 — LIVE CHAT 다음 정보(최신 글) → 인기글 → 경제 일정 → 공시(글 탭은 없앴다 — 사용자 2026-12-08) -->
             <div class="grid min-w-0 gap-4 max-md:contents md:col-[2/3] md:row-[6/7] lg:col-[2/4] lg:row-[5/6] xl:row-[5/6]" :class="showDisclosures && showInfo ? 'lg:grid-cols-2' : ''" data-testid="stock-feed-row">
                 <StockDisclosureCard
                     v-if="showDisclosures"
-                    class="max-md:order-6 lg:h-[21rem]"
-                    :class="hideUnless('QUOTES')"
+                    class="max-md:order-7 lg:h-[21rem]"
                     :items="disclosures"
                     :status="disclosuresStatus"
                     :error-message="disclosuresError"
@@ -219,8 +200,7 @@
                 />
                 <StockPostList
                     v-if="showInfo"
-                    class="max-md:order-5 lg:h-[21rem] lg:overflow-hidden"
-                    :class="hideUnless('QUOTES')"
+                    class="max-md:order-6 lg:h-[21rem] lg:overflow-hidden"
                     :title="t('stock.infoTitle')"
                     icon="pi pi-clock"
                     :posts="info"
@@ -237,14 +217,13 @@
                 />
             </div>
 
-            <StockRestArea class="max-md:order-6 md:col-[2/3] md:row-[7/8] lg:col-[2/4] lg:row-[6/7] xl:row-[6/7]" :class="hideUnless('QUOTES')" :list="rest" :status="restViewStatus" :error-message="restError" :lock="restLock" @retry="loadRest" @verify="verifyAdult" />
+            <StockRestArea class="max-md:order-7 md:col-[2/3] md:row-[7/8] lg:col-[2/4] lg:row-[6/7] xl:row-[6/7]" :list="rest" :status="restViewStatus" :error-message="restError" :lock="restLock" @retry="loadRest" @verify="verifyAdult" />
 
-            <!-- 공포·탐욕 · 투표 — 모바일은 채팅 탭 위 가로로 미는 줄(이 상자), md 이상은 상자를 풀어 각자 자리에(`md:contents`).
+            <!-- 공포·탐욕 · 투표 — 모바일은 LIVE CHAT 가젯 아래 가로로 미는 줄(이 상자), md 이상은 상자를 풀어 각자 자리에(`md:contents`).
                  공포·탐욕(코스피 자체 산출 · 코인 alternative.me — 탭으로 고름, 코스피 먼저): xl 은 오른쪽 열 맨 위(14rem 고정, 아래로 오른쪽 묶음이 이어진다), md ~ xl 은 휴게소 아래. 변동성(VIX·VKOSPI)은 키 없는 출처가 없어 뺐다.
                  투표: 가운데 2줄 왼쪽 위(lg 이상은 낮게 — `compact-lg`) -->
             <div
-                class="flex min-w-0 max-md:order-6 max-md:-mx-4 max-md:snap-x max-md:snap-mandatory max-md:flex-row max-md:gap-2 max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none] md:contents"
-                :class="hideUnless('CHAT')"
+                class="flex min-w-0 max-md:order-5 max-md:-mx-4 max-md:snap-x max-md:snap-mandatory max-md:flex-row max-md:gap-2 max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none] md:contents"
                 data-testid="stock-sentiment-row"
             >
                 <StockFearGreedCard
@@ -272,10 +251,9 @@
                 />
             </div>
 
-            <!-- 모바일 LIVE CHAT 가젯 — 시세 탭(채팅 탭 · md 이상에는 없다), 시세 목록 바로 아래(글 카드·경제 일정 위) -->
+            <!-- 모바일 LIVE CHAT 가젯(md 이상에는 없다) — 시세 목록 바로 아래, 「채팅 참여하기」 → 채팅 전체 화면 -->
             <StockLiveChatCard
                 class="max-md:order-4 md:hidden"
-                :class="tab === 'CHAT' ? 'max-md:hidden' : ''"
                 :messages="chat.messages.value"
                 :online="chat.online.value"
                 :status="chat.status.value"
@@ -284,8 +262,7 @@
             <!-- 오른쪽 묶음 — 주식 글(인기/최신) → 경제 일정. xl 은 오른쪽 열 1줄부터 맨 아래 빈 줄(9줄)까지 걸치되 위를 공포·탐욕 칸(14rem + 틈)만큼 비운다(좁은 열 모양 `narrow-xl`), md ~ xl 은 가운데 아래 -->
             <div class="flex min-w-0 flex-col gap-[var(--gadget-gap)] max-md:contents md:col-[2/3] md:row-[9/10] md:gap-4 lg:col-[2/4] lg:row-[8/9] xl:col-[4/5] xl:row-[1/9] xl:pt-[calc(14rem+var(--gadget-gap))]">
                 <StockPostList
-                    class="max-md:order-5"
-                    :class="hideUnless('QUOTES')"
+                    class="max-md:order-6"
                     :title="t('stock.popularTitle')"
                     icon="pi pi-chart-line"
                     :posts="popular"
@@ -302,11 +279,11 @@
                     @retry="loadPopular"
                 />
 
-                <StockEventList class="max-md:order-5" :class="hideUnless('QUOTES')" narrow-xl :events="events" :status="eventsStatus" :error-message="eventsError" @retry="loadEvents" />
+                <StockEventList class="max-md:order-6" narrow-xl :events="events" :status="eventsStatus" :error-message="eventsError" @retry="loadEvents" />
             </div>
 
             <!-- 고지 — 가운데 열 맨 아래(md ~ xl 은 오른쪽 카드까지 다 쌓은 뒤) -->
-            <p class="m-0 text-xs leading-relaxed text-muted-color max-md:order-last md:col-[2/3] md:row-[10/11] lg:col-[2/4] lg:row-[9/10] xl:row-[7/8]" :class="tab === 'CHAT' ? 'max-md:hidden' : ''" data-testid="stock-disclaimer">{{ t('stock.disclaimer') }}</p>
+            <p class="m-0 text-xs leading-relaxed text-muted-color max-md:order-last md:col-[2/3] md:row-[10/11] lg:col-[2/4] lg:row-[9/10] xl:row-[7/8]" data-testid="stock-disclaimer">{{ t('stock.disclaimer') }}</p>
         </div>
 
         <StockVoteHistoryDialog v-model:visible="voteHistoryOpen" :member="!!user" />
@@ -376,14 +353,22 @@ void ensureDisplay();
 
 /** 모바일 탭 */
 const tab = computed<StockTab>(() => UtilStock.parseTab(route.query));
-/** 모바일에서 지금 탭에 없는 조각은 숨긴다(md 이상은 늘 보인다) */
-function hideUnless(owner: StockTab): string {
-    return tab.value === owner ? '' : 'max-md:hidden';
+/**
+ * 모바일 채팅 전체 화면(사용자 2026-12-08 「시세·채팅 탭 빼고 홈가젯에서 채팅 들어가면 채팅 화면」) — 주소 `?tab=chat` 이면 채팅 카드가 화면 전체를 덮는다.
+ * 위 막대의 「‹ 불장연구소」·✕ 가 `/stock` 으로 돌아간다(뒤로 가기 기록을 쌓지 않는다). md 이상은 채팅이 늘 제자리에 있어 이 주소를 무시한다.
+ * 열린 동안 뒤 화면은 스크롤하지 않는다.
+ */
+const chatOpen = computed(() => tab.value === 'CHAT');
+const chatCloseTo = { path: UtilStock.PATH };
+const CHAT_OVERLAY = 'max-md:fixed max-md:inset-0 max-md:z-[100] max-md:m-0! max-md:h-dvh max-md:rounded-none max-md:border-0';
+let lockedScroll = false;
+function lockScroll(lock: boolean): void {
+    if (!import.meta.client || lock === lockedScroll) return;
+    lockedScroll = lock;
+    document.documentElement.style.overflow = lock ? 'hidden' : '';
 }
-function tabLabel(tb: StockTab): string {
-    if (tb === 'QUOTES') return t('stock.tabQuotes');
-    return chat.status.value === 'ready' ? t('stock.tabChatCount', { n: chat.online.value.toLocaleString('en-US') }) : t('stock.tabChat');
-}
+watch(chatOpen, (open) => lockScroll(open && !!mobileQuery?.matches));
+onBeforeUnmount(() => lockScroll(false));
 
 /**
  * 붙는 열의 위치 — 셸의 붙는 머리(`--shell-header-h`: 기본 테마 상단 바 48px · 다음식 메뉴 카드가 붙으면 그 높이) 아래 16px.
@@ -408,6 +393,7 @@ let clock: ReturnType<typeof setInterval> | null = null;
 
 onMounted(() => {
     mobileQuery = window.matchMedia('(max-width: 47.99rem)');
+    lockScroll(chatOpen.value && mobileQuery.matches);
     wideQuery = window.matchMedia('(min-width: 80rem)');
     applyChartHeight();
     mobileQuery.addEventListener('change', applyChartHeight);
@@ -707,7 +693,7 @@ const chatDraft = ref('');
 const chatStockKey = ref('');
 /** 「/」 로 고른 종목(칩 이름 · 보내는 중 줄) */
 const chatPicked = ref<StockChatStockOption | null>(null);
-/** 로그인 뒤 채팅 탭으로 돌아온다 */
+/** 로그인 뒤 채팅 전체 화면으로 돌아온다 */
 const chatLoginTo = UtilRedirect.toLogin(`${UtilStock.PATH}?tab=chat`);
 async function sendChat(captchaToken: string): Promise<void> {
     const picked = chatPicked.value;
@@ -717,7 +703,7 @@ async function sendChat(captchaToken: string): Promise<void> {
         chatStockKey.value = '';
     }
 }
-/** 채팅 종목 칩(시세 항목) → 그 차트(모바일은 시세 탭으로 옮겨 차트를 보인다) */
+/** 채팅 종목 칩(시세 항목) → 그 차트(모바일은 채팅 전체 화면을 닫고 차트를 보인다) */
 function openChatStock(key: string): void {
     if (tab.value === 'CHAT') void router.replace({ path: UtilStock.PATH, query: UtilStock.tabQuery('QUOTES') });
     selectQuote(key);

@@ -1,5 +1,6 @@
 package com.community.stock.dto.response;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -20,7 +21,11 @@ public record StockRestListView(String access, Floor floor1, Floor floor2) {
     public record Floor(String boardSlug, List<Item> items) {
     }
 
-    /** @param hasImage 사진이 있는 글인가 — 막혀서 {@code imageUrl} 이 비어도 true(잠긴 사진 칸과 사진 없는 칸을 구별) */
-    public record Item(String id, String title, String boardName, String boardNameEn, String imageUrl, boolean hasImage, int likeCount, int commentCount) {
+    /**
+     * @param hasImage 사진이 있는 글인가 — 막혀서 {@code imageUrl} 이 비어도 true(잠긴 사진 칸과 사진 없는 칸을 구별)
+     * @param createdAt 작성 시각(목록 줄 날짜)
+     */
+    public record Item(String id, String title, String boardName, String boardNameEn, String imageUrl, boolean hasImage, int likeCount, int commentCount,
+                       Instant createdAt) {
     }
 }
