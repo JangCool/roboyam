@@ -1,21 +1,27 @@
 <template>
     <!--
-        실시간 채팅(stock-page-contract, 시안 오른쪽 아래 · 모바일 「채팅」 탭) — 머리(아이콘 · 제목 · 초록 점 + 접속 수) → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 줄 → 입력 줄.
-        메시지 한 줄: 닉네임(닉네임마다 같은 색) · Lv · 종목 칩(이름 · 「추정」 · 등락률 — 오름 빨강·내림 파랑) · 시각(「방금」·「3분 전」) / 내용. 내가 보낸 줄은 옅은 주 색상 바탕.
-        새 메시지가 오면 맨 아래를 보고 있을 때만 따라 내려간다(위로 올려 읽는 중이면 그대로). 메시지 줄은 `role="log"` 라 화면 읽기 프로그램이 새 줄을 읽는다.
-        입력 줄: 회원 — 종목 고르기(종목 없음 + 채팅 종목) · 「한마디 남기기」(200자) · 보내기(Enter 도, 한글 조합 중 Enter 는 빼고). 비회원 — 입력 대신 로그인 안내 + [로그인](돌아오면 채팅 탭).
-        아래 한 줄은 규칙(로그인 회원만 · 3초에 한 번 · 리딩방 홍보는 가려져요) — 안내(`notice` — 너무 빠름 등)가 있으면 그 자리에 바꿔 보인다.
-        넓은 자리(md 이상 — 가운데 폭)에서는 시각을 종목 칩 바로 뒤에 붙인다(오른쪽 끝으로 멀리 떨어지지 않게). 높이는 부르는 쪽이 준다(PC 약 560px · 모바일 화면 높이에 맞춤) — 메시지 줄이 남는 높이를 채우고 안에서 스크롤한다.
+        실시간 채팅(stock-page-contract, 시안 오른쪽 아래 · 모바일 「채팅」 탭) — 방은 이것 하나. 머리(아이콘 · 제목 · 연결 상태: 초록 점 + 접속 수 / 「다시 연결 중」) → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 줄 → 입력 줄.
+        메시지 한 줄: 이름(회원 닉네임 — 닉네임마다 같은 색 · Lv / 비회원 「손님-xxxx」) · 종목 칩(이름 · 「추정」 · 등락률) · 시각 / 내용(굵게 · 팔레트 글자색 · 로보티콘 그림) · 이미지(작은 미리 보기 — 누르면 전체 화면 보기).
+        내용은 받은 HTML 을 같은 허용 목록으로 한 번 더 정리해(`UtilStockChat.runs`) Vue 로 그린다(v-html 없음). 운영자가 가린 줄은 「운영자가 가린 메시지」. 내가 보낸 줄은 옅은 주 색상 바탕, 보내는 중 · 실패(다시 보내기) 표시.
+        타임라인: 위로 끝까지 올리면 이전 메시지를 더 불러오고 보던 위치를 지킨다. 맨 아래를 보고 있을 때만 새 메시지를 따라 내려가고, 과거를 보는 중이면 아래에 「새 메시지 N개」 단추. 메시지 줄은 `role="log"`.
+        입력 줄: [붙인 이미지 미리 보기] → [비회원 자동입력 방지(처음 한 번)] → [B · 글자색 · 이모지/로보티콘 고르기] · 한 줄 서식 입력 칸(로보티콘은 그림으로) · 보내기 → 비회원만 로그인 권유 한 줄. 글자 수 표시는 없다. 종목 고르기는 없다(보낼 때 종목 태그 없음).
+        비회원 쓰기가 꺼져 있으면(채팅 설정) 입력 대신 로그인 안내. 규칙 한 줄은 두지 않는다 — 안내(`notice` — 너무 빠름 · 링크 등)는 입력 영역 위에 잠깐 떠서 보인다.
+        넓은 자리(md 이상)에서는 시각을 종목 칩 바로 뒤에 붙인다. 높이는 부르는 쪽이 준다(PC 약 560px · 모바일 화면 높이) — 메시지 줄이 남는 높이를 채우고 안에서 스크롤한다.
+        이미지 보기 창은 `body` 로 옮겨 그려(`StockChatImageViewer`) 닫아도 이 카드의 스크롤 위치 · 입력 중인 내용이 그대로다.
     -->
     <section class="gadget-card flex min-h-0 flex-col p-0!" :aria-labelledby="headingId" data-testid="stock-chat">
         <div class="flex h-11 shrink-0 items-center gap-1.5 border-b border-hairline px-[var(--gadget-card-pad-x)] md:h-12">
             <i class="pi pi-comments text-sm text-primary" aria-hidden="true" />
             <h2 :id="headingId" class="m-0 truncate text-base font-bold">{{ t('stock.chatTitle') }}</h2>
             <span class="flex-1" />
-            <span v-if="status === 'ready'" class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums text-green-700 dark:text-green-400" data-testid="stock-chat-online">
+            <span v-if="status === 'ready' && connection === 'connected'" class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums text-green-700 dark:text-green-400" data-testid="stock-chat-online">
                 <span class="size-[7px] rounded-full bg-green-500" aria-hidden="true" />
                 <span aria-hidden="true">{{ t('stock.chatOnline', { n: online.toLocaleString('en-US') }) }}</span>
                 <span class="sr-only">{{ t('stock.chatOnlineLabel', { n: online.toLocaleString('en-US') }) }}</span>
+            </span>
+            <span v-else-if="status === 'ready'" class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400" role="status" data-testid="stock-chat-reconnecting">
+                <span class="size-[7px] animate-pulse rounded-full bg-amber-500" aria-hidden="true" />
+                <span>{{ t('stock.chatReconnecting') }}</span>
             </span>
         </div>
 
@@ -48,158 +54,476 @@
         <div v-else-if="status === 'error'" class="grid min-h-0 flex-1 place-items-center px-[var(--gadget-card-pad-x)]">
             <ErrorState :title="t('stock.chatLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
         </div>
-        <div
-            v-else
-            ref="logEl"
-            class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-[var(--gadget-card-pad-x)]"
-            role="log"
-            aria-live="polite"
-            :aria-label="t('stock.chatLog')"
-            tabindex="0"
-            data-testid="stock-chat-log"
-            @scroll="onScroll"
-        >
-            <p v-if="shown.length === 0" class="m-0 py-6 text-center text-[0.8125rem] text-muted-color">{{ filter ? t('stock.chatFilterEmpty') : t('stock.chatEmpty') }}</p>
-            <div v-for="m in shown" :key="m.id" class="-mx-1.5 border-b border-hairline px-1.5 py-2" :class="m.mine ? 'bg-primary/5' : ''" data-testid="stock-chat-message">
-                <div class="flex min-w-0 items-center gap-1.5 text-xs">
-                    <span class="whitespace-nowrap font-bold" :class="UtilStock.nickClass(m.nickname)">{{ m.nickname }}</span>
-                    <span class="shrink-0 rounded border border-hairline-strong px-1 text-[0.625rem] leading-4 text-muted-color">{{ t('stock.chatLevel', { n: m.level }) }}</span>
-                    <span v-if="m.stock" class="min-w-0 truncate font-semibold tabular-nums" :class="UtilStock.toneClass(m.stock.changePct)">
-                        {{ UtilStockMessages.chatStock(t, m.stock, localizedName(m.stock.name, m.stock.nameEn)) }}
+        <div v-else class="relative flex min-h-0 flex-1 flex-col">
+            <div
+                ref="logEl"
+                class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-[var(--gadget-card-pad-x)] [overflow-anchor:none]"
+                role="log"
+                aria-live="polite"
+                :aria-label="t('stock.chatLog')"
+                tabindex="0"
+                data-testid="stock-chat-log"
+                @scroll="onScroll"
+            >
+                <div v-if="hasMore || loadingOlder" class="flex justify-center py-2" data-testid="stock-chat-older">
+                    <span v-if="loadingOlder" role="status" class="inline-flex items-center gap-1.5 text-xs text-muted-color">
+                        <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true" />{{ t('stock.chatOlderLoading') }}
                     </span>
-                    <span v-if="m.mine" class="sr-only">({{ t('stock.chatMine') }})</span>
-                    <time :datetime="m.createdAt" class="ml-auto shrink-0 whitespace-nowrap text-muted-color md:ml-1">{{ time.ago(m.createdAt, now) }}</time>
+                    <button v-else type="button" class="cursor-pointer rounded-full px-2.5 py-1 text-xs font-semibold text-muted-color hover:bg-surface-100 hover:text-color focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-surface-800" @click="requestOlder">
+                        {{ t('stock.chatOlder') }}
+                    </button>
                 </div>
-                <p class="m-0 mt-0.5 text-[0.8125rem] leading-[1.45] [overflow-wrap:anywhere] max-md:text-sm">{{ m.text }}</p>
+                <p v-if="shown.length === 0" class="m-0 py-6 text-center text-[0.8125rem] text-muted-color">{{ filter ? t('stock.chatFilterEmpty') : t('stock.chatEmpty') }}</p>
+                <div v-for="m in shown" :key="m.id" class="-mx-1.5 border-b border-hairline px-1.5 py-2" :class="m.mine ? 'bg-primary/5' : ''" data-testid="stock-chat-message">
+                    <div class="flex min-w-0 items-center gap-1.5 text-xs">
+                        <span class="whitespace-nowrap font-bold" :class="m.guestCode ? 'text-muted-color' : UtilStock.nickClass(m.nickname)">{{ UtilStockMessages.chatName(t, m) }}</span>
+                        <span v-if="m.level !== null" class="shrink-0 rounded border border-hairline-strong px-1 text-[0.625rem] leading-4 text-muted-color">{{ t('stock.chatLevel', { n: m.level }) }}</span>
+                        <span v-if="m.stock" class="min-w-0 truncate font-semibold tabular-nums" :class="UtilStock.toneClass(m.stock.changePct)">
+                            {{ UtilStockMessages.chatStock(t, m.stock, localizedName(m.stock.name, m.stock.nameEn)) }}
+                        </span>
+                        <span v-if="m.mine" class="sr-only">({{ t('stock.chatMine') }})</span>
+                        <time :datetime="m.createdAt" class="ml-auto shrink-0 whitespace-nowrap text-muted-color md:ml-1">{{ time.ago(m.createdAt, now) }}</time>
+                    </div>
+                    <p v-if="m.hidden" class="m-0 mt-0.5 text-[0.8125rem] italic text-muted-color max-md:text-sm" data-testid="stock-chat-hidden">{{ t('stock.chatHidden') }}</p>
+                    <template v-else>
+                        <p v-if="m.html" class="m-0 mt-0.5 text-[0.8125rem] leading-[1.45] [overflow-wrap:anywhere] max-md:text-sm">
+                            <template v-for="(run, i) in runsOf(m.html)" :key="i">
+                                <strong v-if="run.bold" :style="run.color ? { color: run.color } : undefined"><EmoticonText :text="run.text" /></strong>
+                                <span v-else :style="run.color ? { color: run.color } : undefined"><EmoticonText :text="run.text" /></span>
+                            </template>
+                        </p>
+                        <button
+                            v-if="m.image"
+                            type="button"
+                            class="mt-1 block max-w-full cursor-zoom-in overflow-hidden rounded-md border border-hairline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                            :aria-label="t('stock.chatImageOpen')"
+                            data-testid="stock-chat-image"
+                            @click="viewing = m.image"
+                        >
+                            <img :src="m.image.url" :width="m.image.width || undefined" :height="m.image.height || undefined" alt="" loading="lazy" decoding="async" class="block h-auto max-h-60 w-auto max-w-[min(15rem,100%)] object-contain" @load="onImageLoad" />
+                        </button>
+                    </template>
+                    <p v-if="m.state === 'sending'" class="m-0 mt-0.5 text-[0.6875rem] text-muted-color">{{ t('stock.chatSending') }}</p>
+                    <p v-else-if="m.state === 'failed'" class="m-0 mt-0.5 flex items-center gap-1 text-[0.6875rem] font-semibold text-red-600 dark:text-red-400" data-testid="stock-chat-failed">
+                        <i class="pi pi-exclamation-circle text-[0.6875rem]" aria-hidden="true" />
+                        <span>{{ t('stock.chatFailed') }}</span>
+                        <span aria-hidden="true">·</span>
+                        <button type="button" class="cursor-pointer underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-50" :disabled="sending" @click="resend(m.id)">
+                            {{ t('stock.chatResend') }}
+                        </button>
+                    </p>
+                </div>
             </div>
+            <button
+                v-if="newCount > 0"
+                type="button"
+                class="absolute bottom-2 left-1/2 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-contrast shadow-md hover:bg-primary-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                data-testid="stock-chat-new"
+                @click="jumpToBottom"
+            >
+                {{ t('stock.chatNewMessages', { n: newCount }) }}
+                <i class="pi pi-arrow-down text-[0.625rem]" aria-hidden="true" />
+            </button>
         </div>
 
-        <div class="shrink-0 border-t border-hairline px-3 py-2.5">
-            <form v-if="member" class="flex gap-1.5" data-testid="stock-chat-form" @submit.prevent="submit">
-                <label :for="stockId" class="sr-only">{{ t('stock.chatStockPick') }}</label>
-                <select
-                    :id="stockId"
-                    v-model="stockKey"
-                    class="h-9 w-[5.5rem] shrink-0 cursor-pointer truncate rounded-lg border border-hairline-strong bg-surface-50 px-1.5 text-xs text-color focus-visible:outline-2 focus-visible:outline-primary max-md:h-11 dark:bg-surface-800"
-                    data-testid="stock-chat-stock"
-                >
-                    <option value="">{{ t('stock.chatNoStock') }}</option>
-                    <option v-for="s in stocks" :key="s.key" :value="s.key">{{ localizedName(s.name, s.nameEn) }}</option>
-                </select>
-                <label :for="inputId" class="sr-only">{{ t('stock.chatInput') }}</label>
-                <input
-                    :id="inputId"
-                    v-model="draft"
-                    type="text"
-                    :maxlength="UtilStock.CHAT_MAX"
-                    :placeholder="t('stock.chatPlaceholder')"
-                    autocomplete="off"
-                    enterkeyhint="send"
-                    class="h-9 min-w-0 flex-1 rounded-lg border border-hairline-strong bg-surface-50 px-2.5 text-[0.8125rem] text-color placeholder:text-muted-color focus-visible:outline-2 focus-visible:outline-primary max-md:h-11 max-md:text-sm dark:bg-surface-800"
-                    :aria-describedby="noteId"
-                    data-testid="stock-chat-input"
-                    @keydown.enter="onEnter"
+        <div class="relative shrink-0 border-t border-hairline px-3 py-2.5">
+            <template v-if="canWrite">
+                <!-- 붙인 이미지 — 올리는 중 · 올라감(지우기) -->
+                <div v-if="attachment" class="mb-1.5 flex items-center gap-2" data-testid="stock-chat-attachment">
+                    <div class="relative size-12 shrink-0 overflow-hidden rounded-md border border-hairline">
+                        <img :src="attachment.previewUrl" :alt="t('stock.chatImageAttached')" class="size-full object-cover" />
+                        <span v-if="attachment.state === 'uploading'" class="absolute inset-0 grid place-items-center bg-black/40" aria-hidden="true">
+                            <i class="pi pi-spin pi-spinner text-sm text-white" />
+                        </span>
+                    </div>
+                    <span class="min-w-0 flex-1 truncate text-xs text-muted-color" role="status">{{ attachment.state === 'uploading' ? t('stock.chatImageUploading') : t('stock.chatImageAttached') }}</span>
+                    <button
+                        type="button"
+                        class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-muted-color hover:bg-surface-100 hover:text-color focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-surface-800"
+                        :aria-label="t('stock.chatImageRemove')"
+                        :title="t('stock.chatImageRemove')"
+                        data-testid="stock-chat-attachment-remove"
+                        @click="emit('remove-image')"
+                    >
+                        <i class="pi pi-times text-xs" aria-hidden="true" />
+                    </button>
+                </div>
+
+                <!-- 비회원 — 처음 보낼 때 한 번(입력 칸에 들어오면 미리 풀기 시작) -->
+                <StockChatCaptcha
+                    v-if="showCaptcha"
+                    class="mb-1.5"
+                    :submitting="sending"
+                    @update:token="captchaToken = $event"
+                    @update:problem="captchaProblem = $event"
+                    @enter="submit"
                 />
-                <button
-                    type="submit"
-                    class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg bg-primary text-primary-contrast hover:bg-primary-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-50 max-md:size-11"
-                    :aria-label="t('stock.chatSend')"
-                    :disabled="sending || !draft.trim()"
-                    data-testid="stock-chat-send"
-                >
-                    <i class="pi pi-send text-sm" aria-hidden="true" />
-                </button>
-            </form>
+
+                <!--
+                    입력 줄(사용자 2026-12-08 「종목 선택 빼고 그 자리에 굵게·색상」): [굵게 · 글자색(팔레트) · 이모지·로보티콘] [입력 칸] [보내기].
+                -->
+                <form class="flex gap-1.5" data-testid="stock-chat-form" @submit.prevent="submit">
+                    <div class="flex shrink-0 items-center gap-0.5" role="toolbar" :aria-label="t('stock.chatTools')" :aria-controls="inputId">
+                        <button
+                            type="button"
+                            class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-sm font-black focus-visible:outline-2 focus-visible:outline-primary max-md:size-11"
+                            :class="bold ? 'bg-surface-200 text-color dark:bg-surface-700' : 'text-muted-color hover:bg-surface-100 hover:text-color dark:hover:bg-surface-800'"
+                            :aria-pressed="bold"
+                            :aria-label="t('richEditor.bold')"
+                            :title="t('richEditor.bold')"
+                            data-testid="stock-chat-bold"
+                            @mousedown.prevent
+                            @click="inputRef?.toggleBold()"
+                        >
+                            B
+                        </button>
+                        <div ref="colorWrap" class="relative shrink-0">
+                            <button
+                                type="button"
+                                class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted-color hover:bg-surface-100 hover:text-color focus-visible:outline-2 focus-visible:outline-primary max-md:size-11 dark:hover:bg-surface-800"
+                                aria-haspopup="true"
+                                :aria-expanded="colorOpen"
+                                :aria-label="t('richEditor.textColor')"
+                                :title="t('richEditor.textColor')"
+                                data-testid="stock-chat-color"
+                                @mousedown.prevent
+                                @click="colorOpen = !colorOpen"
+                            >
+                                <span class="text-sm font-bold underline decoration-[3px] underline-offset-2" :style="{ textDecorationColor: lastColor ?? 'currentColor' }" aria-hidden="true">A</span>
+                            </button>
+                            <div
+                                v-if="colorOpen"
+                                class="absolute bottom-full left-0 z-10 mb-1 flex gap-1 rounded-lg border border-hairline bg-surface-0 p-1.5 shadow-md dark:bg-surface-900"
+                                role="group"
+                                :aria-label="t('richEditor.textColor')"
+                                data-testid="stock-chat-palette"
+                                @keydown.esc.stop="colorOpen = false"
+                            >
+                                <button
+                                    type="button"
+                                    class="grid size-6 cursor-pointer place-items-center rounded-full border border-hairline-strong text-[0.6875rem] font-bold text-color focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                                    :aria-label="t('richEditor.colorDefault')"
+                                    :title="t('richEditor.colorDefault')"
+                                    @mousedown.prevent
+                                    @click="pickColor(null)"
+                                >
+                                    A
+                                </button>
+                                <button
+                                    v-for="c in colors"
+                                    :key="c.value"
+                                    type="button"
+                                    class="size-6 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                                    :style="{ backgroundColor: c.value }"
+                                    :aria-label="t(`richEditor.color.${c.key}`)"
+                                    :title="t(`richEditor.color.${c.key}`)"
+                                    @mousedown.prevent
+                                    @click="pickColor(c.value)"
+                                />
+                            </div>
+                        </div>
+                        <!-- 이모지·로보티콘 고르기 — 글자색 오른쪽(사용자 2026-12-08 「이모티콘 영역을 A 색 글 우측에」), B 와 같은 크기·모양 -->
+                        <EmoticonPicker
+                            icon
+                            button-class="size-9! p-0! rounded-lg! max-md:size-11!"
+                            :disabled="sending"
+                            @emoji="inputRef?.insertText($event)"
+                            @emoticon="inputRef?.insertEmoticon($event)"
+                        />
+                    </div>
+                    <div
+                        class="flex min-w-0 flex-1 items-center rounded-lg border bg-surface-50 focus-within:outline-2 focus-within:outline-primary dark:bg-surface-800"
+                        :class="over ? 'border-red-500' : 'border-hairline-strong'"
+                    >
+                        <StockChatInput
+                            ref="inputRef"
+                            v-model="draft"
+                            :input-id="inputId"
+                            :label="t('stock.chatInput')"
+                            :placeholder="t('stock.chatPlaceholder')"
+                            :described-by="noteId"
+                            :image-paste="member"
+                            @enter="submit"
+                            @focus="captchaWanted = true"
+                            @paste-image="emit('paste-image', $event)"
+                            @paste-image-denied="emit('notice', t('stock.chatImageLogin'))"
+                            @bold-change="bold = $event"
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg bg-primary text-primary-contrast hover:bg-primary-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-50 max-md:size-11"
+                        :aria-label="t('stock.chatSend')"
+                        :disabled="sending || !sendable"
+                        data-testid="stock-chat-send"
+                    >
+                        <i class="pi pi-send text-sm" aria-hidden="true" />
+                    </button>
+                </form>
+                <!-- 비회원만 — 로그인 권유 한 줄. 글자 수 표시는 뺐다(사용자 2026-12-08 「글자 수도 없애고」 — 넘치면 입력 칸 테두리가 빨개지고 보낼 때 안내) -->
+                <p v-if="!member" class="m-0 mt-1.5 truncate text-[0.6875rem] text-muted-color" data-testid="stock-chat-guest-hint">
+                    {{ t('stock.chatGuestHint') }}
+                    <NuxtLink :to="loginTo" class="font-semibold text-primary hover:underline">{{ t('stock.chatLogin') }}</NuxtLink>
+                </p>
+            </template>
             <div v-else class="flex items-center gap-2" data-testid="stock-chat-login">
                 <span class="min-w-0 flex-1 text-[0.8125rem] text-muted-color">{{ t('stock.chatLoginText') }}</span>
                 <Button as="router-link" :to="loginTo" :label="t('stock.chatLogin')" size="small" />
             </div>
-            <p :id="noteId" class="m-0 mt-1.5 text-[0.6875rem]" :class="notice ? 'font-semibold text-color' : 'text-muted-color'" aria-live="polite" data-testid="stock-chat-note">
-                {{ notice || t('stock.chatRule') }}
+            <!--
+                안내(너무 빠름 · 링크 · 실패 등)는 입력 영역 바로 위에 잠깐 떠서 보인다 — 자리를 차지하지 않는다(사용자 2026-12-08 규칙 한 줄 없앰 「영역만 차지」).
+                안내가 없을 때는 비어 있는 화면 읽기용 알림 자리만 남는다(aria-live 는 미리 있어야 새 안내를 읽는다).
+            -->
+            <p
+                :id="noteId"
+                class="pointer-events-none absolute inset-x-3 bottom-full z-10 m-0 mb-1.5 rounded-lg bg-surface-800 px-2.5 py-1.5 text-xs font-semibold text-surface-0 shadow-md dark:bg-surface-100 dark:text-surface-900"
+                :class="notice ? '' : 'sr-only'"
+                aria-live="polite"
+                data-testid="stock-chat-note"
+            >
+                {{ notice }}
             </p>
         </div>
+
+        <StockChatImageViewer :image="viewing" @close="viewing = null" />
     </section>
 </template>
 
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
-import type { StockChatMessage, StockChatStock } from '~/composables/stock/api/useStockApi.types';
+import type { StockChatImage, StockChatStock } from '~/composables/stock/api/useStockApi.types';
+import type { StockChatAttachment, StockChatConnection, StockChatLine } from '~/composables/stock/useStockChat.types';
+import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
+import type { StockChatRun } from '~/utils/util-stock-chat';
+import UtilPostMessages from '~/utils/util-post-messages';
 import UtilStock from '~/utils/util-stock';
+import UtilStockChat from '~/utils/util-stock-chat';
 import UtilStockMessages from '~/utils/util-stock-messages';
+import UtilRichFormats from '#layers/rich-editor/utils/util-rich-formats';
 
 interface Props {
-    messages: StockChatMessage[];
+    messages: StockChatLine[];
     stocks: StockChatStock[];
     online: number;
     status: 'loading' | 'ready' | 'error';
     errorMessage?: string;
-    /** 로그인했는가 — 아니면 입력 대신 로그인 안내 */
+    /** 로그인했는가 */
     member?: boolean;
+    /** 비회원도 쓸 수 있다(채팅 설정) — 아니면 비회원은 입력 대신 로그인 안내 */
+    guestWrite?: boolean;
+    /** 비회원 — 보내기 전에 자동입력 방지를 (다시) 거쳐야 한다 */
+    needCaptcha?: boolean;
     sending?: boolean;
     /** 입력 줄 아래 안내 — 비면 규칙 한 줄 */
     notice?: string;
     /** 「n분 전」의 기준 시각(ms) — 부르는 쪽이 주기적으로 바꿔 글자를 새로 그린다 */
     now?: number;
-    /** [로그인] 주소(돌아오면 채팅) */
+    /** 로그인 주소(돌아오면 채팅) */
     loginTo: RouteLocationRaw;
+    /** 실시간 연결 상태 */
+    connection?: StockChatConnection;
+    /** 더 이전 메시지가 있다 */
+    hasMore?: boolean;
+    loadingOlder?: boolean;
+    /** 입력 줄 위에 붙은 이미지 */
+    attachment?: StockChatAttachment | null;
 }
 
-const props = withDefaults(defineProps<Props>(), { errorMessage: '', member: false, sending: false, notice: '', now: () => Date.now() });
+const props = withDefaults(defineProps<Props>(), {
+    errorMessage: '',
+    member: false,
+    guestWrite: false,
+    needCaptcha: false,
+    sending: false,
+    notice: '',
+    now: () => Date.now(),
+    connection: 'connected',
+    hasMore: false,
+    loadingOlder: false,
+    attachment: null,
+});
 
 /** 거르는 종목 키(빈 글자 = 전체) */
 const filter = defineModel<string>('filter', { default: '' });
-/** 입력 중인 글 */
+/** 입력 중인 글 — 정리한 HTML(strong · span style="color:팔레트값") */
 const draft = defineModel<string>('draft', { default: '' });
-/** 입력 줄에서 고른 종목 키(빈 글자 = 종목 없음) */
-const stockKey = defineModel<string>('stockKey', { default: '' });
+/**
+ * 종목 태그 키(빈 글자 = 종목 없음) — 입력 줄의 종목 고르기는 뺐다(사용자 2026-12-08). 지금은 늘 빈 글자로 보낸다.
+ * 부르는 쪽(`pages/stock/index.vue` 의 `v-model:stock-key`)과 보내기 API 모양을 그대로 두려고 칸만 남긴다.
+ */
+defineModel<string>('stockKey', { default: '' });
 
-const emit = defineEmits<{ send: []; retry: [] }>();
+const emit = defineEmits<{
+    /** 보내기 — 비회원 자동입력 방지 토큰(필요 없으면 빈 글자) */
+    send: [captchaToken: string];
+    retry: [];
+    /** 실패한 줄 다시 보내기 */
+    resend: [id: string, captchaToken: string];
+    'load-older': [];
+    'paste-image': [file: File];
+    'remove-image': [];
+    /** 카드가 막은 까닭(자동입력 방지 · 비회원 이미지 · 글자 수) — 부르는 쪽이 입력 줄 아래 안내로 */
+    notice: [text: string];
+}>();
 
 const { t } = useI18n();
 const time = useDisplayTime();
 const { localizedName } = useLocalizedName();
 const headingId = useId();
-const stockId = useId();
 const inputId = useId();
 const noteId = useId();
 
 const chips = computed(() => [{ key: '', label: t('stock.chatAll') }, ...props.stocks.map((s) => ({ key: s.key, label: localizedName(s.name, s.nameEn) }))]);
 const shown = computed(() => (filter.value ? props.messages.filter((m) => m.stock?.key === filter.value) : props.messages));
 
-function submit(): void {
-    if (!draft.value.trim() || props.sending) return;
-    emit('send');
-}
-/** Enter 로 보내기 — 한글 조합 중 Enter(조합 끝내기)는 빼고 */
-function onEnter(e: KeyboardEvent): void {
-    if (e.isComposing) e.preventDefault();
+/** 받은 HTML → 서식 조각(같은 HTML 은 한 번만 정리한다) */
+const runCache = new Map<string, StockChatRun[]>();
+function runsOf(html: string): StockChatRun[] {
+    let runs = runCache.get(html);
+    if (!runs) {
+        if (runCache.size > 500) runCache.clear();
+        runs = UtilStockChat.runs(html);
+        runCache.set(html, runs);
+    }
+    return runs;
 }
 
-// ── 맨 아래 따라가기 ──
+// ── 입력 ──
+const inputRef = ref<{ toggleBold: () => void; applyColor: (hex: string | null) => void; insertText: (text: string) => void; insertEmoticon: (id: string) => void; focus: () => void } | null>(null);
+const canWrite = computed(() => props.member || props.guestWrite);
+const plainText = computed(() => UtilStockChat.plain(UtilStockChat.runs(draft.value)));
+/** 입력에 로보티콘 토큰이 있는가 — 없으면 미리 보기 자리에 안내 한 줄 */
+const length = computed(() => UtilStockChat.length(plainText.value));
+const over = computed(() => length.value > UtilStock.CHAT_MAX);
+const sendable = computed(() => (plainText.value.length > 0 || props.attachment?.state === 'ready') && props.attachment?.state !== 'uploading');
+/** 커서 자리가 굵게인가(B 눌림 표시) */
+const bold = ref(false);
+
+/** 글자색 팔레트 — 서버 RichText colorSpan 팔레트와 같은 값 */
+const colors = UtilRichFormats.TEXT_COLORS;
+const colorOpen = ref(false);
+const colorWrap = ref<HTMLElement | null>(null);
+/** 마지막으로 고른 색(A 밑줄) — 기본 색이면 null */
+const lastColor = ref<string | null>(null);
+function pickColor(hex: string | null): void {
+    lastColor.value = hex;
+    colorOpen.value = false;
+    inputRef.value?.applyColor(hex);
+}
+function onOutside(e: PointerEvent): void {
+    if (colorWrap.value && !colorWrap.value.contains(e.target as Node)) colorOpen.value = false;
+}
+watch(colorOpen, (open) => {
+    if (open) document.addEventListener('pointerdown', onOutside);
+    else document.removeEventListener('pointerdown', onOutside);
+});
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
+
+
+// ── 비회원 자동입력 방지 ──
+/** 입력 칸에 들어온 적이 있다 — 그때부터 미리 풀기 시작 */
+const captchaWanted = ref(false);
+const captchaToken = ref('');
+const captchaProblem = ref<GuestCaptchaProblem | null>('PENDING');
+const askCaptcha = computed(() => !props.member && props.guestWrite && props.needCaptcha);
+const showCaptcha = computed(() => askCaptcha.value && (captchaWanted.value || plainText.value.length > 0));
+
+function captchaReady(): boolean {
+    if (!askCaptcha.value) return true;
+    captchaWanted.value = true;
+    if (captchaProblem.value || !captchaToken.value) {
+        emit('notice', UtilPostMessages.guestCaptcha(t, captchaProblem.value ?? 'PENDING'));
+        return false;
+    }
+    return true;
+}
+
+function submit(): void {
+    if (props.sending || !sendable.value) return;
+    if (over.value) {
+        emit('notice', t('stock.chatTooLong', { max: UtilStock.CHAT_MAX }));
+        return;
+    }
+    if (!captchaReady()) return;
+    emit('send', askCaptcha.value ? captchaToken.value : '');
+}
+
+function resend(id: string): void {
+    if (props.sending || !captchaReady()) return;
+    emit('resend', id, askCaptcha.value ? captchaToken.value : '');
+}
+
+// ── 이미지 보기 ──
+const viewing = ref<StockChatImage | null>(null);
+
+// ── 타임라인: 맨 아래 따라가기 · 새 메시지 수 · 이전 메시지 ──
 const logEl = ref<HTMLElement | null>(null);
 let atBottom = true;
-function onScroll(): void {
-    const el = logEl.value;
-    if (el) atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
-}
+/** 과거를 보는 중 새로 온 메시지 수 */
+const newCount = ref(0);
+/** 이전 메시지를 부르기 전의 높이·위치 — 불러온 뒤 보던 자리를 지킨다 */
+let olderAnchor: { height: number; top: number } | null = null;
+
 function toBottom(): void {
     const el = logEl.value;
     if (el) el.scrollTop = el.scrollHeight;
 }
+function jumpToBottom(): void {
+    toBottom();
+    atBottom = true;
+    newCount.value = 0;
+}
+function onScroll(): void {
+    const el = logEl.value;
+    if (!el) return;
+    atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    if (atBottom) newCount.value = 0;
+    if (el.scrollTop < 40 && el.scrollHeight > el.clientHeight) requestOlder();
+}
+function requestOlder(): void {
+    const el = logEl.value;
+    if (!el || !props.hasMore || props.loadingOlder || props.status !== 'ready' || olderAnchor) return;
+    olderAnchor = { height: el.scrollHeight, top: el.scrollTop };
+    emit('load-older');
+    // 부르는 쪽이 받지 않았으면(이미 부르는 중 등) 표시를 걷는다
+    void nextTick(() => {
+        if (!props.loadingOlder) olderAnchor = null;
+    });
+}
 watch(
-    () => [shown.value.length, shown.value.at(-1)?.id, props.status] as const,
-    async (_cur, prev) => {
-        const mineLast = shown.value.at(-1)?.mine === true;
-        if (!(atBottom || mineLast || prev?.[2] !== 'ready')) return;
+    () => props.loadingOlder,
+    async (now, was) => {
+        if (!was || now || !olderAnchor) return;
+        const anchor = olderAnchor;
+        olderAnchor = null;
         await nextTick();
-        toBottom();
-        atBottom = true;
+        const el = logEl.value;
+        if (el) el.scrollTop = el.scrollHeight - anchor.height + anchor.top;
+    },
+);
+/** 그림이 늦게 그려져 높이가 늘면 — 맨 아래를 보던 중이면 다시 맨 아래로 */
+function onImageLoad(): void {
+    if (atBottom) toBottom();
+}
+watch(
+    () => [shown.value.at(-1)?.id, props.status] as const,
+    async ([lastId, status], prev) => {
+        if (status !== 'ready' || !lastId) return;
+        const last = shown.value.at(-1);
+        if (prev?.[1] !== 'ready' || atBottom || last?.mine) {
+            await nextTick();
+            jumpToBottom();
+            return;
+        }
+        // 과거를 보는 중 — 강제로 내리지 않고 새로 붙은 수만 센다
+        const before = prev?.[0];
+        const at = before ? shown.value.findIndex((m) => m.id === before) : -1;
+        newCount.value += at >= 0 ? shown.value.length - 1 - at : 1;
     },
 );
 watch(filter, async () => {
     await nextTick();
-    toBottom();
-    atBottom = true;
+    jumpToBottom();
 });
 onMounted(() => toBottom());
 </script>

@@ -1,0 +1,34 @@
+package com.community.menu.service;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * 메뉴 항목 아이콘(V306 {@code menu_nodes.icon}) — 고를 수 있는 Tabler 선 아이콘 이름. 화면은 이 이름으로 그리고, 색은 항목의 점 색(게시판 항목은 게시판 표시색 ·
+ * 그 밖은 {@code dotColor})으로 칠한다. 목록 밖 값은 저장 검사({@code MenuTreeValidator})가 400 {@code icon} 으로 거절한다. 항목만 — 폴더는 버린다.
+ */
+public final class MenuItemIcons {
+
+    /** 고를 수 있는 아이콘(화면에 보일 차례) */
+    public static final List<String> ALL = List.of("cloud-rain", "droplet", "umbrella", "flame", "star", "heart", "heartbeat", "bolt", "sparkles", "gift", "crown",
+            "trophy", "leaf", "trending-up", "presentation-analytics", "speakerphone");
+
+    private static final Set<String> SET = Set.copyOf(ALL);
+
+    private MenuItemIcons() {
+    }
+
+    /** 앞뒤 공백을 떼고 소문자로 — 비면 null(아이콘 없음) */
+    public static String normalize(String value) {
+        if (value == null) {
+            return null;
+        }
+        String v = value.strip().toLowerCase(java.util.Locale.ROOT);
+        return v.isEmpty() ? null : v;
+    }
+
+    /** 정리한 값이 null 이거나 목록 안이면 true */
+    public static boolean allowed(String normalized) {
+        return normalized == null || SET.contains(normalized);
+    }
+}

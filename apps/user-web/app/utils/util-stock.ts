@@ -1,8 +1,8 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router';
-import type { StockBoard, StockBoardGroup, StockFearGreedTarget, StockPeriod, StockQuote, StockRestAccess, StockVote, StockVoteHistoryDay } from '~/composables/stock/api/useStockApi.types';
+import type { StockBoard, StockBoardGroup, StockDisclosureKind, StockFearGreed, StockFearGreedTarget, StockSentiment, StockPeriod, StockQuote, StockRestAccess, StockVote, StockVoteHistoryDay } from '~/composables/stock/api/useStockApi.types';
 
 /**
- * 주식 페이지(`/stock?tab=`)의 규칙 — 모바일 탭 쿼리, 숫자·등락 글자, 등락 방향, 네이버 증권 링크, 차트 축 날짜, 작은 선, 공포·탐욕 단계·계기판,
+ * 주식 페이지(`/stock?tab=`)의 규칙 — 모바일 탭 쿼리, 숫자·등락 글자, 등락 방향, 트레이딩뷰 링크, 차트 축 날짜, 작은 선, 공포·탐욕 단계·계기판,
  * 개장까지 남은 시간, 채팅(닉네임 색 · 글자 수 · 보내기 간격), 투표 비율, 휴게소 잠금. 상태도 요청도 없다(stock-page-contract).
  * 문구가 낀 것은 `UtilStockMessages`.
  */
@@ -35,10 +35,16 @@ export type StockDirection = 'UP' | 'DOWN' | 'FLAT';
 /** 휴게소 잠금 — `NONE` 보임 · `LOGIN` 로그인 필요 · `IDENTITY` 본인인증(성인) 필요 */
 export type StockRestLock = 'NONE' | 'LOGIN' | 'IDENTITY';
 
-const NAVER_ITEM = 'https://finance.naver.com/item/main.naver?code=';
-const NAVER_INDEX = 'https://finance.naver.com/sise/sise_index.naver?code=';
-/** 네이버 해외주식(미국) — 종목 `NVDA.O` · 지수 `.INX` */
-const NAVER_WORLD = 'https://m.stock.naver.com/worldstock/';
+/** 트레이딩뷰 종목 화면(한국어) — `{거래소}-{기호}` 또는 기호만(사용자 2026-12-08 「네이버 주식 링크 대신 트레이딩 뷰」 — 네이버로 보내면 한국 회원을 뺏긴다) */
+const TRADINGVIEW = 'https://kr.tradingview.com/symbols/';
+/** 국내 지수 코드 → 트레이딩뷰 기호(KRX 거래소) */
+const TV_KR_INDEX: Record<string, string> = { KPI200: 'KOSPI200', KOSPI: 'KOSPI', KOSDAQ: 'KOSDAQ' };
+/** 미국 지수 `extCode`(로이터 기호) → 트레이딩뷰 주소 조각 */
+const TV_US_INDEX: Record<string, string> = { '.INX': 'SPX', '.IXIC': 'NASDAQ-IXIC', '.NDX': 'NASDAQ-NDX', '.DJI': 'DJ-DJI' };
+/** 미국 종목 `extCode` 꼬리(로이터) → 트레이딩뷰 거래소 */
+const TV_US_EXCHANGE: Record<string, string> = { O: 'NASDAQ', OQ: 'NASDAQ', N: 'NYSE', A: 'AMEX', K: 'AMEX', P: 'AMEX' };
+/** `extCode` 가 없는 미국 종목(ETF 등)의 거래소 */
+const TV_US_CODE_EXCHANGE: Record<string, string> = { EWY: 'AMEX' };
 
 /** 쉼표 숫자 — 언어와 상관없이 같은 모양(시세판 관례) */
 const formatters = new Map<number, Intl.NumberFormat>();
@@ -83,6 +89,12 @@ export default class UtilStock {
     /** 산업·주식(이야기) 게시판 — `GET /api/stock/boards` 의 `talk` 이 없을 때(꺼짐 · 받기 전) 「게시판 ›」이 가는 곳 */
     static readonly BOARD_SLUG = 'stock';
     static readonly PATH = '/stock';
+    /** 공시 소식 전체 목록 화면 */
+    static readonly DISCLOSURES_PATH = '/stock/disclosures';
+    /** 공시 소식 목록 한 번에 받는 줄 수 */
+    static readonly DISCLOSURE_PAGE = 20;
+    /** 공시 종류(목록 화면 거르기 차례) */
+    static readonly DISCLOSURE_KINDS: readonly StockDisclosureKind[] = ['EARNINGS', 'ISSUE', 'BUYBACK', 'CONTRACT', 'ETC'];
     static readonly PERIODS: readonly StockPeriod[] = ['DAY', 'WEEK', 'MONTH'];
     static readonly TABS: readonly StockTab[] = ['QUOTES', 'CHAT', 'POSTS'];
     /** 처음 고른 항목 — 코스피200 해외 추정가(시안), 없으면 첫 항목 */
@@ -102,17 +114,29 @@ export default class UtilStock {
     static readonly DART_HOME = 'https://dart.fss.or.kr';
     /** 채팅 한 줄 최대 글자 */
     static readonly CHAT_MAX = 200;
-    /** 채팅 보내기 간격(ms) — 화면이 먼저 막고 서버가 다시 막는다(`429 CHAT_TOO_FAST`) */
+    /** 채팅 보내기 간격(ms) — 회원. 화면이 먼저 막고 서버가 다시 막는다(`429 CHAT_TOO_FAST`) */
     static readonly CHAT_GAP_MS = 3000;
-    /** 채팅 새 메시지 묻는 간격(ms) — 화면 단계의 흉내(서버는 SSE 후보) */
-    static readonly CHAT_POLL_MS = 8000;
-    /** 화면에 남겨 두는 채팅 줄 수 */
+    /** 채팅 보내기 간격(ms) — 비회원 */
+    static readonly CHAT_GUEST_GAP_MS = 10_000;
+    /** 실시간 연결이 끊겼을 때 다시 붙기까지 기다리는 시간(ms) */
+    static readonly CHAT_RECONNECT_MS = 3000;
+    /** 화면에 남겨 두는 채팅 줄 수 — 새 메시지로 넘치면 오래된 것부터 버린다(위로 올려 더 불러온 것은 그대로 둔다) */
     static readonly CHAT_KEEP = 200;
+    /** 비회원 브라우저 ID 를 두는 localStorage 키 — 앞 4자가 「손님-xxxx」 */
+    static readonly CHAT_GUEST_ID_KEY = 'irobit:stock-chat:guest-id';
+    /** 채팅 이미지 — 올릴 수 있는 크기(바이트) */
+    static readonly CHAT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+    /** 채팅 이미지 — 가로·세로 각각 최대(px) */
+    static readonly CHAT_IMAGE_MAX_SIDE = 8000;
+    /** 채팅 이미지 — 총 화소 최대 */
+    static readonly CHAT_IMAGE_MAX_PIXELS = 25_000_000;
+    /** 채팅 이미지 — 올리기 전에 긴 변을 이 길이로 줄인다(px) */
+    static readonly CHAT_IMAGE_RESIZE_SIDE = 2048;
     /** 시세 목록 탭 차례 */
     static readonly LIST_TABS: readonly StockListTab[] = ['NOW', 'WATCH', 'ALL'];
     /** 관심 항목 한도(서버가 다시 막는다 — `409 WATCHLIST_FULL`) */
     static readonly WATCH_LIMIT = 30;
-    /** 공포·탐욕 대상 차례 — 받은 대상만 단추로 보인다(지금 서버는 키 없는 코인 지수만 — 국장은 키 없는 출처가 없어 뺐다) */
+    /** 공포·탐욕 대상 차례(사용자 2026-12-08 「코스피가 먼저」) — 받은 대상만 탭으로 보인다. 코스피 = 아이로빗 자체 산출(하이퍼리퀴드 코스피200 선물) · 코인 = alternative.me */
     static readonly FEAR_GREED_TARGETS: readonly StockFearGreedTarget[] = ['KR', 'COIN'];
 
     /**
@@ -221,6 +245,20 @@ export default class UtilStock {
                 return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
             })
             .join(' ');
+    }
+
+    /**
+     * 공포·탐욕 카드 칸 — 코스피(서버 `kospi`)를 먼저, 그다음 코인(`fearGreed`). 받지 못한 것은 뺀다.
+     * @param {StockSentiment | null} sentiment - `GET /api/stock/sentiment` 응답.
+     * @returns {StockFearGreed[]} 칸(`FEAR_GREED_TARGETS` 차례).
+     */
+    static fearGreedItems(sentiment: StockSentiment | null): StockFearGreed[] {
+        if (!sentiment) return [];
+        const out: StockFearGreed[] = [];
+        const k = sentiment.kospi;
+        if (k) out.push({ target: 'KR', value: k.value, yesterday: k.previous, weekAgo: k.weekAgo, session: k.session });
+        out.push(...sentiment.fearGreed.filter((i) => i.target !== 'KR'));
+        return UtilStock.FEAR_GREED_TARGETS.flatMap((tg) => out.filter((i) => i.target === tg));
     }
 
     /**
@@ -333,27 +371,34 @@ export default class UtilStock {
     }
 
     /**
-     * 네이버 증권 바깥 링크 — 종목·지수만(미국은 해외주식 화면 — `extCode`). 환율·코인·금리는 null
+     * 트레이딩뷰 바깥 링크 — 종목·지수만(국내 `KRX-{코드}` · 미국은 `extCode` 꼬리로 거래소). 모르는 거래소 · 환율 · 코인 · 금리는 null(링크 없음)
      * @param {StockQuote} quote - 항목.
      * @returns {string | null} 주소.
      */
-    static naverUrl(quote: StockQuote): string | null {
-        if (quote.market === 'US') {
-            if (!quote.extCode) return null;
-            if (quote.type === 'STOCK') return `${NAVER_WORLD}stock/${encodeURIComponent(quote.extCode)}/total`;
-            if (quote.type === 'INDEX') return `${NAVER_WORLD}index/${encodeURIComponent(quote.extCode)}/total`;
-            return null;
-        }
+    static tradingViewUrl(quote: StockQuote): string | null {
         if (!quote.code) return null;
-        if (quote.type === 'STOCK') return NAVER_ITEM + encodeURIComponent(quote.code);
-        if (quote.type === 'INDEX') return NAVER_INDEX + encodeURIComponent(quote.code);
+        if (quote.market === 'US') {
+            if (quote.type === 'INDEX') {
+                const slug = quote.extCode ? TV_US_INDEX[quote.extCode] : undefined;
+                return slug ? `${TRADINGVIEW}${slug}/` : null;
+            }
+            if (quote.type !== 'STOCK') return null;
+            const tail = quote.extCode?.split('.')[1];
+            const exchange = (tail ? TV_US_EXCHANGE[tail] : undefined) ?? TV_US_CODE_EXCHANGE[quote.code];
+            return exchange ? `${TRADINGVIEW}${exchange}-${encodeURIComponent(quote.code)}/` : null;
+        }
+        if (quote.type === 'STOCK') return `${TRADINGVIEW}KRX-${encodeURIComponent(quote.code)}/`;
+        if (quote.type === 'INDEX') {
+            const symbol = TV_KR_INDEX[quote.code];
+            return symbol ? `${TRADINGVIEW}KRX-${symbol}/` : null;
+        }
         return null;
     }
 
     /** 바깥 링크로만 두는 국내 지수(값은 키 없는 무료 출처가 없어 가져오지 않는다 — stock-page-contract 「시세 출처」) */
     static readonly KR_INDEX_LINKS = [
-        { key: 'KOSPI', url: `${NAVER_INDEX}KOSPI` },
-        { key: 'KOSDAQ', url: `${NAVER_INDEX}KOSDAQ` },
+        { key: 'KOSPI', url: `${TRADINGVIEW}KRX-KOSPI/` },
+        { key: 'KOSDAQ', url: `${TRADINGVIEW}KRX-KOSDAQ/` },
     ] as const;
 
     /**

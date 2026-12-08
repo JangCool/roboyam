@@ -18,7 +18,11 @@
             <span class="inline-block w-0" aria-hidden="true">&#8203;</span>
             <span class="sr-only">{{ node.label }}</span>
         </span>
-        <span v-else class="[text-decoration:inherit]" :class="[truncate ? 'truncate' : '', keepWeight ? '' : UtilMenu.labelClass(node), nameClass]" :style="UtilMenu.textStyle(node)">{{ localizedName(node.label, node.nameEn) }}</span>
+        <!-- 이름 앞 그림 글자(🔥불장연구소 의 🔥) — 이름 글자와 떼어 `nameClass`(활성 밑줄 등)를 받지 않는다(사용자 2026-12-08 「글자까지만 선택 선」) -->
+        <template v-else>
+            <span v-if="name.lead" class="mr-0.5 shrink-0" data-testid="menu-name-lead">{{ name.lead }}</span>
+            <span class="[text-decoration:inherit]" :class="[truncate ? 'truncate' : '', keepWeight ? '' : UtilMenu.labelClass(node), nameClass]" :style="UtilMenu.textStyle(node)">{{ name.text }}</span>
+        </template>
         <span v-if="node.badge" :class="compact ? UtilMenu.BADGE_COMPACT_CLASS : UtilMenu.BADGE_CLASS" :style="UtilMenu.badgeStyle(node)" data-testid="menu-badge">
             <span class="chip-label">{{ node.badge }}</span>
         </span>
@@ -51,6 +55,14 @@ const props = withDefaults(defineProps<Props>(), {
 
 // 메뉴 이름은 운영자가 만든 동적 이름이다 — `label`(한국어)과 선택 영문명 `nameEn` 을 지금 언어로 고른다
 const { localizedName } = useLocalizedName();
+
+/** 이름 앞 그림 글자(이모지 — 피부색·ZWJ 이음 포함)와 나머지 글자. 그림 글자만 있는 이름이면 떼지 않는다 */
+const LEAD_EMOJI = /^(\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier}|‍\p{Extended_Pictographic})*)\s*(.+)$/u;
+const name = computed(() => {
+    const label = localizedName(props.node.label, props.node.nameEn);
+    const m = LEAD_EMOJI.exec(label);
+    return m ? { lead: m[1], text: m[2] } : { lead: '', text: label };
+});
 
 /** 이름 그림 — 지금 언어가 한국어 이름(`label`)을 보일 때만(영문명을 보이면 보통 글자) */
 const art = computed(() => {

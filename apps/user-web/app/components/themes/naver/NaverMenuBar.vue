@@ -36,7 +36,8 @@
                                     :data-active="entry.row.active ? 'true' : undefined"
                                     :aria-current="entry.row.active ? 'page' : undefined"
                                 >
-                                    <i v-if="entry.row.color" class="inline-block size-2 shrink-0 rounded-full" :style="UtilBoard.dotStyle(entry.row.color)" aria-hidden="true" data-testid="menu-dot-color" />
+                                    <TablerIcon v-if="entry.row.icon" :name="entry.row.icon" class="inline-block size-3.5 shrink-0" :style="UtilBoard.textStyle(entry.row.color)" data-testid="menu-icon" />
+                                    <i v-else-if="entry.row.color" class="inline-block size-2 shrink-0 rounded-full" :style="UtilBoard.dotStyle(entry.row.color)" aria-hidden="true" data-testid="menu-dot-color" />
                                     <AppMenuItemLabel :node="entry.row.node" :keep-weight="entry.row.active || menuBold" />
                                 </AppMenuLink>
                                 <!-- 활성 표시(`data-active`)는 드롭다운 단추가 스스로 단다 -->

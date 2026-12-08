@@ -1,7 +1,7 @@
 <template>
     <!--
         주식 페이지 `/stock`(docs/features/stock-page-contract.md — 시안 Main·Mobile 전체를 목업으로) — 커뮤니티가 보는 참고 시세판. 로그인 없이 본다.
-        넓은 본문(`wide` 메타 — 본문 폭 `--content-max` 를 넓힌다) · 사이드 메뉴 없음.
+        넓은 본문(`wide` 메타 — 본문 폭 `--content-max` 를 넓힌다) · 사이트 사이드 메뉴(🔥불장연구소 묶음 — 게시판 화면과 같은 메뉴, 사용자 2026-12-08 「메뉴 구조 일치 · 우측 빈 영역에」)가 본문 옆에 선다(넓은 본문 폭이 그 칸만큼 더 넓다 — `main.css`).
         배치:
           · xl 이상 3단 — 왼쪽 시세 목록(약 300px, 창 위에 붙음) | 가운데(지금 이슈 → 차트(카드 약 330px 고정)
             → [오늘의 투표(10rem) · 어제 결과 · 적중왕(23.1rem) · 커뮤니티 화제 종목(17.1rem) 세로 묶음 약 16rem | 실시간 채팅(52.2rem — 묶음 합)] → 정보(21rem 고정) → 휴게소 → 고지)
@@ -57,7 +57,7 @@
                 :aria-label="t('stock.quoteListLabel')"
                 data-testid="stock-quote-list"
             >
-                <!-- 코스피·코스닥 지수는 값을 가져오지 않고 네이버 증권 바깥 링크만, 목록 맨 위(사용자 2026-12-07 — 키 없는 무료 출처가 없다 · 「아래라 안 보인다」 · 한 줄로, 「국내 지수」 글자는 화면 읽기 이름에만) -->
+                <!-- 코스피·코스닥 지수는 값을 가져오지 않고 트레이딩뷰 바깥 링크만(사용자 2026-12-08 — 네이버 대신), 목록 맨 위(사용자 2026-12-07 — 키 없는 무료 출처가 없다 · 「아래라 안 보인다」 · 한 줄로, 「국내 지수」 글자는 화면 읽기 이름에만) -->
                 <nav class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-hairline pt-2.5 pb-2 text-xs leading-none md:pt-1.5" :aria-label="t('stock.krIndexLinks')" data-testid="stock-kr-index-links">
                     <span class="whitespace-nowrap text-[0.6875rem] text-muted-color">{{ t('stock.krIndexNote') }}</span>
                     <a
@@ -114,7 +114,11 @@
                     :night="night"
                     :status="nightStatus"
                     :error-message="nightError"
+                    :day="day"
+                    :day-status="dayStatus"
+                    :day-error="dayError"
                     @retry="loadNight"
+                    @retry-day="loadDay"
                 />
 
                 <StockChartCard
@@ -179,12 +183,23 @@
                 :status="chat.status.value"
                 :error-message="chat.errorMessage.value"
                 :member="!!user"
+                :guest-write="chat.guestWrite.value"
+                :need-captcha="chat.needCaptcha.value"
                 :sending="chat.sending.value"
                 :notice="chat.notice.value"
                 :now="chatNow"
                 :login-to="chatLoginTo"
+                :connection="chat.connection.value"
+                :has-more="chat.hasMore.value"
+                :loading-older="chat.loadingOlder.value"
+                :attachment="chat.attachment.value"
                 @send="sendChat"
                 @retry="chat.load"
+                @resend="chat.resend"
+                @load-older="chat.loadOlder"
+                @paste-image="chat.attachImage"
+                @remove-image="chat.removeImage"
+                @notice="chat.showNotice"
             />
 
             <!-- 가운데 3줄 — 공시 소식(DART) | 정보 글(정보 게시판 — lg 이상 나란히 · 높이 21rem 고정 — 6줄). 공시는 수집이 꺼져 있으면(인증키 없음), 정보 글은 정보 게시판이 없거나 꺼져 있으면 숨기고 남은 하나가 폭 전체를 쓴다.
@@ -204,13 +219,15 @@
                     class="max-md:order-9 lg:h-[21rem] lg:overflow-hidden"
                     :class="hideUnless('POSTS')"
                     :title="t('stock.infoTitle')"
-                    icon="pi pi-info-circle"
+                    icon="pi pi-clock"
                     :posts="info"
                     :status="infoStatus"
                     :error-message="infoError"
                     :more-to="infoLink"
                     :more-label="t('stock.infoMore')"
                     :show-date="false"
+                    :show-prefix="false"
+                    show-board
                     :empty-title="t('stock.infoEmpty')"
                     testid="stock-info"
                     @retry="loadInfo"
@@ -220,7 +237,7 @@
             <StockRestArea class="max-md:order-5 md:col-[2/3] md:row-[7/8] lg:col-[2/4] lg:row-[6/7] xl:row-[6/7]" :class="hideUnless('QUOTES')" :list="rest" :status="restViewStatus" :error-message="restError" :lock="restLock" @retry="loadRest" @verify="verifyAdult" />
 
             <!-- 공포·탐욕 · 투표 — 모바일은 채팅 탭 위 가로로 미는 줄(이 상자), md 이상은 상자를 풀어 각자 자리에(`md:contents`).
-                 공포·탐욕(코인만 — 키 없는 alternative.me): xl 은 오른쪽 열 맨 위(14rem 고정, 아래로 오른쪽 묶음이 이어진다), md ~ xl 은 휴게소 아래. 변동성(VIX·VKOSPI)은 키 없는 출처가 없어 뺐다.
+                 공포·탐욕(코스피 자체 산출 · 코인 alternative.me — 탭으로 고름, 코스피 먼저): xl 은 오른쪽 열 맨 위(14rem 고정, 아래로 오른쪽 묶음이 이어진다), md ~ xl 은 휴게소 아래. 변동성(VIX·VKOSPI)은 키 없는 출처가 없어 뺐다.
                  투표: 가운데 2줄 왼쪽 위(lg 이상은 낮게 — `compact-lg`) -->
             <div
                 class="flex min-w-0 max-md:order-6 max-md:-mx-4 max-md:snap-x max-md:snap-mandatory max-md:flex-row max-md:gap-2 max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none] md:contents"
@@ -230,7 +247,7 @@
                 <StockFearGreedCard
                     :class="STRIP_CARD"
                     class="max-md:w-60 md:col-[2/3] md:row-[8/9] lg:col-[2/4] lg:row-[7/8] xl:relative xl:z-10 xl:col-[4/5] xl:row-[1/2] xl:h-[14rem] xl:self-start xl:overflow-hidden"
-                    :items="sentiment?.fearGreed ?? []"
+                    :items="fearGreedItems"
                     :status="sentimentStatus"
                     :error-message="sentimentError"
                     @retry="loadSentiment"
@@ -294,8 +311,8 @@
                 <span aria-hidden="true">{{ chat.online.value.toLocaleString('en-US') }}</span>
                 <span class="sr-only">{{ t('stock.chatOnlineLabel', { n: chat.online.value.toLocaleString('en-US') }) }}</span>
             </span>
-            <span class="shrink-0 text-[0.8125rem] font-bold" :class="UtilStock.nickClass(peek.nickname)">{{ peek.nickname }}</span>
-            <span class="min-w-0 flex-1 truncate text-[0.8125rem]">{{ peek.text }}</span>
+            <span class="shrink-0 text-[0.8125rem] font-bold" :class="peek.guestCode ? 'text-muted-color' : UtilStock.nickClass(peek.nickname)">{{ UtilStockMessages.chatName(t, peek) }}</span>
+            <span class="min-w-0 flex-1 truncate text-[0.8125rem]">{{ peek.hidden ? t('stock.chatHidden') : peek.text || (peek.image ? t('stock.chatPhoto') : '') }}</span>
             <span class="shrink-0 text-xs font-semibold text-primary">{{ t('stock.chatPeek') }} ›</span>
         </NuxtLink>
     </div>
@@ -305,11 +322,13 @@
 import type { PostFeedRow, PostRow } from '~/composables/board/api/usePostApi.types';
 import type {
     StockBoard,
+    StockBoardRef,
     StockBoards,
     StockBuzzItem,
     StockDisclosure,
     StockEvent,
     StockIssue,
+    StockDay,
     StockNight,
     StockPeriod,
     StockRestList,
@@ -325,6 +344,7 @@ import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilMenuPosition from '~/utils/util-menu-position';
 import UtilRedirect from '~/utils/util-redirect';
 import UtilStock, { type StockTab } from '~/utils/util-stock';
+import UtilStockMessages from '~/utils/util-stock-messages';
 
 /**
  * 주식 페이지(stock-page-contract) — 메뉴 BUILTIN(STOCK) 으로 들어온다.
@@ -333,9 +353,9 @@ import UtilStock, { type StockTab } from '~/utils/util-stock';
  * - 줄(시세 목록 · 화제 종목 · 지금 이슈)을 누르면 차트가 그 항목으로 바뀐다(고른 항목은 화면 상태 — 주소에 남기지 않는다). 차트는 받은 것을 기억한다.
  * - 처음 고른 항목은 코스피200 해외 추정가(시안). 종목 이야기 카드(`StockStoryCard`)는 3차(종목 태그) 후보로 페이지에서 뺐다.
  * - 투표: 비회원이 고르면 로그인 안내 시트(`useLoginPrompt('vote')`). 휴게소: 보기 조건에 막히면 흐리게 + 로그인/본인인증 안내(`UtilStock.restLock`).
- * - 채팅: 몇 초마다 새 메시지를 묻는다(`useStockChat` — 화면을 떠나면 멈춘다). 비회원은 입력 대신 로그인 안내.
+ * - 채팅: 첫 조회 뒤 실시간 구독(`useStockChat` — SSE 흉내, 화면을 떠나면 멈춘다). 비회원도 쓸 수 있다(채팅 설정 `guestWriteEnabled` 가 꺼지면 로그인 안내).
  */
-definePageMeta({ wide: true, sideMenu: false });
+definePageMeta({ wide: true });
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 
@@ -462,8 +482,8 @@ const selectedKey = ref(UtilStock.DEFAULT_KEY);
 const activeKey = computed(() => UtilStock.resolveKey(catalog.value, selectedKey.value));
 const active = computed(() => UtilStock.find(catalog.value, activeKey.value));
 const activeName = computed(() => (active.value ? localizedName(active.value.quote.name, active.value.quote.nameEn) : ''));
-/** 가운데 1줄에 야간 추정 카드를 보이나 — 코스피200(기본 항목)을 골랐을 때(값이 없으면 — 출처 꺼짐 — 차트 카드) */
-const showNight = computed(() => selectedKey.value === (night.value?.key ?? UtilStock.DEFAULT_KEY) && (night.value !== null || nightStatus.value !== 'ready'));
+/** 가운데 1줄에 코스피200 추정 카드(주간·야간 탭)를 보이나 — 코스피200(기본 항목)을 골랐을 때(둘 다 값이 없으면 — 출처 꺼짐 — 차트 카드) */
+const showNight = computed(() => selectedKey.value === (night.value?.key ?? UtilStock.DEFAULT_KEY) && (night.value !== null || day.value !== null || nightStatus.value !== 'ready'));
 function selectQuote(key: string): void {
     selectedKey.value = key;
     // 모바일에서는 차트가 목록 위에 있다 — 고르면 차트로 올려 보여 준다
@@ -493,6 +513,21 @@ async function loadNight(): Promise<void> {
     } catch (e) {
         nightError.value = messageOf(e);
         nightStatus.value = 'error';
+    }
+}
+
+// ── 코스피200 주간 추정(같은 카드의 「주간」 탭 — 사용자 2026-12-08 「시간대에 따라 주간·야간 탭」) ──
+const day = ref<StockDay | null>(null);
+const dayStatus = ref<LoadStatus>('loading');
+const dayError = ref('');
+async function loadDay(): Promise<void> {
+    dayStatus.value = 'loading';
+    try {
+        day.value = await api.day();
+        dayStatus.value = 'ready';
+    } catch (e) {
+        dayError.value = messageOf(e);
+        dayStatus.value = 'error';
     }
 }
 
@@ -555,6 +590,8 @@ async function loadBuzz(): Promise<void> {
 // ── 공포·탐욕(코인) ──
 const sentiment = ref<StockSentiment | null>(null);
 const sentimentStatus = ref<LoadStatus>('loading');
+/** 공포·탐욕 카드 칸 — 코스피(자체 산출) 먼저, 코인 다음 */
+const fearGreedItems = computed(() => UtilStock.fearGreedItems(sentiment.value));
 const sentimentError = ref('');
 async function loadSentiment(): Promise<void> {
     sentimentStatus.value = 'loading';
@@ -673,8 +710,8 @@ const chatStockKey = ref('');
 /** 로그인 뒤 채팅 탭으로 돌아온다 */
 const chatLoginTo = UtilRedirect.toLogin(`${UtilStock.PATH}?tab=chat`);
 const peek = computed(() => chat.messages.value.at(-1) ?? null);
-async function sendChat(): Promise<void> {
-    if (await chat.send(chatDraft.value, chatStockKey.value)) chatDraft.value = '';
+async function sendChat(captchaToken: string): Promise<void> {
+    if (await chat.send(chatDraft.value, chatStockKey.value, captchaToken)) chatDraft.value = '';
 }
 
 // ── 휴게소 ──
@@ -732,18 +769,23 @@ async function loadPopular(): Promise<void> {
 }
 
 // ── 정보 글(정보 게시판 최신 글 — 말머리 칩 · 제목 + [댓글 수], 날짜 없이) ──
-const info = ref<PostRow[]>([]);
+const info = ref<PostFeedRow[]>([]);
 const infoStatus = ref<LoadStatus>('loading');
 const infoError = ref('');
 /** 「더보기」 — 정보 게시판 */
 const infoLink = computed(() => (stockBoards.value?.info ? `/boards/${stockBoards.value.info.slug}` : boardLink.value));
-/** 정보 게시판이 없거나 꺼져 있으면 카드를 숨긴다(받는 중 · 오류는 보인다) */
-const showInfo = computed(() => infoStatus.value !== 'ready' || !!stockBoards.value?.info);
+/** 최신글을 모을 게시판 — 정보 게시판(기본 산업·주식, 없으면 이야기 게시판) + 주식 강좌(사용자 2026-12-08 「최신글로 이름 바꾸고 주식 강좌도 목록에」), 같은 게시판은 한 번 */
+function latestBoards(b: StockBoards | null): StockBoardRef[] {
+    const out: StockBoardRef[] = [];
+    for (const ref of [b?.info ?? b?.talk ?? null, b?.lecture ?? null]) if (ref && !out.some((x) => x.slug === ref.slug)) out.push(ref);
+    return out;
+}
+/** 모을 게시판이 하나도 없으면 카드를 숨긴다(받는 중 · 오류는 보인다) */
+const showInfo = computed(() => infoStatus.value !== 'ready' || latestBoards(stockBoards.value).length > 0);
 async function loadInfo(): Promise<void> {
     infoStatus.value = 'loading';
     try {
-        const slug = (await loadStockBoards()).info?.slug ?? null;
-        info.value = slug ? await api.info(slug, UtilStock.FEED_SIZE) : [];
+        info.value = await api.latestOf(latestBoards(await loadStockBoards()), UtilStock.FEED_SIZE);
         infoStatus.value = 'ready';
     } catch (e) {
         infoError.value = messageOf(e);
@@ -755,6 +797,7 @@ onMounted(() => {
     void loadBoard();
     void loadIssue();
     void loadNight();
+    void loadDay();
     void loadBuzz();
     void loadSentiment();
     void loadDisclosures();

@@ -1,6 +1,6 @@
 <template>
     <!--
-        공시 소식(stock-page-contract) — 머리(아이콘 · 「공시 소식」 · 「DART ›」 새 탭) + 공시 줄(시각 · 종류 칩 · 회사 · 공시 이름) + 출처 한 줄.
+        공시 소식(stock-page-contract) — 머리(아이콘 · 「공시 소식」 · 「더보기 ›」 공시 소식 화면) + 공시 줄(시각 · 종류 칩 · 회사 · 공시 이름) + 출처 한 줄(오른쪽 「DART ›」 새 탭).
         시각은 오늘(표시 시간대)이면 `09:05`, 그 전이면 짧은 날짜(`12.04`). 줄 전체가 DART 원문(새 탭)으로 간다.
         종류 칩은 옅은 회색 하나(색으로 뜻을 나누지 않는다 — 글자로 읽는다). 회사 이름은 굵게, 공시 이름은 한 줄 말줄임.
         부모가 높이를 고정하면(lg 이상) 줄 목록이 남는 높이를 채우고 넘치는 줄은 잘린다 · 출처 줄은 카드 맨 아래에 붙는다.
@@ -11,15 +11,13 @@
             <i class="pi pi-megaphone text-sm text-primary" aria-hidden="true" />
             <h2 :id="headingId" class="m-0 truncate text-base font-bold">{{ t('stock.disclosuresTitle') }}</h2>
             <span class="flex-1" />
-            <a
-                :href="UtilStock.DART_HOME"
-                target="_blank"
-                rel="noopener noreferrer"
+            <NuxtLink
+                :to="UtilStock.DISCLOSURES_PATH"
                 class="gadget-more shrink-0 whitespace-nowrap rounded text-[0.8125rem] text-muted-color hover:text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                data-testid="stock-disclosures-dart"
+                data-testid="stock-disclosures-more"
             >
-                {{ t('stock.disclosuresToDart') }} ›<span class="sr-only"> {{ t('stock.newTab') }}</span>
-            </a>
+                {{ t('stock.disclosuresMore') }} ›
+            </NuxtLink>
         </div>
 
         <div v-if="status === 'loading'" class="min-h-0 flex-1 overflow-hidden" role="status" :aria-label="t('stock.disclosuresLoading')">
@@ -47,7 +45,18 @@
             </li>
         </ul>
 
-        <p class="m-0 mt-auto shrink-0 border-t border-hairline pt-2 text-[0.6875rem] leading-relaxed text-muted-color" data-testid="stock-disclosures-source">{{ t('stock.disclosuresSource') }}</p>
+        <p class="m-0 mt-auto flex shrink-0 items-center gap-2 border-t border-hairline pt-2 text-[0.6875rem] leading-relaxed text-muted-color" data-testid="stock-disclosures-source">
+            <span class="min-w-0 flex-1 truncate">{{ t('stock.disclosuresSource') }}</span>
+            <a
+                :href="UtilStock.DART_HOME"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="shrink-0 rounded hover:text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                data-testid="stock-disclosures-dart"
+            >
+                {{ t('stock.disclosuresToDart') }} ›<span class="sr-only"> {{ t('stock.newTab') }}</span>
+            </a>
+        </p>
     </section>
 </template>
 

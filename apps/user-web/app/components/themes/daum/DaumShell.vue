@@ -39,14 +39,29 @@
         </div>
         <DaumMenuBar v-else full :overflow="menuOverflow" :side-tabs="sideTabs" :compact="compact" :bold="menuBold" />
     </div>
-    <slot name="after-header" />
+    <!-- 헤더 아래 띠(공지 띠 등) + 본문 — 한 상자로 묶는다: 넓은 본문 화면의 바깥 사이드 메뉴가 공지 띠 윗선부터 선다 -->
+    <div class="group/shellbody relative flex flex-1 flex-col" :style="bodyStyle">
+        <slot name="after-header" />
 
-    <div class="mx-auto flex w-full max-w-[var(--content-max)] flex-1 items-start" :class="side ? 'md:gap-4 md:px-4' : ''" :style="bodyStyle">
-        <!-- 사이드 메뉴(데스크톱, 사이드 위치일 때만) — 흰 카드. 본문 첫 줄과 높이를 맞추고, 아래도 본문처럼 24px 띄운다(메뉴가 길어도 푸터에 붙지 않게, 사용자 2026-12-01) -->
-        <AppSideMenu v-if="side" :side="side" :picked-only="sideTabs" card-class="shell-card py-2" class="my-6" />
-        <main id="main-content" class="min-w-0 flex-1 px-4 py-4 md:py-6" :class="side ? 'md:px-0' : ''">
-            <slot />
-        </main>
+        <div class="mx-auto flex w-full max-w-[var(--content-max)] flex-1 items-start" :class="side ? 'md:gap-4 md:px-4' : ''" :style="bodyStyle">
+            <!-- 사이드 메뉴(데스크톱, 사이드 위치일 때만) — 흰 카드. 본문 첫 줄과 높이를 맞추고, 아래도 본문처럼 24px 띄운다(메뉴가 길어도 푸터에 붙지 않게, 사용자 2026-12-01).
+                 넓은 본문 화면(`wide` — 주식 시세판)은 창이 넉넉하면(1880px 이상) 본문 상자 밖 빈 영역에 띄워 시세판 폭·자리를 그대로 둔다(사용자 2026-12-08), 그보다 좁으면 본문 옆(보통 자리) -->
+            <AppSideMenu v-if="side" :side="side" :picked-only="sideTabs" card-class="shell-card py-2" class="my-6" :class="wide ? 'min-[1880px]:hidden!' : ''" />
+            <main id="main-content" class="min-w-0 flex-1 px-4 py-4 md:py-6" :class="side ? 'md:px-0' : ''">
+                <slot />
+            </main>
+        </div>
+
+        <!-- 넓은 본문 화면의 바깥 사이드 메뉴(창 1880px 이상) — 본문 상자 바로 바깥(시세판과 16px), 윗선은 공지 띠(있으면 `pt-2` — 띠의 위 여백) 또는 본문 첫 카드(`pt-6`) -->
+        <div
+            v-if="side && wide"
+            class="absolute inset-y-0 hidden w-44 pt-6 min-[1880px]:block group-has-[.site-notice-bar]/shellbody:pt-2"
+            :class="side === 'RIGHT' ? 'left-1/2' : 'right-1/2'"
+            :style="side === 'RIGHT' ? { marginLeft: 'calc(var(--content-max) / 2)' } : { marginRight: 'calc(var(--content-max) / 2)' }"
+            data-testid="side-menu-outside"
+        >
+            <AppSideMenu :side="side" :picked-only="sideTabs" card-class="shell-card py-2" class="mb-6" />
+        </div>
     </div>
 
     <!-- 푸터 — 모바일에도 보인다(사용자 요청 2026-11-06, 통신판매업자 정보 포함). 모바일 안쪽 화면(글 보기·글쓰기)은 셸 막대처럼 숨긴다 -->
@@ -63,6 +78,9 @@ const props = withDefaults(defineProps<Props>(), { inner: false, sideMenu: true 
 const { t } = useI18n();
 const { siteLabel } = useSiteName();
 
+const route = useRoute();
+/** 넓은 본문 화면(`definePageMeta({ wide: true })` — 주식 시세판) */
+const wide = computed(() => route.meta.wide === true);
 /** 사이드 메뉴의 쪽 — 상단 위치이거나 페이지가 메뉴를 껐으면 null */
 const side = computed(() => (props.sideMenu ? UtilMenuPosition.sideOf(props.menuPosition) : null));
 /** 상단 메뉴 카드가 있는 배치인가 */

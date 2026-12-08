@@ -1,8 +1,9 @@
 <template>
     <!--
         공포·탐욕 지수(stock-page-contract, 시안 오른쪽 맨 위) — 0~100, 단계: 극단적 공포 · 공포 · 중립 · 탐욕 · 극단적 탐욕(`UtilStock.fearGreedLevel`).
-        PC(md 이상): 받은 대상이 둘 이상이면 머리 오른쪽 단추로 고른 하나를(지금 서버는 키 없는 alternative.me 코인 지수 하나만 — 국장은 키 없는 출처가 없어 뺐다) 반원 계기판(공포 파랑 ↔ 탐욕 빨강 다섯 칸 + 바늘) · 큰 값 · 단계 · 「어제 · 1주 전」 · 눈금 이름 · 출처 한 줄로 보인다.
-        xl 은 오른쪽 열에서 이슈 + 차트 높이에 맞춰 늘어난다 — 계기판 묶음을 남는 높이의 세로 가운데에 둬 아래가 비어 보이지 않게 한다.
+        PC(md 이상): 받은 대상이 둘 이상이면 머리 오른쪽 탭(코스피 → 코인, 사용자 2026-12-08 「코스피가 먼저」)으로 고른 하나를 반원 계기판(공포 파랑 ↔ 탐욕 빨강 다섯 칸 + 바늘) · 계기판 폭 안의 눈금 이름 | 가는 세로선 | 단계 배지(계기판 칸 색) · 큰 값 · 지난 값 두 줄(이름 | 값 — 코인 「어제」 · 코스피 「직전 마감」, 「1주 전」, 변동폭은 안 붙인다) · 맨 아래 얇은 선 위 출처 한 줄로 보인다(사용자 2026-12-08 「눈금 글자는 계기판 아래에서만, 위아래 다 써」 · 다듬은 시안 반영).
+        코스피 = 아이로빗 자체 산출(하이퍼리퀴드 코스피200 선물 · ECB 환율 — 공식 지수 아님, 출처 줄에 「자체 산출 · 참고용」과 기준 시점(장 마감 · 야간)을 늘 보인다) · 코인 = alternative.me.
+        xl 은 14rem 고정 — 계기판 묶음이 남는 높이를 채워 세로 가운데에 서고, 출처 줄은 맨 아래에 붙는다.
         모바일: 채팅 탭 위 가로 줄의 작은 카드 — 받은 것을 나란히(값 · 단계 · 파랑 → 빨강 띠 위 표시). 계기판은 꾸밈이라 값과 단계를 글자로 함께 둔다(화면 읽기 프로그램은 계기판 이름으로 읽는다).
     -->
     <section class="gadget-card xl:flex xl:flex-col" :aria-labelledby="headingId" data-testid="stock-fear-greed">
@@ -33,32 +34,44 @@
         </div>
         <ErrorState v-else-if="status === 'error'" :title="t('stock.sentimentLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
         <template v-else>
-            <!-- PC — 고른 하나의 계기판 -->
-            <div v-if="current" class="max-md:hidden xl:flex xl:flex-1 xl:flex-col xl:justify-center">
-                <div class="flex items-center gap-3">
-                    <svg width="132" height="76" viewBox="0 0 200 112" class="shrink-0" role="img" :aria-label="gaugeLabel(current)">
-                        <path :d="UtilStock.gaugeArc(0, 25)" fill="none" stroke-width="16" style="stroke: var(--price-down)" />
-                        <path :d="UtilStock.gaugeArc(25, 45)" fill="none" stroke-width="16" style="stroke: var(--price-down); opacity: 0.5" />
-                        <path :d="UtilStock.gaugeArc(45, 55)" fill="none" stroke-width="16" style="stroke: var(--p-content-border-color)" />
-                        <path :d="UtilStock.gaugeArc(55, 75)" fill="none" stroke-width="16" style="stroke: var(--price-up); opacity: 0.5" />
-                        <path :d="UtilStock.gaugeArc(75, 100)" fill="none" stroke-width="16" style="stroke: var(--price-up)" />
-                        <line x1="100" y1="100" :x2="needle.x" :y2="needle.y" stroke-width="4" stroke-linecap="round" style="stroke: var(--p-text-color)" />
-                        <circle cx="100" cy="100" r="7" style="fill: var(--p-text-color)" />
-                    </svg>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-baseline gap-1.5">
-                            <span class="text-[1.875rem] font-extrabold leading-none tabular-nums">{{ current.value }}</span>
-                            <span class="text-sm font-bold" :class="UtilStock.fearGreedTone(current.value)">{{ UtilStockMessages.fearGreedLabel(t, current.value) }}</span>
+            <!-- PC — 고른 하나의 계기판. 눈금 이름(극단적 공포 · 중립 · 극단적 탐욕)은 계기판 폭 안에서만 · 출처는 카드 맨 아래(xl 고정 높이를 위아래로 다 쓴다) -->
+            <div v-if="current" class="flex flex-col max-md:hidden xl:min-h-0 xl:flex-1">
+                <div class="flex items-center gap-3.5 xl:flex-1">
+                    <div class="w-[8.75rem] shrink-0">
+                        <svg viewBox="0 0 200 112" class="block h-auto w-full" role="img" :aria-label="gaugeLabel(current)">
+                            <path :d="UtilStock.gaugeArc(0, 25)" fill="none" stroke-width="16" style="stroke: var(--price-down)" />
+                            <path :d="UtilStock.gaugeArc(25, 45)" fill="none" stroke-width="16" style="stroke: var(--price-down); opacity: 0.5" />
+                            <path :d="UtilStock.gaugeArc(45, 55)" fill="none" stroke-width="16" style="stroke: var(--p-content-border-color)" />
+                            <path :d="UtilStock.gaugeArc(55, 75)" fill="none" stroke-width="16" style="stroke: var(--price-up); opacity: 0.5" />
+                            <path :d="UtilStock.gaugeArc(75, 100)" fill="none" stroke-width="16" style="stroke: var(--price-up)" />
+                            <line x1="100" y1="100" :x2="needle.x" :y2="needle.y" stroke-width="4" stroke-linecap="round" style="stroke: var(--p-text-color)" />
+                            <circle cx="100" cy="100" r="7" style="fill: var(--p-text-color)" />
+                        </svg>
+                        <!-- 눈금 이름은 한 줄 고정(계기판 폭 안) — 긴 말(영어)은 줄인 글자(fearGreedScale)로 -->
+                        <div class="mt-1 flex justify-between whitespace-nowrap text-[0.625rem] leading-none text-muted-color" aria-hidden="true">
+                            <span>{{ t('stock.fearGreedScale.low') }}</span>
+                            <span>{{ t('stock.fearGreedScale.mid') }}</span>
+                            <span>{{ t('stock.fearGreedScale.high') }}</span>
                         </div>
-                        <div class="mt-1.5 text-xs tabular-nums text-muted-color">{{ t('stock.fearGreedPast', { yesterday: current.yesterday, weekAgo: current.weekAgo }) }}</div>
+                    </div>
+                    <span class="my-2.5 self-stretch border-l border-hairline" aria-hidden="true" />
+                    <div class="min-w-0 flex-1 pt-1">
+                        <span class="inline-flex rounded-full px-2 py-0.5 text-[0.6875rem] font-bold leading-none" :class="levelBadgeClass(current.value)" :style="levelBadgeStyle(current.value)">
+                            {{ UtilStockMessages.fearGreedLabel(t, current.value) }}
+                        </span>
+                        <div class="mt-1.5 text-[2.125rem] font-extrabold leading-none tabular-nums">{{ current.value }}</div>
+                        <dl class="m-0 mt-2.5 grid grid-cols-[auto_auto] justify-start gap-x-2.5 gap-y-0.5 whitespace-nowrap text-xs tabular-nums">
+                            <dt class="text-muted-color">{{ t(current.target === 'KR' ? 'stock.fearGreedPastLabel.prevClose' : 'stock.fearGreedPastLabel.yesterday') }}</dt>
+                            <dd class="m-0">{{ current.yesterday ?? '—' }}</dd>
+                            <dt class="text-muted-color">{{ t('stock.fearGreedPastLabel.weekAgo') }}</dt>
+                            <dd class="m-0">{{ current.weekAgo ?? '—' }}</dd>
+                        </dl>
                     </div>
                 </div>
-                <div class="mt-1.5 flex justify-between text-[0.625rem] text-muted-color" aria-hidden="true">
-                    <span>{{ t('stock.fearGreedLevel.EXTREME_FEAR') }}</span>
-                    <span>{{ t('stock.fearGreedLevel.NEUTRAL') }}</span>
-                    <span>{{ t('stock.fearGreedLevel.EXTREME_GREED') }}</span>
+                <div class="mt-2 flex min-w-0 items-center gap-1 border-t border-hairline pt-1.5 text-[0.6875rem] text-muted-color">
+                    <i class="pi pi-info-circle shrink-0 text-[0.6875rem]" aria-hidden="true" />
+                    <p class="m-0 min-w-0 truncate">{{ sourceText(current) }}</p>
                 </div>
-                <p class="m-0 mt-1 text-[0.6875rem] text-muted-color">{{ t(`stock.fearGreedSource.${current.target}`) }}</p>
             </div>
 
             <!-- 모바일 — 받은 것을 나란히(하나면 한 칸) -->
@@ -102,9 +115,27 @@ const headingId = useId();
 
 /** 받은 대상만 단추로 — 지금 서버는 코인 하나라 단추를 숨긴다 */
 const targets = computed(() => UtilStock.FEAR_GREED_TARGETS.filter((tg) => props.items.some((i) => i.target === tg)));
-const target = ref<StockFearGreedTarget>('COIN');
+const target = ref<StockFearGreedTarget>(UtilStock.FEAR_GREED_TARGETS[0] ?? 'KR');
 const current = computed(() => props.items.find((i) => i.target === target.value) ?? props.items[0] ?? null);
 const needle = computed(() => UtilStock.gaugeNeedle(current.value?.value ?? 50));
+
+/** 단계 배지 — 계기판 칸 색과 같게: 공포 쪽 파랑 · 탐욕 쪽 빨강(옅은 바탕) · 중립 회색 */
+function levelBadgeClass(value: number): string {
+    return UtilStock.fearGreedLevel(value) === 'NEUTRAL' ? 'bg-surface-100 text-muted-color dark:bg-surface-800' : '';
+}
+
+function levelBadgeStyle(value: number): Record<string, string> | undefined {
+    const level = UtilStock.fearGreedLevel(value);
+    if (level === 'NEUTRAL') return undefined;
+    const side = level === 'GREED' || level === 'EXTREME_GREED' ? 'up' : 'down';
+    return { color: `var(--price-${side})`, background: `var(--price-${side}-soft-bg)` };
+}
+
+/** 출처 줄 — 코스피는 자체 산출 · 기준 시점(장 마감 · 야간) */
+function sourceText(item: StockFearGreed): string {
+    if (item.target !== 'KR') return t(`stock.fearGreedSource.${item.target}`);
+    return t('stock.fearGreedSource.KR', { basis: t(`stock.fearGreedSession.${item.session ?? 'DAY'}`) });
+}
 
 function gaugeLabel(item: StockFearGreed): string {
     return t('stock.fearGreedGauge', { target: t(`stock.fearGreedTarget.${item.target}`), value: item.value, level: UtilStockMessages.fearGreedLabel(t, item.value) });

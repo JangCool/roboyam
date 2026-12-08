@@ -5,6 +5,7 @@ import com.community.stock.entity.QStockSettingsEntity;
 import com.community.stock.entity.StockDisclosureEntity;
 import com.community.stock.entity.StockSettingsEntity;
 import com.community.zconfiguration.jpa.IrobitRepositoryQDSL;
+import com.querydsl.core.BooleanBuilder;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.sql.Date;
 import java.sql.Timestamp;
@@ -45,6 +46,28 @@ public class StockDisclosureStore extends IrobitRepositoryQDSL {
     /** 최근 공시(처음 본 시각 · 접수번호 내림차순) */
     public List<StockDisclosureEntity> recent(int limit) {
         return query.selectFrom(D).orderBy(D.receivedAt.desc(), D.rcpNo.desc()).limit(limit).fetch();
+    }
+
+    /**
+     * 공시 목록 한 쪽(처음 본 시각 · 접수번호 내림차순 — 색인 {@code stock_disclosures_received_idx} 차례).
+     *
+     * @param kind   이 종류만(null 이면 전체)
+     * @param before 이 접수번호 줄보다 뒤(오래된) 줄만(null 이면 처음부터). 그 줄이 없으면(보관 기간이 지나 지워졌으면) 빈 목록 — 그보다 오래된 줄도 이미 지워졌다
+     * @param limit  읽을 줄 수(다음 쪽이 있는지 보려면 쪽 크기 + 1)
+     */
+    public List<StockDisclosureEntity> page(String kind, String before, int limit) {
+        BooleanBuilder where = new BooleanBuilder();
+        if (kind != null) {
+            where.and(D.kind.eq(kind));
+        }
+        if (before != null) {
+            Instant at = query.select(D.receivedAt).from(D).where(D.rcpNo.eq(before)).fetchOne();
+            if (at == null) {
+                return List.of();
+            }
+            where.and(D.receivedAt.lt(at).or(D.receivedAt.eq(at).and(D.rcpNo.lt(before))));
+        }
+        return query.selectFrom(D).where(where).orderBy(D.receivedAt.desc(), D.rcpNo.desc()).limit(limit).fetch();
     }
 
     /** 공시 수집이 마지막으로 성공한 시각 */

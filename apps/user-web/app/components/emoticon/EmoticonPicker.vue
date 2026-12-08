@@ -18,7 +18,7 @@
         severity="secondary"
         variant="text"
         :disabled="disabled"
-        :class="icon ? 'size-8! p-0!' : ''"
+        :class="icon ? (buttonClass ?? 'size-8! p-0!') : ''"
         data-testid="emoticon-picker-button"
         @click="toggle"
     />
@@ -40,12 +40,15 @@ interface Props {
     disabled?: boolean;
     /** 「짤」 탭을 보인다(내 짤 — 글 본문 `postJjalAllowed` · 댓글 `commentJjalAllowed`). 고른 짤은 `jjal` 이벤트 */
     jjal?: boolean;
+    /** 아이콘 단추 모양을 부르는 쪽 칸에 맞출 때(예: 주식 채팅 — 위 굵게 단추와 같은 크기). 없으면 `size-8` */
+    buttonClass?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     icon: false,
     disabled: false,
     jjal: false,
+    buttonClass: undefined,
 });
 
 const emit = defineEmits<{

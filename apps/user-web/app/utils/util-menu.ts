@@ -35,6 +35,13 @@ export interface MenuContext {
 }
 
 /** 메뉴 항목 한 줄 */
+/**
+ * 메뉴 항목 아이콘으로 고를 수 있는 Tabler 선 아이콘(운영자 「아이콘」 — 점 대신, shared 마이그레이션의 서버 `MenuItemIcons` 와 같은 목록·차례).
+ * 그림은 `TablerIcon` 이 그린다(`@tabler/icons` 3.49.0 선 그대로).
+ */
+export const MENU_ICONS = ['cloud-rain', 'droplet', 'umbrella', 'flame', 'star', 'heart', 'heartbeat', 'bolt', 'sparkles', 'gift', 'crown', 'trophy', 'leaf', 'trending-up', 'presentation-analytics', 'speakerphone'] as const;
+export type MenuIconName = (typeof MENU_ICONS)[number];
+
 export interface MenuItemRow {
     key: string;
     node: MenuItemNode;
@@ -54,6 +61,8 @@ export interface MenuItemRow {
     notice: boolean;
     /** 운영자가 고른 표시색(12색 프리셋 이름) 또는 null(색 없음) — 있을 때만 이 색의 점을 그린다(자동 색 점은 없다) */
     color: string | null;
+    /** 점 대신 그릴 아이콘(운영자 「아이콘」) — 있으면 점 자리에 이 아이콘을 `color` 로(색이 없으면 글자색) */
+    icon: MenuIconName | null;
 }
 
 /**
@@ -270,6 +279,8 @@ function readNode(raw: unknown, depth: number): MenuNode | null {
             extra: isRecord(raw.extra) ? raw.extra : null,
             divider: readDivider(raw),
             textColor: UtilColor.normalize(raw.textColor),
+            dotColor: UtilColor.normalize(raw.dotColor),
+            icon: readMenuIcon(raw.icon),
             bold: raw.bold === true,
             badge: readBadge(raw.badge),
             nameArt: readNameArt(raw.nameArt),
@@ -306,13 +317,19 @@ function isBoardItem(node: MenuItemNode): boolean {
     return node.type === 'BOARD' && !!node.board;
 }
 
+/** 메뉴 항목 아이콘 이름 — 정해진 목록(`MENU_ICONS`)에 있을 때만, 그 밖은 null(점 그대로) */
+function readMenuIcon(raw: unknown): MenuIconName | null {
+    return typeof raw === 'string' && (MENU_ICONS as readonly string[]).includes(raw) ? (raw as MenuIconName) : null;
+}
+
 function toRow(node: MenuItemNode, level: number, ctx: MenuContext): MenuItemRow {
-    // 색 점은 운영자가 고른 표시색이 있을 때만 단다 — 서버 `color` 가 13색 이름·`#RRGGBB` 가 아니면(비었거나 모르는 값) 점이 없다
-    const color = UtilBoard.boardColor(node.board?.color);
+    // 색 점은 운영자가 고른 표시색이 있을 때만 단다 — 서버 `color` 가 13색 이름·`#RRGGBB` 가 아니면(비었거나 모르는 값) 점이 없다.
+    // 게시판이 아닌 항목(주소 · 내장)은 항목의 점 색(`dotColor`) — 게시판 항목은 게시판 표시색이 먼저
+    const color = UtilBoard.boardColor(node.board?.color) ?? node.dotColor ?? null;
     const here = node.id === ctx.activeId;
     // 바로가기 줄 — 지금 보는 게시판이면 함께 밝게(진짜 자리는 아니다)
     const echo = !here && node.shortcut === true && ctx.activeSlug !== null && isBoardItem(node) && node.board!.slug === ctx.activeSlug;
-    return { key: node.id, node, level, active: here || echo, here, notice: node.board?.investmentNotice === true, color };
+    return { key: node.id, node, level, active: here || echo, here, notice: node.board?.investmentNotice === true, color, icon: readMenuIcon(node.icon) };
 }
 
 /** 한 부모 아래 자식들을 소제목 덩어리로 이어 놓는다 — 접힌 그룹 아래는 항목을 내려 주지 않는다 */
@@ -957,6 +974,8 @@ export default class UtilMenu {
      * 세로 메뉴·햄버거(`AppMenuList`)는 점이 없는 줄에 자리를 두지 않고 글자를 왼쪽에 붙인다(사용자 결정 2026-10-28).
      */
     static readonly DOT_SLOT_CLASS = 'mr-2 inline-block size-2 shrink-0';
+    /** 점 대신 아이콘일 때의 자리 — 점보다 조금 크게, 글자와의 틈은 점과 비슷하게 */
+    static readonly ICON_SLOT_CLASS = '-ml-0.5 mr-1.5 inline-block size-3.5 shrink-0';
 
     /**
      * 메뉴 줄의 색 점 자리 클래스 — 표시색이 있으면 둥근 점, 없으면 같은 폭의 빈 자리.

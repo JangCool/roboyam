@@ -51,4 +51,48 @@ public class StockCandleSources {
         out.sort(Comparator.comparing(Candle::openAt));
         return out;
     }
+
+    /** 펀딩비 한 번(순간 · 시간당 비율) */
+    public record Funding(Instant at, double rate) {
+    }
+
+    /** 한 번에 받는 펀딩비 최대 줄 수(하이퍼리퀴드 {@code fundingHistory} 한도) — 이만큼 오면 다음 쪽을 더 받는다 */
+    static final int FUNDING_PAGE = 500;
+    /** 펀딩비 쪽 넘김 상한(시간당 한 번 × 500줄 × 20쪽 ≈ 416일) */
+    static final int FUNDING_MAX_PAGES = 20;
+
+    /**
+     * 하이퍼리퀴드 펀딩비 기록({@code {"type":"fundingHistory","coin":…,"startTime":…}} → {@code [{"coin","fundingRate","premium","time"}, …]}) — {@code from} 이후 순간 차례.
+     * 한 번에 {@value #FUNDING_PAGE}줄까지라 마지막 순간 다음부터 이어 받는다.
+     */
+    public List<Funding> hyperliquidFunding(String coin, Instant from) {
+        String safe = coin.replaceAll("[^A-Za-z0-9:_-]", "");
+        List<Funding> out = new ArrayList<>();
+        long start = from.toEpochMilli();
+        for (int page = 0; page < FUNDING_MAX_PAGES; page++) {
+            JsonNode root = http.postJson(StockLiveSources.HYPERLIQUID, HYPERLIQUID_INFO, "{\"type\":\"fundingHistory\",\"coin\":\"" + safe + "\",\"startTime\":" + start + "}");
+            if (!root.isArray()) {
+                throw new StockFetchException(StockLiveSources.HYPERLIQUID, "SHAPE");
+            }
+            long last = -1;
+            for (JsonNode n : root) {
+                long at = n.path("time").asLong(0);
+                String rate = n.path("fundingRate").asString("");
+                if (at > 0 && !rate.isBlank()) {
+                    try {
+                        out.add(new Funding(Instant.ofEpochMilli(at), Double.parseDouble(rate)));
+                    } catch (NumberFormatException ignored) {
+                        // 모양이 틀린 줄은 버린다
+                    }
+                    last = Math.max(last, at);
+                }
+            }
+            if (root.size() < FUNDING_PAGE || last < 0) {
+                break;
+            }
+            start = last + 1;
+        }
+        out.sort(Comparator.comparing(Funding::at));
+        return out;
+    }
 }

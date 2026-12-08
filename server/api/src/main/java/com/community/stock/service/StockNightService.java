@@ -17,8 +17,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 /**
- * 코스피200 야간 추정({@code GET /api/stock/night}) — 하이퍼리퀴드 KR200 을 관리자 수집기가 5분 칸으로 모은 값(자체 추정 · 한국거래소 야간선물 시세가 아니다), 그리고
- * 「지금 이슈」 대신 다음 개장 시각만 싣는 {@code GET /api/stock/issue}.
+ * 코스피200 야간 추정({@code GET /api/stock/night}) · 주간 추정({@code GET /api/stock/day}) — 하이퍼리퀴드 KR200 을 관리자 수집기가 5분 칸으로 모은 값
+ * (자체 추정 · 한국거래소 선물 시세가 아니다), 그리고 「지금 이슈」 대신 다음 개장 시각만 싣는 {@code GET /api/stock/issue}.
  *
  * <ul>
  *   <li>시간대 = 18:00~다음 날 06:00(한국 시각) — 진행 중이면 그 시간대({@code LIVE}), 아니면 막 끝난 지난밤({@code CLOSED}, {@link StockSessions#night}).
@@ -32,6 +32,10 @@ import org.springframework.stereotype.Service;
  *   <li>변동 범위 n단계 = 주간 종가 ± n × 주간 종가 × 변동성 / √252(「매매 목표가」가 아니다) — 주간 종가와 변동성을 둘 다 알 때만.</li>
  *   <li>값이 없거나(출처 꺼짐) 가격 튐을 걸렀으면 {@code null} — 화면은 차트 카드로 물러선다.</li>
  * </ul>
+ *
+ * <p>주간 추정(응답 모양은 야간과 같다): 시간대 = 국내 업무일 09:00~15:30. 그 안이면 {@code LIVE}(오늘), 아니면 가장 최근에 끝난 업무일 주간장 {@code CLOSED}
+ * (오늘 15:30 이후면 오늘, 09:00 전이나 쉬는 날이면 그 앞 가장 가까운 업무일) — {@code WAITING} 은 없다. 기준 = 그 주간장 날짜보다 앞선 업무일의 15:30 스냅샷(전일 종가,
+ * {@value StockLiveCollector#REF_DAYS}일 안), 변동성도 그 기준 날짜까지로 낸다.</p>
  */
 @Service
 public class StockNightService {
@@ -54,10 +58,9 @@ public class StockNightService {
 
     public StockNightView night() {
         Instant now = clock.instant();
-        StockItemEntity item = store.items(true).stream().filter(i -> StockLiveCollector.K200_EST.equals(i.getItemKey())).findFirst().orElse(null);
-        StockQuoteEntity q = item == null ? null
-                : store.quotes().stream().filter(x -> x.getItemKey().equals(item.getItemKey())).findFirst().orElse(null);
-        if (q == null || q.isChecking()) {
+        StockItemEntity item = k200Item();
+        StockQuoteEntity q = quote(item);
+        if (q == null) {
             return null;
         }
         BusinessDayCalendar cal = calendar.get();
@@ -74,19 +77,67 @@ public class StockNightService {
         }
         LocalDate nightDay = StockSessions.kstDate(window.from());
         List<SnapRow> snaps = store.snapshots(item.getItemKey(), nightDay.minusDays(StockLiveCollector.REF_DAYS), nightDay);
-        Double ref = snaps.isEmpty() || snaps.getLast().value().signum() <= 0 ? null : snaps.getLast().value().doubleValue();
         Instant until = window.live() ? now.plusSeconds(1) : window.to();
         List<TickRow> ticks = waiting ? List.of() : store.ticks(item.getItemKey(), window.from(), until);
+        return view(item, q, window.live() ? "LIVE" : waiting ? "WAITING" : "CLOSED", window.from(), window.to(), window.live(), ticks, snaps, nightDay, now, cal);
+    }
+
+    /** 코스피200 주간 추정 — 국내 업무일 09:00~15:30({@code LIVE}) 또는 가장 최근에 끝난 주간장({@code CLOSED}), 기준은 그 앞 업무일 15:30 스냅샷. 값이 없으면 null */
+    public StockNightView day() {
+        Instant now = clock.instant();
+        StockItemEntity item = k200Item();
+        StockQuoteEntity q = quote(item);
+        if (q == null) {
+            return null;
+        }
+        BusinessDayCalendar cal = calendar.get();
+        boolean live = StockSessions.krOpen(now, cal);
+        LocalDate day = live ? StockSessions.kstDate(now) : lastClosedDay(now, cal);
+        Instant from = day.atTime(StockSessions.KR_OPEN).atZone(StockSessions.KST).toInstant();
+        Instant to = day.atTime(StockSessions.KR_CLOSE).atZone(StockSessions.KST).toInstant();
+        List<SnapRow> snaps = store.snapshots(item.getItemKey(), day.minusDays(StockLiveCollector.REF_DAYS), day.minusDays(1));
+        List<TickRow> ticks = store.ticks(item.getItemKey(), from, live ? now.plusSeconds(1) : to);
+        LocalDate refDay = snaps.isEmpty() ? day.minusDays(1) : snaps.getLast().date();
+        return view(item, q, live ? "LIVE" : "CLOSED", from, to, live, ticks, snaps, refDay, now, cal);
+    }
+
+    /** 가장 최근에 끝난 주간장 날짜 — 업무일 15:30 이후면 오늘, 아니면 그 앞 가장 가까운 업무일 */
+    static LocalDate lastClosedDay(Instant now, BusinessDayCalendar cal) {
+        LocalDate today = StockSessions.kstDate(now);
+        if (cal.businessDay(today) && !now.atZone(StockSessions.KST).toLocalTime().isBefore(StockSessions.KR_CLOSE)) {
+            return today;
+        }
+        LocalDate d = today.minusDays(1);
+        while (!cal.businessDay(d)) {
+            d = d.minusDays(1);
+        }
+        return d;
+    }
+
+    private StockItemEntity k200Item() {
+        return store.items(true).stream().filter(i -> StockLiveCollector.K200_EST.equals(i.getItemKey())).findFirst().orElse(null);
+    }
+
+    /** 코스피200 추정의 지금 값 — 없거나 가격 튐을 걸렀으면 null */
+    private StockQuoteEntity quote(StockItemEntity item) {
+        StockQuoteEntity q = item == null ? null : store.quotes().stream().filter(x -> x.getItemKey().equals(item.getItemKey())).findFirst().orElse(null);
+        return q == null || q.isChecking() ? null : q;
+    }
+
+    /** 한 시간대의 응답 — 진행 중이 아니면 값 = 그 시간대 마지막 점, 기준 = {@code snaps} 마지막 값, 변동성 = {@code volUpTo} 까지 */
+    private StockNightView view(StockItemEntity item, StockQuoteEntity q, String state, Instant from, Instant to, boolean live, List<TickRow> ticks, List<SnapRow> snaps,
+                                LocalDate volUpTo, Instant now, BusinessDayCalendar cal) {
+        Double ref = snaps.isEmpty() || snaps.getLast().value().signum() <= 0 ? null : snaps.getLast().value().doubleValue();
         double value = q.getValue().doubleValue();
         List<StockNightView.Point> points = new ArrayList<>(ticks.stream().map(t -> new StockNightView.Point(t.at(), round(t.value().doubleValue()))).toList());
-        if (!window.live() && !points.isEmpty()) {
-            value = points.getLast().v(); // 지난밤 — 그 시간대의 마지막 값(지금 값을 섞지 않는다)
+        if (!live && !points.isEmpty()) {
+            value = points.getLast().v(); // 끝난 시간대 — 그 시간대의 마지막 값(지금 값을 섞지 않는다)
         }
         double last = value;
         double open = points.isEmpty() ? value : points.getFirst().v();
         double high = Math.max(value, points.stream().mapToDouble(StockNightView.Point::v).max().orElse(last));
         double low = Math.min(value, points.stream().mapToDouble(StockNightView.Point::v).min().orElse(last));
-        Double vol = realizedVol(nightDay);
+        Double vol = realizedVol(volUpTo);
         List<StockNightView.Range> ranges = List.of();
         if (ref != null && vol != null) {
             double daily = ref * vol / 100 / Math.sqrt(252);
@@ -94,7 +145,7 @@ public class StockNightService {
         }
         Double change = ref == null ? null : round(value - ref);
         Double changePct = ref == null ? null : round((value / ref - 1) * 100);
-        return new StockNightView(item.getItemKey(), window.live() ? "LIVE" : waiting ? "WAITING" : "CLOSED", window.from(), window.to(), q.getUpdatedAt(), ref == null ? null : round(ref),
+        return new StockNightView(item.getItemKey(), state, from, to, q.getUpdatedAt(), ref == null ? null : round(ref),
                 round(value), change, changePct, round(open), round(high), round(low), vol == null ? null : round(vol), ranges, StockSessions.nextKrOpen(now, cal),
                 List.copyOf(points));
     }

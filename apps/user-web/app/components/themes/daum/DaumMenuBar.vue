@@ -60,7 +60,8 @@
                     <!-- 최상위 항목 — 칸 옆 구분선(운영자가 메뉴 구성에서 정한다 — 예: 공동구매 왼쪽) -->
                     <li v-for="tab in tabs" :key="tab.key" :class="UtilMenu.dividerClass(tab.row.node.divider)" :style="orderStyle(tab.key)">
                         <AppMenuLink :node="tab.row.node" :class="gnbClass(tab.key === underlineKey)" :data-active="tab.key === underlineKey ? 'true' : undefined" :aria-current="tab.row.active ? 'page' : undefined">
-                            <i v-if="tab.row.color" class="inline-block size-2 shrink-0 rounded-full" :style="UtilBoard.dotStyle(tab.row.color)" aria-hidden="true" data-testid="menu-dot-color" />
+                            <TablerIcon v-if="tab.row.icon" :name="tab.row.icon" class="inline-block size-3.5 shrink-0" :style="UtilBoard.textStyle(tab.row.color)" data-testid="menu-icon" />
+                            <i v-else-if="tab.row.color" class="inline-block size-2 shrink-0 rounded-full" :style="UtilBoard.dotStyle(tab.row.color)" aria-hidden="true" data-testid="menu-dot-color" />
                             <AppMenuItemLabel :keep-weight="bold" :node="tab.row.node" :name-class="gnbLabelClass(tab.key === underlineKey)" />
                         </AppMenuLink>
                     </li>
@@ -88,7 +89,8 @@
                                 :data-active="row.active ? 'true' : undefined"
                                 :aria-current="row.active ? 'page' : undefined"
                             >
-                                <i v-if="row.color" class="inline-block size-2 shrink-0 rounded-full" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" data-testid="menu-dot-color" />
+                                <TablerIcon v-if="row.icon" :name="row.icon" class="inline-block size-3.5 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
+                                <i v-else-if="row.color" class="inline-block size-2 shrink-0 rounded-full" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" data-testid="menu-dot-color" />
                                 <AppMenuItemLabel :keep-weight="bold" :node="row.node" />
                             </AppMenuLink>
                         </li>

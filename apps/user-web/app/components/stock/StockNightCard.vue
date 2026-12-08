@@ -1,129 +1,200 @@
 <template>
     <!--
-        코스피200 야간 추정 카드(stock-page-contract — 가운데 맨 위 주인공, 사용자 2026-12-07 「야선 정보를 메인으로」).
+        코스피200 추정 카드 — 주간·야간 바꾸기 단추 하나(사용자 2026-12-08 「버튼 2개 두지 말고 하나로」 · 사용자 2026-12-08 「주간 차트도, 시간대에 따라 주간·야간 탭으로」, stock-page-contract — 가운데 맨 위 주인공, 사용자 2026-12-07 「야선 정보를 메인으로」).
         시세 목록에서 코스피200(기본)을 고르면 가운데 1줄에 이 카드, 다른 항목을 고르면 같은 칸에 차트 카드(그 머리의 「야간 추정」 단추로 돌아온다) — 한 칸에 하나만.
-        머리(달 아이콘 · 제목 · 「자체 추정」 칩 · 진행 중/지난밤 마감/다음 야간 기다림(15:30~18:00 — 차트 대신 시작 안내, 시가·고가·저가 「—」) · 오른쪽 「국내 주간장 개장까지 HH:MM:SS」)
-        → 큰 값 · 등락(주간 종가 대비 — 주간 종가 스냅샷이 아직 없으면 「주간 종가 기준을 모으는 중」)
-        → 시간대 흐름 선 차트(`SessionLineChart` — 주간 종가 점선 · 변동 범위 1단계 위아래 점선)
-        → 지표 한 줄(시가 · 고가 · 저가 · 주간 종가 · 실현 변동성(구간 이름) · 갱신 시각)
+        처음에는 시간대로 고른다: 주간장 진행 중(09:00~15:30) · 막 끝난 주간(15:30~18:00, 야간 기다림) = 주간, 야간 진행 중(18:00~06:00) · 아침(06:00~09:00) · 주말 = 야간.
+        사용자가 단추를 누르면 그 뒤로는 그대로 둔다. 두 쪽은 같은 모양의 값(`StockNight` · `StockDay`)을 같은 틀로 그리고, 기준선 이름만 다르다(야간 = 주간 종가 · 주간 = 전일 종가).
+        머리(해·달 아이콘 · 제목 · 바꾸기 단추(지금 쪽 이름 + ⇄) · 「자체 추정」 칩 · 진행 중/마감/다음 야간 기다림 · 오른쪽 카운트다운 — 주간 진행 중이면 「주간장 마감까지」, 아니면 「국내 주간장 개장까지」)
+        → 큰 값 · 등락(기준 대비 — 기준 스냅샷이 아직 없으면 「기준을 모으는 중」)
+        → 시간대 흐름 선 차트(`SessionLineChart` — 기준 점선 · 변동 범위 1단계 위아래 점선)
+        → 지표 한 줄(시가 · 고가 · 저가 · 기준 · 실현 변동성(구간 이름) · 갱신 시각)
         → 변동 범위 1~3단계(위 오름 색 · 아래 내림 색 — 「목표가」가 아니라 변동성으로 잰 범위, 기준이 없으면 줄째 숨김) → 출처 한 줄.
-        값은 모두 키 없는 공개 API(하이퍼리퀴드)에서 받은 것만 — 가짜 값으로 빈칸을 채우지 않는다(사용자 2026-12-07).
+        값은 모두 키 없는 공개 API(하이퍼리퀴드)에서 받은 것만 — 가짜 값으로 빈칸을 채우지 않는다(사용자 2026-12-07). 주간 값 서버(`GET /api/stock/day`)는 화면 확정 뒤 — 그 전엔 주간 쪽이 「불러오지 못했어요」.
         `fill` 이면 받은 높이를 차트가 채운다(xl 에서 부르는 쪽이 높이를 고정).
-        불러오는 중 · 오류(다시 시도)를 다룬다. 값이 없으면(null — 출처가 꺼졌거나 값을 거름) 부르는 쪽이 카드를 그리지 않는다.
+        쪽마다 불러오는 중 · 오류(다시 시도)를 다룬다. 둘 다 값이 없으면(null — 출처가 꺼졌거나 값을 거름) 부르는 쪽이 카드를 그리지 않는다.
     -->
     <section class="gadget-card" :class="fill ? 'flex flex-col' : ''" :aria-labelledby="headingId" data-testid="stock-night">
         <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pt-3 md:pt-2">
-            <i class="pi pi-moon text-sm text-primary" aria-hidden="true" />
-            <h2 :id="headingId" class="m-0 text-base font-bold" data-testid="stock-night-title">{{ t('stock.nightTitle') }}</h2>
+            <i class="pi text-sm text-primary" :class="tab === 'DAY' ? 'pi-sun' : 'pi-moon'" aria-hidden="true" />
+            <h2 :id="headingId" class="m-0 text-base font-bold" data-testid="stock-night-title">{{ t('stock.sessionTitle') }}</h2>
+            <button
+                type="button"
+                class="inline-flex cursor-pointer items-center gap-1 rounded-md bg-surface-100 px-2 py-1 text-xs font-bold text-color hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:px-3 max-md:py-2 dark:bg-surface-800 dark:hover:bg-surface-700"
+                :aria-label="t('stock.sessionSwitch', { name: t(`stock.sessionTab.${other}`) })"
+                :title="t('stock.sessionSwitch', { name: t(`stock.sessionTab.${other}`) })"
+                :aria-controls="panelId"
+                data-testid="stock-session-toggle"
+                @click="toggle"
+            >
+                <i class="pi text-[0.6875rem]" :class="tab === 'DAY' ? 'pi-sun' : 'pi-moon'" aria-hidden="true" />
+                {{ t(`stock.sessionTab.${tab}`) }}
+                <i class="pi pi-arrow-right-arrow-left text-[0.625rem] text-muted-color" aria-hidden="true" />
+            </button>
             <span class="inline-flex items-center rounded bg-surface-100 px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-none text-muted-color dark:bg-surface-800">
                 <span class="chip-label">{{ t('stock.nightChip') }}</span>
             </span>
-            <span v-if="night" class="inline-flex items-center gap-1 text-xs font-semibold" :class="night.state === 'LIVE' ? 'text-green-600 dark:text-green-400' : 'text-muted-color'" data-testid="stock-night-state">
-                <span v-if="night.state === 'LIVE'" class="size-1.5 rounded-full bg-current" aria-hidden="true" />
+            <span v-if="cur" class="inline-flex items-center gap-1 text-xs font-semibold" :class="cur.state === 'LIVE' ? 'text-green-600 dark:text-green-400' : 'text-muted-color'" data-testid="stock-night-state">
+                <span v-if="cur.state === 'LIVE'" class="size-1.5 rounded-full bg-current" aria-hidden="true" />
                 {{ stateLabel }}
             </span>
             <span v-if="countdown" class="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-color" data-testid="stock-night-countdown">
-                {{ t('stock.issueOpenIn') }}
+                {{ countdownLabel }}
                 <span class="text-sm font-extrabold tabular-nums text-color">{{ countdown }}</span>
             </span>
         </div>
 
-        <div v-if="status === 'loading'" class="mt-3 flex flex-1 flex-col gap-3" role="status" :aria-label="t('stock.nightLoading')">
-            <div class="h-8 w-1/2 animate-pulse rounded bg-surface-100 dark:bg-surface-800" aria-hidden="true" />
-            <div class="min-h-40 flex-1 animate-pulse rounded-lg bg-surface-100 dark:bg-surface-800" aria-hidden="true" />
+        <div :id="panelId" :class="fill ? 'flex min-h-0 flex-1 flex-col' : ''" :data-testid="`stock-session-panel-${tab}`">
+            <div v-if="curStatus === 'loading'" class="mt-3 flex flex-1 flex-col gap-3" role="status" :aria-label="t(isDay ? 'stock.dayLoading' : 'stock.nightLoading')">
+                <div class="h-8 w-1/2 animate-pulse rounded bg-surface-100 dark:bg-surface-800" aria-hidden="true" />
+                <div class="min-h-40 flex-1 animate-pulse rounded-lg bg-surface-100 dark:bg-surface-800" aria-hidden="true" />
+            </div>
+            <ErrorState
+                v-else-if="curStatus === 'error'"
+                :title="t(isDay ? 'stock.dayLoadFailed' : 'stock.nightLoadFailed')"
+                :description="isDay ? dayError : errorMessage"
+                retry
+                @retry="retry"
+            />
+            <template v-else-if="cur">
+                <div class="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+                    <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                        <span class="text-[2rem] font-extrabold leading-none tabular-nums" data-testid="stock-night-value">{{ UtilStock.value(cur.value, 2) }}</span>
+                        <template v-if="cur.dayClose !== null && cur.changePct !== null">
+                            <span class="text-sm font-bold tabular-nums" :class="UtilStock.toneClass(cur.changePct)">{{ UtilStock.signed(cur.change, 2) }} ({{ UtilStock.pct(cur.changePct) }})</span>
+                            <span class="text-xs text-muted-color">{{ t(isDay ? 'stock.dayVsClose' : 'stock.nightVsClose', { close: UtilStock.value(cur.dayClose, 2) }) }}</span>
+                        </template>
+                        <span v-else class="text-xs text-muted-color" data-testid="stock-night-no-base">{{ noBase }}</span>
+                    </div>
+                </div>
+
+                <div class="mt-2" :class="fill ? 'flex min-h-0 flex-1 flex-col' : ''">
+                    <div
+                        v-if="cur.state === 'WAITING'"
+                        class="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-(--line) px-4 text-center"
+                        :class="fill ? 'flex-1' : ''"
+                        :style="{ minHeight: `${height}px` }"
+                        data-testid="stock-night-waiting"
+                    >
+                        <i class="pi pi-clock text-lg text-muted-color" aria-hidden="true" />
+                        <p class="m-0 text-sm font-semibold">{{ t('stock.nightWaitingTitle', { from: time.clock(cur.from) }) }}</p>
+                        <p class="m-0 text-xs text-muted-color">{{ t('stock.nightWaitingHint') }}</p>
+                    </div>
+                    <SessionLineChart v-else :key="tab" :class="fill ? 'flex-1' : ''" :points="cur.points" :levels="levels" :labels="labels" :format="format" :height="height" :fill="fill" />
+                </div>
+
+                <dl class="m-0 mt-2 grid grid-cols-3 gap-x-4 gap-y-1 text-xs sm:grid-cols-6" data-testid="stock-night-stats">
+                    <div v-for="s in stats" :key="s.key" class="flex min-w-0 flex-col">
+                        <dt class="text-muted-color">{{ s.label }}</dt>
+                        <dd class="m-0 truncate font-bold tabular-nums" :class="s.tone">{{ s.value }}</dd>
+                    </div>
+                </dl>
+
+                <div v-if="cur.ranges.length" class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline pt-2 text-xs" data-testid="stock-night-ranges">
+                    <span class="font-semibold text-muted-color">{{ t('stock.nightRange') }}</span>
+                    <span class="inline-flex flex-wrap gap-x-3 tabular-nums price-up">
+                        <span v-for="r in cur.ranges" :key="`u${r.step}`">▲{{ r.step }} <b class="font-bold">{{ UtilStock.value(r.up, 2) }}</b></span>
+                    </span>
+                    <span class="inline-flex flex-wrap gap-x-3 tabular-nums price-down">
+                        <span v-for="r in cur.ranges" :key="`d${r.step}`">▼{{ r.step }} <b class="font-bold">{{ UtilStock.value(r.down, 2) }}</b></span>
+                    </span>
+                </div>
+                <p class="m-0 mt-1.5 text-[0.6875rem] text-muted-color">{{ t(isDay ? 'stock.daySource' : 'stock.nightSource') }}</p>
+            </template>
         </div>
-        <ErrorState v-else-if="status === 'error'" :title="t('stock.nightLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
-        <template v-else-if="night">
-            <div class="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-                <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <span class="text-[2rem] font-extrabold leading-none tabular-nums" data-testid="stock-night-value">{{ UtilStock.value(night.value, 2) }}</span>
-                    <template v-if="night.dayClose !== null && night.changePct !== null">
-                        <span class="text-sm font-bold tabular-nums" :class="UtilStock.toneClass(night.changePct)">{{ UtilStock.signed(night.change, 2) }} ({{ UtilStock.pct(night.changePct) }})</span>
-                        <span class="text-xs text-muted-color">{{ t('stock.nightVsClose', { close: UtilStock.value(night.dayClose, 2) }) }}</span>
-                    </template>
-                    <span v-else class="text-xs text-muted-color" data-testid="stock-night-no-base">{{ t('stock.nightNoBase') }}</span>
-                </div>
-            </div>
-
-            <div class="mt-2" :class="fill ? 'flex min-h-0 flex-1 flex-col' : ''">
-                <div
-                    v-if="night.state === 'WAITING'"
-                    class="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-(--line) px-4 text-center"
-                    :class="fill ? 'flex-1' : ''"
-                    :style="{ minHeight: `${height}px` }"
-                    data-testid="stock-night-waiting"
-                >
-                    <i class="pi pi-clock text-lg text-muted-color" aria-hidden="true" />
-                    <p class="m-0 text-sm font-semibold">{{ t('stock.nightWaitingTitle', { from: time.clock(night.from) }) }}</p>
-                    <p class="m-0 text-xs text-muted-color">{{ t('stock.nightWaitingHint') }}</p>
-                </div>
-                <SessionLineChart v-else :class="fill ? 'flex-1' : ''" :points="night.points" :levels="levels" :labels="labels" :format="format" :height="height" :fill="fill" />
-            </div>
-
-            <dl class="m-0 mt-2 grid grid-cols-3 gap-x-4 gap-y-1 text-xs sm:grid-cols-6" data-testid="stock-night-stats">
-                <div v-for="s in stats" :key="s.key" class="flex min-w-0 flex-col">
-                    <dt class="text-muted-color">{{ s.label }}</dt>
-                    <dd class="m-0 truncate font-bold tabular-nums" :class="s.tone">{{ s.value }}</dd>
-                </div>
-            </dl>
-
-            <div v-if="night.ranges.length" class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline pt-2 text-xs" data-testid="stock-night-ranges">
-                <span class="font-semibold text-muted-color">{{ t('stock.nightRange') }}</span>
-                <span class="inline-flex flex-wrap gap-x-3 tabular-nums price-up">
-                    <span v-for="r in night.ranges" :key="`u${r.step}`">▲{{ r.step }} <b class="font-bold">{{ UtilStock.value(r.up, 2) }}</b></span>
-                </span>
-                <span class="inline-flex flex-wrap gap-x-3 tabular-nums price-down">
-                    <span v-for="r in night.ranges" :key="`d${r.step}`">▼{{ r.step }} <b class="font-bold">{{ UtilStock.value(r.down, 2) }}</b></span>
-                </span>
-            </div>
-            <p class="m-0 mt-1.5 text-[0.6875rem] text-muted-color">{{ t('stock.nightSource') }}</p>
-        </template>
     </section>
 </template>
 
 <script setup lang="ts">
 import type { SessionLineFormat, SessionLineLabels, SessionLineLevel } from '#layers/chart/components/SessionLineChart.types';
-import type { StockNight } from '~/composables/stock/api/useStockApi.types';
+import type { StockDay, StockNight } from '~/composables/stock/api/useStockApi.types';
 import UtilStock from '~/utils/util-stock';
+
+type Session = 'DAY' | 'NIGHT';
+type Status = 'loading' | 'ready' | 'error';
 
 interface Props {
     night: StockNight | null;
-    status: 'loading' | 'ready' | 'error';
+    status: Status;
     errorMessage?: string;
+    /** 주간 추정(「주간」 탭) — 서버가 아직 없으면 오류 */
+    day?: StockDay | null;
+    dayStatus?: Status;
+    dayError?: string;
     /** 차트 높이(px) — `fill` 이면 최소 높이 */
     height?: number;
     /** 받은 높이를 차트가 채운다(부르는 쪽이 카드 높이를 고정할 때) */
     fill?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { errorMessage: '', height: 170, fill: false });
+const props = withDefaults(defineProps<Props>(), { errorMessage: '', day: null, dayStatus: 'loading', dayError: '', height: 170, fill: false });
 
-const emit = defineEmits<{ retry: [] }>();
+const emit = defineEmits<{ retry: []; 'retry-day': [] }>();
 
 const { t } = useI18n();
 const display = useDisplayTime();
 const time = computed(() => display.value);
 const headingId = useId();
+const panelId = useId();
 
-const countdown = useStockCountdown(() => props.night?.nextOpenAt ?? null);
-
-/** 차트 기준선 — 주간 종가(점선) + 변동 범위 1단계 위아래(그보다 먼 단계는 아래 줄에만) */
-const levels = computed<SessionLineLevel[]>(() => {
+// ── 주간·야간 ──
+/** 사용자가 바꾸기 단추를 눌렀다 — 그 뒤로는 시간대로 바꾸지 않는다 */
+const userPicked = ref(false);
+const tab = ref<Session>('NIGHT');
+/** 시간대로 고른 쪽 — 진행 중인 쪽, 둘 다 쉬면 막 끝난 쪽(15:30~18:00 야간 기다림 = 주간 · 06:00~09:00 · 주말 = 야간) */
+const autoTab = computed<Session>(() => {
+    const d = props.day;
     const n = props.night;
+    if (d?.state === 'LIVE') return 'DAY';
+    if (n?.state === 'LIVE') return 'NIGHT';
+    if (!d) return 'NIGHT';
+    if (!n || n.state === 'WAITING') return 'DAY';
+    return 'NIGHT';
+});
+watch(autoTab, (v) => {
+    if (!userPicked.value) tab.value = v;
+}, { immediate: true });
+
+/** 바꾸기 단추 하나(사용자 2026-12-08 「버튼 2개 두지 말고 하나로」) — 지금 시간대를 보이고, 누르면 다른 쪽으로 */
+const other = computed<Session>(() => (tab.value === 'DAY' ? 'NIGHT' : 'DAY'));
+function toggle(): void {
+    userPicked.value = true;
+    tab.value = other.value;
+}
+
+const isDay = computed(() => tab.value === 'DAY');
+/** 지금 탭의 값 · 상태 */
+const cur = computed<StockNight | null>(() => (isDay.value ? props.day : props.night));
+const curStatus = computed<Status>(() => (isDay.value ? props.dayStatus : props.status));
+function retry(): void {
+    if (isDay.value) emit('retry-day');
+    else emit('retry');
+}
+
+// ── 카운트다운 — 주간 진행 중이면 마감까지, 아니면 다음 개장까지 ──
+const closing = computed(() => isDay.value && cur.value?.state === 'LIVE');
+const countdown = useStockCountdown(() => (closing.value ? (cur.value?.to ?? null) : (props.night?.nextOpenAt ?? props.day?.nextOpenAt ?? null)));
+const countdownLabel = computed(() => t(closing.value ? 'stock.dayCloseIn' : 'stock.issueOpenIn'));
+
+const baseLabel = computed(() => t(isDay.value ? 'stock.dayCloseLine' : 'stock.nightCloseLine'));
+const noBase = computed(() => t(isDay.value ? 'stock.dayNoBase' : 'stock.nightNoBase'));
+
+/** 차트 기준선 — 기준(야간 = 주간 종가 · 주간 = 전일 종가, 점선) + 변동 범위 1단계 위아래(그보다 먼 단계는 아래 줄에만) */
+const levels = computed<SessionLineLevel[]>(() => {
+    const n = cur.value;
     if (!n) return [];
     const first = n.ranges.find((r) => r.step === 1);
-    const out: SessionLineLevel[] = n.dayClose === null ? [] : [{ value: n.dayClose, label: t('stock.nightCloseLine'), tone: 'base' }];
+    const out: SessionLineLevel[] = n.dayClose === null ? [] : [{ value: n.dayClose, label: baseLabel.value, tone: 'base' }];
     if (first) out.push({ value: first.up, label: '▲1', tone: 'up' }, { value: first.down, label: '▼1', tone: 'down' });
     return out;
 });
 
 const labels = computed<SessionLineLabels>(() => {
-    const n = props.night;
+    const n = cur.value;
     return {
         summary: n
-            ? t('stock.nightSummary', { from: time.value.clock(n.from), to: time.value.clock(n.updatedAt), value: UtilStock.value(n.value, 2), pct: n.changePct === null ? t('stock.nightNoBase') : UtilStock.pct(n.changePct), high: UtilStock.value(n.high, 2), low: UtilStock.value(n.low, 2) })
+            ? t(isDay.value ? 'stock.daySummary' : 'stock.nightSummary', { from: time.value.clock(n.from), to: time.value.clock(n.updatedAt), value: UtilStock.value(n.value, 2), pct: n.changePct === null ? noBase.value : UtilStock.pct(n.changePct), high: UtilStock.value(n.high, 2), low: UtilStock.value(n.low, 2) })
             : '',
-        tableCaption: t('stock.nightTitle'),
+        tableCaption: `${t('stock.sessionTitle')} · ${t(`stock.sessionTab.${tab.value}`)}`,
         time: t('stock.nightTime'),
         value: t('stock.nightValue'),
     };
@@ -142,18 +213,19 @@ function volBand(v: number): string {
     return t('stock.nightVol.WILD');
 }
 
-/** 머리의 상태 글자 — 진행 중 · 지난밤 마감 · 다음 야간 기다림(15:30~18:00) */
+/** 머리의 상태 글자 — 야간: 진행 중 · 지난밤 마감 · 다음 야간 기다림(15:30~18:00) / 주간: 진행 중 · 주간장 마감 */
 const stateLabel = computed(() => {
-    const n = props.night;
+    const n = cur.value;
     if (!n) return '';
     const tv = time.value;
+    if (isDay.value) return n.state === 'LIVE' ? t('stock.dayLive', { from: tv.clock(n.from), to: tv.clock(n.to) }) : t('stock.dayClosed', { to: tv.clock(n.to) });
     if (n.state === 'LIVE') return t('stock.nightLive', { from: tv.clock(n.from), to: tv.clock(n.to) });
     if (n.state === 'WAITING') return t('stock.nightWaiting', { from: tv.clock(n.from) });
     return t('stock.nightClosed', { to: tv.clock(n.to) });
 });
 
 const stats = computed(() => {
-    const n = props.night;
+    const n = cur.value;
     if (!n) return [];
     // 기다리는 동안(WAITING)은 야간 시가·고가·저가가 아직 없다 — 서버가 지금 값을 채워 주지만 「—」로 둔다
     const waiting = n.state === 'WAITING';
@@ -161,7 +233,7 @@ const stats = computed(() => {
         { key: 'open', label: t('stock.chartOpen'), value: waiting ? UtilStock.NO_CHANGE : UtilStock.value(n.open, 2), tone: '' },
         { key: 'high', label: t('stock.chartHigh'), value: waiting ? UtilStock.NO_CHANGE : UtilStock.value(n.high, 2), tone: waiting ? '' : 'price-up' },
         { key: 'low', label: t('stock.chartLow'), value: waiting ? UtilStock.NO_CHANGE : UtilStock.value(n.low, 2), tone: waiting ? '' : 'price-down' },
-        { key: 'close', label: t('stock.nightCloseLine'), value: n.dayClose === null ? UtilStock.NO_CHANGE : UtilStock.value(n.dayClose, 2), tone: '' },
+        { key: 'close', label: baseLabel.value, value: n.dayClose === null ? UtilStock.NO_CHANGE : UtilStock.value(n.dayClose, 2), tone: '' },
         { key: 'vol', label: t('stock.nightRealizedVol'), value: n.realizedVol === null ? UtilStock.NO_CHANGE : `${n.realizedVol.toFixed(1)} · ${volBand(n.realizedVol)}`, tone: '' },
         { key: 'at', label: t('stock.nightUpdated'), value: time.value.clock(n.updatedAt), tone: '' },
     ];

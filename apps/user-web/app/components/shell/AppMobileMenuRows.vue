@@ -72,7 +72,8 @@
                         :class="[subClass(row.active), flashing(row) ? 'bg-amber-100 dark:bg-amber-400/25' : 'bg-transparent']"
                         :aria-current="row.active ? 'page' : undefined"
                     >
-                        <i v-if="row.color" class="inline-block size-1.5 shrink-0 rounded-full" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" />
+                        <TablerIcon v-if="row.icon" :name="row.icon" class="inline-block size-3 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
+                        <i v-else-if="row.color" class="inline-block size-1.5 shrink-0 rounded-full" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" />
                         <AppMenuItemLabel :node="row.node" compact />
                     </AppMenuLink>
                 </li>
@@ -100,7 +101,8 @@
                             class="flex min-w-0 flex-1 items-center gap-1 rounded py-2 text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                             :class="row.active ? 'font-semibold text-color' : 'text-muted-color'"
                         >
-                            <i v-if="row.color" class="inline-block size-1.5 shrink-0 rounded-full" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" />
+                            <TablerIcon v-if="row.icon" :name="row.icon" class="inline-block size-3 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
+                            <i v-else-if="row.color" class="inline-block size-1.5 shrink-0 rounded-full" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" />
                             <span class="truncate">{{ localizedName(row.node.label, row.node.nameEn) }}</span>
                         </AppMenuLink>
                         <BoardFavoriteStar

@@ -95,7 +95,7 @@
                 <Message v-else-if="blockedNotice" severity="info" :closable="false" size="small" class="mt-3" data-testid="board-write-blocked">{{ blockedNotice }}</Message>
 
                 <!-- 게시판 안내문(운영자가 적은 평문 — 줄바꿈 유지, HTML 로 해석하지 않는다) -->
-                <p v-if="detail?.introText" class="mt-3 whitespace-pre-line rounded-lg bg-surface-100 px-3 py-2 text-sm leading-relaxed dark:bg-surface-800/60" data-testid="board-intro">{{ detail.introText }}</p>
+                <p v-if="detail?.introText" class="mt-3 whitespace-pre-line rounded-lg bg-surface-100 px-3 py-2 text-xs leading-relaxed dark:bg-surface-800/60" data-testid="board-intro">{{ detail.introText }}</p>
 
                 <BoardInvestmentNotice v-if="view?.investmentNotice" class="mt-3" />
 

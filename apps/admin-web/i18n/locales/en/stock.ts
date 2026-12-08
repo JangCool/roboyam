@@ -4,7 +4,7 @@
  */
 export default {
     title: 'Stock page',
-    subtitle: 'Set quote collection, the daily vote, the lounge and economic events for the public stock page (/stock). Changes apply to the next collection within seconds.',
+    subtitle: 'Set quote collection, the daily vote, the Mental Recovery Center and economic events for the public stock page (/stock). Changes apply to the next collection within seconds.',
     readOnly: 'You can only view. Changing requires the "Manage site settings" permission.',
     loadFailed: 'Could not load.',
     tabSettings: 'Settings',
@@ -42,12 +42,12 @@ export default {
     infoBoardHelp: 'The public "Stock info" card shows this board's latest posts. Popular stock posts are picked from this board and the Industry & Stocks board.',
     infoBoardPlaceholder: 'Choose a board',
 
-    restSection: 'Lounge (photo posts)',
+    restSection: 'Mental Recovery Center (photo posts)',
     restBoards: 'Boards',
     restBoardsHelp: 'Boards whose photo posts are collected. Up to 10.',
     restBoardsPlaceholder: 'Choose boards',
     restAccess: 'Who can see',
-    restAccessHelp: 'Others see a notice instead of the lounge.',
+    restAccessHelp: 'Others see a notice instead of the Mental Recovery Center.',
     access: {
         ALL: 'Everyone',
         MEMBER: 'Members only',

@@ -1,13 +1,74 @@
-import type { StockChatMessage, StockChatStock } from '~/composables/stock/api/useStockApi.types';
+import type { StockChat, StockChatEvent, StockChatMessage, StockChatSendRequest, StockChatSettings, StockChatStock } from '~/composables/stock/api/useStockApi.types';
+import type { StockChatAttachment, StockChatConnection, StockChatLine } from '~/composables/stock/useStockChat.types';
 import { ApiError } from '~/composables/common/useApiClient';
 import UtilBoardMessages from '~/utils/util-board-messages';
+import UtilPostMessages from '~/utils/util-post-messages';
 import UtilStock from '~/utils/util-stock';
+import UtilStockChat from '~/utils/util-stock-chat';
+import UtilStockMessages from '~/utils/util-stock-messages';
+
+/** 입력 줄 아래 안내가 보이는 시간(ms) */
+const NOTICE_MS = 4000;
+
+type ImageProblem = 'FORMAT' | 'SIZE' | 'DIMENSION' | 'DECODE';
+type PreparedImage = { ok: true; blob: Blob; width: number; height: number } | { ok: false; reason: ImageProblem };
 
 /**
- * 주식 페이지 실시간 채팅 상태(stock-page-contract) — 이 화면만 쓴다(공유 상태 아님).
- * - 처음 목록을 받고(`load`), 몇 초마다 마지막 ID 뒤의 새 메시지를 묻는다(`start` — 화면 단계의 흉내, 서버는 SSE 후보). 창이 가려져 있으면 묻지 않는다.
- * - 화면을 떠나면 묻기를 멈춘다(부른 컴포넌트가 사라질 때 저절로).
- * - 보내기(`send`): 회원만 · 200자 · 3초에 한 번 — 화면이 먼저 막고(`notice` 에 안내) 서버가 다시 막는다(`429 CHAT_TOO_FAST`). 보낸 것은 목록 끝에 붙인다.
+ * 붙여 넣은 이미지를 올릴 수 있게 손본다 — 형식(첫 바이트 서명: PNG·JPEG·WebP) · 5MB · 디코드해 가로·세로 8,000px · 2,500만 화소를 보고,
+ * 긴 변이 2,048px 를 넘으면 canvas 로 줄인다(형식 유지 — 브라우저가 그 형식으로 못 만들면 브라우저가 고른 형식).
+ * @param {Blob} file - 클립보드 파일.
+ * @returns {Promise<PreparedImage>} 올릴 그림과 크기, 또는 막은 까닭.
+ */
+async function prepareImage(file: Blob): Promise<PreparedImage> {
+    if (file.size > UtilStock.CHAT_IMAGE_MAX_BYTES) return { ok: false, reason: 'SIZE' };
+    const mime = UtilStockChat.imageMime(new Uint8Array(await file.slice(0, 16).arrayBuffer()));
+    if (!mime) return { ok: false, reason: 'FORMAT' };
+    const url = URL.createObjectURL(file);
+    try {
+        const img = new Image();
+        img.src = url;
+        try {
+            await img.decode();
+        } catch {
+            return { ok: false, reason: 'DECODE' };
+        }
+        const width = img.naturalWidth;
+        const height = img.naturalHeight;
+        if (!UtilStockChat.withinPixels(width, height, UtilStock.CHAT_IMAGE_MAX_SIDE, UtilStock.CHAT_IMAGE_MAX_PIXELS)) return { ok: false, reason: 'DIMENSION' };
+        const fit = UtilStockChat.fit(width, height, UtilStock.CHAT_IMAGE_RESIZE_SIDE);
+        if (fit.width === width && fit.height === height) return { ok: true, blob: file, width, height };
+        const canvas = document.createElement('canvas');
+        canvas.width = fit.width;
+        canvas.height = fit.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return { ok: false, reason: 'DECODE' };
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, fit.width, fit.height);
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, mime === 'image/png' ? undefined : 0.9));
+        if (!blob) return { ok: false, reason: 'DECODE' };
+        return { ok: true, blob, width: fit.width, height: fit.height };
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+/** 비회원 브라우저 ID — 12자 [a-z0-9] */
+function randomGuestId(): string {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => chars[b % chars.length]).join('');
+}
+
+/**
+ * 주식 페이지 실시간 채팅 상태(stock-page-contract 3차) — 이 화면만 쓴다(공유 상태 아님). 방은 하나뿐이다.
+ * - 첫 조회(`load`) 뒤 실시간 구독(`start` — 서버 SSE 후보, 지금은 목업이 타이머로 흉내). 끊기면 「다시 연결 중」으로 두고 잠시 뒤 다시 붙는다.
+ *   창이 가려지면 구독을 끊고, 돌아오면 다시 붙어 마지막 ID 뒤의 빠진 것을 받는다(`chatAfter` — ID 로 중복을 거른다). 화면을 떠나면 저절로 멈춘다.
+ * - 위로 끝까지 올리면 이전 한 쪽(`loadOlder` — 가장 오래된 ID 앞, `before`).
+ * - 보내기(`send`): 보이는 글자 200자 · 링크 금지 · 회원 3초 / 비회원 10초에 한 번 — 화면이 먼저 막고(`notice`) 서버가 다시 막는다.
+ *   보낸 줄은 바로 「보내는 중」으로 붙고, 실패하면 그 줄에 「실패 · 다시 보내기」(`resend`). 비회원은 처음 한 번 자동입력 방지 토큰을 싣는다(통과하면 1시간 묻지 않음).
+ * - 이미지(회원만): 붙여 넣으면 검사·줄이기 뒤 올리고(`attachImage`) 입력 줄 위 미리 보기로 붙었다가 보낼 때 함께 간다. 한도는 채팅 설정(`imageLimit`).
+ * - 운영자가 가린 메시지(`hidden` 이벤트)는 그 줄을 「운영자가 가린 메시지」로 바꾼다.
  * @returns 채팅 상태와 동작.
  */
 export function useStockChat() {
@@ -15,43 +76,138 @@ export function useStockChat() {
     const { t } = useI18n();
     const { user } = useAuth();
 
-    const messages = ref<StockChatMessage[]>([]);
+    const messages = ref<StockChatLine[]>([]);
     const stocks = ref<StockChatStock[]>([]);
     const online = ref(0);
     const status = ref<'loading' | 'ready' | 'error'>('loading');
     const errorMessage = ref('');
+    const connection = ref<StockChatConnection>('reconnecting');
+    /** 더 이전 메시지가 있다 */
+    const hasMore = ref(false);
+    const loadingOlder = ref(false);
+    const settings = ref<StockChatSettings | null>(null);
     const sending = ref(false);
-    /** 입력 줄 아래 안내(너무 빠름 · 보내기 실패) — 몇 초 뒤 지운다 */
+    /** 입력 줄 아래 안내(너무 빠름 · 링크 · 보내기 실패 · 이미지) — 몇 초 뒤 지운다 */
     const notice = ref('');
+    /** 입력 줄 위에 붙은 이미지 */
+    const attachment = ref<StockChatAttachment | null>(null);
+    /** 비회원 자동입력 방지 통과 끝 시각(ms) */
+    const guestVerifiedUntil = ref(0);
+    /** 비회원 브라우저 ID(localStorage) */
+    const guestId = ref('');
+
+    /** 비회원도 쓸 수 있다(채팅 설정) */
+    const guestWrite = computed(() => settings.value?.guestWriteEnabled ?? false);
+    /** 비회원 표시 4자 */
+    const guestCode = computed(() => UtilStockChat.guestCode(guestId.value));
+    /** 비회원 — 보내기 전에 자동입력 방지를 (다시) 거쳐야 한다. 끝 시각은 받은 값이 바뀔 때 다시 보고, 그사이 지나면 서버가 `CAPTCHA_REQUIRED` 로 알려 준다 */
+    const needCaptcha = computed(() => !user.value && guestVerifiedUntil.value <= Date.now());
 
     let lastSentAt = 0;
-    let pollTimer: ReturnType<typeof setInterval> | null = null;
+    /** 이 화면에서 아는 내 이미지 올린 시각(ms) — 채팅 설정의 `imageUsedAt` + 이번에 올린 것 */
+    let imageUsedAt: number[] = [];
+    /** 남겨 두는 줄 수 — 이전 메시지를 불러오면 그만큼 늘린다(보던 것을 버리지 않게) */
+    let keep = UtilStock.CHAT_KEEP;
+    let localSeq = 0;
+    let attachSeq = 0;
+    /** 보내는 중·실패한 줄의 요청(다시 보내기) */
+    const pending = new Map<string, StockChatSendRequest>();
+    let unsubscribe: (() => void) | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let noticeTimer: ReturnType<typeof setTimeout> | null = null;
-    let polling = false;
+    let started = false;
+    let catchingUp = false;
     let alive = true;
-
-    function append(items: StockChatMessage[]): void {
-        if (!items.length) return;
-        const seen = new Set(messages.value.map((m) => m.id));
-        const fresh = items.filter((m) => !seen.has(m.id));
-        if (!fresh.length) return;
-        messages.value = [...messages.value, ...fresh].slice(-UtilStock.CHAT_KEEP);
-    }
 
     function showNotice(text: string): void {
         notice.value = text;
         if (noticeTimer) clearTimeout(noticeTimer);
-        noticeTimer = setTimeout(() => (notice.value = ''), UtilStock.CHAT_GAP_MS);
+        noticeTimer = setTimeout(() => (notice.value = ''), NOTICE_MS);
+    }
+
+    function ensureGuestId(): void {
+        if (guestId.value || !import.meta.client) return;
+        try {
+            const stored = window.localStorage.getItem(UtilStock.CHAT_GUEST_ID_KEY) ?? '';
+            if (/^[a-z0-9]{12}$/.test(stored)) {
+                guestId.value = stored;
+                return;
+            }
+            const made = randomGuestId();
+            window.localStorage.setItem(UtilStock.CHAT_GUEST_ID_KEY, made);
+            guestId.value = made;
+        } catch {
+            // 저장이 막힌 브라우저 — 이 화면 동안만 같은 ID
+            guestId.value = randomGuestId();
+        }
+    }
+
+    /** 받은 메시지를 넣는다 — 같은 ID 는 새 값으로 바꾸고, 보내는 중·실패한 내 줄은 늘 맨 아래 */
+    function upsert(items: StockChatMessage[]): void {
+        if (!items.length) return;
+        const next = [...messages.value];
+        const index = new Map(next.map((m, i) => [m.id, i]));
+        for (const item of items) {
+            const at = index.get(item.id);
+            if (at !== undefined) next[at] = item;
+            else {
+                index.set(item.id, next.length);
+                next.push(item);
+            }
+        }
+        let merged: StockChatLine[] = [...next.filter((m) => !m.state), ...next.filter((m) => m.state)];
+        if (merged.length > keep) {
+            merged = merged.slice(-keep);
+            hasMore.value = true;
+        }
+        messages.value = merged;
+    }
+
+    function hide(ids: string[]): void {
+        if (!ids.length) return;
+        const set = new Set(ids);
+        if (!messages.value.some((m) => set.has(m.id) && !m.hidden)) return;
+        messages.value = messages.value.map((m) => (set.has(m.id) && !m.hidden ? { ...m, hidden: true, html: '', text: '', image: null } : m));
+    }
+
+    function setState(localId: string, state: 'sending' | 'failed'): void {
+        messages.value = messages.value.map((m) => (m.id === localId ? { ...m, state } : m));
+    }
+
+    /** 보낸 줄을 서버 메시지로 — 실시간 이벤트로 먼저 왔으면 내 줄만 뺀다 */
+    function settle(localId: string, sent: StockChatMessage): void {
+        const arrived = messages.value.some((m) => m.id === sent.id);
+        messages.value = arrived ? messages.value.filter((m) => m.id !== localId) : messages.value.map((m) => (m.id === localId ? sent : m));
+    }
+
+    /** 서버에서 받은 줄 중 마지막 ID */
+    function lastServerId(): string | null {
+        for (let i = messages.value.length - 1; i >= 0; i--) if (!messages.value[i]!.state) return messages.value[i]!.id;
+        return null;
+    }
+
+    function applySettings(s: StockChatSettings): void {
+        settings.value = s;
+        guestVerifiedUntil.value = s.guestVerifiedUntil ? Date.parse(s.guestVerifiedUntil) : 0;
+        imageUsedAt = s.imageUsedAt.map((at) => Date.parse(at));
+    }
+
+    function applyFirst(res: StockChat): void {
+        messages.value = [...res.items, ...messages.value.filter((m) => m.state)];
+        keep = UtilStock.CHAT_KEEP;
+        stocks.value = res.stocks;
+        online.value = res.online;
+        hasMore.value = res.hasMore;
+        applySettings(res.settings);
     }
 
     async function load(): Promise<void> {
         status.value = 'loading';
+        ensureGuestId();
         try {
-            const res = await api.chat(null);
+            const res = await api.chat();
             if (!alive) return;
-            messages.value = res.items.slice(-UtilStock.CHAT_KEEP);
-            stocks.value = res.stocks;
-            online.value = res.online;
+            applyFirst(res);
             status.value = 'ready';
         } catch (e) {
             if (!alive) return;
@@ -60,65 +216,318 @@ export function useStockChat() {
         }
     }
 
-    async function poll(): Promise<void> {
-        if (polling || status.value !== 'ready' || document.hidden) return;
-        polling = true;
+    /** 이전 메시지 한 쪽 — 위로 끝까지 올렸을 때(보던 위치는 카드가 지킨다) */
+    async function loadOlder(): Promise<void> {
+        const first = messages.value.find((m) => !m.state);
+        if (loadingOlder.value || !hasMore.value || !first || status.value !== 'ready') return;
+        loadingOlder.value = true;
         try {
-            const res = await api.chat(messages.value.at(-1)?.id ?? null);
+            const res = await api.chatBefore(first.id);
             if (!alive) return;
-            stocks.value = res.stocks;
-            online.value = res.online;
-            append(res.items);
-        } catch {
-            // 묻기 실패는 다음 차례에 다시 묻는다(목록은 그대로 둔다)
+            const have = new Set(messages.value.map((m) => m.id));
+            const older = res.items.filter((m) => !have.has(m.id));
+            keep += older.length;
+            messages.value = [...older, ...messages.value];
+            hasMore.value = res.hasMore;
+        } catch (e) {
+            if (alive) showNotice(UtilBoardMessages.of(t, e));
         } finally {
-            polling = false;
+            loadingOlder.value = false;
         }
+    }
+
+    // ── 실시간(SSE 흉내) ──
+
+    /** 다시 붙었을 때 빠진 것 — 너무 많으면 첫 조회를 다시 */
+    async function catchUp(): Promise<void> {
+        const last = lastServerId();
+        if (!last || status.value !== 'ready' || catchingUp) return;
+        catchingUp = true;
+        try {
+            const res = await api.chatAfter(last);
+            if (!alive) return;
+            if (res.hasMore) {
+                const first = await api.chat();
+                if (alive) applyFirst(first);
+                return;
+            }
+            upsert(res.items);
+            hide(res.hiddenIds);
+        } catch {
+            // 다음에 붙을 때 다시 받는다
+        } finally {
+            catchingUp = false;
+        }
+    }
+
+    function onEvent(event: StockChatEvent): void {
+        if (!alive) return;
+        if (event.type === 'message') upsert([event.message]);
+        else if (event.type === 'hidden') hide([event.id]);
+        else online.value = event.online;
+    }
+
+    function disconnect(): void {
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+        unsubscribe?.();
+        unsubscribe = null;
+    }
+
+    function connect(): void {
+        disconnect();
+        if (!started || !alive || document.hidden) return;
+        connection.value = 'reconnecting';
+        unsubscribe = api.chatSubscribe({
+            open: () => {
+                void catchUp().then(() => {
+                    if (alive && unsubscribe) connection.value = 'connected';
+                });
+            },
+            event: onEvent,
+            error: () => {
+                if (!alive) return;
+                connection.value = 'reconnecting';
+                unsubscribe?.();
+                unsubscribe = null;
+                if (reconnectTimer) clearTimeout(reconnectTimer);
+                reconnectTimer = setTimeout(connect, UtilStock.CHAT_RECONNECT_MS);
+            },
+        });
+    }
+
+    /** 창이 가려지면 끊고, 돌아오면 다시 붙어 빠진 것을 받는다 */
+    function onVisibility(): void {
+        if (document.hidden) disconnect();
+        else if (started) connect();
     }
 
     function start(): void {
-        stop();
-        pollTimer = setInterval(() => void poll(), UtilStock.CHAT_POLL_MS);
+        if (started || !import.meta.client) return;
+        started = true;
+        document.addEventListener('visibilitychange', onVisibility);
+        connect();
     }
 
     function stop(): void {
-        if (pollTimer) clearInterval(pollTimer);
-        pollTimer = null;
+        started = false;
+        if (import.meta.client) document.removeEventListener('visibilitychange', onVisibility);
+        disconnect();
     }
 
-    /**
-     * 보내기 — 성공하면 true(부르는 쪽이 입력을 비운다)
-     * @param {string} text - 내용.
-     * @param {string} stockKey - 종목 태그 키(없으면 빈 글자).
-     * @returns {Promise<boolean>} 보냈는가.
-     */
-    async function send(text: string, stockKey: string): Promise<boolean> {
+    // ── 보내기 ──
+
+    function gapMs(): number {
+        return user.value ? UtilStock.CHAT_GAP_MS : UtilStock.CHAT_GUEST_GAP_MS;
+    }
+
+    function tooFast(): boolean {
+        const gap = gapMs();
+        if (Date.now() - lastSentAt >= gap) return false;
+        showNotice(t('stock.chatTooFast', { sec: gap / 1000 }));
+        return true;
+    }
+
+    async function deliver(localId: string): Promise<void> {
+        const request = pending.get(localId);
+        if (!request) return;
         const me = user.value;
-        const body = text.trim();
-        if (!me || !body || sending.value) return false;
-        if (Date.now() - lastSentAt < UtilStock.CHAT_GAP_MS) {
-            showNotice(t('stock.chatTooFast'));
-            return false;
-        }
         sending.value = true;
+        setState(localId, 'sending');
         try {
-            const sent = await api.chatSend({ text: body.slice(0, UtilStock.CHAT_MAX), stockKey: stockKey || null }, { nickname: me.nickname, level: me.level ?? 1 });
+            const res = await api.chatSend({ ...request }, me ? { nickname: me.nickname, level: me.level ?? 1 } : null);
+            if (!alive) return;
             lastSentAt = Date.now();
-            append([sent]);
-            return true;
+            pending.delete(localId);
+            if (res.guestVerifiedUntil) guestVerifiedUntil.value = Date.parse(res.guestVerifiedUntil);
+            settle(localId, res.message);
         } catch (e) {
-            showNotice(e instanceof ApiError && e.code === 'CHAT_TOO_FAST' ? t('stock.chatTooFast') : UtilBoardMessages.of(t, e));
-            return false;
+            if (!alive) return;
+            if (e instanceof ApiError && e.code === 'CAPTCHA_REQUIRED') guestVerifiedUntil.value = 0;
+            setState(localId, 'failed');
+            showNotice(e instanceof ApiError && e.code === 'CHAT_TOO_FAST' ? t('stock.chatTooFast', { sec: gapMs() / 1000 }) : UtilBoardMessages.of(t, e));
         } finally {
             sending.value = false;
         }
+    }
+
+    /**
+     * 보내기 — 화면 규칙을 통과하면 「보내는 중」 줄을 붙이고 true(부르는 쪽이 입력을 비운다). 막히면 안내를 띄우고 false.
+     * @param {string} html - 입력 칸 HTML(여기서 허용 목록으로 다시 정리한다).
+     * @param {string} stockKey - 종목 태그 키(없으면 빈 글자).
+     * @param {string} captchaToken - 비회원 자동입력 방지 토큰(필요 없으면 빈 글자).
+     * @returns {Promise<boolean>} 보내기 시작했는가.
+     */
+    async function send(html: string, stockKey: string, captchaToken: string): Promise<boolean> {
+        if (sending.value || status.value !== 'ready') return false;
+        const me = user.value;
+        if (!me && !guestWrite.value) return false;
+        const runs = UtilStockChat.runs(html);
+        const text = UtilStockChat.plain(runs);
+        const att = attachment.value;
+        if (att?.state === 'uploading') {
+            showNotice(t('stock.chatImageUploading'));
+            return false;
+        }
+        const image = att?.state === 'ready' ? att.image : null;
+        if (!text && !image) return false;
+        if (UtilStockChat.length(text) > UtilStock.CHAT_MAX) {
+            showNotice(t('stock.chatTooLong', { max: UtilStock.CHAT_MAX }));
+            return false;
+        }
+        if (UtilStockChat.hasLink(text)) {
+            showNotice(t('stock.chatLink'));
+            return false;
+        }
+        if (tooFast()) return false;
+        const askCaptcha = !me && needCaptcha.value;
+        if (askCaptcha && !captchaToken) {
+            showNotice(UtilPostMessages.guestCaptcha(t, 'PENDING'));
+            return false;
+        }
+        const request: StockChatSendRequest = {
+            html: UtilStockChat.toHtml(runs),
+            stockKey: stockKey || null,
+            imageId: image?.id ?? null,
+            guestId: me ? null : guestId.value,
+            captchaToken: askCaptcha ? captchaToken : null,
+        };
+        localSeq++;
+        const localId = `local-${localSeq}`;
+        const line: StockChatLine = {
+            id: localId,
+            nickname: me?.nickname ?? '',
+            level: me ? (me.level ?? 1) : null,
+            guestCode: me ? null : guestCode.value,
+            stock: stocks.value.find((s) => s.key === stockKey) ?? null,
+            html: request.html,
+            text,
+            image: image ? { url: image.url, width: image.width, height: image.height } : null,
+            createdAt: new Date().toISOString(),
+            mine: true,
+            hidden: false,
+            state: 'sending',
+        };
+        messages.value = [...messages.value, line];
+        pending.set(localId, request);
+        if (att) {
+            URL.revokeObjectURL(att.previewUrl);
+            attachment.value = null;
+        }
+        void deliver(localId);
+        return true;
+    }
+
+    /**
+     * 실패한 줄 다시 보내기 — 비회원 자동입력 방지가 다시 필요하면 새 토큰을 싣는다.
+     * @param {string} localId - 그 줄 ID.
+     * @param {string} captchaToken - 새 토큰(필요 없으면 빈 글자).
+     */
+    async function resend(localId: string, captchaToken: string): Promise<void> {
+        const request = pending.get(localId);
+        if (!request || sending.value || tooFast()) return;
+        if (!user.value && needCaptcha.value) {
+            if (!captchaToken) {
+                showNotice(UtilPostMessages.guestCaptcha(t, 'PENDING'));
+                return;
+            }
+            request.captchaToken = captchaToken;
+        } else request.captchaToken = null;
+        await deliver(localId);
+    }
+
+    // ── 이미지(회원) ──
+
+    function imageProblem(reason: ImageProblem): string {
+        if (reason === 'FORMAT') return t('stock.chatImageFormat');
+        if (reason === 'SIZE') return t('stock.chatImageTooBig', { mb: UtilStock.CHAT_IMAGE_MAX_BYTES / 1024 / 1024 });
+        if (reason === 'DIMENSION') return t('stock.chatImageTooLarge', { side: UtilStock.CHAT_IMAGE_MAX_SIDE.toLocaleString('en-US'), mp: (UtilStock.CHAT_IMAGE_MAX_PIXELS / 10_000).toLocaleString('en-US'), megapixels: UtilStock.CHAT_IMAGE_MAX_PIXELS / 1_000_000 });
+        return t('stock.chatImageBroken');
+    }
+
+    /**
+     * 붙여 넣은 이미지 올리기 — 검사 · 줄이기 · 한도 확인 뒤 올려 입력 줄 위에 붙인다.
+     * @param {File} file - 클립보드 파일.
+     */
+    async function attachImage(file: File): Promise<void> {
+        if (!user.value) {
+            showNotice(t('stock.chatImageLogin'));
+            return;
+        }
+        if (attachment.value) {
+            showNotice(t('stock.chatImageOne'));
+            return;
+        }
+        const limit = settings.value?.imageLimit;
+        const wait = limit ? UtilStockChat.imageWaitMs(imageUsedAt, limit, Date.now()) : 0;
+        if (limit && wait > 0) {
+            showNotice(UtilStockMessages.chatImageLimit(t, limit.windowMinutes, limit.count, wait));
+            return;
+        }
+        attachSeq++;
+        const my = attachSeq;
+        const prepared = await prepareImage(file);
+        if (!alive || my !== attachSeq) return;
+        if (!prepared.ok) {
+            showNotice(imageProblem(prepared.reason));
+            return;
+        }
+        const previewUrl = URL.createObjectURL(prepared.blob);
+        attachment.value = { state: 'uploading', previewUrl };
+        try {
+            const image = await api.chatImage(prepared.blob, { width: prepared.width, height: prepared.height });
+            if (!alive || my !== attachSeq) return;
+            imageUsedAt.push(Date.now());
+            attachment.value = { state: 'ready', previewUrl, image };
+        } catch (e) {
+            if (!alive || my !== attachSeq) return;
+            URL.revokeObjectURL(previewUrl);
+            attachment.value = null;
+            if (e instanceof ApiError && e.code === 'CHAT_IMAGE_LIMIT' && limit) showNotice(UtilStockMessages.chatImageLimit(t, limit.windowMinutes, limit.count, (e.retryAfterSeconds ?? 60) * 1000));
+            else showNotice(t('stock.chatImageFailed'));
+        }
+    }
+
+    /** 붙인 이미지 빼기(올리는 중이면 그 결과도 버린다) */
+    function removeImage(): void {
+        attachSeq++;
+        const att = attachment.value;
+        if (att) URL.revokeObjectURL(att.previewUrl);
+        attachment.value = null;
     }
 
     onBeforeUnmount(() => {
         alive = false;
         stop();
         if (noticeTimer) clearTimeout(noticeTimer);
+        const att = attachment.value;
+        if (att) URL.revokeObjectURL(att.previewUrl);
     });
 
-    return { messages, stocks, online, status, errorMessage, sending, notice, load, start, stop, send };
+    return {
+        messages,
+        stocks,
+        online,
+        status,
+        errorMessage,
+        connection,
+        hasMore,
+        loadingOlder,
+        settings,
+        guestWrite,
+        guestCode,
+        needCaptcha,
+        sending,
+        notice,
+        attachment,
+        load,
+        loadOlder,
+        start,
+        stop,
+        send,
+        resend,
+        attachImage,
+        removeImage,
+        showNotice,
+    };
 }

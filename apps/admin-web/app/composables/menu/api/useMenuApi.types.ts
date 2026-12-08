@@ -140,6 +140,16 @@ export interface MenuItemDto extends MenuNodeBase {
      * 최상위 항목만(폴더·폴더 안 항목은 400 `logoOrder`), 묶음당 5개까지(넘으면 400). 서버가 (logoOrder, 트리 차례)로 1..n 으로 다시 매겨 저장한다. 옛 응답이면 없음 = null
      */
     logoOrder: number | null;
+    /**
+     * 점 색(서버 `menu_nodes.dot_color`, shared V303) — 게시판이 아닌 항목(사이트 화면 · 외부 링크)의 이름 앞 점(●) 색. null = 점 없음.
+     * 값 규칙은 `textColor` 와 같다(13색 키 · `#RRGGBB`, 틀리면 400 `dotColor`). 게시판 항목은 공개 메뉴가 게시판 표시색을 먼저 쓰므로 화면은 null 로 보낸다. 옛 응답이면 없음 = null
+     */
+    dotColor?: string | null;
+    /**
+     * 이름 앞 아이콘(서버 `menu_nodes.icon` — 사용자 2026-12-08 「멘탈회복센터는 하트비트」) — 정해진 Tabler 선 아이콘 이름(`MENU_ICONS`, 서버 `MenuItemIcons`)만, 있으면 공개 메뉴가 점(●) 대신 그린다(색은 점과 같은 색).
+     * 목록 밖이면 400 `icon`. 옛 응답이면 없음 = null
+     */
+    icon?: string | null;
 }
 
 /**

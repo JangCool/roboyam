@@ -7,8 +7,10 @@
 </template>
 
 <script setup lang="ts">
-/** 이 부품이 그릴 수 있는 Tabler 이름 — 하단 탭·메뉴 바로 가기(`UtilMenu.itemIcon` 의 `tabler:<이름>`) */
-export type TablerIconName = 'flame' | 'speakerphone' | 'rosette-discount' | 'building-store' | 'news' | 'shopping-bag' | 'package';
+import type { MenuIconName } from '~/utils/util-menu';
+
+/** 이 부품이 그릴 수 있는 Tabler 이름 — 하단 탭·메뉴 바로 가기(`UtilMenu.itemIcon` 의 `tabler:<이름>`) · 메뉴 항목 아이콘(`MenuIconName` — 운영자가 점 대신 고른 아이콘) */
+export type TablerIconName = 'flame' | 'speakerphone' | 'rosette-discount' | 'building-store' | 'news' | 'shopping-bag' | 'package' | MenuIconName;
 
 interface Props {
     name: TablerIconName;
@@ -50,5 +52,20 @@ const PATHS: Readonly<Record<TablerIconName, ReadonlyArray<{ d: string; fill?: s
         { d: 'M9 11v-5a3 3 0 0 1 6 0v5' },
     ],
     package: [{ d: 'M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5' }, { d: 'M12 12l8 -4.5' }, { d: 'M12 12l0 9' }, { d: 'M12 12l-8 -4.5' }, { d: 'M16 5.25l-8 4.5' }],
+    // 메뉴 항목 아이콘(운영자 「아이콘」 — 이름 앞 점 대신, 서버 `MenuItemIcons` 와 같은 목록 · flame 은 위에)
+    'cloud-rain': [{ d: 'M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7' }, { d: 'M11 13v2m0 3v2m4 -5v2m0 3v2' }],
+    'droplet': [{ d: 'M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546' }],
+    'umbrella': [{ d: 'M4 12a8 8 0 0 1 16 0l-16 0' }, { d: 'M12 12v6a2 2 0 0 0 4 0' }],
+    'star': [{ d: 'M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245' }],
+    'heart': [{ d: 'M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572' }],
+    'heartbeat': [{ d: 'M19.5 13.572l-7.5 7.428l-2.896 -2.868m-6.117 -8.104a5 5 0 0 1 9.013 -3.022a5 5 0 1 1 7.5 6.572' }, { d: 'M3 13h2l2 3l2 -6l1 3h3' }],
+    'bolt': [{ d: 'M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11' }],
+    'sparkles': [{ d: 'M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6' }],
+    'gift': [{ d: 'M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2' }, { d: 'M12 8l0 13' }, { d: 'M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7' }, { d: 'M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5' }],
+    'crown': [{ d: 'M12 6l4 6l5 -4l-2 10h-14l-2 -10l5 4l4 -6' }],
+    'trophy': [{ d: 'M8 21l8 0' }, { d: 'M12 17l0 4' }, { d: 'M7 4l10 0' }, { d: 'M17 4v8a5 5 0 0 1 -10 0v-8' }, { d: 'M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0' }, { d: 'M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0' }],
+    'leaf': [{ d: 'M5 21c.5 -4.5 2.5 -8 7 -10' }, { d: 'M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0' }],
+    'trending-up': [{ d: 'M3 17l6 -6l4 4l8 -8' }, { d: 'M14 7l7 0l0 7' }],
+    'presentation-analytics': [{ d: 'M9 12v-4' }, { d: 'M15 12v-2' }, { d: 'M12 12v-1' }, { d: 'M3 4h18' }, { d: 'M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-10' }, { d: 'M12 16v4' }, { d: 'M9 20h6' }],
 };
 </script>

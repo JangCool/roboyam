@@ -21,9 +21,11 @@ import tools.jackson.databind.JsonNode;
  * @param nameArt     이름 그림 {@code {d, w, h, em, sw}} — {@code LOGO} 면 필수(400 {@code nameArt}·{@code nameArt.d} 등), {@code TEXT} 면 버린다
  * @param logoOrder   로고 옆 메뉴 순서(V291) — null·빠짐 = 로고 옆 아님, 1 이상 = 로고 옆. 최상위 항목만(폴더·폴더 안 항목은 400 {@code logoOrder}), 묶음당
  *                    5개까지(넘으면 400 {@code nodes}). 빈 번호·같은 번호도 받아 (logoOrder, 트리 차례)로 1..n 으로 다시 매겨 저장한다
+ * @param icon        아이콘(V306, 항목만) — null·빈 값 = 없음, {@code MenuItemIcons.ALL} 의 이름(대소문자 무관). 그 밖 400 {@code icon}. 폴더는 무시한다
+ * @param dotColor    점 색(V303, 항목만) — null·빈 값 = 없음, 값 규칙은 {@code textColor} 와 같다(소문자는 대문자로). 그 밖 400 {@code dotColor}. 폴더는 무시한다
  */
 public record MenuNodeRequest(String id, String kind, String label, String nameEn, Boolean visible, String audience, String minGrade, Boolean collapsible,
                               Boolean collapsed, Boolean autoAdd, List<MenuNodeRequest> children, String targetType, String targetId, String targetKey,
                               JsonNode settings, Boolean mobileTab, String divider, String linkClick, Boolean shortcut,
-                              String textColor, Boolean bold, String badge, String nameStyle, MenuNameArt nameArt, Integer logoOrder) {
+                              String textColor, Boolean bold, String badge, String nameStyle, MenuNameArt nameArt, Integer logoOrder, String dotColor, String icon) {
 }

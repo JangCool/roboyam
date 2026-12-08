@@ -10,6 +10,7 @@ import com.community.stock.dto.response.StockEventListView;
 import com.community.stock.dto.response.StockIssueView;
 import com.community.stock.dto.response.StockNightView;
 import com.community.stock.dto.response.StockDisclosureListView;
+import com.community.stock.dto.response.StockDisclosurePageView;
 import com.community.stock.dto.response.StockSentimentView;
 import com.community.stock.dto.response.StockRestListView;
 import com.community.stock.dto.response.StockSeriesView;
@@ -101,6 +102,12 @@ public class StockController {
         return noStore(night.night());
     }
 
+    /** 코스피200 주간 추정(응답 모양은 야간과 같다) — 값이 없으면 {@code data: null} */
+    @GetMapping("/day")
+    public ResponseEntity<ApiResponse<StockNightView>> day() {
+        return noStore(night.day());
+    }
+
     @GetMapping("/issue")
     public ResponseEntity<ApiResponse<StockIssueView>> issue() {
         return noStore(night.issue());
@@ -115,6 +122,13 @@ public class StockController {
     @GetMapping("/disclosures")
     public ResponseEntity<ApiResponse<StockDisclosureListView>> disclosures(@RequestParam(required = false) String size) {
         return noStore(disclosures.disclosures(size(size)));
+    }
+
+    /** 공시 전체 목록 — {@code kind} 종류(비면 전체) · {@code before} 앞 쪽의 {@code nextBefore} · {@code size} 기본 20 · 최대 50(숫자가 아니면 기본) */
+    @GetMapping("/disclosures/list")
+    public ResponseEntity<ApiResponse<StockDisclosurePageView>> disclosureList(@RequestParam(required = false) String kind, @RequestParam(required = false) String before,
+                                                                               @RequestParam(required = false) String size) {
+        return noStore(disclosures.list(kind, before, size(size)));
     }
 
     @GetMapping("/events")
