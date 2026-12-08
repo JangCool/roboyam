@@ -11,6 +11,7 @@ import com.community.stock.client.StockFetchException;
 import com.community.stock.dto.StockAdminView;
 import com.community.stock.entity.StockEventEntity;
 import com.community.stock.entity.StockEventImportance;
+import com.community.stock.entity.StockEventSource;
 import com.community.stock.entity.StockItemEntity;
 import com.community.stock.entity.StockQuoteEntity;
 import com.community.stock.entity.StockRestAccess;
@@ -270,21 +271,33 @@ public class StockAdminService {
 
     @Transactional
     public StockAdminView.Event updateEvent(long id, StockAdminView.EventRequest body, long operatorId, String ip) {
-        StockEventEntity e = events.findById(id).orElseThrow(StockAdminService::eventNotFound);
+        StockEventEntity e = events.findById(id).filter(row -> !row.isHidden()).orElseThrow(StockAdminService::eventNotFound);
         EventInput in = eventInput(body);
+        // 자동 채우기 줄(AUTO)을 고치면 운영자 줄(OPERATOR)이 된다 — 배치(stock-event-sync)가 다시 덮지 않는다(source_key 는 남아 같은 일정을 다시 넣지도 않는다)
+        StockEventSource before = e.getSource();
         e.change(in.date, in.at, in.title, in.country, in.importance, clocks.getIfUnique(Clock::systemUTC).instant());
         events.update(e);
-        audit.record(AuditEvent.byOperator(operatorId, ip, AuditActions.STOCK_EVENT_UPDATE, AuditResult.SUCCESS).target(AUDIT_TARGET, "event:" + id)
-                .with("date", in.date.toString()).with("title", in.title));
+        AuditEvent updated = AuditEvent.byOperator(operatorId, ip, AuditActions.STOCK_EVENT_UPDATE, AuditResult.SUCCESS).target(AUDIT_TARGET, "event:" + id)
+                .with("date", in.date.toString()).with("title", in.title);
+        if (before == StockEventSource.AUTO) {
+            updated = updated.with("source", "AUTO → OPERATOR");
+        }
+        audit.record(updated);
         return StockAdminView.Event.of(e);
     }
 
     @Transactional
     public void deleteEvent(long id, long operatorId, String ip) {
-        StockEventEntity e = events.findById(id).orElseThrow(StockAdminService::eventNotFound);
-        events.delete(e);
+        StockEventEntity e = events.findById(id).filter(row -> !row.isHidden()).orElseThrow(StockAdminService::eventNotFound);
+        // 출처 키가 있는 줄(배치가 넣은 줄)은 지우면 다음 배치가 다시 넣으므로 숨긴다(V313). 운영자가 처음 넣은 줄은 실제로 지운다.
+        boolean hide = e.getSourceKey() != null;
+        if (hide) {
+            e.hide(clocks.getIfUnique(Clock::systemUTC).instant());
+        } else {
+            events.delete(e);
+        }
         audit.record(AuditEvent.byOperator(operatorId, ip, AuditActions.STOCK_EVENT_DELETE, AuditResult.SUCCESS).target(AUDIT_TARGET, "event:" + id)
-                .with("date", e.getEventDate().toString()).with("title", e.getTitle()));
+                .with("date", e.getEventDate().toString()).with("title", e.getTitle()).with("hidden", String.valueOf(hide)));
     }
 
     private record EventInput(LocalDate date, Instant at, String title, String country, StockEventImportance importance) {

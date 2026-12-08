@@ -29,24 +29,30 @@
             </NuxtLink>
         </div>
 
-        <div v-if="status === 'loading'" role="status" :aria-label="t('stock.postsLoading')">
-            <div v-for="n in 5" :key="n" class="border-t border-hairline py-2.5 first:border-t-0" aria-hidden="true">
-                <div class="h-3.5 animate-pulse rounded bg-surface-100 dark:bg-surface-800" :class="n % 2 ? 'w-11/12' : 'w-2/3'" />
+        <div :class="fixedBox ? ['flex flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin]', fixedBox.cls] : ''" :style="fixedBox?.style" data-testid="stock-posts-body">
+            <div v-if="status === 'loading'" role="status" :aria-label="t('stock.postsLoading')" :class="fixedBox ? columnsClass : ''">
+                <div v-for="n in rows || 5" :key="n" class="border-t border-hairline py-2.5 first:border-t-0" :class="fixedBox ? secondRowClass : ''" aria-hidden="true">
+                    <div class="h-3.5 animate-pulse rounded bg-surface-100 dark:bg-surface-800" :class="n % 2 ? 'w-11/12' : 'w-2/3'" />
+                </div>
             </div>
+            <div v-else-if="status === 'error'" :class="fixedBox ? 'flex flex-1 flex-col justify-center' : ''">
+                <ErrorState :title="t('stock.postsLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
+            </div>
+            <div v-else-if="posts.length === 0" :class="fixedBox ? 'flex flex-1 flex-col justify-center' : ''">
+                <EmptyState :title="emptyTitle || t('stock.postsEmpty')" icon="pi pi-file" />
+            </div>
+            <ul v-else class="m-0 list-none p-0" :class="[columnsClass, narrowXl ? 'stock-posts-narrow' : '']">
+                <li v-for="row in posts" :key="row.id" class="border-t border-hairline first:border-t-0" :class="secondRowClass">
+                    <FoldedRow :reason="overrides.blockedOf(row.author.memberId, row.blocked)" kind="post" class="py-2 text-sm" hide-class="pb-2">
+                        <NuxtLink :to="`/posts/${row.id}`" class="group flex min-w-0 items-center gap-2 py-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" data-testid="stock-post-row">
+                            <span v-if="showBoard && boardOf(row)" class="shrink-0 whitespace-nowrap text-xs text-muted-color" data-testid="stock-post-board">{{ boardOf(row) }}</span>
+                            <span class="min-w-0 flex-1 group-hover:underline"><PostRowTitle :row="row" :new-post-hours="display.newPostHours" :show-prefix="showPrefix" chips truncate /></span>
+                            <PostListDate v-if="showDate" :iso="row.createdAt" :mode="display.dateDisplay" class="shrink-0 text-xs tabular-nums text-muted-color" />
+                        </NuxtLink>
+                    </FoldedRow>
+                </li>
+            </ul>
         </div>
-        <ErrorState v-else-if="status === 'error'" :title="t('stock.postsLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
-        <EmptyState v-else-if="posts.length === 0" :title="emptyTitle || t('stock.postsEmpty')" icon="pi pi-file" />
-        <ul v-else class="m-0 list-none p-0" :class="[columnsClass, narrowXl ? 'stock-posts-narrow' : '']">
-            <li v-for="row in posts" :key="row.id" class="border-t border-hairline first:border-t-0" :class="secondRowClass">
-                <FoldedRow :reason="overrides.blockedOf(row.author.memberId, row.blocked)" kind="post" class="py-2 text-sm" hide-class="pb-2">
-                    <NuxtLink :to="`/posts/${row.id}`" class="group flex min-w-0 items-center gap-2 py-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" data-testid="stock-post-row">
-                        <span v-if="showBoard && boardOf(row)" class="shrink-0 whitespace-nowrap text-xs text-muted-color" data-testid="stock-post-board">{{ boardOf(row) }}</span>
-                        <span class="min-w-0 flex-1 group-hover:underline"><PostRowTitle :row="row" :new-post-hours="display.newPostHours" :show-prefix="showPrefix" chips truncate /></span>
-                        <PostListDate v-if="showDate" :iso="row.createdAt" :mode="display.dateDisplay" class="shrink-0 text-xs tabular-nums text-muted-color" />
-                    </NuxtLink>
-                </FoldedRow>
-            </li>
-        </ul>
     </section>
 </template>
 
@@ -83,9 +89,11 @@ interface Props {
     emptyTitle?: string;
     /** 줄 앞에 게시판 이름을 보인다(게시판이 섞인 줄) */
     showBoard?: boolean;
+    /** 몸통 높이를 이 줄 수에 맞춰 고정한다(두 열이면 그 반) — 글이 적거나 없어도 같은 높이, 넘치면 안에서 스크롤. 0 이면 내용만큼 */
+    rows?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), { icon: 'pi pi-list', errorMessage: '', testid: 'stock-posts', tabs: () => [], activeTab: '', tabsLabel: '', columns: 1, narrowXl: false, showPrefix: true, showDate: true, emptyTitle: '', showBoard: false });
+const props = withDefaults(defineProps<Props>(), { icon: 'pi pi-list', errorMessage: '', testid: 'stock-posts', tabs: () => [], activeTab: '', tabsLabel: '', columns: 1, narrowXl: false, showPrefix: true, showDate: true, emptyTitle: '', showBoard: false, rows: 0 });
 
 const emit = defineEmits<{ retry: []; tab: [key: string] }>();
 
@@ -106,6 +114,16 @@ function boardOf(row: PostRow): string {
 const columnsClass = computed(() => {
     if (props.columns !== 2) return '';
     return props.narrowXl ? 'lg:max-xl:grid lg:max-xl:grid-cols-2 lg:max-xl:gap-x-6' : 'lg:grid lg:grid-cols-2 lg:gap-x-6';
+});
+/** 줄 하나의 높이(위 선 1px 빼고) — 글 줄(`py-2` + `text-sm`)·불러오는 중 줄과 같다 */
+const ROW_REM = 2.25;
+/** 고정 높이 몸통 — 한 열은 `rows` 줄, 두 열(lg 이상 · 좁은 열이면 lg ~ xl)은 그 반의 높이 */
+const fixedBox = computed(() => {
+    if (!props.rows) return null;
+    const h = (n: number) => `calc(${n * ROW_REM}rem + ${Math.max(n - 1, 0)}px)`;
+    const style = { '--rows-h': h(props.rows), '--rows-h2': h(Math.ceil(props.rows / 2)) };
+    if (props.columns !== 2) return { style, cls: 'h-[var(--rows-h)]' };
+    return { style, cls: props.narrowXl ? 'h-[var(--rows-h)] lg:max-xl:h-[var(--rows-h2)]' : 'h-[var(--rows-h)] lg:h-[var(--rows-h2)]' };
 });
 /** 두 열일 때 둘째 줄(오른쪽 열 첫 줄)도 위 선을 뺀다 */
 const secondRowClass = computed(() => {

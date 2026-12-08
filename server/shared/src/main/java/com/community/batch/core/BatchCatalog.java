@@ -400,7 +400,14 @@ public enum BatchCatalog implements BatchDefinition {
      * 주식 페이지 공시 소식 — DART 오픈API 공시검색(무료 인증키 — 관리자 화면에서 넣어 암호화해 stock_settings 에 둔다, 없으면 아무것도 부르지 않는다)에서 유가·코스닥 「주요」 공시를 받고 7일 지난 줄을 지운다
      * (Java 배치 {@code StockDisclosureJob}, stock-page-contract 「공시 소식」). 10분마다 — 07:00~20:00(한국) 밖에서는 수집기가 한 시간에 한 번만 받는다.
      */
-    STOCK_DISCLOSURE("stock-disclosure", BatchCategory.SYSTEM, BatchSource.JAVA, "0 */10 * * * *", true);
+    STOCK_DISCLOSURE("stock-disclosure", BatchCategory.SYSTEM, BatchSource.JAVA, "0 */10 * * * *", true),
+
+    /**
+     * 주식 페이지 경제 일정 자동 채우기 — 공식 일정 페이지(FOMC · BEA PCE · ECB · 일본은행 · 한국은행 금통위, 키 없는 공개 HTML)와 규칙 계산(한국 증시 휴장 · 코스피200 동시만기 ·
+     * 뉴욕증시 휴장·조기폐장)으로 올해·내년 일정을 {@code stock_events} 에 자동 줄(AUTO)로 넣고 고친다 — 운영자·씨앗 줄은 건드리지 않는다(Java 배치 {@code StockEventSyncJob},
+     * 사용자 지시 2026-12-08). 출처마다 실패해도 나머지는 계속. 기본 <b>매일 05:20</b> KST. 늦어도 일정이 늦게 보일 뿐이라 정리(SYSTEM) 분류.
+     */
+    STOCK_EVENT_SYNC("stock-event-sync", BatchCategory.SYSTEM, BatchSource.JAVA, "0 20 5 * * *", true);
 
     private static final Pattern PROCEDURE_NAME = Pattern.compile("[a-z][a-z0-9_]{0,62}");
 

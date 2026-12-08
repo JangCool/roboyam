@@ -257,7 +257,12 @@
                             <Column :header="t('stock.colCountry')" style="width: 6rem">
                                 <template #body="{ data }">{{ data.country }}</template>
                             </Column>
-                            <Column :header="t('stock.colTitle')" field="title" style="min-width: 14rem" />
+                            <Column :header="t('stock.colTitle')" style="min-width: 14rem">
+                                <template #body="{ data }">
+                                    {{ data.title }}
+                                    <Tag v-if="data.source === 'AUTO'" class="stock-tag ml-1.5" severity="info" :value="t('stock.sourceAuto')" v-tooltip.top="t('stock.sourceAutoHelp')" />
+                                </template>
+                            </Column>
                             <Column :header="t('stock.colImportance')" style="width: 8rem">
                                 <template #body="{ data }">
                                     <Tag class="stock-tag" :value="t(`stock.importance.${data.importance}`)" :severity="IMPORTANCE_SEVERITY[data.importance as StockEventImportance]" />
@@ -681,7 +686,7 @@ async function saveEvent(): Promise<void> {
 
 async function removeEvent(event: StockEvent): Promise<void> {
     if (!canManage.value || working.value) return;
-    const ok = await confirm({ title: t('stock.eventRemoveTitle'), message: t('stock.eventRemoveMessage', { date: time.value.serviceDate(event.date), title: event.title }), confirmLabel: t('stock.eventRemove'), tone: 'danger' });
+    const ok = await confirm({ title: t('stock.eventRemoveTitle'), message: t(event.source === 'AUTO' ? 'stock.eventRemoveAutoMessage' : 'stock.eventRemoveMessage', { date: time.value.serviceDate(event.date), title: event.title }), confirmLabel: t('stock.eventRemove'), tone: 'danger' });
     if (!ok || working.value) return;
     working.value = `remove:${event.id}`;
     try {

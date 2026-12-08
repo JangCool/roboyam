@@ -283,6 +283,7 @@
                     :more-to="boardLink"
                     :more-label="t('stock.toBoard')"
                     :columns="2"
+                    :rows="UtilStock.POPULAR_SIZE"
                     :show-prefix="false"
                     show-board
                     narrow-xl
@@ -320,6 +321,7 @@
 </template>
 
 <script setup lang="ts">
+import UtilTime from '#layers/display-time/utils/util-time';
 import type { PostFeedRow, PostRow } from '~/composables/board/api/usePostApi.types';
 import type {
     StockBoard,
@@ -632,7 +634,8 @@ const eventsError = ref('');
 async function loadEvents(): Promise<void> {
     eventsStatus.value = 'loading';
     try {
-        events.value = (await api.events()).items;
+        const today = UtilTime.serviceDayOf(Date.now());
+        events.value = (await api.events(today ? UtilStock.eventWeeks(today) : undefined)).items;
         eventsStatus.value = 'ready';
     } catch (e) {
         eventsError.value = messageOf(e);
@@ -761,7 +764,7 @@ const popularError = ref('');
 async function loadPopular(): Promise<void> {
     popularStatus.value = 'loading';
     try {
-        popular.value = await api.popular(UtilStock.POST_SIZE);
+        popular.value = await api.popular(UtilStock.POPULAR_SIZE);
         popularStatus.value = 'ready';
     } catch (e) {
         popularError.value = messageOf(e);

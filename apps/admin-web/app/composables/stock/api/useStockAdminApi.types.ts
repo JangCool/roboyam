@@ -84,6 +84,8 @@ export interface StockEvent {
     /** 두 글자 나라 코드(KR·US …) */
     country: string;
     importance: StockEventImportance;
+    /** 누가 관리하나 — OPERATOR(운영자 입력·씨앗) · AUTO(배치 `stock-event-sync` 가 공식 출처에서 받은 줄, 고치면 OPERATOR 가 된다) */
+    source: 'OPERATOR' | 'AUTO';
 }
 
 /** `POST /api/admin/stock/events` · `PUT /api/admin/stock/events/{id}` 본문 — `at` 은 비우면 시각 미정 */
