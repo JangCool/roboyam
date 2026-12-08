@@ -449,6 +449,29 @@ export default class UtilStock {
     }
 
     /**
+     * 모바일 「지금」 목록에서 접어 둔 채 보일 항목(사용자 2026-12-08 — 나머지는 「더보기」)
+     *   · 국내 정규장(해외 추정가 묶음 `OPEN`) — 해외 추정가 전부 + 코인 전부
+     *   · 미국 정규장(미국 묶음 `OPEN`) — 미국 주식 전부 + 코인 전부
+     *   · 그 밖(국내 장 끝난 뒤 · 미국 프리장 · 새벽 · 주말) — 묶음마다 대표 하나(코스피200 · S&P 500 · 비트코인 — 첫 지수/코인 줄)
+     * @param {StockBoardGroup[]} groups - 묶음.
+     * @returns {Set<string>} 보일 항목 키.
+     */
+    static mobileKeep(groups: StockBoardGroup[]): Set<string> {
+        const by = (key: StockBoardGroup['key']) => groups.find((g) => g.key === key);
+        const kr = by('ESTIMATE');
+        const us = by('US');
+        const coin = by('COIN');
+        const all = (g?: StockBoardGroup) => g?.items.map((q) => q.key) ?? [];
+        const lead = (g?: StockBoardGroup) => {
+            const q = g?.items.find((i) => i.type === 'INDEX' || i.type === 'COIN') ?? g?.items[0];
+            return q ? [q.key] : [];
+        };
+        if (kr?.session === 'OPEN') return new Set([...all(kr), ...all(coin)]);
+        if (us?.session === 'OPEN') return new Set([...all(us), ...all(coin)]);
+        return new Set([...lead(kr), ...lead(us), ...lead(coin)]);
+    }
+
+    /**
      * 묶음들 → 시세 목록 덩어리(묶음마다 한 덩어리)
      * @param {StockBoardGroup[]} groups - 묶음.
      * @returns {StockQuoteSection[]} 덩어리.

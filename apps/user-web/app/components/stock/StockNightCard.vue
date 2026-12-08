@@ -97,7 +97,8 @@
                         <span v-for="r in cur.ranges" :key="`d${r.step}`">▼{{ r.step }} <b class="font-bold">{{ UtilStock.value(r.down, 2) }}</b></span>
                     </span>
                 </div>
-                <p class="m-0 mt-1.5 text-[0.6875rem] text-muted-color">{{ t(isDay ? 'stock.daySource' : 'stock.nightSource') }}</p>
+                <!-- 출처 한 줄(사용자 2026-12-08 「설명글이 장황해, 1줄로」 — 좁으면 말줄임) -->
+                <p class="m-0 mt-1.5 truncate text-[0.6875rem] text-muted-color">{{ t(isDay ? 'stock.daySource' : 'stock.nightSource') }}</p>
             </template>
         </div>
     </section>

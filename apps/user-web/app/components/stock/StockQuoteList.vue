@@ -8,7 +8,12 @@
         등락 색은 오름 빨강 · 내림 파랑(`price-up`·`price-down`, 늘 부호와 함께). 숫자는 고정 폭 숫자(tabular-nums).
     -->
     <div class="min-w-0">
-        <section v-for="section in sections" :key="section.key" :aria-labelledby="`${uid}-${section.key}`" class="pt-2 first:pt-0" :data-testid="`stock-group-${section.key}`">
+        <section
+            v-for="section in sections"
+            :key="section.key"
+            :aria-labelledby="`${uid}-${section.key}`"
+            class="pt-2 first:pt-0"
+            :class="folded && !section.rows.some((r) => mobileKeep!.has(r.quote.key)) ? 'max-md:hidden' : ''" :data-testid="`stock-group-${section.key}`">
             <div class="flex items-baseline justify-between gap-2 px-1 pb-1 pt-1.5 text-xs">
                 <h2 :id="`${uid}-${section.key}`" class="m-0 text-xs font-bold text-muted-color">{{ section.group ? t(`stock.group.${section.group.key}`) : t('stock.watchTitle') }}</h2>
                 <span v-if="section.group" class="inline-flex items-center gap-1 tabular-nums" :class="noteClass(section.group)" :data-testid="`stock-group-note-${section.key}`">
@@ -18,7 +23,7 @@
                 <span v-else class="tabular-nums text-muted-color">{{ t('stock.watchCount', { n: section.rows.length, max: UtilStock.WATCH_LIMIT }) }}</span>
             </div>
             <ul class="m-0 list-none p-0">
-                <li v-for="{ quote, group } in section.rows" :key="quote.key" class="flex items-center">
+                <li v-for="{ quote, group } in section.rows" :key="quote.key" class="flex items-center" :class="folded && !mobileKeep!.has(quote.key) ? 'max-md:hidden' : ''">
                     <button
                         type="button"
                         class="relative flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg py-1.5 pl-2 pr-1 text-left hover:bg-surface-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary dark:hover:bg-surface-800"
@@ -57,6 +62,18 @@
                 </li>
             </ul>
         </section>
+        <!-- 모바일 접기·펼치기(`mobileKeep` 이 있을 때만, md 이상은 늘 전부) -->
+        <button
+            v-if="mobileKeep && hiddenCount > 0"
+            type="button"
+            class="mt-1 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-hairline py-2 text-[0.8125rem] font-semibold text-muted-color hover:text-color focus-visible:outline-2 focus-visible:outline-primary md:hidden"
+            :aria-expanded="expanded"
+            data-testid="stock-quote-more"
+            @click="expanded = !expanded"
+        >
+            {{ expanded ? t('stock.showLess') : t('stock.showMore', { n: hiddenCount }) }}
+            <i :class="expanded ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="text-[0.625rem]" aria-hidden="true" />
+        </button>
     </div>
 </template>
 
@@ -71,9 +88,18 @@ interface Props {
     selected: string;
     /** 관심에 담긴 키 */
     watched?: ReadonlySet<string>;
+    /** 모바일에서 접어 둔 채 보일 키 — 나머지는 「더보기」를 눌러야 보인다. null 이면 늘 전부 */
+    mobileKeep?: ReadonlySet<string> | null;
 }
 
-withDefaults(defineProps<Props>(), { watched: () => new Set<string>() });
+const props = withDefaults(defineProps<Props>(), { watched: () => new Set<string>(), mobileKeep: null });
+
+/** 모바일에서 펼쳤나 */
+const expanded = ref(false);
+/** 지금 접혀 있나(모바일에서만 뜻이 있다) */
+const folded = computed(() => !!props.mobileKeep && !expanded.value);
+/** 접으면 숨는 줄 수 */
+const hiddenCount = computed(() => (props.mobileKeep ? props.sections.reduce((n, s) => n + s.rows.filter((r) => !props.mobileKeep!.has(r.quote.key)).length, 0) : 0));
 
 const emit = defineEmits<{ select: [key: string]; star: [key: string] }>();
 

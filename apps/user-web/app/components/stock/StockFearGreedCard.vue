@@ -4,7 +4,7 @@
         PC(md 이상): 받은 대상이 둘 이상이면 머리 오른쪽 탭(코스피 → 코인, 사용자 2026-12-08 「코스피가 먼저」)으로 고른 하나를 반원 계기판(공포 파랑 ↔ 탐욕 빨강 다섯 칸 + 바늘) · 계기판 폭 안의 눈금 이름 | 가는 세로선 | 단계 배지(계기판 칸 색) · 큰 값 · 지난 값 두 줄(이름 | 값 — 코인 「어제」 · 코스피 「직전 마감」, 「1주 전」, 변동폭은 안 붙인다) · 맨 아래 얇은 선 위 출처 한 줄로 보인다(사용자 2026-12-08 「눈금 글자는 계기판 아래에서만, 위아래 다 써」 · 다듬은 시안 반영).
         코스피 = 아이로빗 자체 산출(하이퍼리퀴드 코스피200 선물 · ECB 환율 — 공식 지수 아님, 출처 줄에 「자체 산출 · 참고용」과 기준 시점(장 마감 · 야간)을 늘 보인다) · 코인 = alternative.me.
         xl 은 14rem 고정 — 계기판 묶음이 남는 높이를 채워 세로 가운데에 서고, 출처 줄은 맨 아래에 붙는다.
-        모바일: 채팅 탭 위 가로 줄의 작은 카드 — 받은 것을 나란히(값 · 단계 · 파랑 → 빨강 띠 위 표시). 계기판은 꾸밈이라 값과 단계를 글자로 함께 둔다(화면 읽기 프로그램은 계기판 이름으로 읽는다).
+        모바일: 가로 줄의 작은 카드 — 받은 것을 위아래로(이름 · 값 · 단계 한 줄 + 파랑 → 빨강 띠 위 표시). 계기판은 꾸밈이라 값과 단계를 글자로 함께 둔다(화면 읽기 프로그램은 계기판 이름으로 읽는다).
     -->
     <section class="gadget-card xl:flex xl:flex-col" :aria-labelledby="headingId" data-testid="stock-fear-greed">
         <div class="gadget-head flex h-11 min-w-0 items-center gap-1.5 md:h-12">
@@ -74,14 +74,14 @@
                 </div>
             </div>
 
-            <!-- 모바일 — 받은 것을 나란히(하나면 한 칸) -->
-            <div class="grid gap-3 md:hidden" :class="items.length > 1 ? 'grid-cols-2' : 'grid-cols-1'">
+            <!-- 모바일 — 받은 것을 위아래로 한 줄씩(사용자 2026-12-08 「가로 2단이 아니라 세로 2단」): 이름 · 값 · 단계 한 줄 + 아래 띠 -->
+            <div class="flex flex-col gap-2.5 md:hidden">
                 <div v-for="item in items" :key="item.target">
-                    <div class="flex items-baseline gap-1 text-[0.6875rem] text-muted-color">
+                    <div class="flex items-baseline gap-1.5 text-[0.6875rem] text-muted-color">
                         {{ t(`stock.fearGreedTarget.${item.target}`) }}
                         <b class="text-[1.0625rem] tabular-nums text-color">{{ item.value }}</b>
+                        <span class="ml-auto font-bold" :class="UtilStock.fearGreedTone(item.value)">{{ UtilStockMessages.fearGreedLabel(t, item.value) }}</span>
                     </div>
-                    <div class="text-[0.6875rem] font-bold" :class="UtilStock.fearGreedTone(item.value)">{{ UtilStockMessages.fearGreedLabel(t, item.value) }}</div>
                     <div class="relative mt-1.5 h-1.5 rounded-full" :style="{ background: SCALE }" aria-hidden="true">
                         <span class="absolute -top-[3px] -ml-px h-3 w-[3px] rounded-sm bg-(--p-text-color)" :style="{ left: `${item.value}%` }" />
                     </div>

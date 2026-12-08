@@ -8,6 +8,8 @@
         머리 「전체 일정 ›」 = 달력 타임라인 화면(`/stock/events`).
         몸통 높이는 늘 「줄 7개」 그대로다 — 일정이 적거나 없어도(불러오는 중 · 오류 · 빈 목록 포함) 같은 높이, 넘으면 안에서 스크롤한다.
         오늘(서비스 날짜 — 한국 달력) 일정 줄은 옅은 주 색상 바탕 · 굵은 글자 · 「오늘」 칩으로 강조한다.
+        모바일(md 미만)은 높이를 고정하지 않고 이번 주 일정 3개만(오늘부터 다가오는 것 먼저, 모자라면 이번 주 지난 것으로 채운다) 보인다 —
+        나머지와 다음 주는 아래 「더보기」로 펼친다(사용자 2026-12-08). md 이상은 위 7줄 고정 그대로.
     -->
     <section class="gadget-card" :aria-labelledby="headingId" data-testid="stock-events">
         <div class="gadget-head flex h-11 min-w-0 items-center gap-1.5 md:h-12">
@@ -23,9 +25,9 @@
             </NuxtLink>
         </div>
 
-        <div ref="body" class="relative flex flex-col overflow-y-auto md:overscroll-contain [scrollbar-width:thin]" :class="bodyClass" data-testid="stock-events-body">
+        <div ref="body" class="relative flex flex-col max-md:min-h-[6.75rem] md:overflow-y-auto md:overscroll-contain md:[scrollbar-width:thin]" :class="bodyClass" data-testid="stock-events-body">
             <div v-if="status === 'loading'" role="status" :aria-label="t('stock.eventsLoading')">
-                <div v-for="n in ROWS" :key="n" class="flex items-center border-t border-hairline first:border-t-0" :class="rowClass" aria-hidden="true">
+                <div v-for="n in ROWS" :key="n" class="flex items-center border-t border-hairline first:border-t-0" :class="[rowClass, n > MOBILE_ROWS ? 'max-md:hidden' : '']" aria-hidden="true">
                     <div class="h-3.5 animate-pulse rounded bg-surface-100 dark:bg-surface-800" :class="n % 2 ? 'w-11/12' : 'w-3/4'" />
                 </div>
             </div>
@@ -37,12 +39,12 @@
             </div>
             <ul v-else class="m-0 list-none p-0">
                 <template v-for="(e, i) in events" :key="e.id">
-                    <li v-if="weekStarts(i)" class="flex h-7 items-end px-1.5 pb-1 text-xs font-bold text-muted-color" :class="i > 0 ? 'mt-1' : ''" data-testid="stock-event-week">
+                    <li v-if="weekStarts(i)" class="flex h-7 items-end px-1.5 pb-1 text-xs font-bold text-muted-color" :class="[i > 0 ? 'mt-1' : '', folded && !weekKept(e) ? 'max-md:hidden' : '']" data-testid="stock-event-week">
                         {{ isNextWeek(e) ? t('stock.eventsNextWeek') : t('stock.eventsThisWeek') }}
                     </li>
                     <li
                         class="flex items-center gap-2 rounded border-t border-hairline px-1.5 text-[0.8125rem] leading-5"
-                        :class="[rowClass, narrowXl ? 'xl:flex-wrap xl:content-center xl:gap-y-0.5' : '', isToday(e) ? 'bg-primary/5 font-semibold' : '', isPast(e) ? 'opacity-55' : '']"
+                        :class="[rowClass, narrowXl ? 'xl:flex-wrap xl:content-center xl:gap-y-0.5' : '', isToday(e) ? 'bg-primary/5 font-semibold' : '', isPast(e) ? 'opacity-55' : '', folded && !keepIds.has(e.id) ? 'max-md:hidden' : '']"
                         :data-upcoming="isPast(e) ? undefined : true"
                         :aria-current="isToday(e) ? 'date' : undefined"
                         data-testid="stock-event"
@@ -59,6 +61,18 @@
                 </template>
             </ul>
         </div>
+        <!-- 모바일 접기·펼치기(md 이상은 늘 전부 — 안에서 스크롤) -->
+        <button
+            v-if="status === 'ready' && hiddenCount > 0"
+            type="button"
+            class="mt-1 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-hairline py-2 text-[0.8125rem] font-semibold text-muted-color hover:text-color focus-visible:outline-2 focus-visible:outline-primary md:hidden"
+            :aria-expanded="expanded"
+            data-testid="stock-events-toggle"
+            @click="expanded = !expanded"
+        >
+            {{ expanded ? t('stock.showLess') : t('stock.showMore', { n: hiddenCount }) }}
+            <i :class="expanded ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="text-[0.625rem]" aria-hidden="true" />
+        </button>
     </section>
 </template>
 
@@ -90,8 +104,10 @@ const headingId = useId();
 
 /** 줄 높이 — 한 줄 2.25rem, 좁은 열(xl)의 두 줄은 2.75rem(테두리 포함) */
 const rowClass = computed(() => (props.narrowXl ? 'h-9 xl:h-11' : 'h-9'));
-/** 몸통 높이 = 줄 높이 × `ROWS`(7) */
-const bodyClass = computed(() => (props.narrowXl ? 'h-[15.75rem] xl:h-[19.25rem]' : 'h-[15.75rem]'));
+/** 몸통 높이 = 줄 높이 × `ROWS`(7) — md 이상만(모바일은 줄 수만큼) */
+const bodyClass = computed(() => (props.narrowXl ? 'md:h-[15.75rem] xl:h-[19.25rem]' : 'md:h-[15.75rem]'));
+/** 모바일에서 접어 둔 채 보일 이번 주 일정 수 */
+const MOBILE_ROWS = 3;
 
 /** 오늘(서비스 날짜) — 자정을 넘기면 강조가 옮겨 가도록 1분마다 다시 잰다 */
 const today = ref(UtilTime.serviceDayOf(Date.now()) ?? '');
@@ -114,6 +130,23 @@ function isPast(e: StockEvent): boolean {
 const nextFrom = computed(() => (today.value ? UtilStock.eventWeeks(today.value).nextFrom : ''));
 function isNextWeek(e: StockEvent): boolean {
     return nextFrom.value !== '' && e.date >= nextFrom.value;
+}
+/** 모바일에서 펼쳤나 */
+const expanded = ref(false);
+const folded = computed(() => !expanded.value);
+/** 접어 둔 채 보일 일정 — 이번 주에서 오늘부터 다가오는 것 3개, 모자라면 이번 주 지난 것(가까운 것)으로 채운다. 이번 주가 비면 맨 앞 3개 */
+const keepIds = computed(() => {
+    const week = props.events.filter((e) => !isNextWeek(e));
+    let pick = week.filter((e) => !isPast(e)).slice(0, MOBILE_ROWS);
+    if (pick.length < MOBILE_ROWS) pick = [...week.filter((e) => isPast(e)).slice(-(MOBILE_ROWS - pick.length)), ...pick];
+    if (pick.length === 0) pick = props.events.slice(0, MOBILE_ROWS);
+    return new Set(pick.map((e) => e.id));
+});
+const hiddenCount = computed(() => props.events.filter((e) => !keepIds.value.has(e.id)).length);
+/** 이 일정과 같은 주에 접어도 보이는 일정이 있나 — 없으면 그 주 머리줄도 숨긴다 */
+function weekKept(e: StockEvent): boolean {
+    const next = isNextWeek(e);
+    return props.events.some((o) => isNextWeek(o) === next && keepIds.value.has(o.id));
 }
 /** 주 머리줄을 이 줄 앞에 둔다 — 첫 줄 · 이번 주에서 다음 주로 넘어가는 줄 */
 function weekStarts(i: number): boolean {
