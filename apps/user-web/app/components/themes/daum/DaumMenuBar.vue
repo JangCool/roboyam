@@ -204,8 +204,9 @@ function orderStyle(key: string): { order: number } {
 /** 첫 줄(GNB)을 그리는가 — 최상위 항목도 사이드 그룹 탭도 없으면(모두 로고 옆 등) 첫 줄 없이 둘째 줄만. 상태 안내(받는 중·오류)는 첫 줄이 맡는다 */
 const showGnb = computed(() => tabs.value.length > 0 || (props.sideTabs && sidePick.groups.value.length > 0) || (ownsState.value && !showEntries.value));
 
-/** 즐겨찾기 줄을 그리는가 — 메뉴를 받았고 놓을 칸이 있거나 안내가 있을 때 */
-const showFavRow = computed(() => showEntries.value && (fav.rowItems.value.length > 0 || fav.showGuide.value));
+/** 즐겨찾기 줄을 그리는가 — 메뉴를 받았고 놓을 칸이 있거나 안내가 있을 때. 주식 화면(불장연구소)에서는 그리지 않는다(사용자 2026-12-08) */
+const { stockArea } = useShellChrome();
+const showFavRow = computed(() => !stockArea.value && showEntries.value && (fav.rowItems.value.length > 0 || fav.showGuide.value));
 
 /** 지금 있는 곳 최상위 항목 탭 */
 const activeTabKey = computed<string | null>(() => tabs.value.find((tab) => tab.row.here)?.key ?? null);

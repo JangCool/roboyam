@@ -529,6 +529,8 @@ export interface StockRestPost {
     hasImage: boolean;
     likeCount: number;
     commentCount: number;
+    /** 작성 시각(목록 줄 날짜) */
+    createdAt: string;
 }
 
 /** 멘탈회복센터 한 층 */

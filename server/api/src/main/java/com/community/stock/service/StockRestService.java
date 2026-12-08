@@ -84,7 +84,7 @@ public class StockRestService {
                 .filter(r -> !Boolean.TRUE.equals(r.adult())).toList();
         List<StockRestListView.Item> items = rows.of(latest, snapshot, now, viewerId).stream().filter(r -> !imageOnly || r.thumbnailUrl() != null).limit(count)
                 .map(r -> new StockRestListView.Item(r.id(), r.title(), r.board() == null ? "" : r.board().name(), r.board() == null ? null : r.board().nameEn(),
-                        open ? r.thumbnailUrl() : null, r.thumbnailUrl() != null, r.likeCount(), r.commentCount()))
+                        open ? r.thumbnailUrl() : null, r.thumbnailUrl() != null, r.likeCount(), r.commentCount(), r.createdAt()))
                 .toList();
         return new StockRestListView.Floor(boards.getFirst().slug(), items);
     }

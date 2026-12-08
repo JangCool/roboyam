@@ -1,12 +1,8 @@
 export default {
     title: 'Stocks',
     seoDescription: 'KOSPI 200 night estimate, overseas estimates for Korean and US stocks, coin prices, stock talk and live chat on one screen.',
-    tabsLabel: 'Stocks view',
-    tabQuotes: 'Prices',
-    tabChat: 'Chat',
-    tabChatCount: 'Chat {n}',
     quoteListLabel: 'Price list',
-    quoteFootnote: 'Everything here is live from public APIs that need no key · Prices are Hyperliquid perp prices (for reference, not Korean or US exchange trades) · Changes appear once the base times (15:30 Seoul · 16:00 New York) are recorded · Coin KRW prices are USD prices × the ECB reference rate',
+    quoteFootnote: 'Reference prices from Hyperliquid futures (not exchange trades) · Coin KRW = USD price × ECB rate',
     listTabs: 'Price list view',
     listTab: {
         NOW: 'Now',
@@ -298,6 +294,9 @@ export default {
     chatInput: 'Chat message',
     chatPlaceholder: "Say something · / stock·insert · {'@'} mention",
     chatMenuSlash: 'Insert',
+    chatBack: 'Back',
+    chatBackLabel: 'Back to the stock page',
+    chatClose: 'Close chat',
     chatMenuSlashStock: 'Stocks · Insert',
     chatStockOpen: 'Show the {name} chart',
     chatStockRemove: 'Remove {name}',

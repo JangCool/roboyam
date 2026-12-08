@@ -41,7 +41,9 @@
             <ul v-else class="m-0 list-none p-0" data-testid="stock-live-chat-rows">
                 <li v-for="m in recent" :key="m.id" class="flex h-9 min-w-0 items-center gap-2.5 text-sm">
                     <span class="max-w-[6.5rem] shrink-0 truncate text-[0.8125rem] font-bold" :class="m.guestCode ? 'text-muted-color' : UtilStock.nickClass(m.nickname)">{{ UtilStockMessages.chatName(t, m) }}</span>
-                    <span class="min-w-0 flex-1 truncate" :class="m.hidden ? 'text-muted-color' : ''">{{ line(m) }}</span>
+                    <!-- 로보티콘·이모지(`:emo-ID:` 토큰)는 채팅과 같이 그림으로(사용자 2026-12-08) -->
+                    <span v-if="!m.hidden && m.text" class="live-line min-w-0 flex-1 truncate"><EmoticonText :text="m.text" /></span>
+                    <span v-else class="min-w-0 flex-1 truncate" :class="m.hidden ? 'text-muted-color' : ''">{{ line(m) }}</span>
                 </li>
             </ul>
             <span class="mt-1.5 flex h-11 items-center border-t border-hairline text-[0.8125rem] font-semibold text-muted-color group-hover:text-color">
@@ -81,6 +83,16 @@ function line(m: StockChatMessage): string {
 </script>
 
 <style scoped>
+/* 한 줄 미리 보기 — 로보티콘(채팅은 100px)·짤은 글자 높이에 맞춰 작게 */
+.live-line :deep(img.emoticon),
+.live-line :deep(img.jjal) {
+    display: inline-block;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0 0.125rem;
+    object-fit: contain;
+    vertical-align: middle;
+}
 /* 실시간 점 — 가운데 점은 커졌다 작아지고(숨쉬기), 바깥 고리는 커지며 사라진다 */
 .live-dot-core {
     animation: live-dot-breathe 1.6s ease-in-out infinite;

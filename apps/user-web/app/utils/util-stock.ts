@@ -106,7 +106,6 @@ export default class UtilStock {
     /** 공시 종류(목록 화면 거르기 차례) */
     static readonly DISCLOSURE_KINDS: readonly StockDisclosureKind[] = ['EARNINGS', 'ISSUE', 'BUYBACK', 'CONTRACT', 'ETC'];
     static readonly PERIODS: readonly StockPeriod[] = ['DAY', 'WEEK', 'MONTH'];
-    static readonly TABS: readonly StockTab[] = ['QUOTES', 'CHAT'];
     /** 처음 고른 항목 — 코스피200 해외 추정가(시안), 없으면 첫 항목 */
     static readonly DEFAULT_KEY = 'k200-est';
     /** 등락 기준(스냅샷)이 아직 없을 때 등락 자리에 보이는 글자 */

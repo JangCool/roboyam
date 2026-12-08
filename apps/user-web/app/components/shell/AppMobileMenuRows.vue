@@ -62,8 +62,8 @@
             </template>
         </AppScrollRow>
 
-        <!-- 둘째 줄 — 즐겨찾기(없으면 기본 즐겨찾기 그룹). 첫 줄과의 사이에 머리카락 선 -->
-        <AppScrollRow v-if="fav.rowItems.value.length" ref="secondRow" mode="ARROWS" touch class="app-top-tabs-sub border-t border-hairline" scroller-class="flex items-center whitespace-nowrap px-2">
+        <!-- 둘째 줄 — 즐겨찾기(없으면 기본 즐겨찾기 그룹). 첫 줄과의 사이에 머리카락 선. 주식 화면(불장연구소)에서는 없다(사용자 2026-12-08) -->
+        <AppScrollRow v-if="fav.rowItems.value.length && !stockArea" ref="secondRow" mode="ARROWS" touch class="app-top-tabs-sub border-t border-hairline" scroller-class="flex items-center whitespace-nowrap px-2">
             <ul class="m-0 flex list-none items-center p-0" :aria-label="t('menu.favRowLabel')" data-testid="mobile-menu-favorites" :data-default="fav.showingDefault.value ? 'true' : undefined">
                 <li v-for="row in fav.rowItems.value" :key="row.key">
                     <AppMenuLink
@@ -139,6 +139,8 @@
 import type { MenuDivider, MenuGroupNode } from '~/composables/menu/api/useMenuApi.types';
 import type { MenuItemRow } from '~/utils/util-menu';
 import UtilBoard from '~/utils/util-board';
+
+const { stockArea } = useShellChrome();
 
 /** 첫 줄 칸 — 최상위 항목(링크) 또는 사이드 몫 그룹(링크·격자 펼치기) */
 type FirstTab =

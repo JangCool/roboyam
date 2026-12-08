@@ -1,6 +1,7 @@
 <template>
     <!--
-        실시간 채팅(stock-page-contract, 시안 오른쪽 아래 · 모바일 「채팅」 탭) — 방은 이것 하나. 머리(아이콘 · 제목 · 연결 상태: 초록 점 + 접속 수 / 「다시 연결 중」) → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 줄 → 입력 줄.
+        실시간 채팅(stock-page-contract, 시안 오른쪽 아래 · 모바일은 LIVE CHAT 가젯에서 여는 전체 화면) — 방은 이것 하나.
+        `closeTo` 를 주면(모바일 전체 화면) 머리 왼쪽에 「‹ 불장연구소」, 오른쪽 끝에 ✕ — 둘 다 그 주소로 돌아간다(md 이상에는 없다). 머리(아이콘 · 제목 · 연결 상태: 초록 점 + 접속 수 / 「다시 연결 중」) → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 줄 → 입력 줄.
         메시지 한 줄: 이름(회원 닉네임 — 닉네임마다 같은 색 · Lv / 비회원 「손님-xxxx」) · 종목 칩(이름 · 「추정」 · 등락률) · 시각 / 내용(굵게 · 팔레트 글자색 · 로보티콘 그림) · 이미지(작은 미리 보기 — 누르면 전체 화면 보기).
         내용은 받은 HTML 을 같은 허용 목록으로 한 번 더 정리해(`UtilStockChat.runs`) Vue 로 그린다(v-html 없음). 운영자가 가린 줄은 「운영자가 가린 메시지」. 내가 보낸 줄은 옅은 주 색상 바탕, 보내는 중 · 실패(다시 보내기) 표시.
         타임라인: 위로 끝까지 올리면 이전 메시지를 더 불러오고 보던 위치를 지킨다. 맨 아래를 보고 있을 때만 새 메시지를 따라 내려가고, 과거를 보는 중이면 아래에 「새 메시지 N개」 단추. 메시지 줄은 `role="log"`.
@@ -10,8 +11,19 @@
         이미지 보기 창은 `body` 로 옮겨 그려(`StockChatImageViewer`) 닫아도 이 카드의 스크롤 위치 · 입력 중인 내용이 그대로다.
     -->
     <section class="gadget-card flex min-h-0 flex-col p-0!" :aria-labelledby="headingId" data-testid="stock-chat">
-        <div class="flex h-11 shrink-0 items-center gap-1.5 border-b border-hairline px-[var(--gadget-card-pad-x)] md:h-12">
-            <i class="pi pi-comments text-sm text-primary" aria-hidden="true" />
+        <div class="flex h-11 shrink-0 items-center gap-1.5 border-b border-hairline px-[var(--gadget-card-pad-x)] md:h-12" :class="closeTo ? 'max-md:box-content max-md:h-14 max-md:pt-[env(safe-area-inset-top)]' : ''">
+            <!-- 모바일 전체 화면 — 돌아가기(잘 보이게 바탕 있는 단추, 사용자 2026-12-08) -->
+            <NuxtLink
+                v-if="closeTo"
+                :to="closeTo"
+                replace
+                class="-ml-1 mr-1 inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-surface-100 pl-2 pr-3 text-sm font-bold text-color hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-primary md:hidden dark:bg-surface-800 dark:hover:bg-surface-700"
+                :aria-label="t('stock.chatBackLabel')"
+                data-testid="stock-chat-back"
+            >
+                <i class="pi pi-chevron-left text-xs" aria-hidden="true" />{{ t('stock.chatBack') }}
+            </NuxtLink>
+            <i class="pi pi-comments text-sm text-primary" :class="closeTo ? 'max-md:hidden' : ''" aria-hidden="true" />
             <h2 :id="headingId" class="m-0 truncate text-base font-bold">{{ t('stock.chatTitle') }}</h2>
             <span class="flex-1" />
             <span v-if="status === 'ready' && connection === 'connected'" class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums text-green-700 dark:text-green-400" data-testid="stock-chat-online">
@@ -23,6 +35,17 @@
                 <span class="size-[7px] animate-pulse rounded-full bg-amber-500" aria-hidden="true" />
                 <span>{{ t('stock.chatReconnecting') }}</span>
             </span>
+            <NuxtLink
+                v-if="closeTo"
+                :to="closeTo"
+                replace
+                class="-mr-1 ml-1 grid size-10 shrink-0 place-items-center rounded-lg text-color hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-primary md:hidden dark:hover:bg-surface-800"
+                :aria-label="t('stock.chatClose')"
+                :title="t('stock.chatClose')"
+                data-testid="stock-chat-close"
+            >
+                <i class="pi pi-times text-lg" aria-hidden="true" />
+            </NuxtLink>
         </div>
 
         <div
@@ -374,6 +397,8 @@ import UtilRichFormats from '#layers/rich-editor/utils/util-rich-formats';
 
 interface Props {
     messages: StockChatLine[];
+    /** 모바일 전체 화면으로 열렸으면 돌아갈 곳 — 머리에 「‹ 불장연구소」·✕ (md 이상에는 없다) */
+    closeTo?: RouteLocationRaw | null;
     stocks: StockChatStock[];
     online: number;
     status: 'loading' | 'ready' | 'error';
@@ -403,6 +428,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+    closeTo: null,
     errorMessage: '',
     member: false,
     guestWrite: false,
