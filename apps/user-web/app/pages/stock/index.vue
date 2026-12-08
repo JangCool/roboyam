@@ -183,6 +183,7 @@
                 :status="chat.status.value"
                 :error-message="chat.errorMessage.value"
                 :member="!!user"
+                :my-nickname="user?.nickname ?? ''"
                 :guest-write="chat.guestWrite.value"
                 :need-captcha="chat.needCaptcha.value"
                 :sending="chat.sending.value"

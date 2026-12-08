@@ -105,6 +105,26 @@
                                         />
                                     </template>
                                 </LabeledField>
+                                <LabeledField :label="t('stock.restFloor2')" :help="t('stock.restFloor2Help')" :error="settingsFieldError('restFloor2Slugs')">
+                                    <template #default="{ id, describedBy, invalid }">
+                                        <MultiSelect
+                                            v-model="form.restFloor2Slugs"
+                                            :input-id="id"
+                                            :options="floor2BoardOptions"
+                                            option-label="label"
+                                            option-value="value"
+                                            :selection-limit="SLUGS_MAX"
+                                            :loading="boardsLoading"
+                                            filter
+                                            display="chip"
+                                            :placeholder="t('stock.restFloor2Placeholder')"
+                                            fluid
+                                            :disabled="!canManage"
+                                            :invalid="invalid"
+                                            :aria-describedby="describedBy"
+                                        />
+                                    </template>
+                                </LabeledField>
                                 <LabeledField :label="t('stock.restAccess')" :help="t('stock.restAccessHelp')" :error="settingsFieldError('restAccess')">
                                     <template #default="{ id, describedBy, invalid }">
                                         <Select v-model="form.restAccess" :input-id="id" :options="accessOptions" option-label="label" option-value="value" fluid :disabled="!canManage" :invalid="invalid" :aria-describedby="describedBy" />
@@ -384,7 +404,7 @@ const boards = ref<{ slug: string; name: string; nameEn: string | null }[]>([]);
 const boardsLoading = ref(false);
 
 function requestOf(s: StockSettings): StockSettingsRequest {
-    return { hyperliquid: s.hyperliquid, jumpPct: s.jumpPct, voteQuestion:s.voteQuestion ?? '', restBoardSlugs: [...s.restBoardSlugs], restAccess: s.restAccess, infoBoardSlug: s.infoBoardSlug };
+    return { hyperliquid: s.hyperliquid, jumpPct: s.jumpPct, voteQuestion:s.voteQuestion ?? '', restBoardSlugs: [...s.restBoardSlugs], restFloor2Slugs: [...s.restFloor2Slugs], restAccess: s.restAccess, infoBoardSlug: s.infoBoardSlug };
 }
 
 async function loadSettings(): Promise<void> {
@@ -411,11 +431,14 @@ async function loadBoards(): Promise<void> {
 }
 
 /** 게시판 고르기 목록 — 저장된 주소가 목록에 없어도(지운 게시판) 칩으로 보이게 넣는다 */
-const boardOptions = computed(() => {
+function slugOptions(selected: readonly string[]): { value: string; label: string }[] {
     const known = boards.value.map((b) => ({ value: b.slug, label: `${localizedName(b.name, b.nameEn)} (${b.slug})` }));
-    const missing = (form.value?.restBoardSlugs ?? []).filter((slug) => !boards.value.some((b) => b.slug === slug)).map((slug) => ({ value: slug, label: slug }));
+    const missing = selected.filter((slug) => !boards.value.some((b) => b.slug === slug)).map((slug) => ({ value: slug, label: slug }));
     return [...known, ...missing];
-});
+}
+/** 멘탈회복센터 1층 · 2층 게시판 고르기 목록 */
+const boardOptions = computed(() => slugOptions(form.value?.restBoardSlugs ?? []));
+const floor2BoardOptions = computed(() => slugOptions(form.value?.restFloor2Slugs ?? []));
 /** 정보 게시판 고르기 목록 — 저장된 주소가 목록에 없어도(지운 게시판) 보이게 넣는다 */
 const infoBoardOptions = computed(() => {
     const known = boards.value.map((b) => ({ value: b.slug, label: `${localizedName(b.name, b.nameEn)} (${b.slug})` }));
@@ -450,7 +473,7 @@ async function saveSettings(): Promise<void> {
     try {
         const raw = toRaw(form.value);
         const question = (raw.voteQuestion ?? '').trim();
-        saved.value = await api.saveSettings({ ...raw, voteQuestion: question || null, restBoardSlugs: [...raw.restBoardSlugs] });
+        saved.value = await api.saveSettings({ ...raw, voteQuestion: question || null, restBoardSlugs: [...raw.restBoardSlugs], restFloor2Slugs: [...raw.restFloor2Slugs] });
         form.value = requestOf(saved.value);
         toast.success(t('stock.saved'));
     } catch (e) {

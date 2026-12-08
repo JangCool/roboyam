@@ -129,6 +129,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/stock/board", "/api/stock/universe", "/api/stock/series", "/api/stock/night", "/api/stock/day", "/api/stock/issue", "/api/stock/sentiment", "/api/stock/disclosures", "/api/stock/disclosures/list",
                                 "/api/stock/events", "/api/stock/vote", "/api/stock/vote/result", "/api/stock/vote/history", "/api/stock/rest",
                                 "/api/stock/boards", "/api/stock/popular").permitAll()
+                        // 주식 실시간 채팅(stock-page-contract 「3차 실시간 채팅 서버」) — 읽기 · SSE · 보내기는 비회원도(보내기는 CSRF 그대로, 비회원 쓰기 꺼짐·자동입력 방지는 서비스가 판정).
+                        // 이미지 올리기(/api/stock/chat/images)는 여기 없으므로 아래 규칙대로 로그인 필요(공개 사이트 서버(api)에만 있는 주소)
+                        .requestMatchers(HttpMethod.GET, "/api/stock/chat", "/api/stock/chat/stream").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/stock/chat").permitAll()
                         // 비회원 글·댓글의 자동입력 방지 문제(guest-captcha-contract) — 비회원이 받는다(공개 사이트 서버(api)에만 있는 주소)
                         .requestMatchers(HttpMethod.GET, "/api/captcha/challenge").permitAll()
                         // 소모임(docs/features/group-contract.md 1단계) — 목록·분류·개설 규칙 안내·상세는 비회원도 읽는다(보는 사람에 따라 칸이 달라진다). 멤버 탭·쓰기는 로그인 필요

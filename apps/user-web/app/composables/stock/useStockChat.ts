@@ -100,6 +100,10 @@ export function useStockChat() {
     const guestWrite = computed(() => settings.value?.guestWriteEnabled ?? false);
     /** 비회원 표시 4자 */
     const guestCode = computed(() => UtilStockChat.guestCode(guestId.value));
+    /** 서버 조회·실시간 연결에 넘길 비회원 ID — 회원이면 null(서버는 세션으로 `mine` 을 안다) */
+    function guestQuery(): string | null {
+        return user.value ? null : guestId.value || null;
+    }
     /** 비회원 — 보내기 전에 자동입력 방지를 (다시) 거쳐야 한다. 끝 시각은 받은 값이 바뀔 때 다시 보고, 그사이 지나면 서버가 `CAPTCHA_REQUIRED` 로 알려 준다 */
     const needCaptcha = computed(() => !user.value && guestVerifiedUntil.value <= Date.now());
 
@@ -205,7 +209,7 @@ export function useStockChat() {
         status.value = 'loading';
         ensureGuestId();
         try {
-            const res = await api.chat();
+            const res = await api.chat(guestQuery());
             if (!alive) return;
             applyFirst(res);
             status.value = 'ready';
@@ -222,7 +226,7 @@ export function useStockChat() {
         if (loadingOlder.value || !hasMore.value || !first || status.value !== 'ready') return;
         loadingOlder.value = true;
         try {
-            const res = await api.chatBefore(first.id);
+            const res = await api.chatBefore(first.id, guestQuery());
             if (!alive) return;
             const have = new Set(messages.value.map((m) => m.id));
             const older = res.items.filter((m) => !have.has(m.id));
@@ -244,10 +248,10 @@ export function useStockChat() {
         if (!last || status.value !== 'ready' || catchingUp) return;
         catchingUp = true;
         try {
-            const res = await api.chatAfter(last);
+            const res = await api.chatAfter(last, guestQuery());
             if (!alive) return;
             if (res.hasMore) {
-                const first = await api.chat();
+                const first = await api.chat(guestQuery());
                 if (alive) applyFirst(first);
                 return;
             }
@@ -293,7 +297,7 @@ export function useStockChat() {
                 if (reconnectTimer) clearTimeout(reconnectTimer);
                 reconnectTimer = setTimeout(connect, UtilStock.CHAT_RECONNECT_MS);
             },
-        });
+        }, guestQuery());
     }
 
     /** 창이 가려지면 끊고, 돌아오면 다시 붙어 빠진 것을 받는다 */
@@ -331,11 +335,10 @@ export function useStockChat() {
     async function deliver(localId: string): Promise<void> {
         const request = pending.get(localId);
         if (!request) return;
-        const me = user.value;
         sending.value = true;
         setState(localId, 'sending');
         try {
-            const res = await api.chatSend({ ...request }, me ? { nickname: me.nickname, level: me.level ?? 1 } : null);
+            const res = await api.chatSend({ ...request });
             if (!alive) return;
             lastSentAt = Date.now();
             pending.delete(localId);
@@ -475,7 +478,7 @@ export function useStockChat() {
         const previewUrl = URL.createObjectURL(prepared.blob);
         attachment.value = { state: 'uploading', previewUrl };
         try {
-            const image = await api.chatImage(prepared.blob, { width: prepared.width, height: prepared.height });
+            const image = await api.chatImage(prepared.blob);
             if (!alive || my !== attachSeq) return;
             imageUsedAt.push(Date.now());
             attachment.value = { state: 'ready', previewUrl, image };

@@ -4,6 +4,8 @@
         값(`v-model`)은 허용 목록으로 정리한 HTML(`UtilStockChat.sanitize` — strong · span style="color:팔레트값"). DOM 은 고치지 않고 내보낼 때만 정리한다(커서가 튀지 않게).
         붙여 넣기는 서식 없이 글자만(줄바꿈은 띄어쓰기), 클립보드에 이미지 파일이 있으면 글자 대신 `paste-image`. 끌어 놓기 · 기울임·밑줄 단축키는 막는다.
         Enter = 보내기(`enter` — 한글 조합 중 Enter 는 조합 끝내기라 빼고), Shift+Enter 줄바꿈은 넣지 않는다(한 줄 채팅). 비면 placeholder.
+        「/」 넣기 · 「@」 부르기(사용자 2026-12-08): 줄 맨 앞이나 띄어쓰기 뒤에서 친 「/」·「@」 와 이어 친 글자를 `trigger` 로 알린다(붙여 넣기·커서 이동으론 안 열림, Esc 로 닫은 자리는 다시 안 열림).
+        상자가 열린 동안(`menuOpen`) ↑↓·Enter·Tab·Esc 는 `menu-key` 로 넘기고, 고르면 부르는 쪽이 `replaceTrigger(글자)` 로 「/낱말」·「@낱말」 을 바꾼다.
     -->
     <div
         :id="inputId || undefined"
@@ -14,6 +16,8 @@
         :aria-label="label"
         :aria-placeholder="placeholder"
         :aria-describedby="describedBy || undefined"
+        :aria-controls="menuOpen && controls ? controls : undefined"
+        :aria-activedescendant="menuOpen && activeDescendant ? activeDescendant : undefined"
         :aria-disabled="disabled || undefined"
         :data-placeholder="placeholder"
         enterkeyhint="send"
@@ -25,7 +29,7 @@
         @drop.prevent
         @dragover.prevent
         @focus="emit('focus')"
-        @blur="saveRange"
+        @blur="onBlur"
         @keyup="saveRange"
         @mouseup="saveRange"
     />
@@ -45,6 +49,11 @@ interface Props {
     disabled?: boolean;
     /** 이미지 붙여 넣기를 받는다(회원) — 아니면 클립보드 이미지는 `paste-image-denied` */
     imagePaste?: boolean;
+    /** 「/」·「@」 고르기 상자가 열려 있다 — ↑↓·Enter·Tab·Esc 를 상자 쪽으로 넘긴다(`menu-key`) */
+    menuOpen?: boolean;
+    /** 고르기 상자 id · 지금 고른 항목 id(접근성 `aria-controls`·`aria-activedescendant`) */
+    controls?: string;
+    activeDescendant?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -55,6 +64,9 @@ const props = withDefaults(defineProps<Props>(), {
     describedBy: '',
     disabled: false,
     imagePaste: false,
+    menuOpen: false,
+    controls: '',
+    activeDescendant: '',
 });
 
 const emit = defineEmits<{
@@ -66,6 +78,10 @@ const emit = defineEmits<{
     focus: [];
     /** 커서 자리의 굵게 상태가 바뀜(도구 줄 B 의 눌림 표시) */
     'bold-change': [value: boolean];
+    /** 친 「/」(넣기) · 「@」(부르기)와 이어 친 글자 — 줄 맨 앞이나 띄어쓰기 뒤에서 친 것만. 벗어나면 null */
+    trigger: [value: { kind: '/' | '@'; query: string } | null];
+    /** 상자가 열린 동안의 키 — up · down · pick(Enter·Tab) · close(Esc) */
+    'menu-key': [key: 'up' | 'down' | 'pick' | 'close'];
 }>();
 
 const el = ref<HTMLDivElement | null>(null);
@@ -91,6 +107,8 @@ function render(html: string): void {
     // 허용 목록으로 정리한 HTML 만 넣는다(strong · span style="color:#rrggbb" · 이스케이프한 글자) — 토큰 글자는 그 뒤 그림 요소로 바꾼다
     node.innerHTML = UtilStockChat.sanitize(html);
     drawEmoticons();
+    trig = null;
+    dismissed = null;
 }
 
 watch(catalog.version, drawEmoticons);
@@ -104,9 +122,10 @@ function emitValue(): void {
     emit('update:modelValue', emitted);
 }
 
-function onInput(): void {
+function onInput(e: Event): void {
     emitValue();
     saveRange();
+    updateTrigger(e);
 }
 
 watch(
@@ -156,6 +175,8 @@ let boldNow = false;
 function onSelectionChange(): void {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0 || !inside(sel.getRangeAt(0))) return;
+    // 열린 「/」·「@」 는 커서가 낱말을 벗어나면 닫는다(커서 이동으로 새로 열지는 않는다)
+    if (trig && !quiet) setTrigger(findTrigger());
     // queryCommandState 는 표준에서 빠졌지만 굵게 상태를 알 다른 방법이 없어 execCommand 와 짝으로 쓴다
     const now = document.queryCommandState('bold');
     if (now !== boldNow) {
@@ -194,10 +215,93 @@ function applyColor(hex: string | null): void {
  * 커서 자리에 글자 넣기(이모지 · 로보티콘 토큰).
  * @param {string} text - 넣을 글자.
  */
+
+// ── 「/」 넣기 · 「@」 부르기 ──
+/** 커서 바로 앞의 「/」·「@」 낱말 — 줄 맨 앞이나 띄어쓰기 뒤에서 시작, 띄어쓰기 없이 20자까지 */
+const TRIGGER = /(?:^|[\s ])([/@])([^\s /@]{0,20})$/;
+const MENU_KEYS: Record<string, 'up' | 'down' | 'pick' | 'close'> = { ArrowUp: 'up', ArrowDown: 'down', Enter: 'pick', Tab: 'pick', Escape: 'close' };
+interface TriggerAt {
+    kind: '/' | '@';
+    query: string;
+    node: Text;
+    start: number;
+    end: number;
+}
+let trig: TriggerAt | null = null;
+/** Esc 로 닫은 자리 — 같은 낱말을 이어 쳐도 다시 열지 않는다 */
+let dismissed: { node: Text; start: number } | null = null;
+/** 부품이 직접 넣는 글자(붙여 넣기 · 고르기)는 「친 것」이 아니다 */
+let quiet = false;
+
+function findTrigger(): TriggerAt | null {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return null;
+    const range = sel.getRangeAt(0);
+    if (!inside(range) || range.startContainer.nodeType !== Node.TEXT_NODE) return null;
+    const node = range.startContainer as Text;
+    const m = TRIGGER.exec(node.data.slice(0, range.startOffset));
+    if (!m) return null;
+    const end = range.startOffset;
+    const start = end - m[1]!.length - m[2]!.length;
+    if (dismissed && dismissed.node === node && dismissed.start === start) return null;
+    return { kind: m[1] as '/' | '@', query: m[2]!, node, start, end };
+}
+
+function setTrigger(next: TriggerAt | null): void {
+    const prev = trig;
+    trig = next;
+    if (!prev && !next) return;
+    if (prev && next && prev.kind === next.kind && prev.query === next.query) return;
+    emit('trigger', next ? { kind: next.kind, query: next.query } : null);
+}
+
+/** 입력 — 친 글자(붙여 넣기 · 부품이 넣은 글자 빼고)로 「/」·「@」 를 열고, 열린 동안은 이어 친 글자로 거른다 */
+function updateTrigger(e: Event): void {
+    if (quiet) return;
+    const type = e instanceof InputEvent ? e.inputType : '';
+    const typed = type.startsWith('insert') ? type !== 'insertFromPaste' && type !== 'insertFromDrop' : type.startsWith('delete');
+    if (!typed) return setTrigger(null);
+    if (!trig && !type.startsWith('insert')) return;
+    setTrigger(findTrigger());
+}
+
+/**
+ * 「/낱말」·「@낱말」 을 지우고 그 자리에 글자를 넣는다(부르기 = `@닉네임 `, 넣기 = 빈 글자 — 동작은 부르는 쪽이 한다).
+ * @param {string} text - 넣을 글자(비면 지우기만).
+ */
+function replaceTrigger(text: string): void {
+    const at = trig ?? findTrigger();
+    setTrigger(null);
+    const sel = window.getSelection();
+    if (!at || !sel || !at.node.isConnected) {
+        if (text) insertText(text);
+        return;
+    }
+    const range = document.createRange();
+    range.setStart(at.node, at.start);
+    range.setEnd(at.node, Math.min(at.end, at.node.length));
+    sel.removeAllRanges();
+    sel.addRange(range);
+    quiet = true;
+    document.execCommand(text ? 'insertText' : 'delete', false, text);
+    quiet = false;
+    emitValue();
+    saveRange();
+}
+
+function onBlur(): void {
+    saveRange();
+}
+
+function element(): HTMLElement | null {
+    return el.value;
+}
 function insertText(text: string): void {
     if (props.disabled) return;
     restore();
+    quiet = true;
     document.execCommand('insertText', false, text);
+    quiet = false;
     emitValue();
     saveRange();
 }
@@ -226,9 +330,20 @@ function focus(): void {
     restore();
 }
 
-defineExpose({ toggleBold, applyColor, insertText, insertEmoticon, focus });
+defineExpose({ toggleBold, applyColor, insertText, insertEmoticon, replaceTrigger, element, focus });
 
 function onKeydown(e: KeyboardEvent): void {
+    // 「/」·「@」 상자가 열린 동안 ↑↓·Enter·Tab·Esc 는 상자 몫(한글 조합 중 Enter 는 조합 끝내기라 빼고)
+    const menuKey = props.menuOpen && !e.isComposing && e.keyCode !== 229 ? MENU_KEYS[e.key] : undefined;
+    if (menuKey) {
+        e.preventDefault();
+        if (menuKey === 'close' && trig) {
+            dismissed = { node: trig.node, start: trig.start };
+            setTrigger(null);
+        }
+        emit('menu-key', menuKey);
+        return;
+    }
     if (e.key === 'Enter') {
         // 한글 조합 중 Enter(조합 끝내기)는 보내지 않는다 — 줄바꿈도 넣지 않는다
         e.preventDefault();

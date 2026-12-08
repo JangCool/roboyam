@@ -75,7 +75,7 @@ public class StockCommunityService {
     public StockBoardsView boards() {
         StockSettingsEntity s = settings.findById(StockSettingsEntity.ID).orElseThrow();
         BoardCatalogSnapshot snapshot = catalog.snapshot();
-        List<StockBoardsView.Board> rest = Arrays.stream(s.getRestBoardSlugs().split(",")).map(String::strip).filter(x -> !x.isEmpty()).distinct()
+        List<StockBoardsView.Board> rest = Arrays.stream((s.getRestBoardSlugs() + "," + s.getRestFloor2Slugs()).split(",")).map(String::strip).filter(x -> !x.isEmpty()).distinct()
                 .map(slug -> board(snapshot, slug)).filter(Objects::nonNull).toList();
         return new StockBoardsView(board(snapshot, TALK_SLUG), board(snapshot, s.getInfoBoardSlug()), board(snapshot, LECTURE_SLUG), rest);
     }

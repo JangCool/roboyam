@@ -2,8 +2,8 @@ import type { StockEvent, StockEventRequest, StockItem, StockItemRequest, StockS
 
 /**
  * 주식 페이지 관리 API — 서버 주소 문자열(`/api/admin/stock…`)이 있는 **유일한 곳**이다. 상태는 없다. 보기 `site.read`, 바꾸기 `site.manage`.
- *  - `GET  /api/admin/stock/settings` · `PUT` → `StockSettings`  (수집 출처 켜기 · 가격 튐 기준 · 투표 질문 · 휴게소 게시판·보기 조건)
- *      · 오류: `400 VALIDATION`(`fields.jumpPct`·`voteQuestion`·`restBoardSlugs`·`restAccess`)
+ *  - `GET  /api/admin/stock/settings` · `PUT` → `StockSettings`  (수집 출처 켜기 · 가격 튐 기준 · 투표 질문 · 멘탈회복센터 1층·2층 게시판·보기 조건)
+ *      · 오류: `400 VALIDATION`(`fields.jumpPct`·`voteQuestion`·`restBoardSlugs`·`restFloor2Slugs`·`restAccess`)
  *  - `PUT  /api/admin/stock/dart-key {apiKey}` · `DELETE` → `StockSettings` (공시 DART 인증키 — 암호화 저장, 값은 돌려주지 않는다. 저장할 때 DART 에 한 번 시험 호출)
  *      · 오류: `400 VALIDATION`(`fields.apiKey` — 빈 값 · 형식 · 틀린 키 · 확인 못 함, 400 이면 저장 안 함) · `503 CRYPTO_KEY_MISSING`
  *  - `GET  /api/admin/stock/items` → `StockItem[]`(최신 값 포함) · `PUT /api/admin/stock/items/{key}` → `StockItem`

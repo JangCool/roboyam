@@ -5,6 +5,7 @@ import com.community.permission.dto.AdminActor;
 import com.community.permission.entity.Permission;
 import com.community.stock.dto.StockAdminView;
 import com.community.stock.service.StockAdminService;
+import com.community.stock.service.StockChatAdminService;
 import com.community.zconfiguration.response.ApiResponse;
 import java.util.List;
 import org.springframework.http.CacheControl;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>{@code GET/PUT /settings} — 출처 켜기 · 가격 튐 기준 · 투표 질문 · 휴게소 게시판·보기 조건</li>
  *   <li>{@code GET /items} · {@code PUT /items/{key}} {@code {enabled, hlSymbol, multiplier}}</li>
  *   <li>{@code GET /events?from} · {@code POST /events} · {@code PUT/DELETE /events/{id}} — 경제 일정</li>
+ *   <li>{@code GET /chat?before&size} · {@code POST /chat/{id}/hide} — 실시간 채팅 최근 메시지 · 가리기(3차)</li>
  * </ul>
  */
 @RestController
@@ -34,9 +36,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class StockAdminController {
 
     private final StockAdminService service;
+    private final StockChatAdminService chats;
 
-    public StockAdminController(StockAdminService service) {
+    public StockAdminController(StockAdminService service, StockChatAdminService chats) {
         this.service = service;
+        this.chats = chats;
     }
 
     @RequirePermission(Permission.SITE_READ)
@@ -102,6 +106,21 @@ public class StockAdminController {
     public ResponseEntity<Void> deleteEvent(@PathVariable long id, AdminActor actor) {
         service.deleteEvent(id, actor.operatorId(), actor.ip());
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
+    /** 채팅 최근 메시지 — {@code before} 앞 쪽의 {@code nextBefore} · {@code size} 기본 50 · 최대 100(숫자가 아니면 기본) */
+    @RequirePermission(Permission.SITE_READ)
+    @GetMapping("/chat")
+    public ResponseEntity<ApiResponse<StockAdminView.ChatPage>> chat(@RequestParam(required = false) String before, @RequestParam(required = false) String size) {
+        return noStore(chats.list(before, size != null && size.matches("\\d{1,3}") ? Integer.valueOf(size) : null));
+    }
+
+    /** 채팅 메시지 가리기 — 본문 {@code {reason?}}. 없는 메시지 404 {@code STOCK_CHAT_NOT_FOUND}, 이미 가렸으면 그대로 */
+    @RequirePermission(Permission.SITE_MANAGE)
+    @PostMapping("/chat/{id}/hide")
+    public ResponseEntity<ApiResponse<StockAdminView.ChatMessage>> hideChat(@PathVariable long id, @RequestBody(required = false) StockAdminView.ChatHideRequest body,
+                                                                           AdminActor actor) {
+        return noStore(chats.hide(id, body, actor.operatorId(), actor.ip()));
     }
 
     private static <T> ResponseEntity<ApiResponse<T>> noStore(T data) {

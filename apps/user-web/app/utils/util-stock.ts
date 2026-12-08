@@ -117,7 +117,7 @@ export default class UtilStock {
     /** 채팅 보내기 간격(ms) — 회원. 화면이 먼저 막고 서버가 다시 막는다(`429 CHAT_TOO_FAST`) */
     static readonly CHAT_GAP_MS = 3000;
     /** 채팅 보내기 간격(ms) — 비회원 */
-    static readonly CHAT_GUEST_GAP_MS = 10_000;
+    static readonly CHAT_GUEST_GAP_MS = 5000;
     /** 실시간 연결이 끊겼을 때 다시 붙기까지 기다리는 시간(ms) */
     static readonly CHAT_RECONNECT_MS = 3000;
     /** 화면에 남겨 두는 채팅 줄 수 — 새 메시지로 넘치면 오래된 것부터 버린다(위로 올려 더 불러온 것은 그대로 둔다) */
