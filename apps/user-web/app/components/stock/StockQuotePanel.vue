@@ -1,7 +1,7 @@
 <template>
     <!--
         시세 목록 탭(stock-page-contract, 시안 왼쪽 위 「지금 / 관심 ★ / 전체」) — 탭은 화면 상태다(주소에 넣지 않는다 — 모바일 `?tab=` 과 겹친다).
-          · 지금(기본): 기본 묶음(해외 추정가 · 코인 · 국내 지수 · 주요 종목 · 환율 · 금리·유가).
+          · 지금(기본): 기본 묶음(해외 추정가 · 미국 주식 · 코인). 모바일은 장 시간에 맞는 줄만 보이고 나머지는 「더보기」(`UtilStock.mobileKeep`).
           · 관심 ★: 별로 담은 항목만 담은 차례로 한 덩어리. 비회원이 누르면 탭을 바꾸지 않고 로그인 안내(`login`). 비면 「☆ 를 눌러 …」 안내.
           · 전체: 위에 검색(이름·영문명·코드 — 초성 검색은 하지 않는다) + 기본 묶음과 코스피·코스닥 주요 종목. 맞는 줄이 없으면 빈 안내.
         「관심」·「전체」는 전체 목록이 있어야 해서 처음 열 때 `need-universe` 를 알린다(받기는 부르는 쪽). 줄 고르기·별은 그대로 위로 알린다.
@@ -36,7 +36,7 @@
             />
         </div>
 
-        <StockQuoteList v-if="listTab === 'NOW'" :sections="UtilStock.sections(board.groups)" :selected="selected" :watched="watched" @select="emit('select', $event)" @star="emit('star', $event)" />
+        <StockQuoteList v-if="listTab === 'NOW'" :sections="UtilStock.sections(board.groups)" :mobile-keep="UtilStock.mobileKeep(board.groups)" :selected="selected" :watched="watched" @select="emit('select', $event)" @star="emit('star', $event)" />
 
         <template v-else>
             <div v-if="busy" role="status" :aria-label="t('stock.boardLoading')">
