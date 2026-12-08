@@ -164,12 +164,13 @@
 
                 <!--
                     입력 줄(사용자 2026-12-08 「종목 선택 빼고 그 자리에 굵게·색상」): [굵게 · 글자색(팔레트) · 이모지·로보티콘] [입력 칸] [보내기].
+                    모바일은 두 줄(사용자 2026-12-08 「상단에 굵게·글자색·이모티콘, 아래에 입력 칸 가로로 넓게」) — 도구 줄이 한 줄을 다 차지하고, 입력 칸 · 보내기가 아랫줄.
                 -->
-                <form class="flex gap-1.5" data-testid="stock-chat-form" @submit.prevent="submit">
-                    <div class="flex shrink-0 items-center gap-0.5" role="toolbar" :aria-label="t('stock.chatTools')" :aria-controls="inputId">
+                <form class="flex gap-1.5 max-md:flex-wrap max-md:gap-y-1" data-testid="stock-chat-form" @submit.prevent="submit">
+                    <div class="flex shrink-0 items-center gap-0.5 max-md:basis-full max-md:gap-1" role="toolbar" :aria-label="t('stock.chatTools')" :aria-controls="inputId">
                         <button
                             type="button"
-                            class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-sm font-black focus-visible:outline-2 focus-visible:outline-primary max-md:size-11"
+                            class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-sm font-black focus-visible:outline-2 focus-visible:outline-primary max-md:size-10"
                             :class="bold ? 'bg-surface-200 text-color dark:bg-surface-700' : 'text-muted-color hover:bg-surface-100 hover:text-color dark:hover:bg-surface-800'"
                             :aria-pressed="bold"
                             :aria-label="t('richEditor.bold')"
@@ -183,7 +184,7 @@
                         <div ref="colorWrap" class="relative shrink-0">
                             <button
                                 type="button"
-                                class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted-color hover:bg-surface-100 hover:text-color focus-visible:outline-2 focus-visible:outline-primary max-md:size-11 dark:hover:bg-surface-800"
+                                class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted-color hover:bg-surface-100 hover:text-color focus-visible:outline-2 focus-visible:outline-primary max-md:size-10 dark:hover:bg-surface-800"
                                 aria-haspopup="true"
                                 :aria-expanded="colorOpen"
                                 :aria-label="t('richEditor.textColor')"
@@ -229,7 +230,7 @@
                         <EmoticonPicker
                             ref="pickerRef"
                             icon
-                            button-class="size-9! p-0! rounded-lg! max-md:size-11!"
+                            button-class="size-9! p-0! rounded-lg! max-md:size-10!"
                             :disabled="sending"
                             @emoji="inputRef?.insertText($event)"
                             @emoticon="inputRef?.insertEmoticon($event)"

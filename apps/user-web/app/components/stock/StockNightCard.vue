@@ -4,7 +4,7 @@
         시세 목록에서 코스피200(기본)을 고르면 가운데 1줄에 이 카드, 다른 항목을 고르면 같은 칸에 차트 카드(그 머리의 「야간 추정」 단추로 돌아온다) — 한 칸에 하나만.
         처음에는 시간대로 고른다: 주간장 진행 중(09:00~15:30) · 막 끝난 주간(15:30~18:00, 야간 기다림) = 주간, 야간 진행 중(18:00~06:00) · 아침(06:00~09:00) · 주말 = 야간.
         사용자가 단추를 누르면 그 뒤로는 그대로 둔다. 두 쪽은 같은 모양의 값(`StockNight` · `StockDay`)을 같은 틀로 그리고, 기준선 이름만 다르다(야간 = 주간 종가 · 주간 = 전일 종가).
-        머리(해·달 아이콘 · 제목 · 바꾸기 단추(지금 쪽 이름 + ⇄) · 「자체 추정」 칩 · 진행 중/마감/다음 야간 기다림 · 오른쪽 카운트다운 — 주간 진행 중이면 「주간장 마감까지」, 아니면 「국내 주간장 개장까지」)
+        머리 첫 줄(해·달 아이콘 · 제목 · 오른쪽 끝 바꾸기 단추(지금 쪽 이름 + ⇄)) → 둘째 줄(진행 중/마감/다음 야간 기다림 · 오른쪽 카운트다운 — 주간 진행 중이면 「주간장 마감까지」, 아니면 「국내 주간장 개장까지」)
         → 큰 값 · 등락(기준 대비 — 기준 스냅샷이 아직 없으면 「기준을 모으는 중」)
         → 시간대 흐름 선 차트(`SessionLineChart` — 기준 점선 · 변동 범위 1단계 위아래 점선)
         → 지표 한 줄(시가 · 고가 · 저가 · 기준 · 실현 변동성(구간 이름) · 갱신 시각)
@@ -14,12 +14,12 @@
         쪽마다 불러오는 중 · 오류(다시 시도)를 다룬다. 둘 다 값이 없으면(null — 출처가 꺼졌거나 값을 거름) 부르는 쪽이 카드를 그리지 않는다.
     -->
     <section class="gadget-card" :class="fill ? 'flex flex-col' : ''" :aria-labelledby="headingId" data-testid="stock-night">
-        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pt-3 md:pt-2">
+        <div class="flex min-w-0 items-center gap-x-2 pt-3 md:pt-2">
             <i class="pi text-sm text-primary" :class="tab === 'DAY' ? 'pi-sun' : 'pi-moon'" aria-hidden="true" />
             <h2 :id="headingId" class="m-0 text-base font-bold" data-testid="stock-night-title">{{ t('stock.sessionTitle') }}</h2>
             <button
                 type="button"
-                class="inline-flex cursor-pointer items-center gap-1 rounded-md bg-surface-100 px-2 py-1 text-xs font-bold text-color hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:px-3 max-md:py-2 dark:bg-surface-800 dark:hover:bg-surface-700"
+                class="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-surface-100 px-2 py-1 text-xs font-bold text-color hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:px-3 max-md:py-2 dark:bg-surface-800 dark:hover:bg-surface-700"
                 :aria-label="t('stock.sessionSwitch', { name: t(`stock.sessionTab.${other}`) })"
                 :title="t('stock.sessionSwitch', { name: t(`stock.sessionTab.${other}`) })"
                 :aria-controls="panelId"
@@ -30,9 +30,8 @@
                 {{ t(`stock.sessionTab.${tab}`) }}
                 <i class="pi pi-arrow-right-arrow-left text-[0.625rem] text-muted-color" aria-hidden="true" />
             </button>
-            <span class="inline-flex items-center rounded bg-surface-100 px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-none text-muted-color dark:bg-surface-800">
-                <span class="chip-label">{{ t('stock.nightChip') }}</span>
-            </span>
+        </div>
+        <div v-if="cur || countdown" class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span v-if="cur" class="inline-flex items-center gap-1 text-xs font-semibold" :class="cur.state === 'LIVE' ? 'text-green-600 dark:text-green-400' : 'text-muted-color'" data-testid="stock-night-state">
                 <span v-if="cur.state === 'LIVE'" class="size-1.5 rounded-full bg-current" aria-hidden="true" />
                 {{ stateLabel }}
