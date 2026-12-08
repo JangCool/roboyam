@@ -57,7 +57,7 @@
         <div v-else class="relative flex min-h-0 flex-1 flex-col">
             <div
                 ref="logEl"
-                class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-[var(--gadget-card-pad-x)] [overflow-anchor:none]"
+                class="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-[var(--gadget-card-pad-x)] [overflow-anchor:none]"
                 role="log"
                 aria-live="polite"
                 :aria-label="t('stock.chatLog')"
@@ -65,6 +65,8 @@
                 data-testid="stock-chat-log"
                 @scroll="onScroll"
             >
+                <!-- 메시지가 적으면 아래부터 쌓이게(사용자 2026-12-08 「위부터 말고 아래부터」) — 빈 공간을 이 칸이 위에서 차지하고, 넘치면 0 이 되어 스크롤은 그대로 -->
+                <div class="mt-auto" aria-hidden="true" />
                 <div v-if="hasMore || loadingOlder" class="flex justify-center py-2" data-testid="stock-chat-older">
                     <span v-if="loadingOlder" role="status" class="inline-flex items-center gap-1.5 text-xs text-muted-color">
                         <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true" />{{ t('stock.chatOlderLoading') }}
@@ -74,7 +76,7 @@
                     </button>
                 </div>
                 <p v-if="shown.length === 0" class="m-0 py-6 text-center text-[0.8125rem] text-muted-color">{{ filter ? t('stock.chatFilterEmpty') : t('stock.chatEmpty') }}</p>
-                <div v-for="m in shown" :key="m.id" class="-mx-1.5 border-b border-hairline px-1.5 py-2" :class="m.mine ? 'bg-primary/5' : ''" data-testid="stock-chat-message">
+                <div v-for="m in shown" :key="m.id" class="-mx-1.5 border-b border-hairline px-1.5 py-2" :class="m.mine ? 'bg-primary/5' : mentionsMe(m) ? 'border-l-2 border-l-amber-500 bg-amber-500/10' : ''" data-testid="stock-chat-message">
                     <div class="flex min-w-0 items-center gap-1.5 text-xs">
                         <span class="whitespace-nowrap font-bold" :class="m.guestCode ? 'text-muted-color' : UtilStock.nickClass(m.nickname)">{{ UtilStockMessages.chatName(t, m) }}</span>
                         <span v-if="m.level !== null" class="shrink-0 rounded border border-hairline-strong px-1 text-[0.625rem] leading-4 text-muted-color">{{ t('stock.chatLevel', { n: m.level }) }}</span>
@@ -82,6 +84,7 @@
                             {{ UtilStockMessages.chatStock(t, m.stock, localizedName(m.stock.name, m.stock.nameEn)) }}
                         </span>
                         <span v-if="m.mine" class="sr-only">({{ t('stock.chatMine') }})</span>
+                        <span v-else-if="mentionsMe(m)" class="sr-only">({{ t('stock.chatMentionedMe') }})</span>
                         <time :datetime="m.createdAt" class="ml-auto shrink-0 whitespace-nowrap text-muted-color md:ml-1">{{ time.ago(m.createdAt, now) }}</time>
                     </div>
                     <p v-if="m.hidden" class="m-0 mt-0.5 text-[0.8125rem] italic text-muted-color max-md:text-sm" data-testid="stock-chat-hidden">{{ t('stock.chatHidden') }}</p>
@@ -224,6 +227,7 @@
                         </div>
                         <!-- 이모지·로보티콘 고르기 — 글자색 오른쪽(사용자 2026-12-08 「이모티콘 영역을 A 색 글 우측에」), B 와 같은 크기·모양 -->
                         <EmoticonPicker
+                            ref="pickerRef"
                             icon
                             button-class="size-9! p-0! rounded-lg! max-md:size-11!"
                             :disabled="sending"
@@ -243,11 +247,16 @@
                             :placeholder="t('stock.chatPlaceholder')"
                             :described-by="noteId"
                             :image-paste="member"
+                            :menu-open="menuOpen"
+                            :controls="menuId"
+                            :active-descendant="activeOptionId"
                             @enter="submit"
                             @focus="captchaWanted = true"
                             @paste-image="emit('paste-image', $event)"
                             @paste-image-denied="emit('notice', t('stock.chatImageLogin'))"
                             @bold-change="bold = $event"
+                            @trigger="onTrigger"
+                            @menu-key="onMenuKey"
                         />
                     </div>
                     <button
@@ -260,6 +269,39 @@
                         <i class="pi pi-send text-sm" aria-hidden="true" />
                     </button>
                 </form>
+                <!--
+                    「/」 넣기 · 「@」 부르기 상자(사용자 2026-12-08 「한마디 남기기에 / 기능과 @ 기능」) — 입력 줄 위에 뜬다.
+                    「/」 = 로보티콘·이모지(고르기 창) · 사진(회원 — 파일 고르기) · 굵게 · 글자색, 이어 친 글자로 거른다(한·영 낱말).
+                    「@」 = 지금 대화에 보이는 회원 닉네임(최근 순 8명, 나·비회원 빼고) — 고르면 `@닉네임 ` 글자. 알림은 보내지 않고, 나를 부른 줄은 목록에서 노란 띠로 보인다.
+                    ↑↓·Enter·Tab·Esc 는 입력 칸이 넘겨 준다(`menu-key`), 마우스로도 고른다(누를 때 칸 초점 유지).
+                -->
+                <div v-if="menuOpen" class="absolute inset-x-3 bottom-full z-20 mb-1 overflow-hidden rounded-lg border border-hairline bg-surface-0 shadow-lg dark:bg-surface-900" data-testid="stock-chat-menu">
+                    <p class="m-0 border-b border-hairline px-2.5 py-1.5 text-[0.6875rem] font-semibold text-muted-color" aria-hidden="true">{{ menuTitle }}</p>
+                    <ul :id="menuId" role="listbox" :aria-label="menuTitle" class="m-0 max-h-56 list-none overflow-y-auto p-1">
+                        <li
+                            v-for="(item, i) in menuItems"
+                            :id="`${menuId}-${i}`"
+                            :key="item.key"
+                            role="option"
+                            :aria-selected="i === menuIndex"
+                            class="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-[0.8125rem] max-md:py-2.5 max-md:text-sm"
+                            :class="i === menuIndex ? 'bg-surface-100 dark:bg-surface-800' : ''"
+                            :data-testid="`stock-chat-menu-${item.key}`"
+                            @mousedown.prevent
+                            @mouseenter="menuIndex = i"
+                            @click="choose(item)"
+                        >
+                            <span class="grid size-5 shrink-0 place-items-center text-xs text-muted-color" aria-hidden="true">
+                                <i v-if="item.icon" class="pi" :class="item.icon" />
+                                <b v-else-if="item.glyph" class="font-black">{{ item.glyph }}</b>
+                                <i v-else class="pi pi-at" />
+                            </span>
+                            <span class="min-w-0 truncate font-semibold" :class="item.nickClass">{{ item.label }}</span>
+                            <span v-if="item.hint" class="ml-auto shrink-0 text-[0.6875rem] text-muted-color">{{ item.hint }}</span>
+                        </li>
+                    </ul>
+                </div>
+                <input v-if="member" ref="fileRef" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" tabindex="-1" aria-hidden="true" data-testid="stock-chat-file" @change="onFile" />
                 <!-- 비회원만 — 로그인 권유 한 줄. 글자 수 표시는 뺐다(사용자 2026-12-08 「글자 수도 없애고」 — 넘치면 입력 칸 테두리가 빨개지고 보낼 때 안내) -->
                 <p v-if="!member" class="m-0 mt-1.5 truncate text-[0.6875rem] text-muted-color" data-testid="stock-chat-guest-hint">
                     {{ t('stock.chatGuestHint') }}
@@ -325,6 +367,8 @@ interface Props {
     /** 더 이전 메시지가 있다 */
     hasMore?: boolean;
     loadingOlder?: boolean;
+    /** 내 닉네임(회원) — 「@」 후보에서 빼고, 나를 부른 줄을 표시한다 */
+    myNickname?: string;
     /** 입력 줄 위에 붙은 이미지 */
     attachment?: StockChatAttachment | null;
 }
@@ -341,6 +385,7 @@ const props = withDefaults(defineProps<Props>(), {
     hasMore: false,
     loadingOlder: false,
     attachment: null,
+    myNickname: '',
 });
 
 /** 거르는 종목 키(빈 글자 = 전체) */
@@ -389,10 +434,18 @@ function runsOf(html: string): StockChatRun[] {
 }
 
 // ── 입력 ──
-const inputRef = ref<{ toggleBold: () => void; applyColor: (hex: string | null) => void; insertText: (text: string) => void; insertEmoticon: (id: string) => void; focus: () => void } | null>(null);
+const inputRef = ref<{
+    toggleBold: () => void;
+    applyColor: (hex: string | null) => void;
+    insertText: (text: string) => void;
+    insertEmoticon: (id: string) => void;
+    replaceTrigger: (text: string) => void;
+    element: () => HTMLElement | null;
+    focus: () => void;
+} | null>(null);
+const pickerRef = ref<{ show: (tab: 'emoticon' | 'jjal', anchor?: HTMLElement | null) => void } | null>(null);
 const canWrite = computed(() => props.member || props.guestWrite);
 const plainText = computed(() => UtilStockChat.plain(UtilStockChat.runs(draft.value)));
-/** 입력에 로보티콘 토큰이 있는가 — 없으면 미리 보기 자리에 안내 한 줄 */
 const length = computed(() => UtilStockChat.length(plainText.value));
 const over = computed(() => length.value > UtilStock.CHAT_MAX);
 const sendable = computed(() => (plainText.value.length > 0 || props.attachment?.state === 'ready') && props.attachment?.state !== 'uploading');
@@ -417,6 +470,118 @@ watch(colorOpen, (open) => {
     if (open) document.addEventListener('pointerdown', onOutside);
     else document.removeEventListener('pointerdown', onOutside);
 });
+
+// ── 「/」 넣기 · 「@」 부르기 ──
+interface MenuItem {
+    key: string;
+    label: string;
+    icon?: string;
+    glyph?: string;
+    hint?: string;
+    nickClass?: string;
+    run: () => void;
+}
+/** 「/」 항목 — 찾기 낱말(한·영)로 거른다. 사진은 회원만 */
+const SLASH = [
+    { key: 'emoticon', icon: 'pi-face-smile', words: ['로보티콘', '이모지', '이모티콘', 'robotikon', 'emoji', 'emoticon'] },
+    { key: 'image', icon: 'pi-image', words: ['사진', '이미지', 'image', 'photo'], memberOnly: true },
+    { key: 'bold', glyph: 'B', words: ['굵게', '강조', 'bold'] },
+    { key: 'color', icon: 'pi-palette', words: ['글자색', '색', 'color'] },
+] as const;
+/** 「@」 후보 수 */
+const MENTION_MAX = 8;
+const menuId = useId();
+const trigger = ref<{ kind: '/' | '@'; query: string } | null>(null);
+const menuIndex = ref(0);
+const fileRef = ref<HTMLInputElement | null>(null);
+
+function slashRun(key: (typeof SLASH)[number]['key']): void {
+    inputRef.value?.replaceTrigger('');
+    if (key === 'emoticon') pickerRef.value?.show('emoticon', inputRef.value?.element() ?? null);
+    else if (key === 'image') fileRef.value?.click();
+    else if (key === 'bold') inputRef.value?.toggleBold();
+    else colorOpen.value = true;
+}
+
+const menuItems = computed<MenuItem[]>(() => {
+    const tr = trigger.value;
+    if (!tr) return [];
+    const q = tr.query.toLowerCase();
+    if (tr.kind === '/') {
+        return SLASH.filter((s) => (!('memberOnly' in s) || props.member) && (!q || s.words.some((w) => w.toLowerCase().includes(q)) || t(`stock.chatSlash.${s.key}`).toLowerCase().includes(q))).map((s) => ({
+            key: s.key,
+            label: t(`stock.chatSlash.${s.key}`),
+            icon: 'icon' in s ? s.icon : undefined,
+            glyph: 'glyph' in s ? s.glyph : undefined,
+            run: () => slashRun(s.key),
+        }));
+    }
+    // 지금 대화에 보이는 회원 닉네임 — 최근 순, 나 · 비회원 빼고
+    const seen = new Set<string>();
+    const out: MenuItem[] = [];
+    for (let i = props.messages.length - 1; i >= 0 && out.length < MENTION_MAX; i--) {
+        const m = props.messages[i]!;
+        if (m.guestCode || !m.nickname || m.mine || m.nickname === props.myNickname || seen.has(m.nickname)) continue;
+        seen.add(m.nickname);
+        if (q && !m.nickname.toLowerCase().includes(q)) continue;
+        const nickname = m.nickname;
+        out.push({
+            key: `at-${nickname}`,
+            label: nickname,
+            hint: m.level !== null ? t('stock.chatLevel', { n: m.level }) : '',
+            nickClass: UtilStock.nickClass(nickname),
+            run: () => inputRef.value?.replaceTrigger(`@${nickname} `),
+        });
+    }
+    return out;
+});
+const menuOpen = computed(() => menuItems.value.length > 0);
+const activeOptionId = computed(() => (menuOpen.value ? `${menuId}-${menuIndex.value}` : ''));
+const menuTitle = computed(() => t(trigger.value?.kind === '@' ? 'stock.chatMenuMention' : 'stock.chatMenuSlash'));
+watch(menuItems, (items) => {
+    if (menuIndex.value >= items.length) menuIndex.value = 0;
+});
+
+function onTrigger(value: { kind: '/' | '@'; query: string } | null): void {
+    trigger.value = value;
+    menuIndex.value = 0;
+}
+function onMenuKey(key: 'up' | 'down' | 'pick' | 'close'): void {
+    const n = menuItems.value.length;
+    if (key === 'close' || n === 0) {
+        trigger.value = null;
+        return;
+    }
+    if (key === 'up') menuIndex.value = (menuIndex.value - 1 + n) % n;
+    else if (key === 'down') menuIndex.value = (menuIndex.value + 1) % n;
+    else choose(menuItems.value[menuIndex.value]!);
+}
+function choose(item: MenuItem): void {
+    trigger.value = null;
+    item.run();
+}
+/** 「/사진」 — 고른 파일은 붙여 넣기와 같은 길(`paste-image` — 검사·올리기는 부르는 쪽) */
+function onFile(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    if (file) emit('paste-image', file);
+}
+
+/** 나를 부른 줄(`@내닉네임`) — 목록에서 노란 띠 */
+function mentionsMe(m: StockChatLine): boolean {
+    const me = props.myNickname;
+    if (!me || m.mine || m.hidden) return false;
+    const text = m.text || UtilStockChat.plain(runsOf(m.html));
+    // 「@닉네임」 뒤가 끝 · 띄어쓰기 · 문장부호일 때만(「@철수」 가 「@철수네」 에 걸리지 않게), 앞은 처음이나 띄어쓰기
+    const tag = `@${me}`;
+    for (let at = text.indexOf(tag); at >= 0; at = text.indexOf(tag, at + 1)) {
+        const before = at === 0 ? ' ' : text[at - 1]!;
+        const after = text[at + tag.length] ?? ' ';
+        if (/\s/.test(before) && /[\s.,!?~]/.test(after)) return true;
+    }
+    return false;
+}
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
 
 

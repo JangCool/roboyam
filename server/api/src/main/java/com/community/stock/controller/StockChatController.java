@@ -1,0 +1,116 @@
+package com.community.stock.controller;
+
+import com.community.auth.dto.AuthUser;
+import com.community.stock.dto.request.StockChatSendRequest;
+import com.community.stock.dto.response.StockChatPageView;
+import com.community.stock.dto.response.StockChatSentView;
+import com.community.stock.dto.response.StockChatUploadedImageView;
+import com.community.stock.dto.response.StockChatView;
+import com.community.stock.service.StockChatHub;
+import com.community.stock.service.StockChatImageService;
+import com.community.stock.service.StockChatRules;
+import com.community.stock.service.StockChatService;
+import com.community.zconfiguration.response.ApiResponse;
+import com.community.zconfiguration.web.ClientIpResolver;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+/**
+ * 주식 페이지 실시간 채팅 API(stock-page-contract 「3차 실시간 채팅 서버」). 읽기 · SSE · 보내기는 비회원도(SecurityConfig, 보내기는 CSRF), 이미지 올리기는 회원만.
+ * JSON 응답은 {@code Cache-Control: no-store}.
+ *
+ * <ul>
+ *   <li>{@code GET /api/stock/chat[?guestId]} 첫 조회 · {@code ?before=ID} 이전 · {@code ?after=ID} 빠진 새 메시지(둘 다 주면 {@code before} 가 먼저)</li>
+ *   <li>{@code POST /api/stock/chat} 보내기 · {@code POST /api/stock/chat/images}(multipart {@code file}) 이미지</li>
+ *   <li>{@code GET /api/stock/chat/stream[?guestId]} SSE — {@code X-Accel-Buffering: no} · 캐시 금지. {@code guestId} 는 비회원의 {@code mine} 판단에만 쓴다</li>
+ * </ul>
+ */
+@RestController
+@RequestMapping("/api/stock/chat")
+public class StockChatController {
+
+    private final StockChatService chat;
+    private final StockChatImageService images;
+    private final StockChatHub hub;
+    private final StockChatGuestPass guestPass;
+    private final ClientIpResolver ipResolver;
+
+    public StockChatController(StockChatService chat, StockChatImageService images, StockChatHub hub, StockChatGuestPass guestPass, ClientIpResolver ipResolver) {
+        this.chat = chat;
+        this.images = images;
+        this.hub = hub;
+        this.guestPass = guestPass;
+        this.ipResolver = ipResolver;
+    }
+
+    @GetMapping(params = {"!before", "!after"})
+    public ResponseEntity<ApiResponse<StockChatView>> first(@RequestParam(required = false) String guestId, Authentication authentication, HttpServletRequest request) {
+        Long userId = userId(authentication);
+        Instant pass = userId == null ? guestPass.until(request, Instant.now()) : null;
+        return noStore(chat.first(userId, guestId, pass));
+    }
+
+    /** 이전 한 쪽 — 틀린 ID 400 {@code fields.before}, 모르는 ID 는 빈 쪽 */
+    @GetMapping(params = "before")
+    public ResponseEntity<ApiResponse<StockChatPageView>> before(@RequestParam String before, @RequestParam(required = false) String guestId, Authentication authentication) {
+        return noStore(chat.before(before, userId(authentication), guestId));
+    }
+
+    /** 빠진 새 메시지 — 틀린 ID 400 {@code fields.after}, 모르는 ID 는 빈 쪽 + {@code hasMore} */
+    @GetMapping(params = {"after", "!before"})
+    public ResponseEntity<ApiResponse<StockChatPageView>> after(@RequestParam String after, @RequestParam(required = false) String guestId, Authentication authentication) {
+        return noStore(chat.after(after, userId(authentication), guestId));
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<StockChatSentView>> send(@RequestBody(required = false) StockChatSendRequest body, Authentication authentication,
+                                                               HttpServletRequest request) {
+        Long userId = userId(authentication);
+        Instant now = Instant.now();
+        Instant pass = userId == null ? guestPass.until(request, now) : null;
+        StockChatService.Sent sent = chat.send(userId, body, pass != null, ipResolver.resolve(request));
+        Instant until = null;
+        if (userId == null) {
+            until = sent.guestVerifiedNow() ? guestPass.remember(request, Instant.now()) : pass;
+        }
+        return ResponseEntity.status(201).cacheControl(CacheControl.noStore()).body(ApiResponse.success(new StockChatSentView(sent.message(), until)));
+    }
+
+    @PostMapping(path = "/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<StockChatUploadedImageView>> upload(@RequestPart(name = "file", required = false) MultipartFile file, Authentication authentication) {
+        return ResponseEntity.status(201).cacheControl(CacheControl.noStore()).body(ApiResponse.success(images.upload(userId(authentication), file)));
+    }
+
+    /** SSE — 붙자마자 {@code online} 이벤트 하나, 그 뒤 {@code message} · {@code hidden} · {@code online} 과 25초 하트비트 주석 */
+    @GetMapping(path = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public ResponseEntity<SseEmitter> stream(@RequestParam(required = false) String guestId, Authentication authentication) {
+        Long userId = userId(authentication);
+        SseEmitter emitter = hub.open(userId, userId == null && StockChatRules.validGuestId(guestId) ? guestId : null, chat.online());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("X-Accel-Buffering", "no")
+                .contentType(MediaType.TEXT_EVENT_STREAM)
+                .body(emitter);
+    }
+
+    private static <T> ResponseEntity<ApiResponse<T>> noStore(T data) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success(data));
+    }
+
+    private static Long userId(Authentication authentication) {
+        return authentication != null && authentication.getPrincipal() instanceof AuthUser principal ? principal.id() : null;
+    }
+}

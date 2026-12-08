@@ -52,7 +52,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <ul>
  *   <li>설정: 하이퍼리퀴드 켜기 · 가격 튐 기준 {@code jumpPct}(0 초과 100 이하) · 투표 질문(비우면 기본 문구, {@value #QUESTION_MAX}자까지) ·
- *       휴게소 게시판 주소(있는 게시판만, {@value #SLUGS_MAX}개까지) · 휴게소 보기 조건(ALL·MEMBER·ADULT) · 정보 게시판 주소(있는 게시판만, 보내지 않으면 그대로). 감사 {@code STOCK_SETTINGS_UPDATE}.</li>
+ *       멘탈회복센터 1층·2층 게시판 주소(있는 게시판만, 층마다 {@value #SLUGS_MAX}개까지, 2층은 보내지 않으면 그대로 · 비면 2층 숨김) · 휴게소 보기 조건(ALL·MEMBER·ADULT) · 정보 게시판 주소(있는 게시판만, 보내지 않으면 그대로) ·
+ *       채팅 칸(비회원 쓰기 · 이미지 한도 · 홍보 낱말 — 보내지 않으면 그대로, {@link #chatInput}). 감사 {@code STOCK_SETTINGS_UPDATE}.</li>
  *   <li>항목: 켜기·하이퍼리퀴드 기호(필수)·배수(0 초과). 감사 {@code STOCK_ITEM_UPDATE}.</li>
  *   <li>일정: 날짜·시각(선택)·제목({@value #TITLE_MAX}자)·나라(두 글자)·중요도. 감사 {@code STOCK_EVENT_CREATE/UPDATE/DELETE}.</li>
  *   <li>DART 인증키(공시 소식): {@link SecretEncryptor} 암호문만 저장한다(택배 조회 키 {@code ParcelTrackingSettingsService} 와 같은 방식). 저장 전에 DART 를 한 번 시험해
@@ -71,6 +72,11 @@ public class StockAdminService {
     static final int TITLE_MAX = 100;
     static final int EVENT_LIST_DAYS = 400;
     static final BigDecimal PCT_MAX = BigDecimal.valueOf(100);
+    /** 채팅 이미지 한도 범위(표 CHECK 와 같다 — shared V309) */
+    static final int CHAT_WINDOW_MIN = 1;
+    static final int CHAT_WINDOW_MAX = 1440;
+    static final int CHAT_COUNT_MIN = 1;
+    static final int CHAT_COUNT_MAX = 100;
     /** DART 키 최대 길이(발급 키는 40자) · 감사의 칸 이름 · 키가 틀렸다는 DART 상태 코드(010 미등록 · 011 사용할 수 없음 · 012 접근할 수 없는 IP · 901 기간 만료) */
     static final int DART_KEY_MAX = 200;
     public static final String DART_KEY_FIELD = "apiKey";
@@ -127,20 +133,7 @@ public class StockAdminService {
         if (question != null && question.length() > QUESTION_MAX) {
             throw ValidationException.of("voteQuestion", new MessageRef("stock.admin.question.tooLong", QUESTION_MAX));
         }
-        List<String> slugs = new ArrayList<>();
-        for (String raw : body.restBoardSlugs() == null ? List.<String>of() : body.restBoardSlugs()) {
-            String slug = raw == null ? "" : raw.strip();
-            if (slug.isEmpty() || slugs.contains(slug)) {
-                continue;
-            }
-            if (!boards.existsBySlug(slug)) {
-                throw ValidationException.of("restBoardSlugs", new MessageRef("stock.admin.board.notFound", slug));
-            }
-            slugs.add(slug);
-        }
-        if (slugs.size() > SLUGS_MAX) {
-            throw ValidationException.of("restBoardSlugs", new MessageRef("stock.admin.board.tooMany", SLUGS_MAX));
-        }
+        List<String> slugs = boardSlugs("restBoardSlugs", body.restBoardSlugs());
         StockRestAccess access;
         try {
             access = StockRestAccess.valueOf(body.restAccess() == null ? "" : body.restAccess());
@@ -149,13 +142,17 @@ public class StockAdminService {
         }
         StockSettingsEntity s = row();
         // 정보 게시판 — 보내지 않으면(null) 그대로, 보내면 있는 게시판이어야 한다
+        // 2층 게시판 — 보내지 않으면(null) 그대로, 빈 목록이면 2층 숨김
+        String floor2 = body.restFloor2Slugs() == null ? s.getRestFloor2Slugs() : String.join(",", boardSlugs("restFloor2Slugs", body.restFloor2Slugs()));
         String info = body.infoBoardSlug() == null ? s.getInfoBoardSlug() : body.infoBoardSlug().strip();
         if (body.infoBoardSlug() != null && (info.isEmpty() || !boards.existsBySlug(info))) {
             throw ValidationException.of("infoBoardSlug", new MessageRef("stock.admin.board.notFound", info));
         }
+        ChatInput chat = chatInput(body, s);
         Map<String, Object> before = settingsMap(s);
-        s.change(Boolean.TRUE.equals(body.hyperliquid()), jump, question, String.join(",", slugs), info,
+        s.change(Boolean.TRUE.equals(body.hyperliquid()), jump, question, String.join(",", slugs), floor2, info,
                 access, operatorId, clocks.getIfUnique(Clock::systemUTC).instant());
+        s.changeChat(chat.guestWrite, chat.imageLimit, chat.windowMinutes, chat.imageCount, chat.blockedWords);
         settings.update(s);
         Map<String, Object> after = settingsMap(s);
         AuditEvent event = AuditEvent.byOperator(operatorId, ip, AuditActions.STOCK_SETTINGS_UPDATE, AuditResult.SUCCESS).target(AUDIT_TARGET, "settings");
@@ -323,6 +320,25 @@ public class StockAdminService {
         return new EventInput(date, at, title, country, importance);
     }
 
+    /** 게시판 주소 목록 — 앞뒤 공백·빈 칸·겹침은 빼고, 없는 게시판이면 그 칸 오류, {@value #SLUGS_MAX}개까지 */
+    private List<String> boardSlugs(String field, List<String> raws) {
+        List<String> slugs = new ArrayList<>();
+        for (String raw : raws == null ? List.<String>of() : raws) {
+            String slug = raw == null ? "" : raw.strip();
+            if (slug.isEmpty() || slugs.contains(slug)) {
+                continue;
+            }
+            if (!boards.existsBySlug(slug)) {
+                throw ValidationException.of(field, new MessageRef("stock.admin.board.notFound", slug));
+            }
+            slugs.add(slug);
+        }
+        if (slugs.size() > SLUGS_MAX) {
+            throw ValidationException.of(field, new MessageRef("stock.admin.board.tooMany", SLUGS_MAX));
+        }
+        return slugs;
+    }
+
     private StockSettingsEntity row() {
         return settings.findById(StockSettingsEntity.ID).orElseThrow(() -> new IllegalStateException("stock_settings 한 줄이 없다(V300)"));
     }
@@ -333,9 +349,49 @@ public class StockAdminService {
         m.put("jumpPct", s.getJumpPct().stripTrailingZeros().toPlainString());
         m.put("voteQuestion", s.getVoteQuestion());
         m.put("restBoardSlugs", s.getRestBoardSlugs());
+        m.put("restFloor2Slugs", s.getRestFloor2Slugs());
         m.put("infoBoardSlug", s.getInfoBoardSlug());
         m.put("restAccess", s.getRestAccess().name());
+        m.put("chatGuestWriteEnabled", s.isChatGuestWriteEnabled());
+        m.put("chatImageLimitEnabled", s.isChatImageLimitEnabled());
+        m.put("chatImageWindowMinutes", s.getChatImageWindowMinutes());
+        m.put("chatImageCount", s.getChatImageCount());
+        m.put("chatBlockedWords", s.getChatBlockedWords());
         return m;
+    }
+
+    private record ChatInput(boolean guestWrite, boolean imageLimit, int windowMinutes, int imageCount, String blockedWords) {
+    }
+
+    /**
+     * 채팅 칸 — 보내지 않은 칸(null)은 지금 값 그대로. 이미지 한도 시간 {@value #CHAT_WINDOW_MIN}~{@value #CHAT_WINDOW_MAX}분 · 번 수 {@value #CHAT_COUNT_MIN}~{@value #CHAT_COUNT_MAX} ·
+     * 홍보 낱말은 줄마다 앞뒤 공백을 떼고 빈 줄·같은 낱말을 뺀 뒤 {@link StockChatWords#MAX_WORDS}개 · 한 낱말 {@link StockChatWords#WORD_MAX}자 · 모두 {@link StockChatWords#STORE_MAX}자까지.
+     */
+    private static ChatInput chatInput(StockAdminView.SettingsRequest body, StockSettingsEntity s) {
+        int window = body.chatImageWindowMinutes() == null ? s.getChatImageWindowMinutes() : body.chatImageWindowMinutes();
+        if (window < CHAT_WINDOW_MIN || window > CHAT_WINDOW_MAX) {
+            throw ValidationException.of("chatImageWindowMinutes", new MessageRef("stock.admin.chat.window.invalid", CHAT_WINDOW_MIN, CHAT_WINDOW_MAX));
+        }
+        int count = body.chatImageCount() == null ? s.getChatImageCount() : body.chatImageCount();
+        if (count < CHAT_COUNT_MIN || count > CHAT_COUNT_MAX) {
+            throw ValidationException.of("chatImageCount", new MessageRef("stock.admin.chat.count.invalid", CHAT_COUNT_MIN, CHAT_COUNT_MAX));
+        }
+        String words = s.getChatBlockedWords();
+        if (body.chatBlockedWords() != null) {
+            List<String> list = StockChatWords.parse(body.chatBlockedWords());
+            if (list.size() > StockChatWords.MAX_WORDS) {
+                throw ValidationException.of("chatBlockedWords", new MessageRef("stock.admin.chat.words.tooMany", StockChatWords.MAX_WORDS));
+            }
+            if (list.stream().anyMatch(w -> w.length() > StockChatWords.WORD_MAX)) {
+                throw ValidationException.of("chatBlockedWords", new MessageRef("stock.admin.chat.words.tooLong", StockChatWords.WORD_MAX));
+            }
+            words = String.join("\n", list);
+            if (words.length() > StockChatWords.STORE_MAX) {
+                throw ValidationException.of("chatBlockedWords", new MessageRef("stock.admin.chat.words.tooMany", StockChatWords.MAX_WORDS));
+            }
+        }
+        return new ChatInput(body.chatGuestWriteEnabled() == null ? s.isChatGuestWriteEnabled() : body.chatGuestWriteEnabled(),
+                body.chatImageLimitEnabled() == null ? s.isChatImageLimitEnabled() : body.chatImageLimitEnabled(), window, count, words);
     }
 
     private static BigDecimal pct(String field, BigDecimal v) {

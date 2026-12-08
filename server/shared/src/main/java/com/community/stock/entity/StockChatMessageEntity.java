@@ -1,0 +1,133 @@
+package com.community.stock.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+
+/**
+ * 주식 채팅 메시지 한 줄({@code stock_chat_messages}, shared V309). 작성자는 회원({@code authorId}) 또는 비회원({@code guestId}·{@code guestCode}) 중 하나.
+ * {@code html} 은 서버가 허용 목록으로 다시 정화한 값, {@code text} 는 태그를 뗀 글자. 운영자가 가리면({@link #hide}) 내용·이미지를 비운다(되돌리기 없음).
+ */
+@Entity
+@Table(name = "stock_chat_messages")
+public class StockChatMessageEntity {
+
+    @Id
+    private Long id;
+
+    private Long authorId;
+    private String guestId;
+    private String guestCode;
+    private String stockKey;
+    private String html;
+    private String text;
+    private Long imageId;
+    private boolean hidden;
+    private String hiddenReason;
+    private Long hiddenBy;
+    private Instant hiddenAt;
+    private String ipHash;
+    private Instant createdAt;
+
+    protected StockChatMessageEntity() {
+    }
+
+    /** 회원 메시지 */
+    public static StockChatMessageEntity member(long id, long authorId, String stockKey, String html, String text, Long imageId, String ipHash, Instant now) {
+        StockChatMessageEntity row = base(id, stockKey, html, text, imageId, ipHash, now);
+        row.authorId = authorId;
+        return row;
+    }
+
+    /** 비회원 메시지 — {@code guestCode} = {@code guestId} 앞 4자 */
+    public static StockChatMessageEntity guest(long id, String guestId, String stockKey, String html, String text, String ipHash, Instant now) {
+        StockChatMessageEntity row = base(id, stockKey, html, text, null, ipHash, now);
+        row.guestId = guestId;
+        row.guestCode = guestId.substring(0, 4);
+        return row;
+    }
+
+    private static StockChatMessageEntity base(long id, String stockKey, String html, String text, Long imageId, String ipHash, Instant now) {
+        StockChatMessageEntity row = new StockChatMessageEntity();
+        row.id = id;
+        row.stockKey = stockKey;
+        row.html = html;
+        row.text = text;
+        row.imageId = imageId;
+        row.ipHash = ipHash;
+        row.createdAt = now;
+        return row;
+    }
+
+    /** 운영자 가리기 — 내용·이미지를 비운다. 이미 가렸으면 false(그대로) */
+    public boolean hide(String reason, long operatorId, Instant now) {
+        if (hidden) {
+            return false;
+        }
+        this.hidden = true;
+        this.hiddenReason = reason;
+        this.hiddenBy = operatorId;
+        this.hiddenAt = now;
+        this.html = "";
+        this.text = "";
+        this.imageId = null;
+        return true;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getAuthorId() {
+        return authorId;
+    }
+
+    public String getGuestId() {
+        return guestId;
+    }
+
+    public String getGuestCode() {
+        return guestCode;
+    }
+
+    public String getStockKey() {
+        return stockKey;
+    }
+
+    public String getHtml() {
+        return html;
+    }
+
+    public String getText() {
+        return text;
+    }
+
+    public Long getImageId() {
+        return imageId;
+    }
+
+    public boolean isHidden() {
+        return hidden;
+    }
+
+    public String getHiddenReason() {
+        return hiddenReason;
+    }
+
+    public Long getHiddenBy() {
+        return hiddenBy;
+    }
+
+    public Instant getHiddenAt() {
+        return hiddenAt;
+    }
+
+    public String getIpHash() {
+        return ipHash;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+}

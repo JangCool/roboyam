@@ -46,10 +46,13 @@ export default {
     infoBoardHelp: '공개 화면 「주식 정보」 카드가 이 게시판 최신 글을 보여 줘요. 주식 인기글은 이 게시판과 산업·주식 게시판 글에서 골라요.',
     infoBoardPlaceholder: '게시판 고르기',
 
-    restSection: '멘탈회복센터(사진 글)',
-    restBoards: '게시판',
-    restBoardsHelp: '사진이 있는 글을 모아 보여 줄 게시판이에요. 10개까지 고를 수 있어요.',
+    restSection: '멘탈회복센터',
+    restBoards: '1층 게시판',
+    restBoardsHelp: '1층(개미 응급실)에 최근 글 8개를 보여 줘요. 사진이 없는 글은 빈 썸네일로 보여요. 10개까지 고를 수 있어요.',
     restBoardsPlaceholder: '게시판 고르기',
+    restFloor2: '2층 게시판',
+    restFloor2Help: '2층(현실도피 상영관)에 사진이 있는 최근 글 4개를 한 줄로 보여 줘요. 비워 두면 2층을 숨겨요.',
+    restFloor2Placeholder: '비우면 2층 숨김',
     restAccess: '보기 조건',
     restAccessHelp: '조건에 맞지 않는 사람에게는 멘탈회복센터 대신 안내가 보여요.',
     access: {

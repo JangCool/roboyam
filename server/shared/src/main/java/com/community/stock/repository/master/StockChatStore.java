@@ -1,0 +1,257 @@
+package com.community.stock.repository.master;
+
+import com.community.stock.entity.QStockChatImageEntity;
+import com.community.stock.entity.QStockChatMessageEntity;
+import com.community.stock.entity.QStockChatPresenceEntity;
+import com.community.user.entity.QProfileEntity;
+import com.community.zconfiguration.jpa.IrobitRepositoryQDSL;
+import com.querydsl.core.Tuple;
+import com.querydsl.core.types.Expression;
+import com.querydsl.core.types.Predicate;
+import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.jpa.JPAExpressions;
+import com.querydsl.jpa.impl.JPAQuery;
+import com.querydsl.jpa.impl.JPAQueryFactory;
+import jakarta.persistence.EntityManager;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import javax.sql.DataSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+/**
+ * 주식 채팅 표 질의(stock-page-contract 「3차 실시간 채팅 서버」, shared V309) — 메시지({@code stock_chat_messages}) · 이미지({@code stock_chat_images}) ·
+ * 접속 수({@code stock_chat_presence}). 메시지 차례는 늘 {@code (created_at, id)} 다.
+ *
+ * <p>Native SQL 로 남긴 것(사유): 작성자 잠금 {@code pg_advisory_xact_lock}(서버 여러 대에서 간격·이미지 한도를 셀 때 같은 작성자의 동시 요청을 줄 세운다 — 잠글 행이 없다) ·
+ * 알림 {@code pg_notify}(DB 함수 — 커밋 때만 나간다) · 접속 수 몰아 쓰기 {@code INSERT … ON CONFLICT DO UPDATE}(줄이 없을 수도 있어 upsert).
+ */
+@Repository
+public class StockChatStore extends IrobitRepositoryQDSL {
+
+    /** LISTEN/NOTIFY 채널 이름 */
+    public static final String CHANNEL = "stock_chat";
+    /** 작성자 잠금의 첫 키(다른 기능의 advisory 잠금과 겹치지 않게 — 글쓰기는 7340101) */
+    private static final int LOCK_CLASS = 7340309;
+
+    private static final QStockChatMessageEntity M = QStockChatMessageEntity.stockChatMessageEntity;
+    private static final QStockChatImageEntity IMG = QStockChatImageEntity.stockChatImageEntity;
+    private static final QStockChatPresenceEntity PR = QStockChatPresenceEntity.stockChatPresenceEntity;
+    private static final QProfileEntity P = QProfileEntity.profileEntity;
+
+    private final EntityManager entityManager;
+    private final JdbcTemplate jdbc;
+
+    public StockChatStore(JPAQueryFactory query, EntityManager entityManager, DataSource dataSource) {
+        super(query);
+        this.entityManager = entityManager;
+        this.jdbc = new JdbcTemplate(dataSource);
+    }
+
+    /**
+     * 메시지 한 줄(작성자 닉네임·레벨 · 이미지 키 포함) — 공개 화면 · SSE 가 쓴다.
+     *
+     * @param nickname 회원 닉네임(비회원 · 프로필 없음이면 null)
+     * @param imageKey 붙은 이미지의 저장소 키(없으면 null)
+     */
+    public record MessageRow(long id, Long authorId, String guestId, String guestCode, String nickname, Integer level, String stockKey, String html, String text,
+                             String imageKey, Integer imageWidth, Integer imageHeight, boolean hidden, Instant createdAt) {
+    }
+
+    /** 관리자 목록 한 줄 — 공개 줄 + IP 해시 · 가린 사유·사람·시각 */
+    public record AdminRow(MessageRow message, String ipHash, String hiddenReason, Long hiddenBy, Instant hiddenAt) {
+    }
+
+    /** 정리할 이미지 */
+    public record ImageFile(long id, String storageKey) {
+    }
+
+    // ── 메시지 읽기 ──
+
+    /** 최근 {@code limit} 줄 — 새것부터 */
+    public List<MessageRow> latest(int limit) {
+        return rows(select().orderBy(M.createdAt.desc(), M.id.desc()).limit(limit));
+    }
+
+    /** {@code (at, id)} 앞의 {@code limit} 줄 — 새것부터 */
+    public List<MessageRow> before(Instant at, long id, int limit) {
+        return rows(select().where(before(at, id)).orderBy(M.createdAt.desc(), M.id.desc()).limit(limit));
+    }
+
+    /** {@code from} 부터의 {@code limit} 줄 — 오래된 것부터 */
+    public List<MessageRow> since(Instant from, int limit) {
+        return rows(select().where(M.createdAt.goe(from)).orderBy(M.createdAt.asc(), M.id.asc()).limit(limit));
+    }
+
+    public Optional<MessageRow> one(long id) {
+        return rows(select().where(M.id.eq(id))).stream().findFirst();
+    }
+
+    /** 메시지 작성 시각(없으면 빈 값) */
+    public Optional<Instant> createdAt(long id) {
+        return Optional.ofNullable(query.select(M.createdAt).from(M).where(M.id.eq(id)).fetchOne());
+    }
+
+    /** {@code from} 뒤에 가려진 메시지 ID — 가린 차례 */
+    public List<Long> hiddenSince(Instant from, int limit) {
+        return query.select(M.id).from(M).where(M.hidden.isTrue(), M.hiddenAt.goe(from)).orderBy(M.hiddenAt.asc(), M.id.asc()).limit(limit).fetch();
+    }
+
+    /** {@code from} 뒤에 태그된 종목 키 — 마지막으로 태그된 차례 */
+    public List<String> taggedSince(Instant from, int limit) {
+        return query.select(M.stockKey).from(M).where(M.stockKey.isNotNull(), M.createdAt.goe(from), M.hidden.isFalse())
+                .groupBy(M.stockKey).orderBy(M.createdAt.max().desc()).limit(limit).fetch();
+    }
+
+    /**
+     * 이 작성자의 마지막 메시지 시각 — 회원은 회원 ID, 비회원은 브라우저 ID 또는 같은 IP 해시(비회원끼리만).
+     *
+     * @return 없으면 빈 값
+     */
+    public Optional<Instant> lastAt(Long authorId, String guestId, String ipHash) {
+        Predicate who;
+        if (authorId != null) {
+            who = M.authorId.eq(authorId);
+        } else {
+            BooleanExpression guest = M.guestId.eq(guestId);
+            who = ipHash == null ? guest : guest.or(M.authorId.isNull().and(M.ipHash.eq(ipHash)));
+        }
+        return Optional.ofNullable(query.select(M.createdAt.max()).from(M).where(who).fetchOne());
+    }
+
+    /** 관리자 목록 — {@code (at, id)} 앞의 {@code limit} 줄(둘 다 null 이면 맨 앞부터), 새것부터 */
+    public List<AdminRow> adminPage(Instant at, Long id, int limit) {
+        JPAQuery<Tuple> q = query.select(columns(M.ipHash, M.hiddenReason, M.hiddenBy, M.hiddenAt)).from(M)
+                .leftJoin(P).on(P.userId.eq(M.authorId)).leftJoin(IMG).on(IMG.id.eq(M.imageId));
+        if (at != null && id != null) {
+            q.where(before(at, id));
+        }
+        return q.orderBy(M.createdAt.desc(), M.id.desc()).limit(limit).fetch().stream()
+                .map(t -> new AdminRow(row(t), t.get(M.ipHash), t.get(M.hiddenReason), t.get(M.hiddenBy), t.get(M.hiddenAt))).toList();
+    }
+
+    /** 관리자 줄 하나(없으면 빈 값) */
+    public Optional<AdminRow> adminOne(long id) {
+        return query.select(columns(M.ipHash, M.hiddenReason, M.hiddenBy, M.hiddenAt)).from(M)
+                .leftJoin(P).on(P.userId.eq(M.authorId)).leftJoin(IMG).on(IMG.id.eq(M.imageId)).where(M.id.eq(id)).fetch().stream()
+                .map(t -> new AdminRow(row(t), t.get(M.ipHash), t.get(M.hiddenReason), t.get(M.hiddenBy), t.get(M.hiddenAt))).findFirst();
+    }
+
+    // ── 이미지 ──
+
+    /** 이 회원이 {@code from} 뒤에 올린 이미지 시각 — 오래된 것부터 */
+    public List<Instant> imageTimes(long userId, Instant from) {
+        return query.select(IMG.createdAt).from(IMG).where(IMG.userId.eq(userId), IMG.createdAt.goe(from)).orderBy(IMG.createdAt.asc()).fetch();
+    }
+
+    /**
+     * 이미지를 메시지에 붙인다 — 이 회원이 {@code notBefore} 뒤에 올렸고 아직 안 붙은 것만(조건부 UPDATE). 붙였으면 1.
+     */
+    public long attachImage(long imageId, long userId, long messageId, Instant notBefore) {
+        return query.update(IMG).set(IMG.messageId, messageId)
+                .where(IMG.id.eq(imageId), IMG.userId.eq(userId), IMG.messageId.isNull(), IMG.createdAt.goe(notBefore)).execute();
+    }
+
+    /** 이미지 줄의 저장소 키(없으면 빈 값) */
+    public Optional<String> imageKey(long imageId) {
+        return Optional.ofNullable(query.select(IMG.storageKey).from(IMG).where(IMG.id.eq(imageId)).fetchOne());
+    }
+
+    public long deleteImage(long imageId) {
+        return query.delete(IMG).where(IMG.id.eq(imageId)).execute();
+    }
+
+    // ── 정리(관리자 배치 stock-daily · chat-cleanup) ──
+
+    /** 지울 이미지 — 안 붙은 채 {@code orphanBefore} 전에 올렸거나, 붙은 메시지가 {@code messageBefore} 전에 쓰였다 */
+    public List<ImageFile> expiredImages(Instant orphanBefore, Instant messageBefore, int limit) {
+        QStockChatMessageEntity old = new QStockChatMessageEntity("oldMessage");
+        return query.select(IMG.id, IMG.storageKey).from(IMG)
+                .where(IMG.messageId.isNull().and(IMG.createdAt.lt(orphanBefore))
+                        .or(IMG.messageId.in(JPAExpressions.select(old.id).from(old).where(old.createdAt.lt(messageBefore)))))
+                .orderBy(IMG.id.asc()).limit(limit).fetch().stream().map(t -> new ImageFile(t.get(IMG.id), t.get(IMG.storageKey))).toList();
+    }
+
+    public long deleteImages(Collection<Long> ids) {
+        return ids.isEmpty() ? 0 : query.delete(IMG).where(IMG.id.in(ids)).execute();
+    }
+
+    /** {@code before} 전에 쓴 메시지 ID — 오래된 것부터 */
+    public List<Long> oldMessageIds(Instant before, int limit) {
+        return query.select(M.id).from(M).where(M.createdAt.lt(before)).orderBy(M.createdAt.asc(), M.id.asc()).limit(limit).fetch();
+    }
+
+    public long deleteMessages(Collection<Long> ids) {
+        return ids.isEmpty() ? 0 : query.delete(M).where(M.id.in(ids)).execute();
+    }
+
+    public long deletePresenceBefore(Instant before) {
+        return query.delete(PR).where(PR.updatedAt.lt(before)).execute();
+    }
+
+    // ── 접속 수 ──
+
+    /** 최근 {@code since} 뒤에 적힌 줄의 연결 수 합 */
+    public int onlineTotal(Instant since) {
+        // sum(int) 의 결과 형은 JPA 규약상 Long 이다(줄이 없으면 null) — 형을 맞춰 받는다
+        Long sum = query.select(Expressions.numberTemplate(Long.class, "sum({0})", PR.connections)).from(PR).where(PR.updatedAt.gt(since)).fetchOne();
+        return sum == null ? 0 : (int) Math.min(Integer.MAX_VALUE, sum);
+    }
+
+    /** 이 서버의 연결 수 덮어쓰기 — 트랜잭션 없이(자동 커밋) */
+    public void writePresence(String instanceId, int connections, Instant now) {
+        jdbc.update("INSERT INTO stock_chat_presence (instance_id, connections, updated_at) VALUES (?, ?, ?) "
+                + "ON CONFLICT (instance_id) DO UPDATE SET connections = EXCLUDED.connections, updated_at = EXCLUDED.updated_at", instanceId, connections, Timestamp.from(now));
+    }
+
+    /** 이 서버 줄 지우기(내릴 때) — 트랜잭션 없이 */
+    public void deletePresence(String instanceId) {
+        jdbc.update("DELETE FROM stock_chat_presence WHERE instance_id = ?", instanceId);
+    }
+
+    // ── 잠금 · 알림(부르는 쪽 트랜잭션 안) ──
+
+    /** 작성자 단위 잠금(트랜잭션 끝까지) — 예: {@code send:m:<회원ID>} · {@code send:g:<브라우저ID>} · {@code image:<회원ID>} */
+    public void lockWriter(String key) {
+        entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(" + LOCK_CLASS + ", hashtext(?1))::text").setParameter(1, key).getSingleResult();
+    }
+
+    /** 실시간 알림 — 커밋될 때만 나간다. 페이로드는 {@code m:<ID>}(새 메시지) · {@code h:<ID>}(가림) */
+    public void notify(String payload) {
+        entityManager.createNativeQuery("SELECT pg_notify(?1, ?2)::text").setParameter(1, CHANNEL).setParameter(2, payload).getSingleResult();
+    }
+
+    // ── 안쪽 ──
+
+    private JPAQuery<Tuple> select() {
+        return query.select(columns()).from(M).leftJoin(P).on(P.userId.eq(M.authorId)).leftJoin(IMG).on(IMG.id.eq(M.imageId));
+    }
+
+    private static Expression<?>[] columns(Expression<?>... extra) {
+        Expression<?>[] base = {M.id, M.authorId, M.guestId, M.guestCode, P.nickname, P.level, M.stockKey, M.html, M.text,
+                IMG.storageKey, IMG.width, IMG.height, M.hidden, M.createdAt};
+        Expression<?>[] out = Arrays.copyOf(base, base.length + extra.length);
+        System.arraycopy(extra, 0, out, base.length, extra.length);
+        return out;
+    }
+
+    private static List<MessageRow> rows(JPAQuery<Tuple> q) {
+        return q.fetch().stream().map(StockChatStore::row).toList();
+    }
+
+    private static MessageRow row(Tuple t) {
+        Long authorId = t.get(M.authorId);
+        return new MessageRow(t.get(M.id), authorId, t.get(M.guestId), t.get(M.guestCode), authorId == null ? null : t.get(P.nickname),
+                authorId == null ? null : t.get(P.level), t.get(M.stockKey), t.get(M.html), t.get(M.text), t.get(IMG.storageKey), t.get(IMG.width), t.get(IMG.height),
+                Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.createdAt));
+    }
+
+    private static BooleanExpression before(Instant at, long id) {
+        return M.createdAt.lt(at).or(M.createdAt.eq(at).and(M.id.lt(id)));
+    }
+}

@@ -12,8 +12,10 @@ export interface StockSettings {
     jumpPct: number;
     /** 투표 질문 — null 이면 기본 문구(「내일 코스피200 오를까?」) */
     voteQuestion: string | null;
-    /** 휴게소 게시판 주소(slug) — 차례대로 */
+    /** 멘탈회복센터 1층(개미 응급실) 게시판 주소(slug) — 차례대로, 사진 없는 글도 보인다 */
     restBoardSlugs: string[];
+    /** 2층(현실도피 상영관) 게시판 주소(slug) — 사진 있는 글만, 비우면 2층을 숨긴다 */
+    restFloor2Slugs: string[];
     restAccess: StockRestAccess;
     /** 정보 게시판 주소(slug) — 공개 「주식 정보」 카드가 이 게시판 글을 싣고, 주식 인기글은 이 게시판과 산업·주식 글에서 고른다. 보내지 않으면(null) 그대로 둔다 */
     infoBoardSlug: string | null;

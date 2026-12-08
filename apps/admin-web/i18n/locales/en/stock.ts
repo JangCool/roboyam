@@ -42,10 +42,13 @@ export default {
     infoBoardHelp: 'The public "Stock info" card shows this board's latest posts. Popular stock posts are picked from this board and the Industry & Stocks board.',
     infoBoardPlaceholder: 'Choose a board',
 
-    restSection: 'Mental Recovery Center (photo posts)',
-    restBoards: 'Boards',
-    restBoardsHelp: 'Boards whose photo posts are collected. Up to 10.',
+    restSection: 'Mental Recovery Center',
+    restBoards: '1st floor boards',
+    restBoardsHelp: 'The 1st floor (Ant ER) shows the 8 latest posts. Posts without a photo get an empty thumbnail. Up to 10.',
     restBoardsPlaceholder: 'Choose boards',
+    restFloor2: '2nd floor boards',
+    restFloor2Help: 'The 2nd floor (Escape Cinema) shows the 4 latest photo posts in one row. Leave empty to hide it.',
+    restFloor2Placeholder: 'Empty hides the 2nd floor',
     restAccess: 'Who can see',
     restAccessHelp: 'Others see a notice instead of the Mental Recovery Center.',
     access: {

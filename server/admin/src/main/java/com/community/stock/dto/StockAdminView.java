@@ -15,17 +15,24 @@ public final class StockAdminView {
     }
 
     /**
-     * 하이퍼리퀴드 켜기·가격 튐 기준·투표 질문·휴게소 게시판·보기 조건·정보 게시판({@code infoBoardSlug}, 인기글이 이 게시판·산업·주식·주식 강좌에서 고른다).
+     * 하이퍼리퀴드 켜기·가격 튐 기준·투표 질문·멘탈회복센터 1층 게시판({@code restBoardSlugs})·2층 게시판({@code restFloor2Slugs}, shared V310 — 비면 2층 숨김)·보기 조건·정보 게시판({@code infoBoardSlug}, 인기글이 이 게시판·산업·주식·주식 강좌에서 고른다).
      * DART 인증키는 값을 돌려주지 않는다 — {@code dartKeyConfigured} 넣어 둔 키가 있는가 · {@code dartKeyUpdatedAt}·{@code dartKeyUpdatedBy} 마지막으로 넣거나 지운 시각·운영자 이름 ·
-     * {@code cryptoConfigured} 암호화 키({@code IROBIT_CRYPTO_KEY})가 있는가(없으면 키를 저장할 수 없다 — 503 {@code CRYPTO_KEY_MISSING}, 택배 조회 키 화면과 같은 뜻)
+     * {@code cryptoConfigured} 암호화 키({@code IROBIT_CRYPTO_KEY})가 있는가(없으면 키를 저장할 수 없다 — 503 {@code CRYPTO_KEY_MISSING}, 택배 조회 키 화면과 같은 뜻).
+     * 채팅(shared V309): {@code chatGuestWriteEnabled} 비회원 쓰기 · {@code chatImageLimitEnabled}·{@code chatImageWindowMinutes}·{@code chatImageCount} 이미지 한도(회원당 n분에 m번) ·
+     * {@code chatBlockedWords} 홍보 낱말(줄바꿈 목록).
      */
-    public record Settings(boolean hyperliquid, BigDecimal jumpPct, String voteQuestion, List<String> restBoardSlugs,
-                           String restAccess, String infoBoardSlug, Instant updatedAt, boolean dartKeyConfigured, Instant dartKeyUpdatedAt, String dartKeyUpdatedBy, boolean cryptoConfigured) {
+    public record Settings(boolean hyperliquid, BigDecimal jumpPct, String voteQuestion, List<String> restBoardSlugs, List<String> restFloor2Slugs,
+                           String restAccess, String infoBoardSlug, Instant updatedAt, boolean dartKeyConfigured, Instant dartKeyUpdatedAt, String dartKeyUpdatedBy, boolean cryptoConfigured,
+                           boolean chatGuestWriteEnabled, boolean chatImageLimitEnabled, int chatImageWindowMinutes, int chatImageCount, String chatBlockedWords) {
 
         public static Settings of(StockSettingsEntity s, String dartKeyUpdatedBy, boolean cryptoConfigured) {
-            List<String> slugs = s.getRestBoardSlugs() == null || s.getRestBoardSlugs().isBlank() ? List.of() : List.of(s.getRestBoardSlugs().split(","));
-            return new Settings(s.isHyperliquidEnabled(), s.getJumpPct(), s.getVoteQuestion(), slugs,
-                    s.getRestAccess().name(), s.getInfoBoardSlug(), s.getUpdatedAt(), s.isDartKeyConfigured(), s.getDartKeyUpdatedAt(), dartKeyUpdatedBy, cryptoConfigured);
+            return new Settings(s.isHyperliquidEnabled(), s.getJumpPct(), s.getVoteQuestion(), slugs(s.getRestBoardSlugs()), slugs(s.getRestFloor2Slugs()),
+                    s.getRestAccess().name(), s.getInfoBoardSlug(), s.getUpdatedAt(), s.isDartKeyConfigured(), s.getDartKeyUpdatedAt(), dartKeyUpdatedBy, cryptoConfigured,
+                    s.isChatGuestWriteEnabled(), s.isChatImageLimitEnabled(), s.getChatImageWindowMinutes(), s.getChatImageCount(), s.getChatBlockedWords());
+        }
+
+        private static List<String> slugs(String raw) {
+            return raw == null || raw.isBlank() ? List.of() : List.of(raw.split(","));
         }
     }
 
@@ -33,8 +40,26 @@ public final class StockAdminView {
     public record DartKeyRequest(String apiKey) {
     }
 
-    public record SettingsRequest(Boolean hyperliquid, BigDecimal jumpPct, String voteQuestion, List<String> restBoardSlugs,
-                                  String restAccess, String infoBoardSlug) {
+    /** 채팅 칸(chat*)·2층 게시판({@code restFloor2Slugs})은 보내지 않으면(null) 그대로 둔다 — 그 칸이 없던 화면의 저장이 값을 덮지 않게 */
+    public record SettingsRequest(Boolean hyperliquid, BigDecimal jumpPct, String voteQuestion, List<String> restBoardSlugs, List<String> restFloor2Slugs,
+                                  String restAccess, String infoBoardSlug, Boolean chatGuestWriteEnabled, Boolean chatImageLimitEnabled, Integer chatImageWindowMinutes,
+                                  Integer chatImageCount, String chatBlockedWords) {
+    }
+
+    /**
+     * 채팅 관리 목록 한 줄 — 작성자(회원 ID·닉네임 또는 비회원 브라우저 ID·4자) · IP 해시(같은 사람 묶어 보기용, 원본 IP 없음) · 가림 사유·운영자·시각.
+     * 가린 줄은 내용·이미지가 비어 있다.
+     */
+    public record ChatMessage(String id, String authorId, String nickname, Integer level, String guestId, String guestCode, String stockKey, String html, String text,
+                              String imageUrl, boolean hidden, String hiddenReason, String hiddenBy, Instant hiddenAt, String ipHash, Instant createdAt) {
+    }
+
+    /** 채팅 관리 목록 — 새것부터, {@code nextBefore} 를 다음 {@code before} 로(끝이면 null) */
+    public record ChatPage(List<ChatMessage> items, String nextBefore) {
+    }
+
+    /** 가리기 — 사유(선택, 200자) */
+    public record ChatHideRequest(String reason) {
     }
 
     /**

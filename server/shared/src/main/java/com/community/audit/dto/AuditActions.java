@@ -448,6 +448,8 @@ public final class AuditActions {
     public static final String STOCK_DART_KEY_UPDATE = "STOCK_DART_KEY_UPDATE";
     /** DART 인증키 지우기 — 대상 STOCK/{@code dart-key}, 칸 이름 {@code field} 만. 일반 */
     public static final String STOCK_DART_KEY_DELETE = "STOCK_DART_KEY_DELETE";
+    /** 주식 채팅 메시지 가리기(내용·이미지 비움, 되돌리기 없음) — 대상 STOCK/{@code chat:<ID>}, {@code image}(이미지가 붙어 있었나)·{@code reason}(있으면). 일반 */
+    public static final String STOCK_CHAT_HIDE = "STOCK_CHAT_HIDE";
 
     // ── 커머스 1-2 포인트 상점(commerce-stage1-contract 「B」) — 대상 POINT_SHOP_ITEM·POINT_SHOP_AVATARS·POINT_SHOP_SETTINGS·POINT_SHOP_PURCHASE ──
     /** 품목 만들기 — 대상 POINT_SHOP_ITEM + 품목 ID, {@code code}·{@code kind}·{@code after}(칸 값) */

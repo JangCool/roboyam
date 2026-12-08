@@ -34,22 +34,16 @@ import type {
 } from '~/composables/stock/api/useStockApi.types';
 import {
     mockStockBuzz,
-    mockStockChat,
-    mockStockChatAfter,
-    mockStockChatBefore,
-    mockStockChatImage,
-    mockStockChatSend,
-    mockStockChatSubscribe,
     mockStockStory,
 } from '~/composables/stock/api/mock/stock-mock';
 import UtilStock from '~/utils/util-stock';
 
 /**
  * 주식 페이지 API(`/stock`, `docs/features/stock-page-contract.md`) — 서버 주소 문자열(`/api/stock/…`)이 있는 **유일한 곳**이다. 상태는 없다.
- * 서버로 붙은 것 — board · universe · watchlist(담기·빼기) · series · issue · night · sentiment(코인 공포·탐욕만) · disclosures · events · vote(투표하기) · vote/result · vote/history · boards · rest · popular(`// REAL:`). 정보 글은 정보 게시판의 기존 글 목록 API(실제 글).
+ * 서버로 붙은 것 — board · universe · watchlist(담기·빼기) · series · issue · night · chat · day · sentiment(코인 공포·탐욕만) · disclosures · events · vote(투표하기) · vote/result · vote/history · boards · rest · popular(`// REAL:`). 정보 글은 정보 게시판의 기존 글 목록 API(실제 글).
  * 값은 무료이고 상업적으로 다시 보여 줘도 되는 실제 출처 것만 쓴다(사용자 2026-12-07) — 등락 종목 수(KRX) · 변동성(VIX·VKOSPI) · 국장 공포·탐욕은 뺐다.
  * 공시(DART)는 무료 인증키가 필요하지만 상업적 활용이 허용돼 되살렸다(admin 배치가 모은다 — 키가 없으면 `configured: false` 로 카드를 숨긴다).
- * ⚠ MOCK: 아직 서버가 없는 커뮤니티 기능(buzz · story · chat)은 `./mock/stock-mock.ts` 의 목업을 부른다. 서버가 붙으면 `// MOCK:` 줄을 지우고 `// REAL:` 줄을 살린다.
+ * ⚠ MOCK: 아직 서버가 없는 커뮤니티 기능(buzz · story)은 `./mock/stock-mock.ts` 의 목업을 부른다. 서버가 붙으면 `// MOCK:` 줄을 지우고 `// REAL:` 줄을 살린다.
  *
  *  - `GET /api/stock/board` 왼쪽 시세 목록(묶음 · 항목 · 기준일 · 작은 선) — 해외 추정가 묶음 포함
  *  - `GET /api/stock/universe` 「전체」 탭 항목 전체(지금은 시세 목록과 같은 항목)
@@ -63,7 +57,7 @@ import UtilStock from '~/utils/util-stock';
  *  - `GET /api/stock/disclosures/list?kind&before&size` 공시 소식 전체 목록(커서 페이지)
  *  - `GET /api/stock/buzz` 커뮤니티 화제 종목(언급 24시간)
  *  - `GET /api/stock/story?key` 고른 항목의 이야기(채팅 언급 · 태그된 글)
- *  - `GET /api/stock/chat` · `?before` · `?after` · `POST /api/stock/chat` · `POST /api/stock/chat/images` · `GET /api/stock/chat/stream`(SSE) 실시간 채팅(3차 — 서버는 SSE + LISTEN/NOTIFY 후보, 화면 단계는 목업이 타이머로 흉내)
+ *  - `GET /api/stock/chat` · `?before` · `?after` · `POST /api/stock/chat` · `POST /api/stock/chat/images` · `GET /api/stock/chat/stream`(SSE) 실시간 채팅(3차 — SSE + PostgreSQL LISTEN/NOTIFY, 비회원은 `guestId` 쿼리)
  *  - `GET /api/stock/events?from&to` 경제 일정(출처 미정 — 운영자 입력 표 후보)
  *  - `GET /api/stock/vote` · `POST /api/stock/vote` 오늘의 투표(하루 한 번, 회원만)
  *  - `GET /api/stock/vote/result` 어제 투표 결과 · 이번 주 적중왕 · 내 적중 기록(회원만 — 비회원은 `me: null`)
@@ -150,7 +144,7 @@ export function useStockApi() {
             // REAL:
             client.get<StockNight | null>(PATH.night, { signal }),
 
-        /** 코스피200 주간 추정 — 없으면 null. 서버가 아직 없어(가짜 시세 목업 금지 — 사용자 2026-12-07) 실패하면 카드는 야간 탭만 보인다 */
+        /** 코스피200 주간 추정 — 없으면 null */
         day: (signal?: AbortSignal): Promise<StockDay | null> =>
             // REAL:
             client.get<StockDay | null>(PATH.day, { signal }),
@@ -183,56 +177,62 @@ export function useStockApi() {
         // REAL: client.get<StockStory>(PATH.story, { query: { key }, signal }),
 
         /** 채팅 첫 조회 — 최근 메시지 · 접속 수 · 종목 태그 · 채팅 설정 */
-        chat: (signal?: AbortSignal): Promise<StockChat> =>
-            // MOCK:
-            mockStockChat(),
-        // REAL: client.get<StockChat>(PATH.chat, { signal }),
+        chat: (guestId: string | null, signal?: AbortSignal): Promise<StockChat> =>
+            // REAL: (비회원은 `guestId` 를 넘겨야 `mine` 이 맞다)
+            client.get<StockChat>(PATH.chat, { query: { guestId: guestId ?? undefined }, signal }),
 
         /** 이전 메시지 — `before`(지금 가진 가장 오래된 메시지 ID) 앞의 한 쪽 */
-        chatBefore: (before: string, signal?: AbortSignal): Promise<StockChatPage> =>
-            // MOCK:
-            mockStockChatBefore(before),
-        // REAL: client.get<StockChatPage>(PATH.chat, { query: { before }, signal }),
+        chatBefore: (before: string, guestId: string | null, signal?: AbortSignal): Promise<StockChatPage> =>
+            // REAL:
+            client.get<StockChatPage>(PATH.chat, { query: { before, guestId: guestId ?? undefined }, signal }),
 
         /** 빠진 새 메시지 — `after`(마지막으로 받은 메시지 ID) 뒤(끊겼다 다시 붙을 때) */
-        chatAfter: (after: string, signal?: AbortSignal): Promise<StockChatPage> =>
-            // MOCK:
-            mockStockChatAfter(after),
-        // REAL: client.get<StockChatPage>(PATH.chat, { query: { after }, signal }),
+        chatAfter: (after: string, guestId: string | null, signal?: AbortSignal): Promise<StockChatPage> =>
+            // REAL:
+            client.get<StockChatPage>(PATH.chat, { query: { after, guestId: guestId ?? undefined }, signal }),
 
         /**
          * 채팅 보내기 — 보이는 글자 200자 · 회원 3초 / 비회원 10초에 한 번(`429 CHAT_TOO_FAST`) · 링크 금지(`400 CHAT_LINK`) ·
          * 비회원 자동입력 방지(통과 끝 시각이 지났으면 `400 CAPTCHA_REQUIRED`) · 비회원 쓰기 꺼짐(`403 CHAT_GUEST_DISABLED`).
-         * `me` 는 목업 전용(보낸 사람 표시 — 서버는 세션으로 안다, 비회원은 null)
+         * 보낸 사람은 서버가 세션으로 안다. 응답 `201`
          */
-        chatSend: (request: StockChatSendRequest, me: { nickname: string; level: number } | null): Promise<StockChatSent> =>
-            // MOCK:
-            mockStockChatSend(request, me),
-        // REAL: client.post<StockChatSent>(PATH.chat, request),
+        chatSend: (request: StockChatSendRequest): Promise<StockChatSent> =>
+            // REAL:
+            client.post<StockChatSent>(PATH.chat, request),
 
         /**
          * 채팅 이미지 올리기(회원만) — 화면이 형식(PNG·JPEG·WebP 서명) · 5MB · 8,000px · 2,500만 화소를 먼저 보고 긴 변 2,048px 로 줄여 올린다.
-         * 한도(관리자 설정 — 회원당 n분에 m번)를 넘으면 `429 CHAT_IMAGE_LIMIT`(`retryAfterSeconds`). `size` 는 목업 전용(서버는 파일을 읽어 안다)
+         * 한도(관리자 설정 — 회원당 n분에 m번)를 넘으면 `429 CHAT_IMAGE_LIMIT`(`retryAfterSeconds`). 응답 `201`, 로그인 필요(401) · 깨진 파일은 `fields.file`
          */
-        chatImage: (file: Blob, size: { width: number; height: number }): Promise<StockChatUploadedImage> =>
-            // MOCK:
-            mockStockChatImage(file, size.width, size.height),
-        // REAL: client.upload<StockChatUploadedImage>(PATH.chatImages, ((f) => (f.append('file', file), f))(new FormData())),
+        chatImage: (file: Blob): Promise<StockChatUploadedImage> => {
+            // REAL:
+            const form = new FormData();
+            form.append('file', file, 'chat-image');
+            return client.upload<StockChatUploadedImage>(PATH.chatImages, form);
+        },
 
         /**
          * 실시간 이벤트 구독(SSE) — 붙으면 `open`, 이벤트마다 `event`, 끊기면 `error`. 돌려준 함수를 부르면 끊는다.
          * 끊김 → 잠시 뒤 다시 붙기 → 빠진 것 받기(`chatAfter`)는 부르는 쪽(`useStockChat`)이 맡는다.
          */
-        chatSubscribe: (handlers: { open: () => void; event: (event: StockChatEvent) => void; error: () => void }): (() => void) =>
-            // MOCK:
-            mockStockChatSubscribe(handlers),
-        // REAL: (() => {
-        // REAL:     const source = new EventSource(PATH.chatStream, { withCredentials: true });
-        // REAL:     source.onopen = () => handlers.open();
-        // REAL:     source.onmessage = (e: MessageEvent<string>) => handlers.event(JSON.parse(e.data) as StockChatEvent);
-        // REAL:     source.onerror = () => handlers.error();
-        // REAL:     return () => source.close();
-        // REAL: })(),
+        chatSubscribe: (handlers: { open: () => void; event: (event: StockChatEvent) => void; error: () => void }, guestId: string | null): (() => void) => {
+            // REAL: 이벤트 이름 없는 `data:` 한 줄 JSON(`onmessage`) · 25초 하트비트 주석. 끊기면 브라우저가 스스로 다시 붙지 않게 닫고 부르는 쪽이 다시 붙는다(빠진 것은 `chatAfter`)
+            const url = guestId ? `${PATH.chatStream}?guestId=${encodeURIComponent(guestId)}` : PATH.chatStream;
+            const source = new EventSource(url, { withCredentials: true });
+            source.onopen = () => handlers.open();
+            source.onmessage = (e: MessageEvent<string>) => {
+                try {
+                    handlers.event(JSON.parse(e.data) as StockChatEvent);
+                } catch {
+                    // 모르는 모양은 버린다
+                }
+            };
+            source.onerror = () => {
+                source.close();
+                handlers.error();
+            };
+            return () => source.close();
+        },
 
         /** 경제 일정 — 오늘부터 */
         events: (signal?: AbortSignal): Promise<StockEventList> =>

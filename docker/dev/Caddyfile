@@ -1,6 +1,8 @@
 # 개발 서버의 HTTPS 종단 — 도메인은 환경 변수 DEV_DOMAIN · ADMIN_DOMAIN (.env)
 {$DEV_DOMAIN} {
-	encode zstd gzip
+	# 주식 채팅 SSE 는 압축하지 않는다 — 압축 버퍼가 이벤트를 붙잡아 실시간 전달이 늦어진다
+	@compress not path /api/stock/chat/stream
+	encode @compress zstd gzip
 	reverse_proxy app:8080
 }
 

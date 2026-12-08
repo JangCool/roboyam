@@ -497,25 +497,36 @@ export interface StockBreadth {
 /** 휴게소 보기 조건(운영자 설정 후보) — `ALL` 모두 · `MEMBER` 회원 · `ADULT` 본인인증한 성인 */
 export type StockRestAccess = 'ALL' | 'MEMBER' | 'ADULT';
 
-/** 휴게소 사진 글 한 칸 */
+/** 멘탈회복센터 글 한 칸(사진 없는 글 포함) */
 export interface StockRestPost {
     id: string;
     title: string;
     /** 게시판 이름(전방 · 후방) */
     boardName: string;
     boardNameEn: string | null;
-    /** 대표 사진 — 없으면 null(화면이 빈 사진 칸을 그린다) */
+    /** 대표 사진 — 사진이 없거나 보기 조건에 막히면 null */
     imageUrl: string | null;
+    /** 사진이 있는 글인가 — 막혀서 imageUrl 이 비어도 true(잠긴 사진 칸 ↔ 사진 없는 칸 구별) */
+    hasImage: boolean;
     likeCount: number;
     commentCount: number;
 }
 
-/** `GET /api/stock/rest` — 휴게소. 막혀도 칸 수만큼 받는다(화면이 흐리게 덮는다 — 서버가 막을 때는 사진 주소를 비워 보낼 후보) */
+/** 멘탈회복센터 한 층 */
+export interface StockRestFloor {
+    /** 「더보기」가 가는 게시판(그 층 설정의 첫 게시판) */
+    boardSlug: string;
+    items: StockRestPost[];
+}
+
+/**
+ * `GET /api/stock/rest` — 멘탈회복센터 카드(1층·2층). 보기 조건은 카드 전체에 하나 — 막혀도 칸 수만큼 받고 사진 주소만 비어 온다(화면이 흐리게 덮는다).
+ * 1층(개미 응급실) 최근 글 8개 — 사진 없는 글 포함 · 2층(현실도피 상영관) 사진 있는 글 4개 — 설정이 비면 null(2층 숨김)
+ */
 export interface StockRestList {
     access: StockRestAccess;
-    /** 「더보기」가 가는 게시판 — 아직 없으면 null */
-    boardSlug: string | null;
-    items: StockRestPost[];
+    floor1: StockRestFloor | null;
+    floor2: StockRestFloor | null;
 }
 
 /** 공시 종류(화면 칩) — 실적 · 증자(유상·무상·전환사채 등 자금 조달) · 자사주(취득·처분·소각) · 계약(단일판매·공급계약) · 기타. 원래 공시 이름에서 서버가 고른다 */

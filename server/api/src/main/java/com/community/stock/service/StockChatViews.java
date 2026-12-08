@@ -1,0 +1,87 @@
+package com.community.stock.service;
+
+import com.community.media.service.ImageStorage;
+import com.community.stock.dto.response.StockChatMessageView;
+import com.community.stock.dto.response.StockChatStockView;
+import com.community.stock.entity.StockItemEntity;
+import com.community.stock.entity.StockQuoteEntity;
+import com.community.stock.repository.master.StockChatStore.MessageRow;
+import com.community.stock.repository.master.StockItemRepository;
+import com.community.stock.repository.master.StockMarketStore;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import org.springframework.stereotype.Component;
+
+/**
+ * 채팅 줄 → 화면 모양. 종목 태그는 시세 항목 표(이름) + 최신 값 표(지금 등락률 — 확인 중이면 null)를 한 번에 읽어 채우고, 이미지 주소는 저장소가 만든다.
+ * {@code mine} 은 받는 사람(회원 ID · 비회원 브라우저 ID) 기준이다. 지연 로딩이 없다(프로젝션만 쓴다 — SSE 스레드에서도 부른다).
+ */
+@Component
+public class StockChatViews {
+
+    private final StockItemRepository items;
+    private final StockMarketStore market;
+    private final ImageStorage storage;
+
+    public StockChatViews(StockItemRepository items, StockMarketStore market, ImageStorage storage) {
+        this.items = items;
+        this.market = market;
+        this.storage = storage;
+    }
+
+    /** 줄 목록 → 화면 모양(차례 그대로) */
+    public List<StockChatMessageView> views(List<MessageRow> rows, Long viewerId, String viewerGuestId) {
+        Set<String> keys = new LinkedHashSet<>();
+        rows.forEach(r -> {
+            if (r.stockKey() != null) {
+                keys.add(r.stockKey());
+            }
+        });
+        Map<String, StockChatStockView> stocks = stocks(keys);
+        return rows.stream().map(r -> view(r, stocks, viewerId, viewerGuestId)).toList();
+    }
+
+    /** 키 → 종목 태그(없는 항목은 빠진다) — 키 차례 */
+    public Map<String, StockChatStockView> stocks(Collection<String> keys) {
+        Map<String, StockChatStockView> out = new LinkedHashMap<>();
+        if (keys.isEmpty()) {
+            return out;
+        }
+        Map<String, StockItemEntity> byKey = new HashMap<>();
+        items.findAllById(keys).forEach(i -> byKey.put(i.getItemKey(), i));
+        Map<String, StockQuoteEntity> quotes = new HashMap<>();
+        market.quotes().forEach(q -> quotes.put(q.getItemKey(), q));
+        for (String key : keys) {
+            StockItemEntity item = byKey.get(key);
+            if (item == null) {
+                continue;
+            }
+            StockQuoteEntity q = quotes.get(key);
+            out.put(key, new StockChatStockView(key, item.getName(), item.getNameEn(), q == null || q.isChecking() ? null : q.getChangePct(), item.isEstimate()));
+        }
+        return out;
+    }
+
+    public StockChatMessageView view(MessageRow r, Map<String, StockChatStockView> stocks, Long viewerId, String viewerGuestId) {
+        boolean member = r.authorId() != null;
+        StockChatMessageView.Image image = r.hidden() || r.imageKey() == null ? null
+                : new StockChatMessageView.Image(storage.publicUrl(r.imageKey()), r.imageWidth() == null ? 0 : r.imageWidth(), r.imageHeight() == null ? 0 : r.imageHeight());
+        return new StockChatMessageView(Long.toString(r.id()), member ? Objects.requireNonNullElse(r.nickname(), "") : "", member ? Objects.requireNonNullElse(r.level(), 1) : null,
+                member ? null : r.guestCode(), r.stockKey() == null ? null : stocks.get(r.stockKey()), r.hidden() ? "" : r.html(), r.hidden() ? "" : r.text(), image,
+                r.createdAt(), mine(r.authorId(), r.guestId(), viewerId, viewerGuestId), r.hidden());
+    }
+
+    /** 받는 사람이 보낸 것인가 — 회원은 회원 ID, 비회원은 브라우저 ID */
+    public static boolean mine(Long authorId, String guestId, Long viewerId, String viewerGuestId) {
+        if (authorId != null) {
+            return authorId.equals(viewerId);
+        }
+        return viewerId == null && guestId != null && guestId.equals(viewerGuestId);
+    }
+}
