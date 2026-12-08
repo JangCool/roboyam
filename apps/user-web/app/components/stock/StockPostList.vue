@@ -29,7 +29,7 @@
             </NuxtLink>
         </div>
 
-        <div :class="fixedBox ? ['flex flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin]', fixedBox.cls] : ''" :style="fixedBox?.style" data-testid="stock-posts-body">
+        <div :class="fixedBox ? ['flex flex-col overflow-y-auto md:overscroll-contain [scrollbar-width:thin]', fixedBox.cls] : ''" :style="fixedBox?.style" data-testid="stock-posts-body">
             <div v-if="status === 'loading'" role="status" :aria-label="t('stock.postsLoading')" :class="fixedBox ? columnsClass : ''">
                 <div v-for="n in rows || 5" :key="n" class="border-t border-hairline py-2.5 first:border-t-0" :class="fixedBox ? secondRowClass : ''" aria-hidden="true">
                     <div class="h-3.5 animate-pulse rounded bg-surface-100 dark:bg-surface-800" :class="n % 2 ? 'w-11/12' : 'w-2/3'" />
