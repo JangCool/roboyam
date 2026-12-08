@@ -58,6 +58,16 @@ export interface MenuItemNode {
      * 그릴 때 라이트·다크 짝으로 푼다(`UtilMenu.textStyle` → `UtilColor.cssPair`). 옛 응답이면 없음 = 기본(menu-contract 「메뉴 항목 글자 색·강조」)
      */
     textColor?: string | null;
+    /**
+     * 이름 앞 점(●) 색(운영자 「점 색」 — 게시판이 아닌 항목용, 사용자 2026-12-08 「공시 소식에도 색상」) — 값 규칙은 `textColor` 와 같다.
+     * 게시판 항목은 게시판 표시색(`board.color`)이 먼저다. 옛 응답이면 없음 = 점 없음
+     */
+    dotColor?: string | null;
+    /**
+     * 이름 앞 아이콘(운영자 「아이콘」 — 사용자 2026-12-08 「진화 대피소는 비구름」) — 정해진 Tabler 선 아이콘 이름(`MENU_ICONS`)만, 있으면 점(●) 대신 그린다(색은 점과 같은 색).
+     * 목록에 없는 값·옛 응답이면 없음 = 점 그대로
+     */
+    icon?: string | null;
     /** 이름을 굵게(운영자 「강조 › 굵게」) — 없으면 false */
     bold?: boolean;
     /** 이름 뒤 작은 배지 글자(1~4자, 운영자 「강조 › 배지」) — 배지 색 = 글자 색(기본이면 주 색). 없으면 null */

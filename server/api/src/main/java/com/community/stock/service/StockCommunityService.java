@@ -36,8 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>인기글 고르기:
  * <ol>
- *   <li>먼저 기존 인기글 순위(DB 배치 {@code popular-rank} 의 「이번 주」 스냅샷 — 사이트 인기글과 같은 점수) 중 정보 게시판·산업·주식 글을 순위 차례로.</li>
- *   <li>스냅샷은 사이트 전체 상위 50개뿐이라 모자라면, 두 게시판에서 최근 {@value #FALLBACK_DAYS}일 안에 쓴 글을 좋아요 + 댓글 수가 많은 차례로 채운다(합이 0 인 글은 넣지 않는다).</li>
+ *   <li>먼저 기존 인기글 순위(DB 배치 {@code popular-rank} 의 「이번 주」 스냅샷 — 사이트 인기글과 같은 점수) 중 산업·주식 · 정보 게시판(설정 — 기본은 산업·주식과 같다) · 주식 강좌 글을 순위 차례로(같은 게시판은 한 번만).</li>
+ *   <li>스냅샷은 사이트 전체 상위 50개뿐이라 모자라면, 그 게시판들에서 최근 {@value #FALLBACK_DAYS}일 안에 쓴 글을 좋아요 + 댓글 수가 많은 차례로 채운다(합이 0 인 글은 넣지 않는다).</li>
  * </ol>
  * 거름은 사이트 인기글과 같다 — 지움·임시저장·숨김(신고·운영자)·비밀글·19금 글·비공개 소모임 글은 빠지고({@link PostFeedRepositoryQDSL}), 운영자가 인기글에서 뺀 글({@code popular_exclusions})도 빠진다.
  * 차단한 회원의 글은 빼지 않고 줄의 {@code blocked} 로 표시한다(게시판 목록과 같다). 게시판의 「가젯 노출 금지」(홈 가젯 설정)는 여기 적용하지 않는다.
@@ -47,6 +47,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class StockCommunityService {
 
     public static final String TALK_SLUG = "stock";
+    /** 주식 강좌(shared V302) — 주소 고정, 운영 설정 없음 */
+    public static final String LECTURE_SLUG = "stock-lecture";
     static final int DEFAULT_SIZE = 6;
     static final int MAX_SIZE = 20;
     static final int FALLBACK_DAYS = 7;
@@ -75,7 +77,7 @@ public class StockCommunityService {
         BoardCatalogSnapshot snapshot = catalog.snapshot();
         List<StockBoardsView.Board> rest = Arrays.stream(s.getRestBoardSlugs().split(",")).map(String::strip).filter(x -> !x.isEmpty()).distinct()
                 .map(slug -> board(snapshot, slug)).filter(Objects::nonNull).toList();
-        return new StockBoardsView(board(snapshot, TALK_SLUG), board(snapshot, s.getInfoBoardSlug()), rest);
+        return new StockBoardsView(board(snapshot, TALK_SLUG), board(snapshot, s.getInfoBoardSlug()), board(snapshot, LECTURE_SLUG), rest);
     }
 
     /** {@code size} 는 1~{@value #MAX_SIZE}(없거나 틀리면 {@value #DEFAULT_SIZE}) */
@@ -84,8 +86,8 @@ public class StockCommunityService {
         StockSettingsEntity s = settings.findById(StockSettingsEntity.ID).orElseThrow();
         BoardCatalogSnapshot snapshot = catalog.snapshot();
         Set<Long> boardIds = new HashSet<>();
-        for (String slug : new String[] {s.getInfoBoardSlug(), TALK_SLUG}) {
-            snapshot.board(slug).filter(b -> b.active() && !b.adultOnly()).ifPresent(b -> boardIds.add(b.id()));
+        for (String slug : new String[] {TALK_SLUG, s.getInfoBoardSlug(), LECTURE_SLUG}) {
+            snapshot.board(slug == null ? "" : slug.strip()).filter(b -> b.active() && !b.adultOnly()).ifPresent(b -> boardIds.add(b.id()));
         }
         if (boardIds.isEmpty()) {
             return new StockPopularView(List.of());

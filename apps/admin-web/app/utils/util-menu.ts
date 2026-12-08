@@ -98,7 +98,40 @@ export interface MenuEditItem extends MenuEditCommon, MenuEditLink {
      * `normalizeLogoSide` 가 1..n 으로 다시 매긴다(그룹 안으로 옮긴 항목은 지운다). 저장 요청도 같은 차례로 1..n(`toDto`).
      */
     logoOrder: number | null;
+    /**
+     * 점 색 — 게시판이 아닌 항목의 이름 앞 점(●) 색(null = 점 없음, 값 규칙은 `textColor` 와 같다). 게시판 항목은 게시판 표시색을 따르므로 쓰지 않는다(저장 때 null).
+     * 서버 칸 `menu_nodes.dot_color`(shared V303 — 사용자 2026-12-08 「공시 소식에도 색상」).
+     */
+    dotColor: string | null;
+    /** 이름 앞 아이콘 — `MENU_ICONS` 중 하나 또는 null(점 그대로). 게시판 항목도 쓸 수 있다(점 자리에 게시판 표시색으로) */
+    icon: MenuIconName | null;
 }
+
+/**
+ * 메뉴 항목 아이콘으로 고를 수 있는 Tabler 선 아이콘 — 서버 `MenuItemIcons`·user-web `MENU_ICONS` 와 같은 목록·차례.
+ * 그림은 `@tabler/icons` 3.49.0 선 그대로(`MENU_ICON_PATHS` — 고르기 칸이 쓴다).
+ */
+export const MENU_ICONS = ['cloud-rain', 'droplet', 'umbrella', 'flame', 'star', 'heart', 'heartbeat', 'bolt', 'sparkles', 'gift', 'crown', 'trophy', 'leaf', 'trending-up', 'presentation-analytics', 'speakerphone'] as const;
+export type MenuIconName = (typeof MENU_ICONS)[number];
+/** 아이콘별 선(`d`) — `@tabler/icons` 3.49.0 `tabler-nodes-outline.json` */
+export const MENU_ICON_PATHS: Readonly<Record<MenuIconName, readonly string[]>> = {
+    'cloud-rain': ['M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7', 'M11 13v2m0 3v2m4 -5v2m0 3v2'],
+    'droplet': ['M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546'],
+    'umbrella': ['M4 12a8 8 0 0 1 16 0l-16 0', 'M12 12v6a2 2 0 0 0 4 0'],
+    'flame': ['M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235'],
+    'star': ['M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'],
+    'heart': ['M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572'],
+    'heartbeat': ['M19.5 13.572l-7.5 7.428l-2.896 -2.868m-6.117 -8.104a5 5 0 0 1 9.013 -3.022a5 5 0 1 1 7.5 6.572', 'M3 13h2l2 3l2 -6l1 3h3'],
+    'bolt': ['M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11'],
+    'sparkles': ['M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6'],
+    'gift': ['M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2', 'M12 8l0 13', 'M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7', 'M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5'],
+    'crown': ['M12 6l4 6l5 -4l-2 10h-14l-2 -10l5 4l4 -6'],
+    'trophy': ['M8 21l8 0', 'M12 17l0 4', 'M7 4l10 0', 'M17 4v8a5 5 0 0 1 -10 0v-8', 'M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'],
+    'leaf': ['M5 21c.5 -4.5 2.5 -8 7 -10', 'M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0'],
+    'trending-up': ['M3 17l6 -6l4 4l8 -8', 'M14 7l7 0l0 7'],
+    'presentation-analytics': ['M9 12v-4', 'M15 12v-2', 'M12 12v-1', 'M3 4h18', 'M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-10', 'M12 16v4', 'M9 20h6'],
+    'speakerphone': ['M18 8a3 3 0 0 1 0 6', 'M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5', 'M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8'],
+};
 
 export type MenuEditNode = MenuEditFolder | MenuEditItem;
 
@@ -205,7 +238,7 @@ export interface MenuLinkedTarget {
 // ── 검증 ─
 
 /** 줄 하나의 문제 칸 */
-export type MenuProblemField = 'label' | 'nameEn' | 'target' | 'path' | 'href' | 'minGrade' | 'audience' | 'mobileTab' | 'textColor' | 'badge';
+export type MenuProblemField = 'label' | 'nameEn' | 'target' | 'path' | 'href' | 'minGrade' | 'audience' | 'mobileTab' | 'textColor' | 'dotColor' | 'badge';
 
 export type MenuProblemCode =
     | 'LABEL_REQUIRED'
@@ -235,6 +268,7 @@ export type MenuProblemCode =
     | 'SHORTCUT_TOP_LEVEL'
     | 'SHORTCUT_SAME_FOLDER'
     | 'TEXT_COLOR_FORMAT'
+    | 'DOT_COLOR_FORMAT'
     | 'BADGE_LENGTH'
     | 'BADGE_CHARS';
 
@@ -290,6 +324,15 @@ export default class UtilMenu {
      * @param {unknown} value - 서버 값 또는 입력 중인 글자.
      * @returns {string | null} 정리한 값 또는 null(기본).
      */
+    /**
+     * 메뉴 항목 아이콘 이름 — 정해진 목록(`MENU_ICONS`)에 있을 때만, 그 밖은 null.
+     * @param {unknown} value - 받은 값.
+     * @returns {MenuIconName | null} 아이콘 이름.
+     */
+    static menuIcon(value: unknown): MenuIconName | null {
+        return typeof value === 'string' && (MENU_ICONS as readonly string[]).includes(value) ? (value as MenuIconName) : null;
+    }
+
     static normalizeTextColor(value: unknown): string | null {
         return UtilBoard.normalizeColor(value); // 게시판 표시색(shared V188)과 같은 규칙
     }
@@ -500,6 +543,8 @@ export default class UtilMenu {
                 nameStyle: node.nameStyle === 'LOGO' ? 'LOGO' : 'TEXT',
                 nameArt: node.nameStyle === 'LOGO' ? (node.nameArt ?? null) : null,
                 logoOrder: typeof node.logoOrder === 'number' ? node.logoOrder : null,
+                dotColor: UtilMenu.normalizeTextColor(node.dotColor ?? null),
+                icon: UtilMenu.menuIcon(node.icon),
             };
         });
     }
@@ -589,6 +634,9 @@ export default class UtilMenu {
                 nameStyle: node.nameStyle,
                 nameArt: node.nameStyle === 'LOGO' ? node.nameArt : null,
                 logoOrder: logoRanks.get(node.key) ?? null,
+                // 점 색 — 게시판 항목은 게시판 표시색을 따르므로 싣지 않는다
+                dotColor: node.targetType === 'BOARD' ? null : UtilMenu.normalizeTextColor(node.dotColor),
+                icon: node.icon,
             };
             return item;
         });
@@ -628,6 +676,8 @@ export default class UtilMenu {
             nameStyle: 'TEXT',
             nameArt: null,
             logoOrder: null,
+            dotColor: null,
+            icon: null,
         };
     }
 
@@ -910,6 +960,7 @@ export default class UtilMenu {
         if (item.targetType === 'BUILTIN' && UtilMenu.builtinOf(item.targetKey)?.loginRequired && !UtilMenu.isLoginAudience(item.audience)) out.audience = 'LOGIN_AUDIENCE';
         if (item.mobileTab && !UtilMenu.isSide(placement)) out.mobileTab = 'MOBILE_TAB_SIDE';
         if (item.textColor !== null && UtilMenu.normalizeTextColor(item.textColor) === null) out.textColor = 'TEXT_COLOR_FORMAT';
+        if (item.targetType !== 'BOARD' && item.dotColor !== null && UtilMenu.normalizeTextColor(item.dotColor) === null) out.dotColor = 'DOT_COLOR_FORMAT';
         const badge = UtilMenu.badgeProblem(item.badge);
         if (badge) out.badge = badge;
         return out;

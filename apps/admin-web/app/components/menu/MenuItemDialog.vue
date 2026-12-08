@@ -112,7 +112,28 @@
                 :text-color-error="errorOf('textColor') || (serverErrors.textColor ?? '')"
                 :badge-error="errorOf('badge') || (serverErrors.badge ?? '')"
                 :name-art="sampleArt"
+                :dot-note="form.targetType === 'BOARD'"
             />
+
+            <!-- 점 색 — 게시판이 아닌 항목(사이트 화면 · 외부 링크)의 이름 앞 점(●). 게시판 항목은 게시판 표시색을 따르므로 칸이 없다(shared V303) -->
+            <div v-if="form.targetType !== 'BOARD'" class="flex flex-col gap-1.5" data-testid="menu-dot-color-field">
+                <span :id="`${formId}-dot-color`" class="text-sm font-medium">{{ t('menuConfig.field.dotColor') }}</span>
+                <PresetColorPicker
+                    v-model="form.dotColor"
+                    :labelledby="`${formId}-dot-color`"
+                    :default-label="t('menuConfig.dotColorNone')"
+                    :custom-label="t('menuConfig.textColorCustom')"
+                    :pick-label="t('menuConfig.dotColorCustomPick')"
+                    :input-label="t('menuConfig.dotColorCustomInput')"
+                    testid-prefix="menu-dot-color"
+                />
+                <p class="m-0 text-xs leading-relaxed" :class="dotColorError ? 'text-red-600 dark:text-red-400' : 'text-muted-color'" :role="dotColorError ? 'alert' : undefined">
+                    {{ dotColorError || t('menuConfig.dotColorHelp') }}
+                </p>
+            </div>
+
+            <!-- 아이콘 — 이름 앞 점(●) 대신 그릴 선 아이콘(게시판 항목도, 색은 점과 같은 색 · 서버 칸 오류 `…icon` 도 칸 아래) -->
+            <MenuIconField v-model="form.icon" :error="props.serverErrors.icon ?? ''" />
 
             <div class="flex items-center gap-2">
                 <ToggleSwitch v-model="form.visible" :input-id="`${formId}-visible`" />
@@ -351,6 +372,8 @@ function errorOf(field: MenuProblemField): string {
     return submitted.value ? (problems.value[field] ?? '') : '';
 }
 
+const dotColorError = computed(() => errorOf('dotColor') || (props.serverErrors.dotColor ?? ''));
+
 const pickerErrors = computed(() => ({ target: errorOf('target'), path: errorOf('path'), href: errorOf('href') }));
 
 async function apply() {
@@ -373,6 +396,8 @@ async function apply() {
             path: value.path.trim(),
             href: value.href.trim(),
             textColor: UtilMenu.normalizeTextColor(value.textColor),
+            dotColor: value.targetType === 'BOARD' ? null : UtilMenu.normalizeTextColor(value.dotColor),
+            icon: UtilMenu.menuIcon(value.icon),
             badge: value.badge.trim(),
             minGrade: value.audience === 'GRADE_MIN' ? value.minGrade : null,
             mobileTab: side.value && value.mobileTab && !value.shortcut,

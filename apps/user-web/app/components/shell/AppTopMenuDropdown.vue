@@ -45,7 +45,8 @@
                             @click="close"
                         >
                             <span class="flex min-w-0 items-center">
-                                <i :class="UtilMenu.dotClass(row.color)" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" :data-testid="row.color ? 'menu-dot-color' : 'menu-dot-slot'" />
+                                <TablerIcon v-if="row.icon" :name="row.icon" class="-ml-0.5 mr-1.5 inline-block size-3.5 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
+                                <i v-else :class="UtilMenu.dotClass(row.color)" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" :data-testid="row.color ? 'menu-dot-color' : 'menu-dot-slot'" />
                                 <AppMenuItemLabel :node="row.node" truncate />
                             </span>
                         </AppMenuLink>

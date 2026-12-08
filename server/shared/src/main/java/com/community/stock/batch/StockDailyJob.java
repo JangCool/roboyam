@@ -8,6 +8,7 @@ import com.community.batch.core.BatchStep;
 import com.community.batch.core.BatchStepDefinition;
 import com.community.stock.service.StockDailyCollector;
 import com.community.stock.service.StockDailyCollector.StepResult;
+import com.community.stock.service.StockKospiFgiCollector;
 import com.community.zconfiguration.message.MessageRef;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +17,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * 주식 페이지 하루 단위 수집 Java 배치 {@code stock-daily}(stock-page-contract 「수집기 · 하루 단위」) — 매시 30분. 단계: 원/달러(ECB) → 지난 흐름(거래소 캔들) →
- * 빠진 마감 스냅샷(5분 캔들) → 투표 판정 → 코인 공포·탐욕(alternative.me) → 5분 칸 정리. 모두 키 없는 공개 API 다. 일은 {@link StockDailyCollector}(멱등).
+ * 빠진 마감 스냅샷(5분 캔들) → 투표 판정 → 코인 공포·탐욕(alternative.me) →
+ * 코스피 공포·탐욕 자체 지수(하이퍼리퀴드 코스피200 선물 · {@link StockKospiFgiCollector}) → 5분 칸 정리. 모두 키 없는 공개 API 다. 일은 {@link StockDailyCollector}(멱등).
  * 한 단계라도 받기에 실패하면 나머지 단계를 마친 뒤 실패로 끝난다(배치 실패 알림 — 사유는 출처 이름과 코드뿐).
  */
 @Component
@@ -27,12 +29,15 @@ public class StockDailyJob implements BatchJob {
     static final String STEP_SNAPSHOT = "snapshot";
     static final String STEP_SETTLE = "settle";
     static final String STEP_SENTIMENT = "sentiment";
+    static final String STEP_KOSPI_FGI = "kospi-fgi";
     static final String STEP_CLEANUP = "cleanup";
 
     private final StockDailyCollector collector;
+    private final StockKospiFgiCollector kospiFgi;
 
-    public StockDailyJob(StockDailyCollector collector) {
+    public StockDailyJob(StockDailyCollector collector, StockKospiFgiCollector kospiFgi) {
         this.collector = collector;
+        this.kospiFgi = kospiFgi;
     }
 
     @Override
@@ -43,7 +48,8 @@ public class StockDailyJob implements BatchJob {
     @Override
     public List<BatchStepDefinition> steps() {
         return List.of(new BatchStepDefinition(STEP_FX, true), new BatchStepDefinition(STEP_HISTORY, true), new BatchStepDefinition(STEP_SNAPSHOT, true),
-                new BatchStepDefinition(STEP_SETTLE, true), new BatchStepDefinition(STEP_SENTIMENT, true), new BatchStepDefinition(STEP_CLEANUP, true));
+                new BatchStepDefinition(STEP_SETTLE, true), new BatchStepDefinition(STEP_SENTIMENT, true), new BatchStepDefinition(STEP_KOSPI_FGI, true),
+                new BatchStepDefinition(STEP_CLEANUP, true));
     }
 
     /** 실행 상태·건수의 기준 단계 = 지난 흐름(매번 최근 일봉을 다시 받아 늘 건수가 있다) */
@@ -60,6 +66,7 @@ public class StockDailyJob implements BatchJob {
         long snaps = step(context, STEP_SNAPSHOT, collector::snapshots, failures);
         long settled = step(context, STEP_SETTLE, collector::settleVotes, failures);
         step(context, STEP_SENTIMENT, collector::sentiment, failures);
+        step(context, STEP_KOSPI_FGI, kospiFgi::compute, failures);
         step(context, STEP_CLEANUP, collector::cleanup, failures);
         if (!failures.isEmpty()) {
             throw new IllegalStateException("주식 하루 수집 실패 단계: " + String.join(", ", failures));

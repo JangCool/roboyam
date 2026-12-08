@@ -935,6 +935,7 @@ body {
  * 넓은 본문 — 페이지 메타 `wide: true`(지금은 주식 페이지 `/stock` — 3단 시세판) 화면만 `layouts/default.vue` 가 `<html data-wide>` 를 단다.
  * 헤더·본문·푸터가 같은 `--content-max` 를 읽어 같이 넓어진다. `:root[data-wide]`(0,2,0)는 위 기본값과 테마 값(`html:is([data-theme=…])` — 0,1,1)보다 세서 순서와 상관없이 이긴다.
  * 다른 화면으로 가면 속성이 빠져 원래 폭으로 돌아온다. 모바일은 화면이 이 값보다 좁아 영향이 없다.
+ * 사이드 메뉴는 창이 넉넉하면(1880px 이상) 이 폭 밖 빈 영역에 선다(`DaumShell` — 사용자 2026-12-08 「레이아웃 유지하면서 우측 빈 영역에 사이드 메뉴」).
  */
 :root[data-wide] {
     --content-max: calc(1480px * var(--ui-scale, 1));

@@ -15,7 +15,7 @@ public final class StockAdminView {
     }
 
     /**
-     * 하이퍼리퀴드 켜기·가격 튐 기준·투표 질문·휴게소 게시판·보기 조건·정보 게시판({@code infoBoardSlug}, 인기글이 이 게시판과 산업·주식에서 고른다).
+     * 하이퍼리퀴드 켜기·가격 튐 기준·투표 질문·휴게소 게시판·보기 조건·정보 게시판({@code infoBoardSlug}, 인기글이 이 게시판·산업·주식·주식 강좌에서 고른다).
      * DART 인증키는 값을 돌려주지 않는다 — {@code dartKeyConfigured} 넣어 둔 키가 있는가 · {@code dartKeyUpdatedAt}·{@code dartKeyUpdatedBy} 마지막으로 넣거나 지운 시각·운영자 이름 ·
      * {@code cryptoConfigured} 암호화 키({@code IROBIT_CRYPTO_KEY})가 있는가(없으면 키를 저장할 수 없다 — 503 {@code CRYPTO_KEY_MISSING}, 택배 조회 키 화면과 같은 뜻)
      */

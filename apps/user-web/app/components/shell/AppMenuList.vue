@@ -37,7 +37,8 @@
                             >
                                 <span class="flex min-w-0 items-center">
                                     <!-- 색 점은 표시색이 있는 줄에만 — 없는 줄은 자리를 비우지 않고 글자를 왼쪽에 붙인다(사용자 결정 2026-10-28) -->
-                                    <i v-if="row.color" :class="UtilMenu.dotClass(row.color)" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" data-testid="menu-dot-color" />
+                                    <TablerIcon v-if="row.icon" :name="row.icon" class="-ml-0.5 mr-1.5 inline-block size-3.5 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
+                                    <i v-else-if="row.color" :class="UtilMenu.dotClass(row.color)" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" data-testid="menu-dot-color" />
                                     <AppMenuItemLabel :node="row.node" truncate />
                                 </span>
                             </AppMenuLink>
@@ -119,7 +120,8 @@
                                         @click="$emit('navigate')"
                                     >
                                         <span class="flex min-w-0 items-center">
-                                            <i v-if="row.color" :class="UtilMenu.dotClass(row.color)" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" data-testid="menu-dot-color" />
+                                            <TablerIcon v-if="row.icon" :name="row.icon" class="-ml-0.5 mr-1.5 inline-block size-3.5 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
+                                            <i v-else-if="row.color" :class="UtilMenu.dotClass(row.color)" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" data-testid="menu-dot-color" />
                                             <AppMenuItemLabel :node="row.node" truncate />
                                         </span>
                                     </AppMenuLink>

@@ -15,10 +15,12 @@ import tools.jackson.databind.JsonNode;
  * @param nameStyle 이름 모양 {@code TEXT} · {@code LOGO}(V258)
  * @param nameArt  이름 그림 {@code {d, w, h, em, sw}} — {@code LOGO} 일 때만, 그 밖에는 null(V258)
  * @param logoOrder 로고 옆 메뉴 순서(V291) — null = 로고 옆 아님, 1..n(최상위 항목만, 저장 때 정규화된 값)
+ * @param icon      아이콘(V306) — null = 없음, Tabler 선 아이콘 이름
+ * @param dotColor  점 색(V303) — null = 없음, 13색 키 또는 {@code #RRGGBB}
  */
 public record MenuItemView(String id, String kind, String label, String nameEn, boolean visible, String audience, String minGrade, String targetType,
                            String targetId, String targetKey, JsonNode settings, boolean mobileTab, String divider, Resolved resolved,
-                           boolean shortcut, String textColor, boolean bold, String badge, String nameStyle, MenuNameArt nameArt, Integer logoOrder)
+                           boolean shortcut, String textColor, boolean bold, String badge, String nameStyle, MenuNameArt nameArt, Integer logoOrder, String dotColor, String icon)
         implements MenuTreeNodeView {
 
     /** 서버가 본 항목 상태 */

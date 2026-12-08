@@ -26,7 +26,7 @@ public class StockSettingsEntity {
     private BigDecimal jumpPct;
     private String voteQuestion;
     private String restBoardSlugs;
-    /** 정보 게시판 주소(shared V301, 기본 stock-info) — 인기글이 이 게시판과 산업·주식(stock)에서 고른다 */
+    /** 정보 게시판 주소(shared V301, V302 부터 기본 stock — 주식 정보 게시판을 없애고 산업·주식으로) — 인기글이 이 게시판·산업·주식(stock)·주식 강좌(stock-lecture)에서 고른다 */
     private String infoBoardSlug;
 
     @Enumerated(EnumType.STRING)

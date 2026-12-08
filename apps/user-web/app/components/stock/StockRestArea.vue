@@ -7,7 +7,8 @@
     -->
     <section class="gadget-card" :aria-labelledby="headingId" data-testid="stock-rest">
         <div class="gadget-head flex h-11 min-w-0 items-center gap-1.5 md:h-12">
-            <i class="pi pi-sun text-sm text-primary" aria-hidden="true" />
+            <!-- 멘탈회복센터 — 메뉴 아이콘과 같은 초록 하트비트(사용자 2026-12-08 시안) -->
+            <TablerIcon name="heartbeat" class="size-[1.125rem] shrink-0 text-green-600 dark:text-green-400" data-testid="stock-rest-icon" />
             <h2 :id="headingId" class="m-0 shrink-0 text-base font-bold">{{ t('stock.restTitle') }}</h2>
             <span class="min-w-0 truncate text-xs text-muted-color max-sm:hidden">{{ t('stock.restSubtitle') }}</span>
             <span class="inline-flex shrink-0 items-center rounded bg-amber-100 px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-none text-amber-800 dark:bg-amber-950 dark:text-amber-200">

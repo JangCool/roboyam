@@ -1,9 +1,9 @@
 <template>
     <!--
-        주식 페이지 가운데 차트 카드(stock-page-contract) — 고른 항목의 이름 · 값 · 등락 + 기간 단추(일/주/월) + 마지막 봉의 「시가 · 고가 · 저가 · 거래량」 한 줄 + 촛대 차트(`PriceCandleChart`, `@irobit/chart` — ECharts: 촛대 · 이동평균 5·20 · 거래량 막대) + 출처 한 줄 + 「네이버 증권에서 보기」.
+        주식 페이지 가운데 차트 카드(stock-page-contract) — 고른 항목의 이름 · 값 · 등락 + 기간 단추(일/주/월) + 마지막 봉의 「시가 · 고가 · 저가 · 거래량」 한 줄 + 촛대 차트(`PriceCandleChart`, `@irobit/chart` — ECharts: 촛대 · 이동평균 5·20 · 거래량 막대) + 출처 한 줄 + 「트레이딩뷰에서 보기」.
         `fill` 이면 카드가 받은 높이를 차트가 채운다(PC xl 에서 부르는 쪽이 카드 높이를 약 330px 로 고정할 때 — `height` 는 최소 높이).
         가격 튐을 거른 항목(`checking`)은 값·등락 대신 「확인 중」. 해외 추정가는 보조 칩이 「해외 추정 · 종가 대비」, 출처 줄이 「국내 거래소 체결가 아님 · 시초가 오차」다. 모바일은 「개장까지 HH:MM:SS」(`nextOpenAt` — 이 부품이 매초 센다)와 추정가 안내 한 줄을 차트 아래에 더 보인다(PC 는 「지금 이슈」 띠가 센다).
-        네이버 증권 링크는 종목·지수만(`UtilStock.naverUrl`) — 새 창, 출처를 넘기지 않는다(`noopener noreferrer`). 환율·코인·금리는 링크 없음.
+        트레이딩뷰 링크는 종목·지수만(`UtilStock.tradingViewUrl`) — 새 창, 출처를 넘기지 않는다(`noopener noreferrer`). 환율·코인·금리는 링크 없음.
         촛대 색은 오름 빨강 · 내림 파랑(`--price-up`·`--price-down`). 거래량이 없는 항목(환율 · 금리 · 유가 · 해외 추정가)은 거래량 칸·막대를 빼고 그린다. 차트는 불러오는 중 · 오류(다시 시도) · 빈 자료를 다룬다.
     -->
     <section class="gadget-card" :class="fill ? 'flex flex-col' : ''" :aria-labelledby="headingId" data-testid="stock-chart-card">
@@ -77,14 +77,14 @@
             </span>
             <span :class="quote.estimate ? 'max-md:hidden' : ''">{{ UtilStockMessages.sourceLine(t, quote, group, period) }}</span>
             <a
-                v-if="naverUrl"
-                :href="naverUrl"
+                v-if="tradingViewUrl"
+                :href="tradingViewUrl"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="ml-auto inline-flex items-center gap-1 rounded font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                data-testid="stock-naver-link"
+                data-testid="stock-tradingview-link"
             >
-                {{ t('stock.naverLink') }}
+                {{ t('stock.tradingViewLink') }}
                 <i class="pi pi-external-link text-[0.625rem]" aria-hidden="true" />
                 <span class="sr-only">({{ t('stock.newWindow') }})</span>
             </a>
@@ -129,7 +129,7 @@ const headingId = useId();
 
 const countdown = useStockCountdown(() => props.nextOpenAt);
 
-const naverUrl = computed(() => UtilStock.naverUrl(props.quote));
+const tradingViewUrl = computed(() => UtilStock.tradingViewUrl(props.quote));
 
 /** 마지막 봉 — 머리 아래 「시가 · 고가 · 저가 · 거래량」 */
 const last = computed(() => props.points[props.points.length - 1] ?? null);

@@ -63,10 +63,10 @@ class BoardFavoriteRulesTest {
 
     private static MenuItemNodeView board(String boardId, String slug) {
         return new MenuItemNodeView("n" + boardId, "ITEM", "BOARD", null, slug, null, "/boards/" + slug, true, false, false,
-                new MenuBoardView(boardId, slug, null, false), null, "NONE", false, null, false, null, null, null);
+                new MenuBoardView(boardId, slug, null, false), null, "NONE", false, null, false, null, null, null, null, null);
     }
 
     private static MenuItemNodeView item(String id, String path) {
-        return new MenuItemNodeView(id, "ITEM", "PATH", null, "home", null, path, false, false, false, null, null, "NONE", false, null, false, null, null, null);
+        return new MenuItemNodeView(id, "ITEM", "PATH", null, "home", null, path, false, false, false, null, null, "NONE", false, null, false, null, null, null, null, null);
     }
 }

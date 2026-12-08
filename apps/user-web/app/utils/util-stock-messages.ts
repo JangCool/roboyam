@@ -112,4 +112,30 @@ export default class UtilStockMessages {
         const pct = UtilStock.pct(stock.changePct, 1);
         return stock.estimate ? `${name} ${t('stock.chatEstimate')} ${pct}` : `${name} ${pct}`;
     }
+
+    /**
+     * 채팅 보낸 사람 이름 — 회원은 닉네임, 비회원은 `손님-a1b2`
+     * @param {Translate} t - 번역 함수.
+     * @param {{ nickname: string; guestCode: string | null }} m - 메시지(보낸 사람 칸).
+     * @returns {string} 글자.
+     */
+    static chatName(t: Translate, m: { nickname: string; guestCode: string | null }): string {
+        return m.guestCode ? t('stock.chatGuestName', { code: m.guestCode }) : m.nickname;
+    }
+
+    /**
+     * 채팅 이미지 한도 안내 — `5분에 2번까지 올릴 수 있어요 · 3분 12초 뒤에 다시`
+     * @param {Translate} t - 번역 함수.
+     * @param {number} windowMinutes - 한도 시간(분).
+     * @param {number} count - 한도 횟수.
+     * @param {number} waitMs - 남은 시간(ms).
+     * @returns {string} 글자.
+     */
+    static chatImageLimit(t: Translate, windowMinutes: number, count: number, waitMs: number): string {
+        const total = Math.max(1, Math.ceil(waitMs / 1000));
+        const min = Math.floor(total / 60);
+        const sec = total % 60;
+        const wait = min > 0 ? t('stock.chatWaitMinSec', { min, sec }) : t('stock.chatWaitSec', { sec });
+        return t('stock.chatImageLimit', { minutes: windowMinutes, count, wait });
+    }
 }

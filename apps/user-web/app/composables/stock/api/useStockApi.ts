@@ -1,14 +1,21 @@
 import type { PostFeedRow, PostRow } from '~/composables/board/api/usePostApi.types';
 import type {
     StockBoard,
+    StockBoardRef,
     StockBoards,
     StockBuzz,
     StockChat,
-    StockChatMessage,
+    StockChatEvent,
+    StockChatPage,
     StockChatSendRequest,
+    StockChatSent,
+    StockChatUploadedImage,
+    StockDisclosureKind,
     StockDisclosureList,
+    StockDisclosurePage,
     StockEventList,
     StockIssue,
+    StockDay,
     StockNight,
     StockPeriod,
     StockRestList,
@@ -28,7 +35,11 @@ import type {
 import {
     mockStockBuzz,
     mockStockChat,
+    mockStockChatAfter,
+    mockStockChatBefore,
+    mockStockChatImage,
     mockStockChatSend,
+    mockStockChatSubscribe,
     mockStockStory,
 } from '~/composables/stock/api/mock/stock-mock';
 import UtilStock from '~/utils/util-stock';
@@ -46,11 +57,13 @@ import UtilStock from '~/utils/util-stock';
  *  - `GET /api/stock/series?key&period=DAY|WEEK|MONTH` 차트 종가 줄
  *  - `GET /api/stock/issue` 「지금 이슈」 띠(+ 다음 개장 시각)
  *  - `GET /api/stock/night` 코스피200 야간 추정(가운데 맨 위 주인공 카드 — 하이퍼리퀴드 기반 자체 추정, 5분 흐름 · 변동 범위)
+ *  - `GET /api/stock/day` 코스피200 주간 추정(같은 카드의 「주간」 탭 — 09:00~15:30 5분 흐름 · 전일 종가 대비, 야간과 같은 모양. 서버 미구현: 없으면 카드는 야간 탭만)
  *  - `GET /api/stock/sentiment` 코인 공포·탐욕(alternative.me — 키 없음). 변동성은 빈 목록
  *  - `GET /api/stock/disclosures?size` 주요 공시(DART — 실적 · 증자 · 자사주 · 계약 · 주요사항, 최근 순)
+ *  - `GET /api/stock/disclosures/list?kind&before&size` 공시 소식 전체 목록(커서 페이지)
  *  - `GET /api/stock/buzz` 커뮤니티 화제 종목(언급 24시간)
  *  - `GET /api/stock/story?key` 고른 항목의 이야기(채팅 언급 · 태그된 글)
- *  - `GET /api/stock/chat?after` · `POST /api/stock/chat` 실시간 채팅(3차 — 서버는 SSE + LISTEN/NOTIFY 후보, 화면 단계는 몇 초마다 묻는다)
+ *  - `GET /api/stock/chat` · `?before` · `?after` · `POST /api/stock/chat` · `POST /api/stock/chat/images` · `GET /api/stock/chat/stream`(SSE) 실시간 채팅(3차 — 서버는 SSE + LISTEN/NOTIFY 후보, 화면 단계는 목업이 타이머로 흉내)
  *  - `GET /api/stock/events?from&to` 경제 일정(출처 미정 — 운영자 입력 표 후보)
  *  - `GET /api/stock/vote` · `POST /api/stock/vote` 오늘의 투표(하루 한 번, 회원만)
  *  - `GET /api/stock/vote/result` 어제 투표 결과 · 이번 주 적중왕 · 내 적중 기록(회원만 — 비회원은 `me: null`)
@@ -67,11 +80,15 @@ const PATH = {
     watchlist: '/api/stock/watchlist',
     issue: '/api/stock/issue',
     night: '/api/stock/night',
+    day: '/api/stock/day',
     sentiment: '/api/stock/sentiment',
     disclosures: '/api/stock/disclosures',
+    disclosureList: '/api/stock/disclosures/list',
     buzz: '/api/stock/buzz',
     story: '/api/stock/story',
     chat: '/api/stock/chat',
+    chatImages: '/api/stock/chat/images',
+    chatStream: '/api/stock/chat/stream',
     events: '/api/stock/events',
     vote: '/api/stock/vote',
     voteResult: '/api/stock/vote/result',
@@ -133,6 +150,11 @@ export function useStockApi() {
             // REAL:
             client.get<StockNight | null>(PATH.night, { signal }),
 
+        /** 코스피200 주간 추정 — 없으면 null. 서버가 아직 없어(가짜 시세 목업 금지 — 사용자 2026-12-07) 실패하면 카드는 야간 탭만 보인다 */
+        day: (signal?: AbortSignal): Promise<StockDay | null> =>
+            // REAL:
+            client.get<StockDay | null>(PATH.day, { signal }),
+
         /** 코인 공포·탐욕(변동성은 빈 목록) */
         sentiment: (signal?: AbortSignal): Promise<StockSentiment> =>
             // REAL:
@@ -142,6 +164,11 @@ export function useStockApi() {
         disclosures: (size: number, signal?: AbortSignal): Promise<StockDisclosureList> =>
             // REAL:
             client.get<StockDisclosureList>(PATH.disclosures, { query: { size }, signal }),
+
+        /** 공시 소식 전체 목록(최근 순 커서 페이지) — `kind` 를 비우면 전체, `before` 는 앞 페이지의 `nextBefore` */
+        disclosureList: (kind: StockDisclosureKind | null, before: string | null, size: number, signal?: AbortSignal): Promise<StockDisclosurePage> =>
+            // REAL:
+            client.get<StockDisclosurePage>(PATH.disclosureList, { query: { kind: kind ?? undefined, before: before ?? undefined, size }, signal }),
 
         /** 커뮤니티 화제 종목 */
         buzz: (signal?: AbortSignal): Promise<StockBuzz> =>
@@ -155,20 +182,57 @@ export function useStockApi() {
             mockStockStory(key),
         // REAL: client.get<StockStory>(PATH.story, { query: { key }, signal }),
 
-        /** 채팅 — `after`(마지막으로 받은 메시지 ID)를 주면 그 뒤 새 메시지만 */
-        chat: (after: string | null, signal?: AbortSignal): Promise<StockChat> =>
+        /** 채팅 첫 조회 — 최근 메시지 · 접속 수 · 종목 태그 · 채팅 설정 */
+        chat: (signal?: AbortSignal): Promise<StockChat> =>
             // MOCK:
-            mockStockChat(after),
-        // REAL: client.get<StockChat>(PATH.chat, { query: { after: after ?? undefined }, signal }),
+            mockStockChat(),
+        // REAL: client.get<StockChat>(PATH.chat, { signal }),
+
+        /** 이전 메시지 — `before`(지금 가진 가장 오래된 메시지 ID) 앞의 한 쪽 */
+        chatBefore: (before: string, signal?: AbortSignal): Promise<StockChatPage> =>
+            // MOCK:
+            mockStockChatBefore(before),
+        // REAL: client.get<StockChatPage>(PATH.chat, { query: { before }, signal }),
+
+        /** 빠진 새 메시지 — `after`(마지막으로 받은 메시지 ID) 뒤(끊겼다 다시 붙을 때) */
+        chatAfter: (after: string, signal?: AbortSignal): Promise<StockChatPage> =>
+            // MOCK:
+            mockStockChatAfter(after),
+        // REAL: client.get<StockChatPage>(PATH.chat, { query: { after }, signal }),
 
         /**
-         * 채팅 보내기 — 회원만 · 200자 · 3초에 한 번(`429 CHAT_TOO_FAST`).
-         * `me` 는 목업 전용(보낸 사람 표시 — 서버는 세션으로 안다)
+         * 채팅 보내기 — 보이는 글자 200자 · 회원 3초 / 비회원 10초에 한 번(`429 CHAT_TOO_FAST`) · 링크 금지(`400 CHAT_LINK`) ·
+         * 비회원 자동입력 방지(통과 끝 시각이 지났으면 `400 CAPTCHA_REQUIRED`) · 비회원 쓰기 꺼짐(`403 CHAT_GUEST_DISABLED`).
+         * `me` 는 목업 전용(보낸 사람 표시 — 서버는 세션으로 안다, 비회원은 null)
          */
-        chatSend: (request: StockChatSendRequest, me: { nickname: string; level: number }): Promise<StockChatMessage> =>
+        chatSend: (request: StockChatSendRequest, me: { nickname: string; level: number } | null): Promise<StockChatSent> =>
             // MOCK:
-            mockStockChatSend(request, me.nickname, me.level),
-        // REAL: client.post<StockChatMessage>(PATH.chat, request),
+            mockStockChatSend(request, me),
+        // REAL: client.post<StockChatSent>(PATH.chat, request),
+
+        /**
+         * 채팅 이미지 올리기(회원만) — 화면이 형식(PNG·JPEG·WebP 서명) · 5MB · 8,000px · 2,500만 화소를 먼저 보고 긴 변 2,048px 로 줄여 올린다.
+         * 한도(관리자 설정 — 회원당 n분에 m번)를 넘으면 `429 CHAT_IMAGE_LIMIT`(`retryAfterSeconds`). `size` 는 목업 전용(서버는 파일을 읽어 안다)
+         */
+        chatImage: (file: Blob, size: { width: number; height: number }): Promise<StockChatUploadedImage> =>
+            // MOCK:
+            mockStockChatImage(file, size.width, size.height),
+        // REAL: client.upload<StockChatUploadedImage>(PATH.chatImages, ((f) => (f.append('file', file), f))(new FormData())),
+
+        /**
+         * 실시간 이벤트 구독(SSE) — 붙으면 `open`, 이벤트마다 `event`, 끊기면 `error`. 돌려준 함수를 부르면 끊는다.
+         * 끊김 → 잠시 뒤 다시 붙기 → 빠진 것 받기(`chatAfter`)는 부르는 쪽(`useStockChat`)이 맡는다.
+         */
+        chatSubscribe: (handlers: { open: () => void; event: (event: StockChatEvent) => void; error: () => void }): (() => void) =>
+            // MOCK:
+            mockStockChatSubscribe(handlers),
+        // REAL: (() => {
+        // REAL:     const source = new EventSource(PATH.chatStream, { withCredentials: true });
+        // REAL:     source.onopen = () => handlers.open();
+        // REAL:     source.onmessage = (e: MessageEvent<string>) => handlers.event(JSON.parse(e.data) as StockChatEvent);
+        // REAL:     source.onerror = () => handlers.error();
+        // REAL:     return () => source.close();
+        // REAL: })(),
 
         /** 경제 일정 — 오늘부터 */
         events: (signal?: AbortSignal): Promise<StockEventList> =>
@@ -223,6 +287,19 @@ export function useStockApi() {
         /** 주식 정보 글 — 정보 게시판 글 목록 첫 쪽(고정 공지 빼고, 최신 순 — 기존 게시판 글 목록 API) */
         info: async (slug: string, size: number, signal?: AbortSignal): Promise<PostRow[]> =>
             (await boards.posts(slug, { prefix: '', sort: 'LATEST', q: '', page: 1 }, signal)).items.slice(0, size),
+
+        /**
+         * 주식 최신글 — 여러 게시판(산업·주식 · 주식 강좌)의 글 목록 첫 쪽을 받아 쓴 시각 순으로 섞는다(실제 데이터). 줄마다 그 게시판을 달아 `PostFeedRow` 로 돌려준다(줄 앞 게시판 이름)
+         */
+        latestOf: async (refs: StockBoardRef[], size: number, signal?: AbortSignal): Promise<PostFeedRow[]> => {
+            const pages = await Promise.all(refs.map(async (ref) => (await boards.posts(ref.slug, { prefix: '', sort: 'LATEST', q: '', page: 1 }, signal)).items.map((row): PostFeedRow => ({ ...row, board: { slug: ref.slug, name: ref.name, nameEn: ref.nameEn, color: null } }))));
+            const seen = new Set<string>();
+            return pages
+                .flat()
+                .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                .filter((row) => (seen.has(row.id) ? false : (seen.add(row.id), true)))
+                .slice(0, size);
+        },
 
         /** 주식 최신글 — 산업·주식 게시판 글 목록 첫 쪽(실제 데이터) */
         latest: async (size: number, signal?: AbortSignal): Promise<PostRow[]> => (await boardFirstPage(signal)).slice(0, size),

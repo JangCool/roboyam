@@ -4,7 +4,7 @@
  */
 export default {
     title: '주식 페이지',
-    subtitle: '공개 사이트 주식 페이지(/stock)의 시세 수집·투표·휴게소·경제 일정을 정해요. 바꾼 값은 몇 초 안에 다음 수집부터 쓰여요.',
+    subtitle: '공개 사이트 주식 페이지(/stock)의 시세 수집·투표·멘탈회복센터·경제 일정을 정해요. 바꾼 값은 몇 초 안에 다음 수집부터 쓰여요.',
     readOnly: '보기만 할 수 있어요. 바꾸려면 「사이트 설정 변경」 권한이 필요해요.',
     loadFailed: '불러오지 못했어요.',
     tabSettings: '설정',
@@ -46,12 +46,12 @@ export default {
     infoBoardHelp: '공개 화면 「주식 정보」 카드가 이 게시판 최신 글을 보여 줘요. 주식 인기글은 이 게시판과 산업·주식 게시판 글에서 골라요.',
     infoBoardPlaceholder: '게시판 고르기',
 
-    restSection: '휴게소(사진 글)',
+    restSection: '멘탈회복센터(사진 글)',
     restBoards: '게시판',
     restBoardsHelp: '사진이 있는 글을 모아 보여 줄 게시판이에요. 10개까지 고를 수 있어요.',
     restBoardsPlaceholder: '게시판 고르기',
     restAccess: '보기 조건',
-    restAccessHelp: '조건에 맞지 않는 사람에게는 휴게소 대신 안내가 보여요.',
+    restAccessHelp: '조건에 맞지 않는 사람에게는 멘탈회복센터 대신 안내가 보여요.',
     access: {
         ALL: '누구나',
         MEMBER: '회원만',

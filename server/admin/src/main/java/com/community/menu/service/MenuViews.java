@@ -51,7 +51,7 @@ public class MenuViews {
                     node.targetId(), node.targetKey(), node.settings(), node.mobileTab(), node.divider(),
                     new MenuItemView.Resolved(status.name()), node.shortcut(), node.textColor(), node.bold(), node.badge(),
                     node.drawsNameArt() ? MenuNode.NAME_STYLE_LOGO : MenuNode.NAME_STYLE_TEXT, node.drawsNameArt() ? node.nameArt() : null,
-                    node.logoOrder()));
+                    node.logoOrder(), node.dotColor(), node.icon()));
         }
         return out;
     }
@@ -72,7 +72,7 @@ public class MenuViews {
                     node.audience(), node.minGrade(), Boolean.TRUE.equals(node.collapsible()), Boolean.TRUE.equals(node.collapsed()),
                     Boolean.TRUE.equals(node.autoAdd()), node.targetType(), node.targetId(), node.targetKey(), node.settings(),
                     Boolean.TRUE.equals(node.mobileTab()), fromRequest(node.children()), node.divider(), node.linkClick(),
-                    Boolean.TRUE.equals(node.shortcut()), node.textColor(), Boolean.TRUE.equals(node.bold()), node.badge(), node.nameStyle(), node.nameArt(), node.logoOrder()));
+                    Boolean.TRUE.equals(node.shortcut()), node.textColor(), Boolean.TRUE.equals(node.bold()), node.badge(), node.nameStyle(), node.nameArt(), node.logoOrder(), node.dotColor(), node.icon()));
         }
         return out;
     }
@@ -112,6 +112,12 @@ public class MenuViews {
             }
             if (node.textColor() != null) {
                 line.append(" [color ").append(node.textColor()).append(']');
+            }
+            if (node.dotColor() != null) {
+                line.append(" [dot ").append(node.dotColor()).append(']');
+            }
+            if (node.icon() != null) {
+                line.append(" [icon ").append(node.icon()).append(']');
             }
             if (node.bold()) {
                 line.append(" [bold]");

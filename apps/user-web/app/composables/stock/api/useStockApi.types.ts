@@ -174,15 +174,50 @@ export interface StockNight {
     points: StockNightPoint[];
 }
 
-/** 공포·탐욕 지수 대상 — `KR` 국장(전일, 자체 계산) · `COIN` 코인(실시간) */
+/**
+ * `GET /api/stock/day`(서버 미구현 — 화면 확정 뒤) — 코스피200 주간 추정(사용자 2026-12-08 「주간 차트도, 시간대에 따라 주간·야간 탭」). 모양은 `StockNight` 와 같고 뜻만 다르다:
+ * 시간대 = 국내 업무일 09:00~15:30 — 진행 중이면 `LIVE`, 아니면 가장 최근에 끝난 주간장 `CLOSED`(`WAITING` 은 쓰지 않는다).
+ * `dayClose` = 그 주간장 직전 업무일 15:30 스냅샷(전일 종가) · 변동 범위도 그 기준 · `points` = 같은 5분 칸(`stock_ticks`)의 09:00~15:30.
+ * 정규장 동안 하이퍼리퀴드 KR200 은 현물 지수를 따른다(trade.xyz 문서) — 그래도 자체 추정이다.
+ */
+export type StockDay = StockNight;
+
+/** 공포·탐욕 지수 대상 — `KR` 코스피(아이로빗 자체 산출 — 하이퍼리퀴드 코스피200 선물) · `COIN` 코인(alternative.me) */
 export type StockFearGreedTarget = 'KR' | 'COIN';
 
+/** 카드 한 칸 — 코인은 서버 `fearGreed` 그대로, 코스피는 `kospi` 를 옮겨 담는다(`UtilStock.fearGreedItems`) */
 export interface StockFearGreed {
     target: StockFearGreedTarget;
-    /** 0~100 */
+    /** 0~100(코스피는 소수 한 자리) */
     value: number;
-    yesterday: number;
-    weekAgo: number;
+    /** 코인 = 어제 · 코스피 = 바로 앞 정규장 마감 — 없으면 null */
+    yesterday: number | null;
+    /** 일주일 전(코스피 = 7일 전 또는 그 앞 마감) — 없으면 null */
+    weekAgo: number | null;
+    /** 코스피만 — `DAY` 정규장 마감(15:30) 기준 · `NIGHT` 야간 끝(다음 날 06:00) 기준 */
+    session?: StockKospiSession;
+}
+
+/** 코스피 공포·탐욕 기준 시점 */
+export type StockKospiSession = 'DAY' | 'NIGHT';
+
+/** 코스피 공포·탐욕 지표 점수(0~100, 높을수록 탐욕 — 없으면 null) */
+export interface StockKospiFactor {
+    key: 'momentum' | 'volatility' | 'strength' | 'funding' | 'fx';
+    score: number | null;
+}
+
+/** `GET /api/stock/sentiment` 의 `kospi` — 아이로빗 자체 산출 코스피 공포·탐욕(공식 지수 아님, shared V308) */
+export interface StockKospiFearGreed {
+    session: StockKospiSession;
+    /** 그 시점의 국내 업무일(YYYY-MM-DD — 야간이면 야간이 시작된 날) */
+    date: string;
+    /** 기준 순간(ISO-8601 UTC) */
+    asOf: string;
+    value: number;
+    previous: number | null;
+    weekAgo: number | null;
+    factors: StockKospiFactor[];
 }
 
 /** 변동성 지수 한 칸(전일 종가) */
@@ -198,6 +233,8 @@ export interface StockVolatility {
 export interface StockSentiment {
     fearGreed: StockFearGreed[];
     volatility: StockVolatility[];
+    /** 코스피 자체 지수 — 계산된 값이 없거나 7일 넘게 묵었으면 null */
+    kospi: StockKospiFearGreed | null;
 }
 
 /** 커뮤니티 화제 종목 한 줄(언급 24시간, 등락은 시세 목록과 같은 값 — 기준이 없으면 null) — 많이 언급된 차례 */
@@ -248,31 +285,111 @@ export interface StockChatStock {
     estimate: boolean;
 }
 
+/** 채팅 메시지에 붙은 이미지(회원만 — 서버가 올린 그림 주소와 크기) */
+export interface StockChatImage {
+    url: string;
+    width: number;
+    height: number;
+}
+
 /** 채팅 한 줄 */
 export interface StockChatMessage {
     id: string;
+    /** 회원 닉네임 — 비회원이면 빈 글자(화면이 `guestCode` 로 「손님-xxxx」) */
     nickname: string;
-    level: number;
+    /** 회원 레벨 — 비회원이면 null */
+    level: number | null;
+    /** 비회원 4자 표시(브라우저마다 고정) — 회원이면 null */
+    guestCode: string | null;
     /** 종목 태그 — 없으면 null */
     stock: StockChatStock | null;
+    /** 서버가 정화한 내용 HTML — 허용은 `strong` · `span style="color:팔레트값"` 뿐, 로보티콘은 토큰 글자(`:emo-ID:`). 화면은 같은 허용 목록으로 한 번 더 정리해 그린다 */
+    html: string;
+    /** 태그를 뗀 내용(미리 보기 띠·알림용) */
     text: string;
+    /** 붙은 이미지 — 없으면 null */
+    image: StockChatImage | null;
     createdAt: string;
     /** 내가 보낸 것 */
     mine: boolean;
+    /** 운영자가 가렸다 — 내용·이미지는 비어 온다 */
+    hidden: boolean;
 }
 
-/** `GET /api/stock/chat?after` — 최근 메시지(오래된 차례) · 접속 수 · 종목 태그 목록. `after` 를 주면 그 뒤 새 메시지만 */
+/** 채팅 이미지 한도(관리자 설정 — 회원당 `windowMinutes` 분에 `count` 번) */
+export interface StockChatImageLimit {
+    enabled: boolean;
+    windowMinutes: number;
+    count: number;
+}
+
+/** 채팅 설정(관리자 설정 + 지금 보는 사람 기준 값) */
+export interface StockChatSettings {
+    /** 비회원도 쓸 수 있다 — 꺼지면 비회원은 로그인 안내 */
+    guestWriteEnabled: boolean;
+    /** 이 브라우저(비회원)가 자동입력 방지를 통과해 다시 묻지 않는 끝 시각 — 없거나 지났으면 다시 묻는다 */
+    guestVerifiedUntil: string | null;
+    imageLimit: StockChatImageLimit;
+    /** 내가 한도 시간 안에 올린 이미지 시각(오래된 차례) — 회원만, 비회원은 빈 목록 */
+    imageUsedAt: string[];
+}
+
+/**
+ * `GET /api/stock/chat` — 첫 조회(최근 메시지 · 접속 수 · 종목 태그 · 설정). 메시지는 오래된 차례.
+ * `?after=ID` 그 뒤 새 메시지(끊겼다 돌아왔을 때 빠진 것) · `?before=ID` 그 앞 이전 메시지(위로 올려 더 보기 — `hasMore`)
+ */
 export interface StockChat {
     online: number;
     stocks: StockChatStock[];
     items: StockChatMessage[];
+    /** 더 이전 메시지가 있다(`before` 로 이어 받기) */
+    hasMore: boolean;
+    settings: StockChatSettings;
 }
 
-/** `POST /api/stock/chat` 요청 — 200자, 3초에 한 번(서버가 다시 막는다) */
-export interface StockChatSendRequest {
-    text: string;
-    stockKey: string | null;
+/**
+ * `GET /api/stock/chat?before=ID` 이전 메시지 · `?after=ID` 빠진 새 메시지 — 둘 다 오래된 차례.
+ * `before`: `hasMore` = 더 이전이 있다. `after`: `hasMore` = 빠진 것이 한 번에 줄 수보다 많다(화면은 첫 조회를 다시 한다)
+ */
+export interface StockChatPage {
+    items: StockChatMessage[];
+    hasMore: boolean;
+    /** `after` 일 때만 — 그사이 운영자가 가린 메시지 ID(이미 받은 줄을 가린다). `before` 는 빈 목록 */
+    hiddenIds: string[];
 }
+
+/** `POST /api/stock/chat/images` 응답 — 올린 이미지(보낼 때 `imageId` 로 붙인다) */
+export interface StockChatUploadedImage extends StockChatImage {
+    id: string;
+}
+
+/**
+ * `POST /api/stock/chat` 요청 — 보이는 글자 200자 · 회원 3초 / 비회원 10초에 한 번(`429 CHAT_TOO_FAST`) · 링크 금지(`400 CHAT_LINK`).
+ * 글이 비어도 이미지가 있으면 보낼 수 있다
+ */
+export interface StockChatSendRequest {
+    /** 정리한 HTML(허용: `strong` · `span style="color:팔레트값"`) — 서버가 같은 허용 목록으로 다시 정화한다 */
+    html: string;
+    stockKey: string | null;
+    /** 올린 이미지 ID(회원만) — 없으면 null */
+    imageId: string | null;
+    /** 비회원 브라우저 ID(localStorage 무작위 12자 — 앞 4자가 「손님-xxxx」) — 회원이면 null */
+    guestId: string | null;
+    /** 비회원 자동입력 방지 토큰 — 통과 시각이 지났을 때만(회원 · 통과 중이면 null) */
+    captchaToken: string | null;
+}
+
+/** `POST /api/stock/chat` 응답 — 보낸 메시지 + (비회원이면) 자동입력 방지 통과 끝 시각 */
+export interface StockChatSent {
+    message: StockChatMessage;
+    guestVerifiedUntil: string | null;
+}
+
+/**
+ * 실시간 이벤트(서버 SSE `GET /api/stock/chat/stream` 후보 — PostgreSQL LISTEN/NOTIFY 로 서버 여러 대에 흘린다)
+ * - `message` 새 메시지 · `hidden` 운영자가 가림(그 줄을 「운영자가 가린 메시지」로) · `online` 접속 수
+ */
+export type StockChatEvent = { type: 'message'; message: StockChatMessage } | { type: 'hidden'; id: string } | { type: 'online'; online: number };
 
 /** 경제 일정 중요도 — `HIGH` 높음 · `NORMAL` 보통 · `HOLIDAY` 휴장 */
 export type StockEventImportance = 'HIGH' | 'NORMAL' | 'HOLIDAY';
@@ -425,6 +542,12 @@ export interface StockDisclosureList {
     items: StockDisclosure[];
 }
 
+/** `GET /api/stock/disclosures/list?kind&before&size` — 공시 소식 전체 목록(최근 순 커서 페이지 · 보관 기간 안의 것만) */
+export interface StockDisclosurePage extends StockDisclosureList {
+    /** 다음 페이지 커서 — 더 없으면 null */
+    nextBefore: string | null;
+}
+
 /** 주식 페이지가 쓰는 게시판 하나 */
 export interface StockBoardRef {
     slug: string;
@@ -432,10 +555,11 @@ export interface StockBoardRef {
     nameEn: string | null;
 }
 
-/** `GET /api/stock/boards` — 이야기(산업·주식) · 정보 · 휴게소 게시판(관리자 설정). 꺼졌거나 없는 게시판은 null 이거나 목록에서 빠진다 */
+/** `GET /api/stock/boards` — 이야기(산업·주식) · 정보(관리자 설정 — 기본 산업·주식) · 주식 강좌(stock-lecture 고정) · 휴게소 게시판. 꺼졌거나 없는 게시판은 null 이거나 목록에서 빠진다 */
 export interface StockBoards {
     talk: StockBoardRef | null;
     info: StockBoardRef | null;
+    lecture: StockBoardRef | null;
     rest: StockBoardRef[];
 }
 

@@ -58,7 +58,8 @@
                                     :class="UtilMenu.barItemClass(entry.row.active, menuBold)"
                                     :aria-current="entry.row.active ? 'page' : undefined"
                                 >
-                                    <i v-if="entry.row.color" class="inline-block size-2 shrink-0 rounded-full" :style="UtilBoard.dotStyle(entry.row.color)" aria-hidden="true" data-testid="menu-dot-color" />
+                                    <TablerIcon v-if="entry.row.icon" :name="entry.row.icon" class="inline-block size-3.5 shrink-0" :style="UtilBoard.textStyle(entry.row.color)" data-testid="menu-icon" />
+                                    <i v-else-if="entry.row.color" class="inline-block size-2 shrink-0 rounded-full" :style="UtilBoard.dotStyle(entry.row.color)" aria-hidden="true" data-testid="menu-dot-color" />
                                     <AppMenuItemLabel :node="entry.row.node" :keep-weight="menuBold" />
                                 </AppMenuLink>
                                 <AppTopMenuDropdown v-else :entry="entry" :button-class="UtilMenu.barItemClass(entry.active, menuBold)" :keep-weight="menuBold" />

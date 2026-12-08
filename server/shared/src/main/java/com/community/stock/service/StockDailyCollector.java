@@ -41,7 +41,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 받기는 트랜잭션 밖, 쓰기는 단계마다 한 트랜잭션. 모두 멱등이다(같은 날을 다시 받아 덮어쓰거나, 스냅샷은 있는 날을 건너뛴다).
  *
  * <ul>
- *   <li>{@link #fx} 원/달러 — ECB 기준환율(최근 90일, 지난 흐름 환산에 모자라면 전체 기록 한 번).</li>
+ *   <li>{@link #fx} 원/달러 — ECB 기준환율(최근 90일, 10년 기록이 모자라면 전체 기록 한 번 — 지난 흐름 환산 · 코스피 공포·탐욕 환율 점수).</li>
  *   <li>{@link #history} 지난 흐름 — 항목의 일봉을 하이퍼리퀴드 캔들로(처음엔 {@value #HISTORY_DAYS}일, 그 뒤엔 최근 며칠). 원화 항목(국내 종목 · 코인)은 그날 또는 그 앞
  *       가장 가까운 ECB 원/달러로 환산하고, 그런 고시가 없는 날은 봉을 내지 않는다. 코스피200 추정은 최근 이틀 5분 칸도 메운다(야간 카드 선).</li>
  *   <li>{@link #snapshots} 빠진 스냅샷 — 최근 {@value #SNAP_DAYS}일 중 국내 업무일 15:30 · 미국 평일 16:00 스냅샷이 없는 날은 5분 캔들(마감 직전 칸의 종가),
@@ -59,6 +59,8 @@ public class StockDailyCollector {
 
     /** 처음 받는 지난 흐름 길이(일) — 월봉 36칸이 일봉 약 780일을 읽는다 */
     static final int HISTORY_DAYS = 800;
+    /** 원/달러를 남기는 길이(일) — 코스피 공포·탐욕 자체 지수의 환율 점수가 「장기 환율 수준」(10년) 속 위치를 잰다({@link StockKospiFgiCollector}) */
+    static final int FX_HISTORY_DAYS = 3660;
     /** 이미 받은 항목은 최근 이만큼만 다시 받는다(정정·놓친 날) */
     static final int RECENT_DAYS = 7;
     /** 야간 카드 5분 칸을 메우는 길이 */
@@ -103,7 +105,7 @@ public class StockDailyCollector {
     // ── 원/달러 ──
 
     public StepResult fx() {
-        LocalDate need = StockSessions.kstDate(clock.instant()).minusDays(HISTORY_DAYS + 10L);
+        LocalDate need = StockSessions.kstDate(clock.instant()).minusDays(FX_HISTORY_DAYS);
         boolean all = store.firstFxDate().map(d -> d.isAfter(need.plusDays(7))).orElse(true);
         NavigableMap<LocalDate, Double> got = fxSource.ecbUsdKrw(all);
         Map<LocalDate, Double> rows = all ? got.tailMap(need, true) : got;

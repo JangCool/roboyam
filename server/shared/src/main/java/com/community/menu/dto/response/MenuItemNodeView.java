@@ -20,9 +20,11 @@ import java.util.Map;
  * @param badge     이름 옆 배지 글자(4자까지) — 없으면 null(V186)
  * @param nameArt   이름 그림(V258) — 이름 모양 LOGO 이고 그림이 있을 때만, 그 밖에는 null. 화면은 영문명을 보이는 언어면 보통 글자로 그린다
  * @param logoOrder 로고 옆 메뉴 순서(V291) — null = 로고 옆 아님, 1부터(최상위 항목만). 보는 사람에게 안 보이는 항목이 빠지면 번호가 비어 있을 수 있다(차례로만 쓴다)
+ * @param icon      아이콘(V306) — null = 없음(점 그대로), Tabler 선 아이콘 이름({@code MenuItemIcons.ALL}). 색은 점 색과 같다(게시판 항목은 게시판 표시색)
+ * @param dotColor  점 색(V303) — null = 없음, 13색 키 또는 {@code #RRGGBB}. 운영자가 고른 값 그대로(게시판 항목은 화면이 게시판 색을 먼저 쓴다)
  */
 public record MenuItemNodeView(String id, String kind, String type, String key, String label, String nameEn, String path, boolean matchPrefix,
                                boolean newTab, boolean mobileTab, MenuBoardView board, Map<String, Object> extra, String divider,
-                               boolean shortcut, String textColor, boolean bold, String badge, MenuNameArt nameArt, Integer logoOrder)
+                               boolean shortcut, String textColor, boolean bold, String badge, MenuNameArt nameArt, Integer logoOrder, String dotColor, String icon)
         implements MenuNodeView {
 }

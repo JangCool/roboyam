@@ -350,8 +350,8 @@
     },
     {
       "slug": "stock",
-      "name": "산업·주식",
-      "nameEn": "Industry & Stocks",
+      "name": "개미 광장",
+      "nameEn": "Ant Square",
       "kind": "GENERAL",
       "sortOrder": 50,
       "description": "산업 동향과 주식·투자 정보를 나누는 공간",
@@ -414,57 +414,57 @@
       ]
     },
     {
-      "slug": "stock-info",
-      "name": "주식 정보",
-      "nameEn": "Stock Info",
+      "slug": "stock-lecture",
+      "name": "주식 강좌",
+      "nameEn": "Stock Lessons",
       "kind": "GENERAL",
       "sortOrder": 51,
-      "description": "시황·공시·실적·리포트 같은 주식 정보를 모아 보는 게시판",
+      "description": "주식 기초부터 차트·재무 분석, 투자 기법까지 배우고 나누는 강좌 게시판",
       "layout": "LIST",
       "viewToggle": false,
       "investmentNotice": true,
       "staffOnlyWrite": false,
-      "color": "BLUE",
+      "color": "PURPLE",
       "commonPrefixes": [],
       "prefixes": [
         {
-          "name": "시황",
-          "nameEn": "시황",
+          "name": "주식기초",
+          "nameEn": "주식기초",
           "common": false,
           "staffOnly": false,
           "sortOrder": 10
         },
         {
-          "name": "공시",
-          "nameEn": "공시",
+          "name": "차트분석",
+          "nameEn": "차트분석",
           "common": false,
           "staffOnly": false,
           "sortOrder": 20
         },
         {
-          "name": "실적",
-          "nameEn": "실적",
+          "name": "재무분석",
+          "nameEn": "재무분석",
           "common": false,
           "staffOnly": false,
           "sortOrder": 30
         },
         {
-          "name": "리포트",
-          "nameEn": "리포트",
+          "name": "투자기법",
+          "nameEn": "투자기법",
           "common": false,
           "staffOnly": false,
           "sortOrder": 40
         },
         {
-          "name": "뉴스",
-          "nameEn": "뉴스",
+          "name": "실전투자",
+          "nameEn": "실전투자",
           "common": false,
           "staffOnly": false,
           "sortOrder": 50
         },
         {
-          "name": "일정",
-          "nameEn": "일정",
+          "name": "강좌·자료",
+          "nameEn": "강좌·자료",
           "common": false,
           "staffOnly": false,
           "sortOrder": 60
@@ -473,45 +473,73 @@
     },
     {
       "slug": "stock-rest",
-      "name": "주식 휴게소",
-      "nameEn": "Stock Lounge",
+      "name": "멘탈회복센터",
+      "nameEn": "Mental Recovery Center",
       "kind": "GENERAL",
       "sortOrder": 52,
-      "description": "장 마감 뒤 쉬어 가는 곳 — 사진·일상·가벼운 이야기",
-      "layout": "GALLERY",
+      "description": "주식으로 지친 개미들을 위한 휴식 공간. 유머, 짤, 사진, 화보, 일상 이야기를 나누며 잠시 투자 스트레스를 내려놓으세요.",
+      "layout": "LIST",
       "viewToggle": true,
       "investmentNotice": false,
       "staffOnlyWrite": false,
-      "color": "ORANGE",
+      "color": "GREEN",
       "commonPrefixes": [],
       "prefixes": [
         {
-          "name": "사진",
-          "nameEn": "사진",
+          "name": "코스프레",
+          "nameEn": "코스프레",
           "common": false,
           "staffOnly": false,
           "sortOrder": 10
         },
         {
-          "name": "일상",
-          "nameEn": "일상",
+          "name": "화보",
+          "nameEn": "화보",
           "common": false,
           "staffOnly": false,
           "sortOrder": 20
+        },
+        {
+          "name": "패션",
+          "nameEn": "패션",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 30
         },
         {
           "name": "유머",
           "nameEn": "유머",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 30
+          "sortOrder": 40
         },
         {
-          "name": "인증",
-          "nameEn": "인증",
+          "name": "일상",
+          "nameEn": "일상",
           "common": false,
           "staffOnly": false,
-          "sortOrder": 40
+          "sortOrder": 50
+        },
+        {
+          "name": "명상",
+          "nameEn": "명상",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 60
+        },
+        {
+          "name": "후방주의",
+          "nameEn": "후방주의",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 70
+        },
+        {
+          "name": "전방주의",
+          "nameEn": "전방주의",
+          "common": false,
+          "staffOnly": false,
+          "sortOrder": 80
         }
       ]
     },
