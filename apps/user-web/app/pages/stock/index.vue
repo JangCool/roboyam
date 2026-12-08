@@ -34,7 +34,7 @@
         </div>
 
         <!-- 모바일 탭 — 주소의 `?tab=` 이 화면 상태다(누르면 주소를 바꾼다 · 뒤로 가기 기록을 쌓지 않는다) -->
-        <nav class="-mx-4 mb-3 grid grid-cols-3 border-b border-hairline bg-card md:hidden" :class="tape.length ? '' : '-mt-4'" :aria-label="t('stock.tabsLabel')" data-testid="stock-tabs">
+        <nav class="-mx-4 mb-3 grid grid-cols-2 border-b border-hairline bg-card md:hidden" :class="tape.length ? '' : '-mt-4'" :aria-label="t('stock.tabsLabel')" data-testid="stock-tabs">
             <NuxtLink
                 v-for="tb in UtilStock.TABS"
                 :key="tb"
@@ -204,11 +204,11 @@
             />
 
             <!-- 가운데 3줄 — 공시 소식(DART) | 정보 글(정보 게시판 — lg 이상 나란히 · 높이 21rem 고정 — 6줄). 공시는 수집이 꺼져 있으면(인증키 없음), 정보 글은 정보 게시판이 없거나 꺼져 있으면 숨기고 남은 하나가 폭 전체를 쓴다.
-                 모바일은 상자를 풀어 공시는 시세 탭(일정 다음), 정보는 글 탭(인기글 다음) -->
+                 모바일은 상자를 풀어 시세 탭에 — LIVE CHAT 다음 정보(최신 글) → 인기글 → 경제 일정 → 공시(글 탭은 없앴다 — 사용자 2026-12-08) -->
             <div class="grid min-w-0 gap-4 max-md:contents md:col-[2/3] md:row-[6/7] lg:col-[2/4] lg:row-[5/6] xl:row-[5/6]" :class="showDisclosures && showInfo ? 'lg:grid-cols-2' : ''" data-testid="stock-feed-row">
                 <StockDisclosureCard
                     v-if="showDisclosures"
-                    class="max-md:order-5 lg:h-[21rem]"
+                    class="max-md:order-6 lg:h-[21rem]"
                     :class="hideUnless('QUOTES')"
                     :items="disclosures"
                     :status="disclosuresStatus"
@@ -217,8 +217,8 @@
                 />
                 <StockPostList
                     v-if="showInfo"
-                    class="max-md:order-9 lg:h-[21rem] lg:overflow-hidden"
-                    :class="hideUnless('POSTS')"
+                    class="max-md:order-5 lg:h-[21rem] lg:overflow-hidden"
+                    :class="hideUnless('QUOTES')"
                     :title="t('stock.infoTitle')"
                     icon="pi pi-clock"
                     :posts="info"
@@ -235,7 +235,7 @@
                 />
             </div>
 
-            <StockRestArea class="max-md:order-5 md:col-[2/3] md:row-[7/8] lg:col-[2/4] lg:row-[6/7] xl:row-[6/7]" :class="hideUnless('QUOTES')" :list="rest" :status="restViewStatus" :error-message="restError" :lock="restLock" @retry="loadRest" @verify="verifyAdult" />
+            <StockRestArea class="max-md:order-6 md:col-[2/3] md:row-[7/8] lg:col-[2/4] lg:row-[6/7] xl:row-[6/7]" :class="hideUnless('QUOTES')" :list="rest" :status="restViewStatus" :error-message="restError" :lock="restLock" @retry="loadRest" @verify="verifyAdult" />
 
             <!-- 공포·탐욕 · 투표 — 모바일은 채팅 탭 위 가로로 미는 줄(이 상자), md 이상은 상자를 풀어 각자 자리에(`md:contents`).
                  공포·탐욕(코스피 자체 산출 · 코인 alternative.me — 탭으로 고름, 코스피 먼저): xl 은 오른쪽 열 맨 위(14rem 고정, 아래로 오른쪽 묶음이 이어진다), md ~ xl 은 휴게소 아래. 변동성(VIX·VKOSPI)은 키 없는 출처가 없어 뺐다.
@@ -270,11 +270,20 @@
                 />
             </div>
 
+            <!-- 모바일 LIVE CHAT 가젯 — 시세 탭(채팅 탭 · md 이상에는 없다), 시세 목록 바로 아래(글 카드·경제 일정 위) -->
+            <StockLiveChatCard
+                class="max-md:order-4 md:hidden"
+                :class="tab === 'CHAT' ? 'max-md:hidden' : ''"
+                :messages="chat.messages.value"
+                :online="chat.online.value"
+                :status="chat.status.value"
+            />
+
             <!-- 오른쪽 묶음 — 주식 글(인기/최신) → 경제 일정. xl 은 오른쪽 열 1줄부터 맨 아래 빈 줄(9줄)까지 걸치되 위를 공포·탐욕 칸(14rem + 틈)만큼 비운다(좁은 열 모양 `narrow-xl`), md ~ xl 은 가운데 아래 -->
             <div class="flex min-w-0 flex-col gap-[var(--gadget-gap)] max-md:contents md:col-[2/3] md:row-[9/10] md:gap-4 lg:col-[2/4] lg:row-[8/9] xl:col-[4/5] xl:row-[1/9] xl:pt-[calc(14rem+var(--gadget-gap))]">
                 <StockPostList
-                    class="max-md:order-8"
-                    :class="hideUnless('POSTS')"
+                    class="max-md:order-5"
+                    :class="hideUnless('QUOTES')"
                     :title="t('stock.popularTitle')"
                     icon="pi pi-chart-line"
                     :posts="popular"
@@ -291,7 +300,7 @@
                     @retry="loadPopular"
                 />
 
-                <StockEventList class="max-md:order-4" :class="hideUnless('QUOTES')" narrow-xl :events="events" :status="eventsStatus" :error-message="eventsError" @retry="loadEvents" />
+                <StockEventList class="max-md:order-5" :class="hideUnless('QUOTES')" narrow-xl :events="events" :status="eventsStatus" :error-message="eventsError" @retry="loadEvents" />
             </div>
 
             <!-- 고지 — 가운데 열 맨 아래(md ~ xl 은 오른쪽 카드까지 다 쌓은 뒤) -->
@@ -299,24 +308,6 @@
         </div>
 
         <StockVoteHistoryDialog v-model:visible="voteHistoryOpen" :member="!!user" />
-
-        <!-- 모바일 채팅 미리 보기 — 시세·글 탭에서 하단 탭 위에 붙는다 -->
-        <NuxtLink
-            v-if="peek && tab !== 'CHAT'"
-            :to="{ path: UtilStock.PATH, query: UtilStock.tabQuery('CHAT') }"
-            replace
-            class="sticky bottom-[calc(3.9rem+env(safe-area-inset-bottom))] z-20 -mx-4 mt-3 flex h-[2.875rem] items-center gap-2 border-t border-hairline bg-surface-50 px-4 text-color focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:hidden dark:bg-surface-900"
-            data-testid="stock-chat-peek"
-        >
-            <span class="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold tabular-nums text-green-700 dark:text-green-400">
-                <span class="size-[7px] rounded-full bg-green-500" aria-hidden="true" />
-                <span aria-hidden="true">{{ chat.online.value.toLocaleString('en-US') }}</span>
-                <span class="sr-only">{{ t('stock.chatOnlineLabel', { n: chat.online.value.toLocaleString('en-US') }) }}</span>
-            </span>
-            <span class="shrink-0 text-[0.8125rem] font-bold" :class="peek.guestCode ? 'text-muted-color' : UtilStock.nickClass(peek.nickname)">{{ UtilStockMessages.chatName(t, peek) }}</span>
-            <span class="min-w-0 flex-1 truncate text-[0.8125rem]">{{ peek.hidden ? t('stock.chatHidden') : peek.text || (peek.image ? t('stock.chatPhoto') : '') }}</span>
-            <span class="shrink-0 text-xs font-semibold text-primary">{{ t('stock.chatPeek') }} ›</span>
-        </NuxtLink>
     </div>
 </template>
 
@@ -347,7 +338,6 @@ import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilMenuPosition from '~/utils/util-menu-position';
 import UtilRedirect from '~/utils/util-redirect';
 import UtilStock, { type StockTab } from '~/utils/util-stock';
-import UtilStockMessages from '~/utils/util-stock-messages';
 
 /**
  * 주식 페이지(stock-page-contract) — 메뉴 BUILTIN(STOCK) 으로 들어온다.
@@ -387,7 +377,6 @@ function hideUnless(owner: StockTab): string {
 }
 function tabLabel(tb: StockTab): string {
     if (tb === 'QUOTES') return t('stock.tabQuotes');
-    if (tb === 'POSTS') return t('stock.tabPosts');
     return chat.status.value === 'ready' ? t('stock.tabChatCount', { n: chat.online.value.toLocaleString('en-US') }) : t('stock.tabChat');
 }
 
@@ -713,7 +702,6 @@ const chatDraft = ref('');
 const chatStockKey = ref('');
 /** 로그인 뒤 채팅 탭으로 돌아온다 */
 const chatLoginTo = UtilRedirect.toLogin(`${UtilStock.PATH}?tab=chat`);
-const peek = computed(() => chat.messages.value.at(-1) ?? null);
 async function sendChat(captchaToken: string): Promise<void> {
     if (await chat.send(chatDraft.value, chatStockKey.value, captchaToken)) chatDraft.value = '';
 }

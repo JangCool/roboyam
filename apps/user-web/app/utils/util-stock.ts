@@ -7,8 +7,8 @@ import type { StockBoard, StockBoardGroup, StockDisclosureKind, StockEventImport
  * 문구가 낀 것은 `UtilStockMessages`.
  */
 
-/** 모바일 탭 — `QUOTES` 시세(기본, 주소에서 뺀다) · `CHAT` 채팅(`?tab=chat`) · `POSTS` 글(`?tab=posts`) */
-export type StockTab = 'QUOTES' | 'CHAT' | 'POSTS';
+/** 모바일 탭 — `QUOTES` 시세(기본, 주소에서 뺀다) · `CHAT` 채팅(`?tab=chat`) (글 탭은 없앴다 — 예전 `?tab=posts` 는 시세로) */
+export type StockTab = 'QUOTES' | 'CHAT';
 
 /** 시세 목록 탭 — `NOW` 지금(기본 묶음) · `WATCH` 관심(회원별 저장) · `ALL` 전체(검색). 화면 상태(주소에 넣지 않는다 — 모바일 `?tab=` 과 겹친다) */
 export type StockListTab = 'NOW' | 'WATCH' | 'ALL';
@@ -106,7 +106,7 @@ export default class UtilStock {
     /** 공시 종류(목록 화면 거르기 차례) */
     static readonly DISCLOSURE_KINDS: readonly StockDisclosureKind[] = ['EARNINGS', 'ISSUE', 'BUYBACK', 'CONTRACT', 'ETC'];
     static readonly PERIODS: readonly StockPeriod[] = ['DAY', 'WEEK', 'MONTH'];
-    static readonly TABS: readonly StockTab[] = ['QUOTES', 'CHAT', 'POSTS'];
+    static readonly TABS: readonly StockTab[] = ['QUOTES', 'CHAT'];
     /** 처음 고른 항목 — 코스피200 해외 추정가(시안), 없으면 첫 항목 */
     static readonly DEFAULT_KEY = 'k200-est';
     /** 등락 기준(스냅샷)이 아직 없을 때 등락 자리에 보이는 글자 */
@@ -158,7 +158,6 @@ export default class UtilStock {
      */
     static parseTab(query: LocationQuery): StockTab {
         const v = first(query.tab);
-        if (v === 'posts') return 'POSTS';
         if (v === 'chat') return 'CHAT';
         return 'QUOTES';
     }
@@ -181,7 +180,6 @@ export default class UtilStock {
      * @returns {LocationQueryRaw} 쿼리.
      */
     static tabQuery(tab: StockTab): LocationQueryRaw {
-        if (tab === 'POSTS') return { tab: 'posts' };
         if (tab === 'CHAT') return { tab: 'chat' };
         return {};
     }
