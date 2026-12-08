@@ -16,12 +16,18 @@ public class StockClientConfig {
 
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
     static final Duration READ_TIMEOUT = Duration.ofSeconds(8);
+    /** 파일 받기({@link StockHttp#getBytes} — DART 회사 목록 zip 수 MB)의 읽기 기다림 */
+    static final Duration FILE_READ_TIMEOUT = Duration.ofSeconds(60);
 
     @Bean
     public StockHttp stockHttp() {
+        return new StockHttp(client(READ_TIMEOUT), client(FILE_READ_TIMEOUT));
+    }
+
+    private static RestClient client(Duration readTimeout) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(CONNECT_TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build());
-        factory.setReadTimeout(READ_TIMEOUT);
-        return new StockHttp(RestClient.builder().requestFactory(factory).defaultHeader("User-Agent", "irobit-stock/1.0").build());
+        factory.setReadTimeout(readTimeout);
+        return RestClient.builder().requestFactory(factory).defaultHeader("User-Agent", "irobit-stock/1.0").build();
     }
 }

@@ -175,6 +175,7 @@
                 v-model:filter="chatFilter"
                 v-model:draft="chatDraft"
                 v-model:stock-key="chatStockKey"
+                v-model:picked="chatPicked"
                 class="max-md:order-7 max-md:h-[calc(100dvh-var(--shell-header-h)-7.5rem)] max-md:min-h-96 md:col-[2/3] md:row-[5/6] md:h-[35rem] lg:col-[3/4] lg:row-[2/5] lg:h-[calc(19.75rem+23.1rem+17.1rem+2rem)] xl:row-[2/5]"
                 :class="hideUnless('CHAT')"
                 :messages="chat.messages.value"
@@ -198,6 +199,7 @@
                 @retry="chat.load"
                 @resend="chat.resend"
                 @load-older="chat.loadOlder"
+                @open-stock="openChatStock"
                 @paste-image="chat.attachImage"
                 @remove-image="chat.removeImage"
                 @notice="chat.showNotice"
@@ -319,6 +321,8 @@ import type {
     StockBoardRef,
     StockBoards,
     StockBuzzItem,
+    StockChatStock,
+    StockChatStockOption,
     StockDisclosure,
     StockEvent,
     StockIssue,
@@ -357,6 +361,7 @@ const STRIP_CARD = 'max-md:mx-0 max-md:shrink-0 max-md:snap-start max-md:rounded
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const api = useStockApi();
 const chat = useStockChat();
 const watchlist = useStockWatchlist();
@@ -700,10 +705,22 @@ async function loadVoteHistory(): Promise<void> {
 const chatFilter = ref('');
 const chatDraft = ref('');
 const chatStockKey = ref('');
+/** 「/」 로 고른 종목(칩 이름 · 보내는 중 줄) */
+const chatPicked = ref<StockChatStockOption | null>(null);
 /** 로그인 뒤 채팅 탭으로 돌아온다 */
 const chatLoginTo = UtilRedirect.toLogin(`${UtilStock.PATH}?tab=chat`);
 async function sendChat(captchaToken: string): Promise<void> {
-    if (await chat.send(chatDraft.value, chatStockKey.value, captchaToken)) chatDraft.value = '';
+    const picked = chatPicked.value;
+    const stock: StockChatStock | null = picked && picked.key === chatStockKey.value ? { key: picked.key, name: picked.name, nameEn: picked.nameEn, changePct: null, estimate: false, quoted: picked.quoted } : null;
+    if (await chat.send(chatDraft.value, chatStockKey.value, captchaToken, stock)) {
+        chatDraft.value = '';
+        chatStockKey.value = '';
+    }
+}
+/** 채팅 종목 칩(시세 항목) → 그 차트(모바일은 시세 탭으로 옮겨 차트를 보인다) */
+function openChatStock(key: string): void {
+    if (tab.value === 'CHAT') void router.replace({ path: UtilStock.PATH, query: UtilStock.tabQuery('QUOTES') });
+    selectQuote(key);
 }
 
 // ── 휴게소 ──

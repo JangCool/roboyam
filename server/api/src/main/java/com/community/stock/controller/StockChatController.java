@@ -4,12 +4,14 @@ import com.community.auth.dto.AuthUser;
 import com.community.stock.dto.request.StockChatSendRequest;
 import com.community.stock.dto.response.StockChatPageView;
 import com.community.stock.dto.response.StockChatSentView;
+import com.community.stock.dto.response.StockChatStockOptionsView;
 import com.community.stock.dto.response.StockChatUploadedImageView;
 import com.community.stock.dto.response.StockChatView;
 import com.community.stock.service.StockChatHub;
 import com.community.stock.service.StockChatImageService;
 import com.community.stock.service.StockChatRules;
 import com.community.stock.service.StockChatService;
+import com.community.stock.service.StockChatStockService;
 import com.community.zconfiguration.response.ApiResponse;
 import com.community.zconfiguration.web.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,6 +37,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * <ul>
  *   <li>{@code GET /api/stock/chat[?guestId]} 첫 조회 · {@code ?before=ID} 이전 · {@code ?after=ID} 빠진 새 메시지(둘 다 주면 {@code before} 가 먼저)</li>
  *   <li>{@code POST /api/stock/chat} 보내기 · {@code POST /api/stock/chat/images}(multipart {@code file}) 이미지</li>
+ *   <li>{@code GET /api/stock/chat/stocks?q=} 「/」 종목 고르기 후보(최대 12개 — 빈 글자면 시세 항목만)</li>
  *   <li>{@code GET /api/stock/chat/stream[?guestId]} SSE — {@code X-Accel-Buffering: no} · 캐시 금지. {@code guestId} 는 비회원의 {@code mine} 판단에만 쓴다</li>
  * </ul>
  */
@@ -43,13 +46,15 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class StockChatController {
 
     private final StockChatService chat;
+    private final StockChatStockService stocks;
     private final StockChatImageService images;
     private final StockChatHub hub;
     private final StockChatGuestPass guestPass;
     private final ClientIpResolver ipResolver;
 
-    public StockChatController(StockChatService chat, StockChatImageService images, StockChatHub hub, StockChatGuestPass guestPass, ClientIpResolver ipResolver) {
+    public StockChatController(StockChatService chat, StockChatStockService stocks, StockChatImageService images, StockChatHub hub, StockChatGuestPass guestPass, ClientIpResolver ipResolver) {
         this.chat = chat;
+        this.stocks = stocks;
         this.images = images;
         this.hub = hub;
         this.guestPass = guestPass;
@@ -87,6 +92,12 @@ public class StockChatController {
             until = sent.guestVerifiedNow() ? guestPass.remember(request, Instant.now()) : pass;
         }
         return ResponseEntity.status(201).cacheControl(CacheControl.noStore()).body(ApiResponse.success(new StockChatSentView(sent.message(), until)));
+    }
+
+    /** 「/」 종목 고르기 후보 — 시세 항목 먼저, 그다음 국내 상장사(키 {@code kr:종목코드}). 글자는 20자까지 */
+    @GetMapping("/stocks")
+    public ResponseEntity<ApiResponse<StockChatStockOptionsView>> stocks(@RequestParam(required = false) String q) {
+        return noStore(stocks.search(q));
     }
 
     @PostMapping(path = "/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

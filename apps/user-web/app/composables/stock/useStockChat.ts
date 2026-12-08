@@ -359,9 +359,10 @@ export function useStockChat() {
      * @param {string} html - 입력 칸 HTML(여기서 허용 목록으로 다시 정리한다).
      * @param {string} stockKey - 종목 태그 키(없으면 빈 글자).
      * @param {string} captchaToken - 비회원 자동입력 방지 토큰(필요 없으면 빈 글자).
+     * @param {StockChatStock | null} picked - 고른 종목(보내는 중 줄의 칩 — 지금 태그 목록에 없는 종목일 때). 서버 응답이 오면 그 값으로 바뀐다.
      * @returns {Promise<boolean>} 보내기 시작했는가.
      */
-    async function send(html: string, stockKey: string, captchaToken: string): Promise<boolean> {
+    async function send(html: string, stockKey: string, captchaToken: string, picked: StockChatStock | null = null): Promise<boolean> {
         if (sending.value || status.value !== 'ready') return false;
         const me = user.value;
         if (!me && !guestWrite.value) return false;
@@ -402,7 +403,7 @@ export function useStockChat() {
             nickname: me?.nickname ?? '',
             level: me ? (me.level ?? 1) : null,
             guestCode: me ? null : guestCode.value,
-            stock: stocks.value.find((s) => s.key === stockKey) ?? null,
+            stock: stockKey ? (stocks.value.find((s) => s.key === stockKey) ?? (picked?.key === stockKey ? picked : null)) : null,
             html: request.html,
             text,
             image: image ? { url: image.url, width: image.width, height: image.height } : null,

@@ -22,7 +22,6 @@ import com.community.stock.repository.master.StockChatImageRepository;
 import com.community.stock.repository.master.StockChatMessageRepository;
 import com.community.stock.repository.master.StockChatStore;
 import com.community.stock.repository.master.StockChatStore.MessageRow;
-import com.community.stock.repository.master.StockItemRepository;
 import com.community.stock.repository.master.StockSettingsRepository;
 import com.community.zconfiguration.crypto.BlindIndex;
 import com.community.zconfiguration.crypto.DataPurpose;
@@ -56,7 +55,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       비회원: 쓰기 꺼짐 403 {@code CHAT_GUEST_DISABLED} → 브라우저 ID 꼴 400 {@code fields.guestId} → 이미지 403 {@code CHAT_IMAGE_MEMBER_ONLY} →
  *       통과 기록이 없는데 토큰 없음 400 {@code CAPTCHA_REQUIRED}.</li>
  *   <li>내용(400 {@code VALIDATION}): 서버 정화({@link StockChatHtml}) 뒤 글자도 이미지도 없음 {@code fields.html} · 보이는 글자 200자 초과 {@code fields.html} ·
- *       로보티콘 21개 이상 {@code fields.html} · 이미지가 없거나 남의 것·이미 붙음·하루 지남 {@code fields.imageId} · 꺼졌거나 없는 종목 {@code fields.stockKey}.</li>
+ *       로보티콘 21개 이상 {@code fields.html} · 이미지가 없거나 남의 것·이미 붙음·하루 지남 {@code fields.imageId} · 꺼졌거나 없는 종목(켜진 시세 항목도, 상장 중인 국내 상장사 {@code kr:종목코드} 도 아님 — {@link StockChatStockService#selectable}) {@code fields.stockKey}.</li>
  *   <li>링크 400 {@code CHAT_LINK} → 가지지 않은 팩의 로보티콘(비회원은 모든 로보티콘) 409 {@code EMOTICON_NOT_OWNED} → 홍보 낱말 400 {@code CHAT_BLOCKED_WORD}.</li>
  *   <li>간격 429 {@code CHAT_TOO_FAST}(회원 3초 · 비회원 5초, DB 의 마지막 시각 — 비회원은 같은 브라우저 ID 또는 같은 IP 해시) → 비회원 자동입력 방지 확인(트랜잭션 밖,
  *       기존 비회원 글쓰기와 같은 {@link CaptchaVerifier} — 거절 400 {@code fields.captchaToken}).</li>
@@ -73,7 +72,7 @@ public class StockChatService {
     private final StockChatMessageRepository messages;
     private final StockChatImageRepository images;
     private final StockSettingsRepository settings;
-    private final StockItemRepository items;
+    private final StockChatStockService stocks;
     private final StockChatViews views;
     private final BoardActorResolver actors;
     private final BoardCatalog catalog;
@@ -85,13 +84,13 @@ public class StockChatService {
     private final TransactionTemplate tx;
 
     public StockChatService(StockChatStore store, StockChatMessageRepository messages, StockChatImageRepository images, StockSettingsRepository settings,
-                            StockItemRepository items, StockChatViews views, BoardActorResolver actors, BoardCatalog catalog, EmoticonGuard emoticons,
+                            StockChatStockService stocks, StockChatViews views, BoardActorResolver actors, BoardCatalog catalog, EmoticonGuard emoticons,
                             CaptchaVerifier captcha, BlindIndex index, SnowflakeIdGenerator ids, ObjectProvider<Clock> clocks, PlatformTransactionManager transactions) {
         this.store = store;
         this.messages = messages;
         this.images = images;
         this.settings = settings;
-        this.items = items;
+        this.stocks = stocks;
         this.views = views;
         this.actors = actors;
         this.catalog = catalog;
@@ -235,7 +234,7 @@ public class StockChatService {
         }
         EmoticonGuard.countInto(text, "html", fields);
         String stockKey = present(body.stockKey()) ? body.stockKey().strip() : null;
-        if (stockKey != null && items.findById(stockKey).filter(i -> i.isEnabled()).isEmpty()) {
+        if (stockKey != null && !stocks.selectable(stockKey)) {
             fields.put("stockKey", new MessageRef("stock.chat.stockKey.invalid"));
         }
         if (!fields.isEmpty()) {

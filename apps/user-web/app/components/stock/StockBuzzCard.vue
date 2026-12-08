@@ -24,13 +24,15 @@
         <EmptyState v-else-if="items.length === 0" :title="t('stock.buzzEmpty')" icon="pi pi-bolt" />
         <ol v-else class="m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0 [scrollbar-width:thin]">
             <li v-for="(item, i) in items" :key="item.key">
-                <button
-                    type="button"
-                    :class="[item.key === selected ? 'bg-surface-100 dark:bg-surface-800' : '', narrowLg ? 'lg:gap-2' : '']"
-                    class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-2 text-left text-[0.8125rem] hover:bg-surface-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary dark:hover:bg-surface-800"
-                    :aria-pressed="item.key === selected"
+                <!-- 시세 항목만 누르면 차트(국내 상장사 `kr:` 는 시세가 없어 누를 수 없고 등락 「—」) -->
+                <component
+                    :is="item.quoted ? 'button' : 'div'"
+                    :type="item.quoted ? 'button' : undefined"
+                    :class="[item.key === selected ? 'bg-surface-100 dark:bg-surface-800' : '', narrowLg ? 'lg:gap-2' : '', item.quoted ? 'cursor-pointer hover:bg-surface-100 dark:hover:bg-surface-800' : '']"
+                    class="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2 text-left text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                    :aria-pressed="item.quoted ? item.key === selected : undefined"
                     :data-testid="`stock-buzz-${item.key}`"
-                    @click="emit('select', item.key)"
+                    @click="item.quoted && emit('select', item.key)"
                 >
                     <span class="w-4 shrink-0 font-extrabold tabular-nums text-primary">{{ i + 1 }}</span>
                     <span class="w-28 shrink-0 truncate font-semibold" :class="narrowLg ? 'lg:w-auto lg:min-w-0 lg:flex-1 lg:shrink' : ''">{{ localizedName(item.name, item.nameEn) }}</span>
@@ -39,7 +41,7 @@
                     </span>
                     <span class="w-10 shrink-0 text-right text-xs tabular-nums text-muted-color" :class="narrowLg ? 'lg:w-auto' : ''">{{ t('stock.buzzMentions', { n: item.mentions }) }}</span>
                     <span class="w-14 shrink-0 text-right text-xs font-bold tabular-nums" :class="[UtilStock.toneClass(item.changePct), narrowLg ? 'lg:w-12' : '']">{{ UtilStock.pct(item.changePct) }}</span>
-                </button>
+                </component>
             </li>
         </ol>
     </section>

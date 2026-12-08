@@ -4,6 +4,7 @@ import com.community.auth.dto.AuthUser;
 import com.community.stock.dto.request.StockVoteRequest;
 import com.community.stock.dto.response.StockBoardView;
 import com.community.stock.dto.response.StockBoardsView;
+import com.community.stock.dto.response.StockBuzzView;
 import com.community.stock.dto.response.StockPopularView;
 import com.community.stock.dto.response.StockVoteHistoryView;
 import com.community.stock.dto.response.StockEventListView;
@@ -18,6 +19,7 @@ import com.community.stock.dto.response.StockVoteResultView;
 import com.community.stock.dto.response.StockVoteView;
 import com.community.stock.dto.response.StockWatchlistView;
 import com.community.stock.service.StockBoardService;
+import com.community.stock.service.StockChatStockService;
 import com.community.stock.service.StockCommunityService;
 import com.community.stock.service.StockVoteHistoryService;
 import com.community.stock.service.StockEventQueryService;
@@ -64,10 +66,11 @@ public class StockController {
     private final StockDisclosureService disclosures;
     private final StockVoteHistoryService voteHistory;
     private final StockCommunityService community;
+    private final StockChatStockService chatStocks;
 
     public StockController(StockBoardService board, StockSeriesService series, StockNightService night, StockSentimentService sentiment, StockWatchlistService watchlist, StockVoteService votes,
                            StockEventQueryService events, StockRestService rest, StockDisclosureService disclosures,
-                           StockVoteHistoryService voteHistory, StockCommunityService community) {
+                           StockVoteHistoryService voteHistory, StockCommunityService community, StockChatStockService chatStocks) {
         this.board = board;
         this.series = series;
         this.night = night;
@@ -79,6 +82,7 @@ public class StockController {
         this.disclosures = disclosures;
         this.voteHistory = voteHistory;
         this.community = community;
+        this.chatStocks = chatStocks;
     }
 
     @GetMapping("/board")
@@ -189,6 +193,12 @@ public class StockController {
     @GetMapping("/popular")
     public ResponseEntity<ApiResponse<StockPopularView>> popular(@RequestParam(required = false) String size, Authentication authentication) {
         return noStore(community.popular(size(size), userId(authentication)));
+    }
+
+    /** 커뮤니티 화제 종목 — 최근 24시간 채팅 종목 태그 수 상위 10개 */
+    @GetMapping("/buzz")
+    public ResponseEntity<ApiResponse<StockBuzzView>> buzz() {
+        return noStore(chatStocks.buzz());
     }
 
     @GetMapping("/rest")

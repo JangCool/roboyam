@@ -239,12 +239,14 @@ export interface StockSentiment {
 
 /** 커뮤니티 화제 종목 한 줄(언급 24시간, 등락은 시세 목록과 같은 값 — 기준이 없으면 null) — 많이 언급된 차례 */
 export interface StockBuzzItem {
-    /** 시세 목록의 항목 키(누르면 그 항목을 고른다) */
+    /** 종목 키 — 시세 항목 키(누르면 그 항목을 고른다) 또는 국내 상장사 `kr:종목코드`(시세 없음) */
     key: string;
     name: string;
     nameEn: string | null;
     mentions: number;
     changePct: number | null;
+    /** 시세 항목이다(누르면 차트) — 상장사는 false(등락 「—」, 누를 수 없음) */
+    quoted: boolean;
 }
 
 /** `GET /api/stock/buzz` */
@@ -283,6 +285,23 @@ export interface StockChatStock {
     changePct: number | null;
     /** 추정가 등락이면 true — 칩에 「추정」 */
     estimate: boolean;
+    /** 시세 항목이다(칩을 누르면 그 차트) — 국내 상장사(`kr:종목코드`)는 false, 등락 「—」 */
+    quoted: boolean;
+}
+
+/** `GET /api/stock/chat/stocks?q=` 한 줄 — 채팅 「/」 종목 고르기 후보(시세 항목 먼저, 그다음 국내 상장사 · 최대 12개) */
+export interface StockChatStockOption {
+    key: string;
+    name: string;
+    nameEn: string | null;
+    /** 종목코드·심볼(예 005930 · NVDA) */
+    code: string | null;
+    quoted: boolean;
+}
+
+/** `GET /api/stock/chat/stocks?q=` */
+export interface StockChatStockOptions {
+    items: StockChatStockOption[];
 }
 
 /** 채팅 메시지에 붙은 이미지(회원만 — 서버가 올린 그림 주소와 크기) */

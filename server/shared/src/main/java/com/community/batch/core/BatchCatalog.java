@@ -407,7 +407,14 @@ public enum BatchCatalog implements BatchDefinition {
      * 뉴욕증시 휴장·조기폐장)으로 올해·내년 일정을 {@code stock_events} 에 자동 줄(AUTO)로 넣고 고친다 — 운영자·씨앗 줄은 건드리지 않는다(Java 배치 {@code StockEventSyncJob},
      * 사용자 지시 2026-12-08). 출처마다 실패해도 나머지는 계속. 기본 <b>매일 05:20</b> KST. 늦어도 일정이 늦게 보일 뿐이라 정리(SYSTEM) 분류.
      */
-    STOCK_EVENT_SYNC("stock-event-sync", BatchCategory.SYSTEM, BatchSource.JAVA, "0 20 5 * * *", true);
+    STOCK_EVENT_SYNC("stock-event-sync", BatchCategory.SYSTEM, BatchSource.JAVA, "0 20 5 * * *", true),
+
+    /**
+     * 주식 채팅 「/」 종목 고르기의 국내 상장사 목록 — DART 오픈API 회사 목록(corpCode.xml zip)에서 종목코드가 있는 회사를 {@code stock_corps} 에 넣고 고치며,
+     * 기업개황(company.json)의 법인구분으로 상장 여부를 정한다(Java 배치 {@code StockCorpSyncJob}, 사용자 2026-12-08). 인증키는 공시 배치와 같은 DART 키(없으면 아무것도 부르지 않는다).
+     * 기본 <b>매일 05:40</b> KST. 늦어도 새 상장사가 늦게 고를 수 있을 뿐이라 정리(SYSTEM) 분류.
+     */
+    STOCK_CORP_SYNC("stock-corp-sync", BatchCategory.SYSTEM, BatchSource.JAVA, "0 40 5 * * *", true);
 
     private static final Pattern PROCEDURE_NAME = Pattern.compile("[a-z][a-z0-9_]{0,62}");
 

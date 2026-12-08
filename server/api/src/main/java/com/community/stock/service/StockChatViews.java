@@ -6,8 +6,11 @@ import com.community.stock.dto.response.StockChatStockView;
 import com.community.stock.entity.StockItemEntity;
 import com.community.stock.entity.StockQuoteEntity;
 import com.community.stock.repository.master.StockChatStore.MessageRow;
+import com.community.stock.repository.master.StockCorpStore;
+import com.community.stock.repository.master.StockCorpStore.CorpName;
 import com.community.stock.repository.master.StockItemRepository;
 import com.community.stock.repository.master.StockMarketStore;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -19,7 +22,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
- * 채팅 줄 → 화면 모양. 종목 태그는 시세 항목 표(이름) + 최신 값 표(지금 등락률 — 확인 중이면 null)를 한 번에 읽어 채우고, 이미지 주소는 저장소가 만든다.
+ * 채팅 줄 → 화면 모양. 종목 태그는 시세 항목 표(이름) + 최신 값 표(지금 등락률 — 확인 중이면 null) + 국내 상장사 표(이름)를 한 번에 읽어 채우고, 이미지 주소는 저장소가 만든다.
  * {@code mine} 은 받는 사람(회원 ID · 비회원 브라우저 ID) 기준이다. 지연 로딩이 없다(프로젝션만 쓴다 — SSE 스레드에서도 부른다).
  */
 @Component
@@ -27,11 +30,13 @@ public class StockChatViews {
 
     private final StockItemRepository items;
     private final StockMarketStore market;
+    private final StockCorpStore corpStore;
     private final ImageStorage storage;
 
-    public StockChatViews(StockItemRepository items, StockMarketStore market, ImageStorage storage) {
+    public StockChatViews(StockItemRepository items, StockMarketStore market, StockCorpStore corpStore, ImageStorage storage) {
         this.items = items;
         this.market = market;
+        this.corpStore = corpStore;
         this.storage = storage;
     }
 
@@ -47,23 +52,50 @@ public class StockChatViews {
         return rows.stream().map(r -> view(r, stocks, viewerId, viewerGuestId)).toList();
     }
 
-    /** 키 → 종목 태그(없는 항목은 빠진다) — 키 차례 */
+    /**
+     * 키 → 종목 태그(없는 항목은 빠진다) — 키 차례. 시세 항목 키는 항목 표 + 최신 값 표, 상장사 키({@code kr:종목코드})는 상장사 표의 이름
+     * (상장 여부와 상관없이 — 상장폐지돼도 이미 붙은 메시지는 이름을 보인다, 등락 null).
+     */
     public Map<String, StockChatStockView> stocks(Collection<String> keys) {
         Map<String, StockChatStockView> out = new LinkedHashMap<>();
         if (keys.isEmpty()) {
             return out;
         }
-        Map<String, StockItemEntity> byKey = new HashMap<>();
-        items.findAllById(keys).forEach(i -> byKey.put(i.getItemKey(), i));
-        Map<String, StockQuoteEntity> quotes = new HashMap<>();
-        market.quotes().forEach(q -> quotes.put(q.getItemKey(), q));
+        List<String> itemKeys = new ArrayList<>();
+        Map<String, String> corpCodes = new HashMap<>();
         for (String key : keys) {
+            String code = StockCorpDirectory.code(key);
+            if (code != null) {
+                corpCodes.put(key, code);
+            } else {
+                itemKeys.add(key);
+            }
+        }
+        Map<String, StockItemEntity> byKey = new HashMap<>();
+        Map<String, StockQuoteEntity> quotes = new HashMap<>();
+        if (!itemKeys.isEmpty()) {
+            items.findAllById(itemKeys).forEach(i -> byKey.put(i.getItemKey(), i));
+            if (!byKey.isEmpty()) {
+                market.quotes().forEach(q -> quotes.put(q.getItemKey(), q));
+            }
+        }
+        Map<String, CorpName> corps = new HashMap<>();
+        corpStore.names(Set.copyOf(corpCodes.values())).forEach(c -> corps.put(c.stockCode(), c));
+        for (String key : keys) {
+            String code = corpCodes.get(key);
+            if (code != null) {
+                CorpName corp = corps.get(code);
+                if (corp != null) {
+                    out.put(key, new StockChatStockView(key, corp.name(), corp.nameEn(), null, false, false));
+                }
+                continue;
+            }
             StockItemEntity item = byKey.get(key);
             if (item == null) {
                 continue;
             }
             StockQuoteEntity q = quotes.get(key);
-            out.put(key, new StockChatStockView(key, item.getName(), item.getNameEn(), q == null || q.isChecking() ? null : q.getChangePct(), item.isEstimate()));
+            out.put(key, new StockChatStockView(key, item.getName(), item.getNameEn(), q == null || q.isChecking() ? null : q.getChangePct(), item.isEstimate(), true));
         }
         return out;
     }

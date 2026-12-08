@@ -296,8 +296,11 @@ export default {
     chatEstimate: '추정',
     chatLevel: 'Lv.{n}',
     chatInput: '채팅 입력',
-    chatPlaceholder: "한마디 남기기 · / 넣기 · {'@'} 부르기",
+    chatPlaceholder: "한마디 남기기 · / 종목·넣기 · {'@'} 부르기",
     chatMenuSlash: '넣기',
+    chatMenuSlashStock: '종목 · 넣기',
+    chatStockOpen: '{name} 차트 보기',
+    chatStockRemove: '{name} 빼기',
     chatMenuMention: '부르기 — 대화 중인 회원',
     chatSlash: {
         emoticon: '로보티콘 · 이모지',
