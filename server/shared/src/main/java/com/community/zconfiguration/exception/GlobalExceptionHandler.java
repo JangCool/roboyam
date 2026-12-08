@@ -25,6 +25,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -187,6 +188,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleDataAccess(Exception e) {
         log.error("DB 접근 실패", e);
         return respond(ErrorCode.DATABASE_UNAVAILABLE);
+    }
+
+    /**
+     * 브라우저가 먼저 끊은 응답(실시간 연결 SSE 를 닫거나 새로고침함). 쓸 곳이 없어 아무것도 쓰지 않는다 — 결함이 아니라 ERROR 로 남기지 않는다.
+     * 스프링 기본 처리({@code ResponseEntityExceptionHandler})와 같다.
+     */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientGone(AsyncRequestNotUsableException e) {
+        log.debug("브라우저가 끊은 응답: {}", e.getMessage());
     }
 
     /** 예상하지 못한 실패. 원인은 응답에 담지 않고 로그에 전부 남긴다. */

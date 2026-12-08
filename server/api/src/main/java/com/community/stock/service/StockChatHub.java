@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -18,6 +20,9 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>{@code mine} 은 연결마다 다르다 — 연결을 연 회원 ID · 비회원 브라우저 ID(쿼리 {@code guestId})로 정한다. JSON 은 메시지마다 두 벌(남의 것 · 내 것)만 만든다.
  * 보내다 실패한 연결(끊긴 브라우저)은 목록에서 뺀다. 연결은 {@value #TIMEOUT_MILLIS}ms 뒤 서버가 닫는다(화면이 다시 붙고 빠진 것을 {@code after} 로 받는다).
+ *
+ * <p>서버를 내릴 때({@link ContextClosedEvent} — 웹 서버의 정상 종료 대기보다 먼저 온다) 연결을 모두 닫는다. 열린 SSE 는 끝나지 않는 요청이라 그대로 두면 정상 종료가
+ * 시간 제한(30초)까지 기다린다. 닫힌 화면은 다른 서버로 다시 붙는다(내리는 서버는 새 연결을 받지 않는다).
  */
 @Component
 public class StockChatHub {
@@ -34,6 +39,8 @@ public class StockChatHub {
 
     private final Map<SseEmitter, Viewer> emitters = new ConcurrentHashMap<>();
     private final JsonMapper json;
+    /** 내리는 중 — 새 연결은 열자마자 닫는다 */
+    private volatile boolean closing;
 
     public StockChatHub(JsonMapper json) {
         this.json = json;
@@ -50,6 +57,9 @@ public class StockChatHub {
         });
         emitter.onError(e -> emitters.remove(emitter));
         send(emitter, write(StockChatEventView.online(online)));
+        if (closing) {
+            drop(emitter);
+        }
         return emitter;
     }
 
@@ -94,6 +104,13 @@ public class StockChatHub {
                 drop(emitter);
             }
         }
+    }
+
+    /** 서버를 내린다 — 정상 종료가 열린 SSE 를 기다리지 않게 먼저 닫는다 */
+    @EventListener(ContextClosedEvent.class)
+    public void onShutdown() {
+        closing = true;
+        closeAll();
     }
 
     /** 모든 연결을 닫는다 — 리스너가 다시 붙었을 때(그사이 알림을 놓쳤을 수 있다 — 화면이 다시 붙어 {@code after} 로 받는다) */
