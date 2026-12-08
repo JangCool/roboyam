@@ -39,7 +39,7 @@ export default {
 
     infoSection: 'Info board',
     infoBoard: 'Board',
-    infoBoardHelp: 'The public "Stock info" card shows this board's latest posts. Popular stock posts are picked from this board and the Industry & Stocks board.',
+    infoBoardHelp: "The public \"Stock info\" card shows this board's latest posts. Popular stock posts are picked from this board and the Industry & Stocks board.",
     infoBoardPlaceholder: 'Choose a board',
 
     restSection: 'Mental Recovery Center',
@@ -116,7 +116,7 @@ export default {
     itemSaved: 'Item saved.',
 
     eventsSection: 'Economic events',
-    eventsLead: 'The public page shows this week and next week. This list starts 30 days ago. "Auto" rows are filled daily by the batch (economic calendar sync) from the Fed, BEA, ECB, BOJ and BOK schedules and market-holiday rules — editing one makes it an operator row the batch won't overwrite, and deleting one keeps it hidden so it doesn't come back. US CPI and jobs reports can't be fetched automatically, so add them yourself.',
+    eventsLead: "The public page shows this week and next week. This list starts 30 days ago. \"Auto\" rows are filled daily by the batch (economic calendar sync) from the Fed, BEA, ECB, BOJ and BOK schedules and market-holiday rules — editing one makes it an operator row the batch won't overwrite, and deleting one keeps it hidden so it doesn't come back. US CPI and jobs reports can't be fetched automatically, so add them yourself.",
     eventsEmpty: 'No events.',
     eventsEmptyHint: 'Use "Add event" for events like BOK rate decisions, FOMC or CPI.',
     colDate: 'Date',
@@ -124,7 +124,7 @@ export default {
     colTitle: 'Title',
     colImportance: 'Importance',
     sourceAuto: 'Auto',
-    sourceAutoHelp: 'Fetched by the batch from an official source. Editing it makes it an operator event the batch won't overwrite.',
+    sourceAutoHelp: "Fetched by the batch from an official source. Editing it makes it an operator event the batch won't overwrite.",
     allDay: 'Time TBD',
     importance: {
         HIGH: 'High',
@@ -157,6 +157,6 @@ export default {
     eventRemove: 'Delete',
     eventRemoveTitle: 'Delete this event?',
     eventRemoveMessage: 'Delete the event "{title}" on {date}.',
-    eventRemoveAutoMessage: 'Delete the event "{title}" on {date}. It was fetched automatically, so it's kept hidden and the batch won't add it again.',
+    eventRemoveAutoMessage: "Delete the event \"{title}\" on {date}. It was fetched automatically, so it's kept hidden and the batch won't add it again.",
     eventRemoved: 'Event deleted.',
 };
