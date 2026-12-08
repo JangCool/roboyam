@@ -153,7 +153,7 @@ export default {
     eventsTodayNone: 'Today · no events',
     eventsAllDay: 'All day',
     eventsTimeTbd: 'TBD',
-    eventsSource: 'Sources: official schedules of the Fed, BEA, ECB, Bank of Japan and Bank of Korea; holidays follow each exchange's rules. Schedules may change.',
+    eventsSource: "Sources: official schedules of the Fed, BEA, ECB, Bank of Japan and Bank of Korea; holidays follow each exchange's rules. Schedules may change.",
     eventCountry: {
         KR: 'Korea',
         US: 'US',
