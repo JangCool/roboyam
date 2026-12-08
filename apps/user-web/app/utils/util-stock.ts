@@ -1,5 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router';
-import type { StockBoard, StockBoardGroup, StockDisclosureKind, StockFearGreed, StockFearGreedTarget, StockSentiment, StockPeriod, StockQuote, StockRestAccess, StockVote, StockVoteHistoryDay } from '~/composables/stock/api/useStockApi.types';
+import type { StockBoard, StockBoardGroup, StockDisclosureKind, StockEventImportance, StockFearGreed, StockFearGreedTarget, StockSentiment, StockPeriod, StockQuote, StockRestAccess, StockVote, StockVoteHistoryDay } from '~/composables/stock/api/useStockApi.types';
 
 /**
  * 주식 페이지(`/stock?tab=`)의 규칙 — 모바일 탭 쿼리, 숫자·등락 글자, 등락 방향, 트레이딩뷰 링크, 차트 축 날짜, 작은 선, 공포·탐욕 단계·계기판,
@@ -89,6 +89,16 @@ export default class UtilStock {
     /** 산업·주식(이야기) 게시판 — `GET /api/stock/boards` 의 `talk` 이 없을 때(꺼짐 · 받기 전) 「게시판 ›」이 가는 곳 */
     static readonly BOARD_SLUG = 'stock';
     static readonly PATH = '/stock';
+    /** 경제 일정 전체(달력 타임라인) 화면 */
+    static readonly EVENTS_PATH = '/stock/events';
+    /** 경제 일정 중요도 칩 색 — 높음 = 빨강 옅은 칩 · 보통 = 주 색상 옅은 칩 · 휴장 = 회색(늘 글자와 함께) */
+    static readonly EVENT_CHIP: Readonly<Record<StockEventImportance, string>> = {
+        HIGH: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200',
+        NORMAL: 'bg-primary/10 text-primary',
+        HOLIDAY: 'bg-surface-100 text-muted-color dark:bg-surface-800',
+    };
+    /** 경제 일정 나라(전체 화면 거르기 차례) */
+    static readonly EVENT_COUNTRIES = ['KR', 'US', 'EU', 'JP'] as const;
     /** 공시 소식 전체 목록 화면 */
     static readonly DISCLOSURES_PATH = '/stock/disclosures';
     /** 공시 소식 목록 한 번에 받는 줄 수 */
@@ -103,6 +113,8 @@ export default class UtilStock {
     static readonly NO_CHANGE = '—';
     /** 인기글·최신글 줄 수 */
     static readonly POST_SIZE = 8;
+    /** 주식 인기글 카드 줄 수(서버 최대 20) — 카드 높이도 이 줄 수에 맞춘다 */
+    static readonly POPULAR_SIZE = 10;
     /** 공시 소식 · 정보 글 줄 수 — lg 이상 두 카드는 이 줄 수에 맞춘 높이로 고정한다 */
     static readonly FEED_SIZE = 6;
     /** 투표 카드 안 지난 결과 줄 수 */
@@ -149,6 +161,18 @@ export default class UtilStock {
         if (v === 'posts') return 'POSTS';
         if (v === 'chat') return 'CHAT';
         return 'QUOTES';
+    }
+
+    /**
+     * 경제 일정 카드의 기간 — 이번 주 월요일부터 다음 주 일요일까지(서비스 날짜 · 한 주는 월요일 시작)
+     * @param {string} today - 오늘(서비스 날짜 `YYYY-MM-DD`).
+     * @returns {{ from: string; to: string; nextFrom: string }} 기간(양끝 포함)과 다음 주 월요일.
+     */
+    static eventWeeks(today: string): { from: string; to: string; nextFrom: string } {
+        const d = new Date(`${today}T00:00:00Z`);
+        const back = (d.getUTCDay() + 6) % 7; // 월 0 · 일 6
+        const day = (offset: number) => new Date(d.getTime() + (offset - back) * 86_400_000).toISOString().slice(0, 10);
+        return { from: day(0), to: day(13), nextFrom: day(7) };
     }
 
     /**

@@ -116,13 +116,15 @@ export default {
     itemSaved: 'Item saved.',
 
     eventsSection: 'Economic events',
-    eventsLead: 'The public page shows events from today. This list starts 30 days ago.',
+    eventsLead: 'The public page shows this week and next week. This list starts 30 days ago. "Auto" rows are filled daily by the batch (economic calendar sync) from the Fed, BEA, ECB, BOJ and BOK schedules and market-holiday rules — editing one makes it an operator row the batch won't overwrite, and deleting one keeps it hidden so it doesn't come back. US CPI and jobs reports can't be fetched automatically, so add them yourself.',
     eventsEmpty: 'No events.',
     eventsEmptyHint: 'Use "Add event" for events like BOK rate decisions, FOMC or CPI.',
     colDate: 'Date',
     colCountry: 'Country',
     colTitle: 'Title',
     colImportance: 'Importance',
+    sourceAuto: 'Auto',
+    sourceAutoHelp: 'Fetched by the batch from an official source. Editing it makes it an operator event the batch won't overwrite.',
     allDay: 'Time TBD',
     importance: {
         HIGH: 'High',
@@ -155,5 +157,6 @@ export default {
     eventRemove: 'Delete',
     eventRemoveTitle: 'Delete this event?',
     eventRemoveMessage: 'Delete the event "{title}" on {date}.',
+    eventRemoveAutoMessage: 'Delete the event "{title}" on {date}. It was fetched automatically, so it's kept hidden and the batch won't add it again.',
     eventRemoved: 'Event deleted.',
 };

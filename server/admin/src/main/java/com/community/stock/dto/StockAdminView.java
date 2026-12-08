@@ -85,11 +85,12 @@ public final class StockAdminView {
     public record ItemRequest(Boolean enabled, String hlSymbol, BigDecimal multiplier) {
     }
 
-    /** 일정 한 줄 */
-    public record Event(String id, String date, Instant at, String title, String country, String importance) {
+    /** 일정 한 줄 — {@code source} = OPERATOR(운영자 입력·씨앗) | AUTO(자동 채우기 배치 stock-event-sync 가 넣은 줄 — 고치면 OPERATOR 가 된다) */
+    public record Event(String id, String date, Instant at, String title, String country, String importance, String source) {
 
         public static Event of(StockEventEntity e) {
-            return new Event(String.valueOf(e.getId()), e.getEventDate().toString(), e.getEventAt(), e.getTitle(), e.getCountry(), e.getImportance().name());
+            return new Event(String.valueOf(e.getId()), e.getEventDate().toString(), e.getEventAt(), e.getTitle(), e.getCountry(), e.getImportance().name(),
+                    e.getSource() == null ? null : e.getSource().name());
         }
     }
 

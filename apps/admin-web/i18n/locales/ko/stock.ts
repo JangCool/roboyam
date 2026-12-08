@@ -123,13 +123,15 @@ export default {
 
     // 경제 일정
     eventsSection: '경제 일정',
-    eventsLead: '공개 화면에는 오늘부터의 일정이 보여요. 여기서는 30일 전부터 보여요.',
+    eventsLead: '공개 화면에는 이번 주·다음 주 일정이 보여요. 여기서는 30일 전부터 보여요. 「자동」 줄은 배치(경제 일정 자동 채우기)가 연준·BEA·ECB·일본은행·한국은행 일정과 휴장 규칙으로 매일 채워요 — 고치면 운영자 줄이 되어 배치가 다시 덮지 않고, 지우면 숨겨 두어 다시 생기지 않아요. 미국 CPI·고용보고서는 자동으로 받지 못해 직접 넣어 주세요.',
     eventsEmpty: '일정이 없어요.',
     eventsEmptyHint: '「일정 더하기」로 금통위·FOMC·CPI 같은 일정을 넣어 주세요.',
     colDate: '날짜',
     colCountry: '나라',
     colTitle: '제목',
     colImportance: '중요도',
+    sourceAuto: '자동',
+    sourceAutoHelp: '배치가 공식 출처에서 받은 일정이에요. 고치면 운영자 일정이 되어 배치가 다시 덮지 않아요.',
     allDay: '시각 미정',
     importance: {
         HIGH: '중요',
@@ -162,5 +164,6 @@ export default {
     eventRemove: '지우기',
     eventRemoveTitle: '일정을 지울까요?',
     eventRemoveMessage: '{date} 「{title}」 일정을 지워요.',
+    eventRemoveAutoMessage: '{date} 「{title}」 일정을 지워요. 자동으로 받은 일정이라, 배치가 다시 넣지 않도록 숨겨 둬요.',
     eventRemoved: '일정을 지웠어요.',
 };

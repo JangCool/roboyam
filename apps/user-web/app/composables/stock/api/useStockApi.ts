@@ -234,10 +234,10 @@ export function useStockApi() {
             return () => source.close();
         },
 
-        /** 경제 일정 — 오늘부터 */
-        events: (signal?: AbortSignal): Promise<StockEventList> =>
+        /** 경제 일정 — 기간(서비스 날짜 `YYYY-MM-DD`, 양끝 포함)을 주지 않으면 오늘부터 30일 */
+        events: (range?: { from: string; to: string }, signal?: AbortSignal): Promise<StockEventList> =>
             // REAL:
-            client.get<StockEventList>(PATH.events, { signal }),
+            client.get<StockEventList>(PATH.events, { query: range ? { from: range.from, to: range.to } : undefined, signal }),
 
         /** 오늘의 투표 */
         vote: (signal?: AbortSignal): Promise<StockVote> =>
