@@ -4,7 +4,7 @@
         시세 목록에서 코스피200(기본)을 고르면 가운데 1줄에 이 카드, 다른 항목을 고르면 같은 칸에 차트 카드(그 머리의 「야간 추정」 단추로 돌아온다) — 한 칸에 하나만.
         처음에는 시간대로 고른다: 주간장 진행 중(09:00~15:30) · 막 끝난 주간(15:30~18:00, 야간 기다림) = 주간, 야간 진행 중(18:00~06:00) · 아침(06:00~09:00) · 주말 = 야간.
         사용자가 단추를 누르면 그 뒤로는 그대로 둔다. 두 쪽은 같은 모양의 값(`StockNight` · `StockDay`)을 같은 틀로 그리고, 기준선 이름만 다르다(야간 = 주간 종가 · 주간 = 전일 종가).
-        머리 첫 줄(해·달 아이콘 · 제목 · 오른쪽 끝 바꾸기 단추(지금 쪽 이름 + ⇄)) → 둘째 줄(진행 중/마감/다음 야간 기다림 · 오른쪽 카운트다운 — 주간 진행 중이면 「주간장 마감까지」, 아니면 「국내 주간장 개장까지」)
+        머리 첫 줄(해·달 아이콘 · 제목 · 오른쪽 끝 바꾸기 단추(지금 쪽 이름 + ⇄)) — 진행 상태는 바꾸기 단추의 해·달 아이콘 색(진행 중 초록 숨쉬기 · 쉬면 회색, 2026-12-09 「진행 중 · 마감까지」 줄을 뺌)
         → 큰 값 · 등락(기준 대비 — 기준 스냅샷이 아직 없으면 「기준을 모으는 중」)
         → 시간대 흐름 선 차트(`SessionLineChart` — 기준 점선 · 변동 범위 1단계 위아래 점선)
         → 지표 한 줄(시가 · 고가 · 저가 · 기준 · 실현 변동성(구간 이름) · 갱신 시각)
@@ -21,25 +21,20 @@
                 type="button"
                 class="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-surface-100 px-2 py-1 text-xs font-bold text-color hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:px-3 max-md:py-2 dark:bg-surface-800 dark:hover:bg-surface-700"
                 :aria-label="t('stock.sessionSwitch', { name: t(`stock.sessionTab.${other}`) })"
-                :title="t('stock.sessionSwitch', { name: t(`stock.sessionTab.${other}`) })"
+                :title="stateLabel ? `${stateLabel} · ${t('stock.sessionSwitch', { name: t(`stock.sessionTab.${other}`) })}` : t('stock.sessionSwitch', { name: t(`stock.sessionTab.${other}`) })"
                 :aria-controls="panelId"
                 data-testid="stock-session-toggle"
                 @click="toggle"
             >
-                <i class="pi text-[0.6875rem]" :class="tab === 'DAY' ? 'pi-sun' : 'pi-moon'" aria-hidden="true" />
+                <!-- 해·달 아이콘 색이 장 상태 — 진행 중이면 초록으로 숨쉬며 고리가 퍼지고(라이브 채팅 「● 실시간」과 같은 움직임), 쉬면 회색. 「진행 중 · 마감까지」 줄은 뺐다(사용자 2026-12-09) -->
+                <span class="relative inline-grid size-3.5 place-items-center" :class="live ? 'text-green-600 dark:text-green-400' : 'text-muted-color'" aria-hidden="true" data-testid="stock-night-state">
+                    <span v-if="live" class="session-ring absolute inset-0 rounded-full bg-current" />
+                    <i class="pi relative text-[0.6875rem]" :class="[tab === 'DAY' ? 'pi-sun' : 'pi-moon', live ? 'session-breathe' : '']" />
+                </span>
                 {{ t(`stock.sessionTab.${tab}`) }}
+                <span v-if="stateLabel" class="sr-only">({{ stateLabel }})</span>
                 <i class="pi pi-arrow-right-arrow-left text-[0.625rem] text-muted-color" aria-hidden="true" />
             </button>
-        </div>
-        <div v-if="cur || countdown" class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span v-if="cur" class="inline-flex items-center gap-1 text-xs font-semibold" :class="cur.state === 'LIVE' ? 'text-green-600 dark:text-green-400' : 'text-muted-color'" data-testid="stock-night-state">
-                <span v-if="cur.state === 'LIVE'" class="size-1.5 rounded-full bg-current" aria-hidden="true" />
-                {{ stateLabel }}
-            </span>
-            <span v-if="countdown" class="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-color" data-testid="stock-night-countdown">
-                {{ countdownLabel }}
-                <span class="text-sm font-extrabold tabular-nums text-color">{{ countdown }}</span>
-            </span>
         </div>
 
         <div :id="panelId" :class="fill ? 'flex min-h-0 flex-1 flex-col' : ''" :data-testid="`stock-session-panel-${tab}`">
@@ -174,9 +169,8 @@ function retry(): void {
 }
 
 // ── 카운트다운 — 주간 진행 중이면 마감까지, 아니면 다음 개장까지 ──
-const closing = computed(() => isDay.value && cur.value?.state === 'LIVE');
-const countdown = useStockCountdown(() => (closing.value ? (cur.value?.to ?? null) : (props.night?.nextOpenAt ?? props.day?.nextOpenAt ?? null)));
-const countdownLabel = computed(() => t(closing.value ? 'stock.dayCloseIn' : 'stock.issueOpenIn'));
+/** 지금 보이는 쪽이 진행 중인가 — 바꾸기 단추 아이콘이 초록으로 숨쉰다 */
+const live = computed(() => cur.value?.state === 'LIVE');
 
 const baseLabel = computed(() => t(isDay.value ? 'stock.dayCloseLine' : 'stock.nightCloseLine'));
 const noBase = computed(() => t(isDay.value ? 'stock.dayNoBase' : 'stock.nightNoBase'));
@@ -242,3 +236,41 @@ const stats = computed(() => {
     ];
 });
 </script>
+
+<style scoped>
+/* 장 진행 중 — 아이콘은 커졌다 작아지고, 뒤 고리는 커지며 사라진다(StockLiveChatCard 의 실시간 점과 같은 박자) */
+.session-breathe {
+    animation: session-breathe 1.6s ease-in-out infinite;
+}
+.session-ring {
+    animation: session-ring 1.6s ease-out infinite;
+}
+@keyframes session-breathe {
+    0%,
+    100% {
+        transform: scale(0.85);
+    }
+    50% {
+        transform: scale(1.15);
+    }
+}
+@keyframes session-ring {
+    0% {
+        transform: scale(0.6);
+        opacity: 0.45;
+    }
+    100% {
+        transform: scale(1.9);
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .session-breathe,
+    .session-ring {
+        animation: none;
+    }
+    .session-ring {
+        opacity: 0;
+    }
+}
+</style>
