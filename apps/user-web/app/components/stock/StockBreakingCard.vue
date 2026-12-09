@@ -52,8 +52,8 @@
             <EmptyState v-else-if="rows.length === 0" class="min-h-0 flex-1" :title="tab === 'breaking' ? t('stock.breakingEmpty') : t('stock.breakingEmptyAll')" icon="pi pi-bolt" />
             <div v-else class="min-h-0 flex-1 overflow-y-auto md:overscroll-contain [scrollbar-width:thin]">
                 <ol ref="listRef" class="m-0 list-none p-0 pt-3">
-                    <li v-for="(p, i) in visible" :key="p.id" class="grid grid-cols-[3.25rem_1rem_minmax(0,1fr)] gap-x-2" data-testid="stock-breaking-row">
-                        <div class="text-right" :class="i === visible.length - 1 ? 'pb-1' : 'pb-3'">
+                    <li v-for="(p, i) in visible" :key="p.id" class="grid grid-cols-[3.25rem_1rem_minmax(0,1fr)] gap-x-2" :class="i >= shownMobile ? 'max-md:hidden' : ''" data-testid="stock-breaking-row">
+                        <div class="text-right" :class="rowPad(i)">
                             <div class="text-[0.8125rem] font-semibold tabular-nums leading-5">
                                 {{ today(p) ? time.clock(p.createdAt) : time.shortDate(p.createdAt) }}
                             </div>
@@ -62,7 +62,7 @@
                             </div>
                         </div>
                         <div class="relative flex justify-center" aria-hidden="true">
-                            <span v-if="i < visible.length - 1" class="absolute bottom-0 top-3 w-px bg-surface-300 dark:bg-surface-600" />
+                            <span v-if="i < visible.length - 1" class="absolute bottom-0 top-3 w-px bg-surface-300 dark:bg-surface-600" :class="i >= mobileCount - 1 ? 'max-md:hidden' : ''" />
                             <span
                                 class="relative mt-[0.3125rem] size-2.5 rounded-full border-2"
                                 :class="
@@ -74,7 +74,7 @@
                         </div>
                         <!-- 제목 + 끝에 붙은 「채팅에 인용」(사용자 2026-12-09 「맨 우측 고정이 아니고 제목 끝에」).
                              두 줄 안에 들면 단추가 제목 글자 바로 뒤(같은 줄)에 붙고, 넘쳐 말줄임이 되면 둘째 줄 끝(… 바로 뒤)에 붙는다 -->
-                        <div class="min-w-0" :class="i === visible.length - 1 ? 'pb-1' : 'pb-3'">
+                        <div class="min-w-0" :class="rowPad(i)">
                             <div v-if="clipped.has(p.id)" class="flex min-w-0 items-end gap-0.5">
                                 <NuxtLink :to="`/posts/${p.id}`" class="group line-clamp-2 min-w-0 text-[0.8125rem] leading-5 focus-visible:outline-2 focus-visible:outline-primary">
                                     <span
@@ -110,13 +110,15 @@
         <!-- 푸터 — 「더보기 (n) ⌄」 둥근 상자(남은 줄이 있을 때, 모바일 항목 가젯 모양). 시각 기준 · 속보 뜻 줄은 높이가 모자라 뺐다(2026-12-09) -->
         <div class="mt-auto shrink-0 pt-2">
             <button
-                v-if="status === 'ready' && rest > 0"
+                v-if="status === 'ready' && (rest > 0 || restMobile > 0)"
                 type="button"
+                :class="[rest > 0 ? '' : 'md:hidden', restMobile > 0 ? '' : 'max-md:hidden']"
                 class="flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-hairline py-2 text-[0.8125rem] font-semibold text-muted-color hover:text-color focus-visible:outline-2 focus-visible:outline-primary"
                 data-testid="stock-breaking-more"
-                @click="shown += STEP"
+                @click="more"
             >
-                {{ t('stock.showMore', { n: rest }) }}
+                <span class="md:hidden">{{ t('stock.showMore', { n: restMobile }) }}</span>
+                <span class="max-md:hidden">{{ t('stock.showMore', { n: rest }) }}</span>
                 <i class="pi pi-chevron-down text-[0.625rem]" aria-hidden="true" />
             </button>
         </div>
@@ -147,13 +149,16 @@ const timeRef = useDisplayTime();
 const time = computed(() => timeRef.value);
 const headingId = useId();
 
-/** 처음 보이는 줄 · 「더 보기」 한 번에 더 보이는 줄 */
+/** 처음 보이는 줄(넓은 화면 5 · 모바일 4 — 사용자 2026-12-09 「모바일 라이브 목록 4개」) · 「더 보기」 한 번에 더 보이는 줄 */
 const FIRST = 5;
+const FIRST_MOBILE = 4;
 const STEP = 3;
 const FRESH_MS = 60 * 60 * 1000;
 
 const tab = ref<Tab>('all');
 const shown = ref(FIRST);
+/** 모바일에서 보이는 줄 수 — 줄은 넓은 화면만큼 그려 두고 넘는 줄은 CSS 로 숨긴다(서버 그림과 같게) */
+const shownMobile = ref(FIRST_MOBILE);
 const now = ref(Date.now());
 
 const breakingIds = computed(() => new Set(props.breaking.map((p) => p.id)));
@@ -172,6 +177,20 @@ const tabs = computed(() => [
 const rows = computed(() => (tab.value === 'breaking' ? props.breaking : props.all));
 const visible = computed(() => rows.value.slice(0, shown.value));
 const rest = computed(() => Math.max(0, rows.value.length - shown.value));
+const mobileCount = computed(() => Math.min(visible.value.length, shownMobile.value));
+const restMobile = computed(() => Math.max(0, rows.value.length - shownMobile.value));
+/** 줄 아래 여백 — 마지막 줄은 작게, 모바일은 줄 사이를 더 띄운다(사용자 2026-12-09 「상하 여백 좀 더」) */
+function rowPad(i: number): string {
+    const desk = i === visible.value.length - 1 ? 'md:pb-1' : 'md:pb-3';
+    const mob = i === mobileCount.value - 1 ? 'max-md:pb-1' : 'max-md:pb-[1.125rem]';
+    return `${desk} ${mob}`;
+}
+function more(): void {
+    shown.value += STEP;
+    shownMobile.value += STEP;
+    // 모바일이 넓은 화면보다 앞서지 않게(그려 둔 줄 안에서만 숨긴다)
+    if (shownMobile.value > shown.value) shown.value = shownMobile.value;
+}
 
 /** 두 줄을 넘어 말줄임이 된 제목(글 id) — 인용 단추를 둘째 줄 끝으로 옮긴다. 너비가 바뀌면 다시 잰다 */
 const clipped = ref(new Set<string>());
@@ -212,6 +231,7 @@ onBeforeUnmount(() => observer?.disconnect());
 function pick(key: Tab): void {
     tab.value = key;
     shown.value = FIRST;
+    shownMobile.value = FIRST_MOBILE;
 }
 function isBreaking(p: PostRow): boolean {
     return breakingIds.value.has(p.id);
