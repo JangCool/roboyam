@@ -94,10 +94,10 @@
                             <span :id="`${idBase}-layout`" class="text-sm font-medium">{{ t('board.field.layout') }}</span>
                             <SelectButton v-model="form.layout" :options="layoutOptions" option-label="label" option-value="value" :allow-empty="false" size="small" :disabled="!canManage || saving" :aria-labelledby="`${idBase}-layout`" class="self-start" />
                             <div class="mt-2 flex items-center gap-2">
-                                <ToggleSwitch v-model="form.viewToggle" :input-id="`${idBase}-view`" :disabled="!canManage || saving || (form.layout === 'CARD' && !form.viewToggle)" />
+                                <ToggleSwitch v-model="form.viewToggle" :input-id="`${idBase}-view`" :disabled="!canManage || saving || ((form.layout === 'CARD' || form.layout === 'NEWS') && !form.viewToggle)" />
                                 <label :for="`${idBase}-view`" class="text-sm">{{ t('board.field.viewToggle') }}</label>
                             </div>
-                            <p class="m-0 text-xs leading-relaxed" :class="serverFields.viewToggle ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ serverFields.viewToggle || t(form.layout === 'CARD' ? 'board.viewToggleCard' : 'board.viewToggleHelp') }}</p>
+                            <p class="m-0 text-xs leading-relaxed" :class="serverFields.viewToggle ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ serverFields.viewToggle || t(form.layout === 'CARD' ? 'board.viewToggleCard' : form.layout === 'NEWS' ? 'board.viewToggleNews' : 'board.viewToggleHelp') }}</p>
                         </div>
 
                         <!-- 종류(읽기 전용) · 19금 · 투자 고지 -->

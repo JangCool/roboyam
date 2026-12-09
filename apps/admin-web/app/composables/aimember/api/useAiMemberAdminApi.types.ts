@@ -512,9 +512,9 @@ export interface AiPromptPreview {
 
 /* ── 뉴스 출처(V228 — docs/features/ai-news-reporter-contract.md) ── */
 
-/** 출처 종류 — RSS 피드 주소 · 유튜브 채널 ID · 구글 뉴스 검색어(소재 찾기용, 글에는 원 언론사 출처) */
-export type AiNewsSourceKind = 'RSS' | 'YOUTUBE' | 'KEYWORD';
-export const AI_NEWS_SOURCE_KINDS: readonly AiNewsSourceKind[] = ['RSS', 'YOUTUBE', 'KEYWORD'];
+/** 출처 종류 — RSS 피드 주소 · 유튜브 채널 ID · 구글 뉴스 검색어(소재 찾기용, 글에는 원 언론사 출처) · 속보 RSS(V315 — 항목이 속보 글이 된다) */
+export type AiNewsSourceKind = 'RSS' | 'YOUTUBE' | 'KEYWORD' | 'BREAKING';
+export const AI_NEWS_SOURCE_KINDS: readonly AiNewsSourceKind[] = ['RSS', 'YOUTUBE', 'KEYWORD', 'BREAKING'];
 
 /** 뉴스 출처 한 줄 */
 export interface AiNewsSource {
@@ -546,6 +546,24 @@ export interface AiNewsSourceList {
     batchKey: string;
     /** 관심 키워드(V230) — RSS·유튜브 항목은 제목·요약에 하나라도 들어간 것만 모은다(대소문자 무시). 비면 모두 모은다. 검색어(KEYWORD) 출처는 거르지 않는다 */
     keywords: string[];
+    /** 속보 수집 배치 키(V315 — 기본 5분마다) */
+    breakingBatchKey: string;
+    /** 속보 글을 쓰는 AI 계정 ID — null 이면 속보 글을 쓰지 않는다 */
+    breakingMemberId: string | null;
+    /** 속보 계정 후보(상담사·동물 소리 계정 제외) */
+    breakingAccounts: AiNewsBreakingAccount[];
+}
+
+/** 속보 계정 후보 */
+export interface AiNewsBreakingAccount {
+    id: string;
+    nickname: string;
+    enabled: boolean;
+}
+
+/** 속보 계정 저장 — 빈 값(null) = 끔. 400 `VALIDATION`(`fields.aiMemberId`) */
+export interface AiNewsBreakingMemberSaveRequest {
+    aiMemberId: string | null;
 }
 
 /** 관심 키워드 저장 — 서버가 앞뒤 공백 정리·쉼표로 나눔·중복 제거. 400 `VALIDATION`(`fields.keywords`) */

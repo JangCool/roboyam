@@ -40,6 +40,9 @@ import com.community.post.dto.response.PostThumbnailView;
 import com.community.post.dto.response.PostListResponse;
 import com.community.post.dto.response.PostFeedDebateView;
 import com.community.post.dto.response.PostNeighborView;
+import com.community.post.dto.response.PostNewsCardView;
+import com.community.post.dto.PostSource;
+import com.community.board.service.BoardFields;
 import com.community.post.dto.response.PostPrefixRefView;
 import com.community.post.dto.response.PostProtectionView;
 import com.community.post.dto.response.PostRowView;
@@ -327,13 +330,39 @@ public class PostQueryService {
         Map<Long, Long> prefixByPost = new HashMap<>();
         Stream.concat(pinned.stream(), result.items().stream()).filter(r -> !r.hiddenAt(now) && r.prefixId() != null).forEach(r -> prefixByPost.put(r.id(), r.prefixId()));
         Map<Long, PostCounselRowView> counsels = counselRows.rowsOf(b, prefixByPost);
+        // 뉴스형 게시판(layout NEWS — news-board-contract)의 한 줄 요약·원문 주소·태그(숨긴 글·읽을 수 없는 비밀글 제외 · 다른 게시판은 질의 없음)
+        Map<Long, PostNewsCardView> news = BoardFields.LAYOUT_NEWS.equals(b.layout()) ? newsCards(Stream.concat(pinned.stream(), result.items().stream())
+                .filter(r -> !r.hiddenAt(now) && !sealed.contains(r.id())).map(PostRowData::id).toList(), b, s) : Map.of();
         int totalPages = (int) ((result.total() + listSize - 1) / listSize);
         // 전체 공지(V174) — 고정 공지와 같은 조건(첫 쪽 · 거르기 없음)일 때만 맨 위에
         List<GlobalNoticeView> global = plain && current == 1 ? globalNotices.forBoard(b, now) : List.of();
         return new PostListResponse(global,
-                pinned.stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors)).toList(),
-                result.items().stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors)).toList(),
+                pinned.stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors)
+                        .withNews(news.get(r.id()))).toList(),
+                result.items().stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors)
+                        .withNews(news.get(r.id()))).toList(),
                 current, totalPages, result.total(), stores);
+    }
+
+    /**
+     * 뉴스형 게시판 줄의 덧붙임 칸 — 한 줄 요약(본문 첫 문장, {@link PostSummaries}) · 원문(출처 칸 첫 http(s) 줄) · 태그(앞 {@value PostSummaries#TAGS_MAX}개).
+     * 글 본문을 한 번에 읽고(쪽 크기만큼) 태그도 한 번에 읽는다.
+     */
+    private Map<Long, PostNewsCardView> newsCards(List<Long> ids, EffectiveBoard b, BoardCatalogSnapshot s) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, List<String>> tags = tagStore.of(ids);
+        Map<Long, PostNewsCardView> out = new HashMap<>();
+        for (PostEntity p : posts.findAllById(ids)) {
+            PostSource source = PostSources.fromJson(p.getSources()).stream()
+                    .filter(x -> x.url().startsWith("http://") || x.url().startsWith("https://")).findFirst().orElse(null);
+            String summary = blockedWords.forPost(s, b.id()).text(PostSummaries.firstSentence(p.plainContent()));
+            List<String> tagList = tags.getOrDefault(p.getId(), List.of());
+            out.put(p.getId(), new PostNewsCardView(summary, source == null ? null : source.name(), source == null ? null : source.url(),
+                    tagList.size() > PostSummaries.TAGS_MAX ? tagList.subList(0, PostSummaries.TAGS_MAX) : tagList));
+        }
+        return out;
     }
 
     /** 쇼핑몰 칩 수 */

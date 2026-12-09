@@ -191,7 +191,8 @@ public class AiNewsSources {
 
     /** 수집 항목 고르기 — 켜진 출처 · 최근 {@code newsDays}일 · 안 쓴 것. 관심사·추가 지시 낱말이 많이 든 것 먼저, 같으면 최신 {@value #PICK_FROM}개 중 무작위 */
     Optional<AiNewsItemEntity> pickItem(AiMemberProfileEntity a, AiPromptConfig c, Instant now, RandomGenerator random, Set<Long> taken) {
-        List<Long> on = newsSources.findByEnabledTrueOrderBySortOrderAscIdAsc().stream().map(AiNewsSourceEntity::getId).toList();
+        // 속보 출처(V315)의 항목은 기사 소재가 아니다 — 속보 글(AiNewsBreakingWriter)이 따로 쓴다
+        List<Long> on = newsSources.findByEnabledTrueOrderBySortOrderAscIdAsc().stream().filter(s -> !s.getKind().breaking()).map(AiNewsSourceEntity::getId).toList();
         if (on.isEmpty()) {
             return Optional.empty();
         }

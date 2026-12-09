@@ -530,21 +530,25 @@ export default {
         RSS: 'RSS',
         YOUTUBE: '유튜브 채널',
         KEYWORD: '구글 뉴스 검색어',
+        BREAKING: '속보 RSS',
     },
     newsSourceKindHelp: {
         RSS: '언론사·매체의 RSS 주소(http:// 또는 https://)를 넣어요. 주소가 바뀌면 여기서 고쳐요.',
         YOUTUBE: '채널 ID(UC로 시작하는 영문·숫자)를 넣어요. 채널 주소가 아니라 ID예요. 영상은 링크만 쓰고 설명란을 옮기지 않아요.',
         KEYWORD: '구글 뉴스에서 이 검색어로 소재를 찾아요. 글에는 원 언론사를 출처로 적어요. 필요할 때만 켜 두세요.',
+        BREAKING: '속보로 올릴 RSS 주소예요. 새 항목마다 속보 계정이 한국어 제목 + 한 줄 요약 + 원문 링크로 글을 써요(5분마다 수집). 상업적 재게시가 허용된 출처만 넣어 주세요 — 건수가 많은 피드는 AI 호출도 많아져요.',
     },
     newsSourceAddressLabel: {
         RSS: 'RSS 주소',
         YOUTUBE: '채널 ID',
         KEYWORD: '검색어',
+        BREAKING: 'RSS 주소',
     },
     newsSourceAddressPlaceholder: {
         RSS: 'https://example.com/rss.xml',
         YOUTUBE: 'UCxxxxxxxxxxxxxxxxxxxxxx',
         KEYWORD: '예: 테슬라 로보택시',
+        BREAKING: 'https://www.federalreserve.gov/feeds/press_all.xml',
     },
     newsSourceCol: {
         enabled: '켜짐',
@@ -582,4 +586,11 @@ export default {
     newsKeywordsCount: '{n}/{max}개 · 낱말당 {len}자까지 · 검색어 출처는 거르지 않아요',
     newsKeywordsSave: '키워드 저장',
     newsKeywordsSaved: '관심 키워드를 저장했어요.',
+    newsBreakingLabel: '속보 계정',
+    newsBreakingHelp: '속보 RSS 의 새 항목을 이 AI 계정이 뉴스 게시판에 속보 글(한국어 제목 + 한 줄 요약 + 원문 링크, 태그 「속보」)로 올려요. 비워 두면 속보 글을 쓰지 않아요. 검수·바로 게시는 AI 회원 설정을 따라요.',
+    newsBreakingNone: '쓰지 않음',
+    newsBreakingOff: '꺼진 계정',
+    newsBreakingSaved: '속보 계정을 저장했어요.',
+    newsBreakingBatchHint: '속보 수집은 배치 관리의 「{name}」(기본 5분마다)에서 켜고 주기를 바꿔요.',
+    newsBreakingBatchName: 'AI 기자 속보 수집',
 };

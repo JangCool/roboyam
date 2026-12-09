@@ -162,7 +162,7 @@ export type CommentEditorLevel = 'NONE' | 'SIMPLE';
  * 게시판 목록 모양 — `LIST` 목록형(제목이 한 줄씩) · `CARD` 카드형(제목·요약 카드, 핫딜처럼) · `GALLERY` 갤러리형(사진·영상 썸네일 격자, 홈의 갤러리 가젯에 쓸 수 있다).
  * 모르는 값은 목록형으로 그린다(서버만 먼저 새 모양을 배포해도 화면이 안 깨진다)
  */
-export type BoardLayout = 'LIST' | 'CARD' | 'GALLERY';
+export type BoardLayout = 'LIST' | 'CARD' | 'GALLERY' | 'NEWS';
 
 /**
  * 글쓰기를 막는 까닭 (게시판 정보 응답의 `writeBlockedReason`). `BUSINESS_ACCOUNT_RESTRICTED` 는 사업자 전용 계정(H-2) — 일반 게시판 글쓰기는 서버가 `403` 으로 막는다.

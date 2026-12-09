@@ -50,6 +50,8 @@ public class AiMemberSettingsEntity {
     /** AI 연애상담소(V274) — 회원 한 명이 하루 올리는 상담 사연 수 · 사이트 하루 상한(0 = 받지 않음) */
     private short counselMemberDaily;
     private int counselSiteDaily;
+    /** 속보 글을 쓰는 AI 계정(V315 — {@code ai_member_profiles.id}) — null 이면 속보 글을 쓰지 않는다 */
+    private Long breakingMemberId;
     private Instant updatedAt;
     private Long updatedBy;
 
@@ -85,6 +87,16 @@ public class AiMemberSettingsEntity {
     /** 뉴스 관심 키워드 저장(검사를 마친 것 — 낱말에 쉼표 없음). 「설정」 저장 시각({@code updatedAt})은 건드리지 않는다(감사 기록으로 남긴다) */
     public void saveNewsCollectKeywords(List<String> keywords) {
         this.newsCollectKeywords = String.join(",", keywords);
+    }
+
+    /** 속보 글 계정(V315) — null 이면 끔 */
+    public Long getBreakingMemberId() {
+        return breakingMemberId;
+    }
+
+    /** 속보 글 계정 저장(검사를 마친 것 — 있는 AI 계정 · 상담사 아님). 「설정」 저장 시각은 건드리지 않는다(감사 기록으로 남긴다) */
+    public void saveBreakingMemberId(Long aiMemberId) {
+        this.breakingMemberId = aiMemberId;
     }
 
     /** 뉴스 관심 키워드 — 저장한 차례, 빈 낱말·중복(대소문자 무시) 없음. 비면 거르지 않는다 */

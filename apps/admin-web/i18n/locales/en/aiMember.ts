@@ -524,21 +524,25 @@ export default {
         RSS: 'RSS',
         YOUTUBE: 'YouTube channel',
         KEYWORD: 'Google News keyword',
+        BREAKING: 'Breaking-news RSS',
     },
     newsSourceKindHelp: {
         RSS: 'An outlet RSS address (http:// or https://). Update it here if it changes.',
         YOUTUBE: 'A channel ID (letters and digits starting with UC), not the channel URL. Videos are linked only; descriptions are not copied.',
         KEYWORD: 'Finds material by searching Google News for this keyword. Posts credit the original outlet. Turn it on only when needed.',
+        BREAKING: 'An RSS address to post as breaking news. For each new item the breaking-news account writes a Korean title, a one-line summary and the original link (collected every 5 minutes). Add only sources that allow commercial reuse — busy feeds also mean more AI calls.',
     },
     newsSourceAddressLabel: {
         RSS: 'RSS address',
         YOUTUBE: 'Channel ID',
         KEYWORD: 'Keyword',
+        BREAKING: 'RSS address',
     },
     newsSourceAddressPlaceholder: {
         RSS: 'https://example.com/rss.xml',
         YOUTUBE: 'UCxxxxxxxxxxxxxxxxxxxxxx',
         KEYWORD: 'e.g. Tesla robotaxi',
+        BREAKING: 'https://www.federalreserve.gov/feeds/press_all.xml',
     },
     newsSourceCol: {
         enabled: 'On',
@@ -576,4 +580,11 @@ export default {
     newsKeywordsCount: '{n}/{max} · up to {len} characters each · search-term sources are not filtered',
     newsKeywordsSave: 'Save keywords',
     newsKeywordsSaved: 'Interest keywords saved.',
+    newsBreakingLabel: 'Breaking-news account',
+    newsBreakingHelp: 'This AI account posts new breaking-news RSS items to the news board (Korean title, one-line summary, original link, tag “속보”). Leave empty to post no breaking news. Review or instant publishing follows the AI member settings.',
+    newsBreakingNone: 'None',
+    newsBreakingOff: 'turned off',
+    newsBreakingSaved: 'Breaking-news account saved.',
+    newsBreakingBatchHint: 'Breaking-news collection runs in the batch “{name}” (every 5 minutes by default) — turn it on and change the schedule in Batch management.',
+    newsBreakingBatchName: 'AI reporter breaking news collection',
 };

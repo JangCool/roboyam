@@ -378,6 +378,12 @@ public enum BatchCatalog implements BatchDefinition {
     AI_NEWS_COLLECT("ai-news-collect", BatchCategory.SYSTEM, BatchSource.JAVA, "0 */30 * * * *", true),
 
     /**
+     * AI 기자 속보 수집 — 관리자 「뉴스 출처」의 속보 RSS({@code BREAKING}, V315)만 받아 {@code ai_news_items} 에 넣는다(Java 배치 {@code AiNewsBreakingCollectJob} →
+     * {@code AiNewsCollector#collectBreaking}, ai-news-reporter-contract 「속보」). 기본 <b>5분마다</b>. 글은 AI 회원 실행기가 쓴다({@code AiNewsBreakingWriter} — 「속보 계정」을 고른 때만).
+     */
+    AI_NEWS_BREAKING("ai-news-breaking", BatchCategory.SYSTEM, BatchSource.JAVA, "0 */5 * * * *", true),
+
+    /**
      * 회원 칭호 자동 판정 — 받는 방법이 자동(AUTO)인 켜진 칭호마다 조건을 채운 회원에게 칭호를 주고 단계 칭호는 단계를 올린다(Java 배치 {@code TitleAutoGrantJob},
      * member-title-contract 「구현 결정」 1). 인기글 일수는 인기글 보상과 같은 날짜별 목록({@code point_popular_rewards})을 쓰고, 포인트 보상이 꺼져 있어도 이 배치가 그날 목록을 뽑아 둔다
      * (상위 {@code popularRewardTopN}, 0 이면 10). 기본 매일 00:10 KST(인기글 보상 00:00 뒤). 칭호 저장(조건 바꿈) 때는 그 칭호만 「지금 실행」한다. 분류는 회원(MEMBER).

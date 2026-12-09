@@ -42,6 +42,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>넣기: 이미 받은 링크 · 발행 시각이 {@value #KEEP_DAYS}일보다 오래된 항목은 버린다. 출처 줄에 마지막 수집 시각·읽은 수, 실패면 짧은 사유(HTTP 상태 · TIMEOUT · NOT_FEED …).</li>
  *   <li>끝에 받은 지 {@value #KEEP_DAYS}일 지난 항목을 지운다.</li>
  *   <li>배치와 「지금 수집」이 겹치지 않게 DB 어드바이저리 잠금({@value #LOCK_KEY}) — 못 잡으면 {@code busy}.</li>
+ *   <li><b>속보 출처</b>(V315 {@code BREAKING} — ai-news-reporter-contract 「속보」): 기사 소재 배치({@code ai-news-collect} — {@link #collectArticles})에서는 빠지고 속보 배치
+ *       ({@code ai-news-breaking}, 기본 5분마다 — {@link #collectBreaking})가 따로 받는다(잠금 {@value #LOCK_KEY_BREAKING}). 관심 키워드로 거르지 않는다(경제·지정학 발표라 기술 낱말과 무관).
+ *       관리자 「지금 수집」({@link #collectAll})은 둘 다 — 한쪽이 돌고 있으면 그쪽만 건너뛴다.</li>
  * </ul>
  */
 @Component
@@ -50,6 +53,7 @@ public class AiNewsCollector {
     private static final Logger log = LoggerFactory.getLogger(AiNewsCollector.class);
 
     static final String LOCK_KEY = "ai-news-collect-run";
+    static final String LOCK_KEY_BREAKING = "ai-news-breaking-run";
     static final int KEEP_DAYS = 7;
     static final int CONNECT_SECONDS = 10;
     static final int REQUEST_SECONDS = 20;
@@ -87,13 +91,30 @@ public class AiNewsCollector {
     public record Result(int sources, int failed, int added, int deleted, boolean busy) {
     }
 
-    /** 켜진 출처를 모두 받는다 */
+    /** 켜진 출처를 모두 받는다(관리자 「지금 수집」) — 기사 소재 + 속보. 둘 다 다른 곳에서 돌고 있을 때만 {@code busy} */
     public Result collectAll() {
-        try (BatchLockService.BatchLock lock = locks.tryAcquire(LOCK_KEY).orElse(null)) {
+        Result a = collectArticles();
+        Result b = collectBreaking();
+        return new Result(a.sources() + b.sources(), a.failed() + b.failed(), a.added() + b.added(), a.deleted() + b.deleted(), a.busy() && b.busy());
+    }
+
+    /** 기사 소재 출처(속보 아님)를 받고 보관 기간이 지난 항목을 지운다 — 배치 {@code ai-news-collect} */
+    public Result collectArticles() {
+        return collect(LOCK_KEY, false);
+    }
+
+    /** 속보 출처만 받는다 — 배치 {@code ai-news-breaking}(지우기는 {@link #collectArticles} 가 한다) */
+    public Result collectBreaking() {
+        return collect(LOCK_KEY_BREAKING, true);
+    }
+
+    private Result collect(String lockKey, boolean breaking) {
+        try (BatchLockService.BatchLock lock = locks.tryAcquire(lockKey).orElse(null)) {
             if (lock == null) {
                 return new Result(0, 0, 0, 0, true);
             }
-            List<AiNewsSourceEntity> on = tx.execute(status -> sources.findByEnabledTrueOrderBySortOrderAscIdAsc());
+            List<AiNewsSourceEntity> on = tx.execute(status -> sources.findByEnabledTrueOrderBySortOrderAscIdAsc().stream()
+                    .filter(s -> s.getKind().breaking() == breaking).toList());
             List<String> keywords = tx.execute(status -> settings.findById(AiMemberSettingsEntity.ID).map(AiMemberSettingsEntity::getNewsCollectKeywords).orElse(List.of()));
             int failed = 0;
             int added = 0;
@@ -107,7 +128,7 @@ public class AiNewsCollector {
                 added += n == null ? 0 : n;
             }
             Instant before = Instant.now().minus(Duration.ofDays(KEEP_DAYS));
-            Integer deleted = tx.execute(status -> items.deleteFetchedBefore(before));
+            Integer deleted = breaking ? Integer.valueOf(0) : tx.execute(status -> items.deleteFetchedBefore(before));
             return new Result(on == null ? 0 : on.size(), failed, added, deleted == null ? 0 : deleted, false);
         }
     }
@@ -161,7 +182,7 @@ public class AiNewsCollector {
         }
         s.fetched(f.items().size(), now);
         Instant oldest = now.minus(Duration.ofDays(KEEP_DAYS));
-        boolean filter = s.getKind() != AiNewsSourceKind.KEYWORD && keywords != null && !keywords.isEmpty();
+        boolean filter = s.getKind() != AiNewsSourceKind.KEYWORD && !s.getKind().breaking() && keywords != null && !keywords.isEmpty();
         Map<String, AiNewsFeeds.FeedItem> byLink = new LinkedHashMap<>();
         for (AiNewsFeeds.FeedItem it : f.items()) {
             if (it.publishedAt() != null && it.publishedAt().isBefore(oldest) || (filter && !AiNewsFeeds.matchesKeywords(it, keywords))) {

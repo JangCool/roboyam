@@ -356,7 +356,7 @@ public class BoardService {
         if (!BoardFields.LAYOUTS.contains(in.layout)) {
             invalid.put("layout", new MessageRef("board.field.choice"));
         }
-        if ("CARD".equals(board.getLayout()) && "CARD".equals(in.layout) && in.viewToggle) {
+        if (fixedLayout(board.getLayout()) && fixedLayout(in.layout) && in.viewToggle) {
             invalid.put("viewToggle", new MessageRef("board.viewToggle.card"));
         }
         if (!BoardFields.isColor(in.color)) {
@@ -669,7 +669,7 @@ public class BoardService {
 
         /** 카드형은 보기 전환이 늘 꺼진다 */
         boolean viewToggleEffective() {
-            return !"CARD".equals(layout) && viewToggle;
+            return !fixedLayout(layout) && viewToggle;
         }
     }
 
@@ -1185,5 +1185,10 @@ public class BoardService {
         Map<String, BoardFields.Spec> specs = new LinkedHashMap<>();
         BoardFields.POLICY_FIELDS.forEach(field -> specs.put(field, BoardFields.DEFAULTS.get(field)));
         return specs;
+    }
+
+    /** 보기 전환 없이 늘 그 모양인 목록 — 카드형 · 뉴스형(news-board-contract) */
+    static boolean fixedLayout(String layout) {
+        return "CARD".equals(layout) || BoardFields.LAYOUT_NEWS.equals(layout);
     }
 }

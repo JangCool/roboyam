@@ -6,6 +6,9 @@ import com.community.aimember.entity.AiMemberSettingsEntity;
 import com.community.aimember.entity.AiNewsSourceEntity;
 import com.community.aimember.entity.AiNewsSourceKind;
 import com.community.aimember.exception.AiNewsSourceNotFoundException;
+import com.community.aimember.entity.AiMemberProfileEntity;
+import com.community.aimember.repository.master.AiMemberProfileRepository;
+import com.community.aimember.repository.master.AiMemberQueries;
 import com.community.aimember.repository.master.AiMemberSettingsRepository;
 import com.community.aimember.repository.master.AiNewsItemRepository;
 import com.community.aimember.repository.master.AiNewsSourceRepository;
@@ -42,6 +45,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>관심 키워드: 낱말마다 앞뒤 공백 정리(안쪽 공백은 하나로) · 쉼표로 나눔 · 빈 낱말 버림 · 중복(대소문자 무시) 제거 뒤 낱말당 1~{@value AiMemberSettingsEntity#NEWS_KEYWORD_MAX}자 ·
  *       최대 {@value AiMemberSettingsEntity#NEWS_KEYWORDS_MAX}개(400 {@code fields.keywords}). 빈 목록 = 거르지 않음.</li>
  *   <li>지금 수집: 트랜잭션 밖에서 {@link AiNewsCollector#collectAll}(배치와 같은 서비스 — 돌고 있으면 {@code busy}).</li>
+ *   <li>속보 계정(V315 — ai-news-reporter-contract 「속보」): 있는 AI 계정 · 상담사 아님 · 동물 소리 아님(400 {@code fields.aiMemberId}), 빈 값 = 끔. 감사 대상 {@value #AUDIT_TARGET}/BREAKING, {@code op} BREAKING_MEMBER.
+ *       속보 출처({@code BREAKING})의 주소 검사는 RSS 와 같다(http·https).</li>
  * </ul>
  */
 @Service
@@ -57,9 +62,13 @@ public class AiNewsSourceAdminService {
     private final AiNewsCollector collector;
     private final SnowflakeIdGenerator ids;
     private final AuditLogService audit;
+    private final AiMemberProfileRepository accounts;
+    private final AiMemberQueries queries;
 
     public AiNewsSourceAdminService(AiNewsSourceRepository sources, AiNewsItemRepository items, AiMemberSettingsRepository settings, AiNewsCollector collector,
-                                    SnowflakeIdGenerator ids, AuditLogService audit) {
+                                    SnowflakeIdGenerator ids, AuditLogService audit, AiMemberProfileRepository accounts, AiMemberQueries queries) {
+        this.accounts = accounts;
+        this.queries = queries;
         this.sources = sources;
         this.items = items;
         this.settings = settings;
@@ -70,10 +79,49 @@ public class AiNewsSourceAdminService {
 
     public AiMemberViews.NewsSourceList list() {
         List<AiMemberViews.NewsSource> rows = sources.findAllByOrderBySortOrderAscIdAsc().stream().map(AiNewsSourceAdminService::row).toList();
+        AiMemberSettingsEntity s = settings.findById(AiMemberSettingsEntity.ID).orElse(null);
+        List<AiMemberProfileEntity> candidates = accounts.findAllByOrderByIdAsc().stream().filter(AiNewsSourceAdminService::breakingCandidate).toList();
+        Map<Long, String> names = queries.nicknames(candidates.stream().map(AiMemberProfileEntity::getUserId).toList());
+        List<AiMemberViews.NewsBreakingAccount> options = candidates.stream()
+                .map(a -> new AiMemberViews.NewsBreakingAccount(Long.toString(a.getId()), names.getOrDefault(a.getUserId(), ""), a.isEnabled())).toList();
         return new AiMemberViews.NewsSourceList(rows, Arrays.stream(AiNewsSourceKind.values()).map(Enum::name).toList(),
                 new AiMemberViews.NewsSourceLimits(AiNewsSourceEntity.NAME_MAX, AiNewsSourceEntity.ADDRESS_MAX, SOURCES_MAX, AiMemberSettingsEntity.NEWS_KEYWORD_MAX,
                         AiMemberSettingsEntity.NEWS_KEYWORDS_MAX), items.countByUsedAtIsNull(),
-                BatchCatalog.AI_NEWS_COLLECT.key(), settings.findById(AiMemberSettingsEntity.ID).map(AiMemberSettingsEntity::getNewsCollectKeywords).orElse(List.of()));
+                BatchCatalog.AI_NEWS_COLLECT.key(), s == null ? List.of() : s.getNewsCollectKeywords(), BatchCatalog.AI_NEWS_BREAKING.key(),
+                s == null || s.getBreakingMemberId() == null ? null : Long.toString(s.getBreakingMemberId()), options);
+    }
+
+    /** 속보 계정이 될 수 있는 AI 계정 — 상담사·동물 소리 계정 제외 */
+    private static boolean breakingCandidate(AiMemberProfileEntity a) {
+        return !a.isCounselor() && !a.getVoice().animal();
+    }
+
+    /** 속보 계정 저장(V315) — 400 {@code VALIDATION}(aiMemberId). 빈 값 = 끔 */
+    @Transactional
+    public AiMemberViews.NewsSourceList saveBreakingMember(AdminActor actor, AiMemberRequests.NewsBreakingMemberSave body) {
+        String raw = body == null || body.aiMemberId() == null ? "" : body.aiMemberId().strip();
+        Long next = null;
+        if (!raw.isEmpty()) {
+            AiMemberProfileEntity a = parseLong(raw) == null ? null : accounts.findById(parseLong(raw)).orElse(null);
+            if (a == null || !breakingCandidate(a)) {
+                throw ValidationException.of("aiMemberId", new MessageRef("aiMember.newsBreaking.member"));
+            }
+            next = a.getId();
+        }
+        AiMemberSettingsEntity row = settings.findWithLockById(AiMemberSettingsEntity.ID).orElseThrow(() -> new IllegalStateException("ai_member_settings 행이 없다(V183)"));
+        Long before = row.getBreakingMemberId();
+        row.saveBreakingMemberId(next);
+        audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.AI_MEMBER_SETTINGS_UPDATE, AuditResult.SUCCESS).target(AUDIT_TARGET, "BREAKING")
+                .with("op", "BREAKING_MEMBER").with("before", before == null ? null : Long.toString(before)).with("after", next == null ? null : Long.toString(next)));
+        return list();
+    }
+
+    private static Long parseLong(String raw) {
+        try {
+            return Long.valueOf(raw);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /** 더하기 — 400 {@code VALIDATION}(kind · name · address · sources 개수) */
@@ -189,7 +237,7 @@ public class AiNewsSourceAdminService {
             fields.put("address", new MessageRef("aiMember.newsSource.address.required"));
         } else if (address.codePointCount(0, address.length()) > AiNewsSourceEntity.ADDRESS_MAX) {
             fields.put("address", new MessageRef("aiMember.newsSource.address.max", AiNewsSourceEntity.ADDRESS_MAX));
-        } else if (kind == AiNewsSourceKind.RSS && !AiNewsFeeds.httpUrl(address)) {
+        } else if ((kind == AiNewsSourceKind.RSS || kind == AiNewsSourceKind.BREAKING) && !AiNewsFeeds.httpUrl(address)) {
             fields.put("address", new MessageRef("aiMember.newsSource.address.url"));
         } else if (kind == AiNewsSourceKind.YOUTUBE && !AiNewsFeeds.CHANNEL_ID.matcher(address).matches()) {
             fields.put("address", new MessageRef("aiMember.newsSource.address.channel"));

@@ -108,6 +108,7 @@ export default {
         LIST: 'List',
         CARD: 'Card',
         GALLERY: 'Gallery',
+        NEWS: 'News (title · one-line summary · original link)',
     },
     detailList: {
         OFF: 'Off',
@@ -662,6 +663,7 @@ export default {
     slugLocked: 'This is the public address and cannot be changed.',
     viewToggleHelp: 'When on, readers can switch between list and card views.',
     viewToggleCard: 'For the card layout this can only be turned off.',
+    viewToggleNews: 'For the news layout this can only be turned off.',
     kindLocked: 'The type cannot be changed after creation.',
     allowAdultHelp: 'When on, authors can mark posts as 18+. 18+ posts are shown only to members verified as 19 or older.',
     adultOnlyBoardHelp: 'When on, only members verified as 19 or older see it in menus and can open it. Everyone else sees it as a board that does not exist. Saving with this on also marks every existing post here as 18+.',
