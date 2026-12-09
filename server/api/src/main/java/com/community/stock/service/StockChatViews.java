@@ -116,7 +116,21 @@ public class StockChatViews {
 
     /** 저장소 인용 → 화면 모양 */
     public static StockChatMessageView.Quote of(com.community.stock.repository.master.StockChatStore.Quote q) {
-        return new StockChatMessageView.Quote(q.kind(), q.ref(), q.title(), q.source(), q.url(), q.tone());
+        return new StockChatMessageView.Quote(q.kind(), q.ref(), q.title(), q.source(), q.url(), q.tone(), chart(q.chart()));
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    /** 저장한 차트 JSON → 화면 모양(틀린 값이면 차트 없이) */
+    static StockChatMessageView.Chart chart(String json) {
+        if (json == null || json.isBlank()) {
+            return null;
+        }
+        try {
+            return JSON.readValue(json, StockChatMessageView.Chart.class);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** 받는 사람이 보낸 것인가 — 회원은 회원 ID, 비회원은 브라우저 ID */

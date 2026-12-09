@@ -327,6 +327,19 @@ export interface StockChatQuote {
     url: string;
     /** 카드 색 — 대상의 뱃지 색(`RED` 속보·중요·오름·탐욕 · `AMBER` 말머리 · `BLUE` 내림·공포 · `GRAY` 공시·휴장·보합·중립). 없으면 기본 주 색(옛 메시지도) */
     tone?: 'RED' | 'AMBER' | 'BLUE' | 'GRAY' | null;
+    /** 작은 차트(V319 — 보낼 때의 값): 코스피200 주간·야간 · 시세 = `LINE`, 공포·탐욕 = `GAUGE`. 그 밖은 없음 */
+    chart?: StockChatQuoteChart | null;
+}
+
+/** 채팅 인용 카드의 작은 차트 */
+export interface StockChatQuoteChart {
+    type: 'LINE' | 'GAUGE';
+    /** 선 값(오래된 차례, 최대 60개) — GAUGE 는 null */
+    points?: number[] | null;
+    /** 선 기준(전일 · 주간 종가) — 없으면 null */
+    base?: number | null;
+    /** 계기판 값 0~100 — LINE 은 null */
+    value?: number | null;
 }
 
 /** 채팅 한 줄 */

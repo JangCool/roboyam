@@ -280,7 +280,7 @@ public class StockChatService {
             StockChatMessageEntity row = userId != null ? StockChatMessageEntity.member(id, userId, stockKey, html, text, img, ipHash, at)
                     : StockChatMessageEntity.guest(id, gid, stockKey, html, text, ipHash, at);
             if (q != null) {
-                row.quote(q.kind(), q.ref(), q.title(), q.source(), q.url(), q.tone());
+                row.quote(q.kind(), q.ref(), q.title(), q.source(), q.url(), q.tone(), q.chart());
             }
             messages.persist(row);
             if (img != null && store.attachImage(img, userId, id, at.minus(StockChatRules.IMAGE_ATTACH_WINDOW)) != 1) {

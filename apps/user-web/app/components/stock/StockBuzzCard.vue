@@ -22,7 +22,7 @@
         </div>
         <ErrorState v-else-if="status === 'error'" :title="t('stock.buzzLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
         <EmptyState v-else-if="items.length === 0" :title="t('stock.buzzEmpty')" icon="pi pi-bolt" />
-        <ol v-else class="m-0 min-h-0 flex-1 list-none overflow-y-auto md:overscroll-contain p-0 [scrollbar-width:thin]">
+        <ol v-else class="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0 [scrollbar-width:thin]">
             <li v-for="(item, i) in items" :key="item.key">
                 <!-- 시세 항목만 누르면 차트(국내 상장사 `kr:` 는 시세가 없어 누를 수 없고 등락 「—」) -->
                 <component

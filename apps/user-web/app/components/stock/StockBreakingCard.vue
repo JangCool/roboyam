@@ -50,7 +50,7 @@
             </div>
             <ErrorState v-else-if="status === 'error'" class="min-h-0 flex-1" :title="t('stock.breakingLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
             <EmptyState v-else-if="rows.length === 0" class="min-h-0 flex-1" :title="tab === 'breaking' ? t('stock.breakingEmpty') : t('stock.breakingEmptyAll')" icon="pi pi-bolt" />
-            <div v-else class="min-h-0 flex-1 overflow-y-auto md:overscroll-contain [scrollbar-width:thin]">
+            <div v-else class="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
                 <ol ref="listRef" class="m-0 list-none p-0 pt-3">
                     <li v-for="(p, i) in visible" :key="p.id" class="grid grid-cols-[3.25rem_1rem_minmax(0,1fr)] gap-x-2" :class="i >= shownMobile ? 'max-md:hidden' : ''" data-testid="stock-breaking-row">
                         <div class="text-right" :class="rowPad(i)">
