@@ -312,6 +312,8 @@ export default {
     chatStockOpen: 'Show the {name} chart',
     chatStockRemove: 'Remove {name}',
     chatMenuMention: 'Mention — members in this chat',
+    chatMentionJump: 'Go to messages from {name}',
+    chatMentionNotLoaded: 'No messages from {name} in the loaded chat.',
     chatMentionNone: 'No one to mention yet. You can mention other members who have posted in this chat (not guests or yourself).',
     chatMentionNoMatch: 'No member “{q}” in this chat. Only members who have posted here can be mentioned.',
     chatSlash: {

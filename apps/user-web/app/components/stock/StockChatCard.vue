@@ -117,7 +117,8 @@
                     v-for="m in shown"
                     :key="m.id"
                     class="group/msg relative -mx-1.5 border-b border-hairline px-1.5 py-2"
-                    :class="m.mine ? 'bg-primary/5' : mentionsMe(m) ? 'border-l-2 border-l-amber-500 bg-amber-500/10' : ''"
+                    :class="[m.mine ? 'bg-primary/5' : mentionsMe(m) ? 'border-l-2 border-l-amber-500 bg-amber-500/10' : '', flashId === m.id ? 'chat-flash' : '']"
+                    :data-msg-id="m.id"
                     data-testid="stock-chat-message"
                 >
                     <div class="flex min-w-0 items-center gap-1.5 text-xs">
@@ -178,8 +179,22 @@
                     <template v-else>
                         <p v-if="m.html" class="m-0 mt-0.5 text-[calc(0.8125rem*var(--chat-fs,1))] leading-[1.45] [overflow-wrap:anywhere] max-md:text-[calc(0.875rem*var(--chat-fs,1))]">
                             <template v-for="(run, i) in runsOf(m.html)" :key="i">
-                                <strong v-if="run.bold" :style="run.color ? { color: run.color } : undefined"><EmoticonText :text="clean(run.text)" /></strong>
-                                <span v-else :style="run.color ? { color: run.color } : undefined"><EmoticonText :text="clean(run.text)" /></span>
+                                <component :is="run.bold ? 'strong' : 'span'" :style="run.color ? { color: run.color } : undefined">
+                                    <!-- 「@닉네임」 부르기 — 굵은 대표색, 누르면 그 회원의 글로 옮겨 가 잠깐 빛난다(사용자 2026-12-09) -->
+                                    <template v-for="(part, j) in mentionParts(clean(run.text))" :key="j">
+                                        <button
+                                            v-if="part.nick"
+                                            type="button"
+                                            class="cursor-pointer rounded font-bold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                                            :title="t('stock.chatMentionJump', { name: part.nick })"
+                                            data-testid="stock-chat-mention"
+                                            @click="jumpToNick(part.nick, m)"
+                                        >
+                                            {{ part.text }}
+                                        </button>
+                                        <EmoticonText v-else :text="part.text" />
+                                    </template>
+                                </component>
                             </template>
                         </p>
                         <!-- 인용 카드(「채팅에 인용」) — 글은 그 글로, 공시는 DART 원문(새 창) -->
@@ -484,7 +499,7 @@ import type { RouteLocationRaw } from 'vue-router';
 import type { StockChatImage, StockChatQuote, StockChatStock, StockChatStockOption } from '~/composables/stock/api/useStockApi.types';
 import type { StockChatAttachment, StockChatConnection, StockChatLine, StockChatSettingsTab } from '~/composables/stock/useStockChat.types';
 import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
-import type { StockChatRun } from '~/utils/util-stock-chat';
+import type { StockChatMentionPart, StockChatRun } from '~/utils/util-stock-chat';
 import UtilPostMessages from '~/utils/util-post-messages';
 import UtilStock from '~/utils/util-stock';
 import UtilStockChat from '~/utils/util-stock-chat';
@@ -742,6 +757,7 @@ watch(
     () => (trigger.value?.kind === '/' ? trigger.value.query.trim() : null),
     (q) => {
         clearTimeout(stockTimer);
+    clearTimeout(flashTimer);
         stockAbort?.abort();
         stockAbort = null;
         if (q === null) {
@@ -857,6 +873,40 @@ function plainOf(m: StockChatLine): string {
 function nameOf(m: StockChatLine): string {
     return UtilStockMessages.chatName(t, m);
 }
+// ── 「@닉네임」 부르기 — 굵은 대표색 · 누르면 그 회원의 글로 ──
+/** 대화에 보이는 회원 닉네임(나 포함) — 부르기 맞추기에 쓴다 */
+const knownNicks = computed(() => [...new Set([...props.messages.flatMap((m) => (m.guestCode || !m.nickname ? [] : [m.nickname])), ...(props.myNickname ? [props.myNickname] : [])])]);
+function mentionParts(text: string): StockChatMentionPart[] {
+    return UtilStockChat.mentions(text, knownNicks.value);
+}
+/** 잠깐 빛나는 줄 */
+const flashId = ref<StockChatLine['id'] | null>(null);
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * 부른 회원의 글로 옮겨 간다 — 이 줄보다 앞선 그 회원의 마지막 글(없으면 보이는 줄 가운데 그 회원의 마지막 글). 채팅 목록 안에서만 굴리고(페이지는 그대로) 그 줄이 잠깐 빛난다.
+ * 불러온 대화에 그 회원 글이 없으면 알림만.
+ */
+function jumpToNick(nick: string, from: StockChatLine): void {
+    const list = shown.value;
+    const at = list.findIndex((m) => m.id === from.id);
+    const mine = (m: StockChatLine): boolean => !m.guestCode && m.nickname === nick && !m.hidden;
+    const target = list.slice(0, Math.max(0, at)).findLast(mine) ?? list.findLast(mine) ?? null;
+    const log = logEl.value;
+    const el = target && log ? log.querySelector<HTMLElement>(`[data-msg-id="${CSS.escape(String(target.id))}"]`) : null;
+    if (!target || !log || !el) {
+        emit('notice', t('stock.chatMentionNotLoaded', { name: nick }));
+        return;
+    }
+    const top = log.scrollTop + (el.getBoundingClientRect().top - log.getBoundingClientRect().top) - (log.clientHeight - el.offsetHeight) / 2;
+    log.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    clearTimeout(flashTimer);
+    flashId.value = null;
+    void nextTick(() => {
+        flashId.value = target.id;
+        flashTimer = setTimeout(() => (flashId.value = null), 1600);
+    });
+}
+
 function reply(m: StockChatLine): void {
     actionFor.value = null;
     inputRef.value?.insertText(`@${m.nickname} `);
@@ -1074,3 +1124,26 @@ watch(filter, async () => {
 });
 onMounted(() => toBottom());
 </script>
+
+<style scoped>
+/* 「@닉네임」 을 눌러 옮겨 간 줄 — 대표색 바탕이 잠깐 떴다 사라진다 */
+.chat-flash {
+    animation: chat-flash 1.6s ease-out;
+}
+@keyframes chat-flash {
+    0%,
+    30% {
+        background-color: color-mix(in srgb, var(--p-primary-color) 18%, transparent);
+    }
+    100% {
+        background-color: transparent;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .chat-flash {
+        animation: none;
+        outline: 2px solid var(--p-primary-color);
+        outline-offset: -2px;
+    }
+}
+</style>

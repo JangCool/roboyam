@@ -312,6 +312,8 @@ export default {
     chatStockOpen: '{name} 차트 보기',
     chatStockRemove: '{name} 빼기',
     chatMenuMention: '부르기 — 대화 중인 회원',
+    chatMentionJump: '{name} 님의 글로 가기',
+    chatMentionNotLoaded: '불러온 대화에 {name} 님의 글이 없어요.',
     chatMentionNone: '부를 수 있는 회원이 아직 없어요. 이 대화에 글을 남긴 다른 회원만 부를 수 있어요(손님 · 나는 빼고).',
     chatMentionNoMatch: '「{q}」 회원이 이 대화에 없어요. 대화에 글을 남긴 회원만 부를 수 있어요.',
     chatSlash: {
