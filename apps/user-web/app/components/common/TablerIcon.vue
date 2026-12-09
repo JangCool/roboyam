@@ -10,7 +10,7 @@
 import type { MenuIconName } from '~/utils/util-menu';
 
 /** 이 부품이 그릴 수 있는 Tabler 이름 — 하단 탭·메뉴 바로 가기(`UtilMenu.itemIcon` 의 `tabler:<이름>`) · 메뉴 항목 아이콘(`MenuIconName` — 운영자가 점 대신 고른 아이콘) */
-export type TablerIconName = 'flame' | 'speakerphone' | 'rosette-discount' | 'building-store' | 'news' | 'shopping-bag' | 'package' | MenuIconName;
+export type TablerIconName = 'message-forward' | 'flame' | 'speakerphone' | 'rosette-discount' | 'building-store' | 'news' | 'shopping-bag' | 'package' | MenuIconName;
 
 interface Props {
     name: TablerIconName;
@@ -20,6 +20,8 @@ defineProps<Props>();
 
 /** `@tabler/icons` 3.49.0 `tabler-nodes-outline.json` 의 선 그대로(인기글 불꽃은 서버 `GadgetTablerIcons.FLAME` 과 같다) */
 const PATHS: Readonly<Record<TablerIconName, ReadonlyArray<{ d: string; fill?: string }>>> = {
+    /** 「채팅에 인용」(주식 화면 — 말풍선 + 오른쪽 화살표) */
+    'message-forward': [{ d: 'M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12' }, { d: 'M13 8l3 3l-3 3' }, { d: 'M16 11h-8' }],
     flame: [
         {
             d: 'M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235',

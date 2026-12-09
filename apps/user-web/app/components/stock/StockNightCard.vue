@@ -97,8 +97,11 @@
                         <span v-for="r in cur.ranges" :key="`d${r.step}`">▼{{ r.step }} <b class="font-bold">{{ UtilStock.value(r.down, 2) }}</b></span>
                     </span>
                 </div>
-                <!-- 출처 한 줄(사용자 2026-12-08 「설명글이 장황해, 1줄로」 — 좁으면 말줄임) -->
-                <p class="m-0 mt-1.5 truncate text-[0.6875rem] text-muted-color">{{ t(isDay ? 'stock.daySource' : 'stock.nightSource') }}</p>
+                <!-- 출처 한 줄(사용자 2026-12-08 「설명글이 장황해, 1줄로」 — 좁으면 말줄임) + 오른쪽 끝 「채팅에 인용」(사용자 2026-12-09 「아래 우측」) -->
+                <div class="mt-1 flex min-w-0 items-center gap-2">
+                    <p class="m-0 min-w-0 flex-1 truncate text-[0.6875rem] text-muted-color">{{ t(isDay ? 'stock.daySource' : 'stock.nightSource') }}</p>
+                    <StockChatQuoteButton small :label="t('stock.sessionTitle')" data-testid="stock-night-quote" @quote="emit('quote', isDay ? 'day' : 'night')" />
+                </div>
             </template>
         </div>
     </section>
@@ -128,7 +131,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { errorMessage: '', day: null, dayStatus: 'loading', dayError: '', height: 170, fill: false });
 
-const emit = defineEmits<{ retry: []; 'retry-day': [] }>();
+const emit = defineEmits<{ retry: []; 'retry-day': []; quote: [ref: string] }>();
 
 const { t } = useI18n();
 const display = useDisplayTime();

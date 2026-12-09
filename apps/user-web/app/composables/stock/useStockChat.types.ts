@@ -11,3 +11,6 @@ export type StockChatConnection = 'connected' | 'reconnecting';
 
 /** 입력 줄 위에 붙은 이미지 — 올리는 중(이 브라우저 미리 보기) · 올라감(서버 이미지) */
 export type StockChatAttachment = { state: 'uploading'; previewUrl: string } | { state: 'ready'; previewUrl: string; image: StockChatUploadedImage };
+
+/** 채팅 설정 판의 탭 — 설정 · 북마크 · 차단 · 단축키 */
+export type StockChatSettingsTab = 'settings' | 'bookmarks' | 'blocked' | 'keys';

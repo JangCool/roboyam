@@ -34,9 +34,15 @@
         <!-- 이미지 올리기 띠 — 끌어다 놓거나 눌러서 고른다 -->
         <RichEditorDropZone v-if="imageOn" :disabled="disabled || !editor" @pick="pickImages" @files="onZoneFiles" />
 
-        <div ref="contentWrap" class="relative">
-            <!-- 비어 있을 때 안내 글(에디터 안 글자가 아니다) -->
-            <p v-if="isEmpty && placeholder" class="pointer-events-none absolute left-3 top-2.5 m-0 text-[0.9375rem] text-muted-color" :class="advanced ? 'md:left-8' : ''" aria-hidden="true">{{ placeholder }}</p>
+        <div ref="contentWrap" class="relative" :style="placeholderMinH ? { minHeight: `${placeholderMinH}px` } : undefined" @click="onWrapClick">
+            <!-- 비어 있을 때 안내 글(에디터 안 글자가 아니다) — 줄바꿈은 그대로(게시판 글쓰기 안내문), 편집 칸보다 길면 칸을 그만큼 늘린다 -->
+            <p
+                v-if="isEmpty && placeholder"
+                ref="placeholderEl"
+                class="pointer-events-none absolute left-3 right-3 top-2.5 m-0 whitespace-pre-line text-[0.9375rem] text-muted-color"
+                :class="advanced ? 'md:left-8' : ''"
+                aria-hidden="true"
+            >{{ placeholder }}</p>
             <EditorContent :editor="editor" />
             <RichEditorDragHandle v-if="advanced && editor && !disabled" :editor="editor" />
 
@@ -465,6 +471,23 @@ function hostOf(url: string): string {
 
 /** 「카드로 바꿨어요 · 링크 글자로 되돌리기」 — 카드 바로 아래, 6초 또는 다음에 글을 고칠 때까지 */
 const contentWrap = ref<HTMLElement | null>(null);
+/** 빈 자리 안내 글이 여러 줄로 편집 칸보다 길면 감싸개 최소 높이를 그만큼(위아래 여백 포함) — 아래 칸을 덮지 않게 */
+const placeholderEl = ref<HTMLElement | null>(null);
+const placeholderMinH = ref(0);
+let placeholderObserver: ResizeObserver | null = null;
+watch(placeholderEl, (el) => {
+    placeholderObserver?.disconnect();
+    placeholderObserver = null;
+    placeholderMinH.value = 0;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    placeholderObserver = new ResizeObserver(() => (placeholderMinH.value = Math.ceil(el.offsetHeight + el.offsetTop * 2)));
+    placeholderObserver.observe(el);
+});
+onBeforeUnmount(() => placeholderObserver?.disconnect());
+/** 늘어난 안내 글 자리(편집 칸 아래)를 눌러도 편집 칸으로 — 감싸개 자체를 누른 때만 */
+function onWrapClick(e: MouseEvent): void {
+    if (e.target === contentWrap.value && isEmpty.value) editor.value?.commands.focus('end');
+}
 const cardToast = ref<{ pos: number; left: number; top: number } | null>(null);
 let cardToastTimer: ReturnType<typeof setTimeout> | null = null;
 

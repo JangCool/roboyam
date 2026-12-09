@@ -307,6 +307,7 @@ public class BoardService {
         boolean settingsChanged = diff(before, after, "writeLock", board.getWriteLock(), in.writeLock)
                 | diff(before, after, "introText", board.getIntroText(), in.introText)
                 | diff(before, after, "writeGuideText", board.getWriteGuideText(), in.writeGuideText)
+                | diff(before, after, "writeGuideInBody", board.isWriteGuideInBody(), in.writeGuideInBody)
                 | diffTemplates(before, after, board.getWriteTemplates(), in.templates)
                 | diff(before, after, "suggestedTags", board.getSuggestedTags(), in.suggestedTags)
                 | diff(before, after, "gadgetExclusions", gadgetNames(board.getGadgetExclusions()), gadgetNames(in.gadgetExclusions))
@@ -475,6 +476,7 @@ public class BoardService {
         Instant now = Instant.now();
         board.changeBasic(in.name, in.nameEn, in.description, in.layout, in.viewToggle, in.color, in.allowAdult, in.investmentNotice);
         board.changeGuides(in.writeLock, in.introText, in.writeGuideText);
+        board.changeWriteGuideInBody(in.writeGuideInBody);
         if (!board.getWriteTemplates().equals(in.templates)) {
             board.changeWriteTemplates(in.templates); // 호환 칸 write_template 도 맨 앞 본문으로
         }
@@ -634,6 +636,8 @@ public class BoardService {
         String writeLock;
         String introText;
         String writeGuideText;
+        /** 글쓰기 안내문 자리(V318) — 요청에 없으면 지금 값 */
+        boolean writeGuideInBody;
         /** 저장 뒤 글 양식 목록(V297) — 요청에 {@code writeTemplates} 가 없으면 지금 값(예전 칸 {@code writeTemplate} 만 오면 맨 앞 양식 본문만 바꾼 값). 줄은 앞뒤 공백을 뗀 key·이름, 본문은 줄바꿈 정리(비면 null) */
         List<WriteTemplate> templates;
         /** 요청에 {@code writeTemplates} 가 왔다(줄마다 검사한다) */
@@ -697,6 +701,7 @@ public class BoardService {
         in.writeLock = request.writeLock() == null || request.writeLock().isBlank() ? null : request.writeLock();
         in.introText = BoardRules.normalizeText(request.introText());
         in.writeGuideText = BoardRules.normalizeText(request.writeGuideText());
+        in.writeGuideInBody = request.writeGuideInBody() == null ? board.isWriteGuideInBody() : request.writeGuideInBody();
         normalizeTemplates(board, request, in);
         normalizeSuggestedTags(board, request.suggestedTags(), in);
         in.policy = request.policy() == null ? board.policy() : request.policy();

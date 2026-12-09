@@ -178,7 +178,7 @@ public class BoardCatalog implements CacheReloader {
                 // 본문 짤 허용 · 댓글 짤 허용(V261) — 게시판 값 ?? 기본값
                 or(p.postJjalAllowed(), d.postJjalAllowed()), or(p.commentJjalAllowed(), d.commentJjalAllowed()),
                 // 글 양식 목록 · 추천 태그(V297) — 게시판 값 그대로
-                b.getWriteTemplates(), b.getSuggestedTags());
+                b.getWriteTemplates(), b.getSuggestedTags(), b.isWriteGuideInBody());
     }
 
     private static <T> T or(T value, T fallback) {

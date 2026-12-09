@@ -11,8 +11,11 @@
           본문 빈 자리 안내 글자(placeholder)에도 같은 규칙을 한 줄로 덧붙인다(글을 쓰기 시작하면 사라진다 — 본문 값에는 넣지 않는다). 넘었을 때의 경고는 본문 아래 그대로.
     -->
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-        <!-- 글쓰기 안내문(운영자가 적은 평문 — 줄바꿈 유지, HTML 로 해석하지 않는다) -->
-        <Message v-if="board.writeGuideText" severity="info" :closable="false" size="small">
+        <!-- 글쓰기 안내문(운영자가 적은 평문 — 줄바꿈 유지, HTML 로 해석하지 않는다).
+             게시판이 「본문 빈칸에」를 켰으면(`writeGuideInBody` — 지금은 멘탈회복센터) 본문이 비어 있을 때 본문 빈 자리 안내 글자로 보이고 본문을 누르면 사라진다
+             (사용자 2026-12-09 「상세 내용은 본문 적을 때, 클릭하면 사라지게 · 빈 내용으로 첫 시작할 때만」 · 「멘탈회복센터만」). 본문이 이미 채워져 있으면(글 양식 · 글 고치기) 여기 상자로.
+             끈 게시판은 늘 여기 상자 -->
+        <Message v-if="guideOnTop" severity="info" :closable="false" size="small" data-testid="post-write-guide">
             <span class="whitespace-pre-line">{{ board.writeGuideText }}</span>
         </Message>
 
@@ -99,6 +102,7 @@
              수준이 바뀌면(글쓰기에서 게시판을 바꿈) 에디터를 새로 만든다(`:key`) — 확장은 만들 때 정해진다 -->
         <LabeledField :label="t('post.contentLabel')" :error="contentError">
             <template #default="{ id, describedBy, invalid }">
+                <div class="contents" @focusin="onContentFocus">
                 <RichEditor
                     v-if="editorLevel !== 'NONE'"
                     :key="editorLevel"
@@ -167,6 +171,7 @@
                     auto-resize
                     @update:model-value="patch({ content: String($event ?? '') })"
                 />
+                </div>
             </template>
             <template #aside>
                 <!-- 화면이 본문 라벨 줄에 덧붙이는 도구(글쓰기의 「양식」 단추) — 글자 수 왼쪽 -->
@@ -469,12 +474,24 @@ const ruleHint = computed(() => {
 });
 
 /** 본문 빈 자리 안내 글자 — 비회원·새싹 등급이면 같은 규칙을 한 줄로 덧붙인다(글 양식이 채워진 게시판은 보이지 않는다 — 상자로 충분) */
+/** 글쓰기 안내문 — 「본문 빈칸에」 게시판: 본문이 비어 있고 아직 본문을 누르지 않았으면 본문 빈 자리에, 본문이 채워져 있으면 맨 위 상자에, 빈 본문을 한 번 누르면 어디에도 없다. 그 밖 게시판: 늘 맨 위 상자 */
+const guideText = computed(() => props.board.writeGuideText?.trim() ?? '');
+const guideSeen = ref(false);
+const contentEmpty = computed(() => contentLength.value === 0);
+const guideBodyMode = computed(() => props.board.writeGuideInBody === true);
+const guideInBody = computed(() => guideBodyMode.value && !!guideText.value && !guideSeen.value && contentEmpty.value);
+const guideOnTop = computed(() => !!guideText.value && (!guideBodyMode.value || (!guideSeen.value && !contentEmpty.value)));
+function onContentFocus(): void {
+    if (guideBodyMode.value && guideText.value && contentEmpty.value) guideSeen.value = true;
+}
+
 const contentPlaceholder = computed(() => {
-    const base = t('post.contentPlaceholder');
+    const base = guideInBody.value ? guideText.value : t('post.contentPlaceholder');
     let rule = '';
     if (props.guestRules) rule = props.board.guestRules.linkLimit === 0 ? t('post.guestNoLinkShort') : t('post.guestLinkLimitShort', { n: props.board.guestRules.linkLimit });
     else if (props.board.newMemberRules.applies) rule = t('post.newMemberRuleShort', { links: props.board.newMemberRules.linkLimit, images: props.board.newMemberRules.imageLimit });
-    return rule ? t('post.contentPlaceholderWithRule', { base, rule }) : base;
+    if (!rule) return base;
+    return guideInBody.value ? `${base}\n\n${rule}` : t('post.contentPlaceholderWithRule', { base, rule });
 });
 
 /** 비회원 이름 — 비어 있으면 기본 「비회원」 또는 이 브라우저에 기억한 이름으로 채우고(화면이 뜬 뒤), 등록할 때 기억한다(`useGuestNameMemory`, 사용자 2026-12-01) */

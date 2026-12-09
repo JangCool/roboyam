@@ -431,6 +431,8 @@ export interface BoardDetail extends BoardRef {
     introText: string | null;
     /** 글쓰기 안내문 — 위와 같다 */
     writeGuideText: string | null;
+    /** 글쓰기 안내문을 본문 빈 자리 안내 글자로(V318). 거짓 = 글쓰기 화면 맨 위 상자 */
+    writeGuideInBody: boolean;
     /** 글 양식(V153) — 호환용, 서버가 `writeTemplates[0].content`(없으면 null)로 맞춘다. 정본은 `writeTemplates` */
     writeTemplate?: string | null;
     /** 글 양식 여러 개(최대 8, 순서 = 배열 순서 — 맨 위가 새 글 기본). 없으면 빈 배열 */
@@ -515,6 +517,8 @@ export interface BoardSaveRequest {
     writeLock: BoardWriteLock | null;
     introText: string | null;
     writeGuideText: string | null;
+    /** 글쓰기 안내문 자리(V318) — null 이면 그대로 */
+    writeGuideInBody?: boolean | null;
     /**
      * 글 양식 여러 개 — `null` 이면 그대로, 배열이면 전체 교체(최대 8). 서버가 `writeTemplate`(호환 칸)을 첫 양식 본문으로 맞추므로 `writeTemplate` 은 보내지 않는다.
      * 오류 칸 `writeTemplates` · `writeTemplates[i].name` · `writeTemplates[i].content`. 바꾸려면 `board.settings`

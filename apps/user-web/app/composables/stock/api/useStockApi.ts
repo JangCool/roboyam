@@ -10,6 +10,7 @@ import type {
     StockChatSendRequest,
     StockChatSent,
     StockChatStockOptions,
+    StockChatQuote,
     StockChatUploadedImage,
     StockDisclosureKind,
     StockDisclosureList,
@@ -57,6 +58,7 @@ import UtilStock from '~/utils/util-stock';
  *  - `GET /api/stock/disclosures/list?kind&before&size` 공시 소식 전체 목록(커서 페이지)
  *  - `GET /api/stock/buzz` 커뮤니티 화제 종목(언급 24시간)
  *  - `GET /api/stock/story?key` 고른 항목의 이야기(채팅 언급 · 태그된 글)
+ *  - `GET /api/stock/chat/quote?ref` 「채팅에 인용」 미리 보기(글 `post:ID` · 공시 `dart:접수번호`)
  *  - `GET /api/stock/chat` · `?before` · `?after` · `POST /api/stock/chat` · `POST /api/stock/chat/images` · `GET /api/stock/chat/stream`(SSE) 실시간 채팅(3차 — SSE + PostgreSQL LISTEN/NOTIFY, 비회원은 `guestId` 쿼리)
  *  - `GET /api/stock/events?from&to` 경제 일정(출처 미정 — 운영자 입력 표 후보)
  *  - `GET /api/stock/vote` · `POST /api/stock/vote` 오늘의 투표(하루 한 번, 회원만)
@@ -83,6 +85,7 @@ const PATH = {
     chat: '/api/stock/chat',
     chatImages: '/api/stock/chat/images',
     chatStocks: '/api/stock/chat/stocks',
+    chatQuote: '/api/stock/chat/quote',
     chatStream: '/api/stock/chat/stream',
     events: '/api/stock/events',
     vote: '/api/stock/vote',
@@ -174,6 +177,11 @@ export function useStockApi() {
         chatStocks: (q: string, signal?: AbortSignal): Promise<StockChatStockOptions> =>
             // REAL:
             client.get<StockChatStockOptions>(PATH.chatStocks, { query: { q: q || undefined }, signal }),
+
+        /** 「채팅에 인용」 미리 보기 — `ref` = `post:글ID` · `dart:접수번호`(볼 수 없으면 400 `fields.quote`) */
+        chatQuote: (ref: string, signal?: AbortSignal): Promise<StockChatQuote> =>
+            // REAL:
+            client.get<StockChatQuote>(PATH.chatQuote, { query: { ref }, signal }),
 
         /** 고른 항목의 이야기 */
         story: (key: string, signal?: AbortSignal): Promise<StockStory> =>
@@ -288,6 +296,19 @@ export function useStockApi() {
         popular: async (size: number, signal?: AbortSignal): Promise<PostFeedRow[]> =>
             // REAL:
             (await client.get<{ items: PostFeedRow[] }>(PATH.popular, { query: { size }, signal })).items,
+
+        /**
+         * 속보 가젯(라이브 뉴스) — 뉴스 게시판 글 목록 첫 쪽(전체)과 그중 「속보」 태그 글(기존 게시판 글 목록 API의 `tag` 거르기). 고정 공지는 뺀다.
+         * 뉴스 게시판이 없거나 꺼져 있으면 그 오류(404 등)를 그대로 던진다 — 부르는 쪽이 카드를 숨긴다
+         */
+        breaking: async (size: number, signal?: AbortSignal): Promise<{ all: PostRow[]; breaking: PostRow[] }> => {
+            const q = { prefix: '', sort: 'LATEST', q: '', page: 1 } as const;
+            const [all, tagged] = await Promise.all([
+                boards.posts(UtilStock.NEWS_SLUG, { ...q }, signal),
+                boards.posts(UtilStock.NEWS_SLUG, { ...q, tag: UtilStock.BREAKING_TAG }, signal),
+            ]);
+            return { all: all.items.slice(0, size), breaking: tagged.items.slice(0, size) };
+        },
 
         /** 주식 정보 글 — 정보 게시판 글 목록 첫 쪽(고정 공지 빼고, 최신 순 — 기존 게시판 글 목록 API) */
         info: async (slug: string, size: number, signal?: AbortSignal): Promise<PostRow[]> =>

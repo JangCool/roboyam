@@ -70,7 +70,9 @@
                 </div>
                 <div class="mt-2 flex min-w-0 items-center gap-1 border-t border-hairline pt-1.5 text-[0.6875rem] text-muted-color">
                     <i class="pi pi-info-circle shrink-0 text-[0.6875rem]" aria-hidden="true" />
-                    <p class="m-0 min-w-0 truncate">{{ sourceText(current) }}</p>
+                    <p class="m-0 min-w-0 flex-1 truncate">{{ sourceText(current) }}</p>
+                    <!-- 「채팅에 인용」 — 아래 오른쪽(사용자 2026-12-09) · 고른 대상 -->
+                    <StockChatQuoteButton small :label="t(`stock.fearGreedTarget.${current.target}`)" class="-my-1" data-testid="stock-fear-greed-quote" @quote="emit('quote', `fg:${current.target}`)" />
                 </div>
             </div>
 
@@ -85,6 +87,21 @@
                     <div class="relative mt-1.5 h-1.5 rounded-full" :style="{ background: SCALE }" aria-hidden="true">
                         <span class="absolute -top-[3px] -ml-px h-3 w-[3px] rounded-sm bg-(--p-text-color)" :style="{ left: `${item.value}%` }" />
                     </div>
+                </div>
+                <!-- 모바일 「채팅에 인용」 — 아래 오른쪽(사용자 2026-12-09), 대상마다 하나 -->
+                <div class="-mb-1 flex justify-end gap-1">
+                    <button
+                        v-for="item in items"
+                        :key="item.target"
+                        type="button"
+                        class="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-[0.6875rem] font-semibold text-muted-color hover:bg-surface-100 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-surface-800"
+                        :aria-label="`${t('stock.chatQuoteToChat')} — ${t(`stock.fearGreedTarget.${item.target}`)}`"
+                        :title="t('stock.chatQuoteToChat')"
+                        :data-testid="`stock-fear-greed-quote-m-${item.target}`"
+                        @click="emit('quote', `fg:${item.target}`)"
+                    >
+                        <TablerIcon name="message-forward" class="size-3.5" />{{ t(`stock.fearGreedTarget.${item.target}`) }}
+                    </button>
                 </div>
             </div>
         </template>
@@ -104,7 +121,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { errorMessage: '' });
 
-const emit = defineEmits<{ retry: [] }>();
+const emit = defineEmits<{ retry: []; quote: [ref: string] }>();
 
 /** 모바일 띠 — 공포 파랑 → 중립 → 탐욕 빨강 */
 const SCALE =

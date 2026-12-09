@@ -31,5 +31,5 @@ public record BoardDetailView(String id, String slug, String name, String nameEn
                               BoardDefaultsValues defaults, int diffCount, List<BoardGadgetView> gadgets, String groupCategoryId,
                               String groupCategoryName, boolean adsHidden, String secretMode, boolean statusEnabled, String chipPosition,
                               String authorMode, String prefixStyle, String detailList, boolean adultOnly, String listEmoji,
-                              List<WriteTemplate> writeTemplates, List<String> suggestedTags) {
+                              List<WriteTemplate> writeTemplates, List<String> suggestedTags, boolean writeGuideInBody) {
 }

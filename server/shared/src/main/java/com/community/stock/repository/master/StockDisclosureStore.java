@@ -43,6 +43,11 @@ public class StockDisclosureStore extends IrobitRepositoryQDSL {
         this.jdbc = new JdbcTemplate(dataSource);
     }
 
+    /** 접수번호로 한 줄(채팅 인용 확인) — 보관 기간이 지나 지워졌으면 빈 값 */
+    public Optional<StockDisclosureEntity> one(String rcpNo) {
+        return Optional.ofNullable(query.selectFrom(D).where(D.rcpNo.eq(rcpNo)).fetchOne());
+    }
+
     /** 최근 공시(처음 본 시각 · 접수번호 내림차순) */
     public List<StockDisclosureEntity> recent(int limit) {
         return query.selectFrom(D).orderBy(D.receivedAt.desc(), D.rcpNo.desc()).limit(limit).fetch();

@@ -33,7 +33,7 @@
         본문을 내릴 때 윗줄(로고·알림)은 위로 사라지고 이 카드가 창 맨 위에 붙는다(바탕은 페이지 바탕 — 본문 폭 카드 양옆으로 글이 비치지 않게).
         화면 전체 폭이면 본문 폭 상자 밖에 두고, 칸 정렬은 메뉴 카드 안에서 본문 폭으로 맞춘다.
     -->
-    <div v-if="hasBar" class="max-md:hidden" :class="stickyMenu ? 'sticky top-0 z-20 bg-page' : ''" data-testid="daum-menu-wrap">
+    <div v-if="hasBar" ref="menuWrap" class="max-md:hidden" :class="stickyMenu ? 'sticky top-0 z-20 bg-page' : ''" data-testid="daum-menu-wrap">
         <div v-if="!fullBar" class="mx-auto w-full max-w-[var(--content-max)] px-4">
             <DaumMenuBar :overflow="menuOverflow" :side-tabs="sideTabs" :compact="compact" :bold="menuBold" />
         </div>
@@ -99,7 +99,22 @@ const { pickSideGroups, compactBar: compact, stickyMenu, menuBold } = useMenuSty
 const sideTabs = computed(() => pickSideGroups.value && hasBar.value && UtilMenuPosition.sideOf(props.menuPosition) !== null);
 /**
  * 메뉴 카드가 붙을 때 사이드 메뉴가 그 아래에 붙도록 붙는 머리 높이(`--shell-header-h`, `main.css` 의 `.side-menu`)를 카드 높이로 채운다 —
- * 작은 카드 = 첫 줄 56 + 선 1 + 둘째 줄 46 = 103px, 보통 = 70 + 1 + 55 = 126px(`DaumMenuBar` 의 줄 높이). 붙지 않으면 테마 값(0) 그대로.
+ * 높이는 실제 카드를 재서 쓴다 — 둘째 줄(하위 메뉴)이 없는 화면(주식 등)은 첫 줄만이라, 정해 둔 값을 쓰면 붙은 카드와 사이드 메뉴·주식 양옆 칸 사이가 벌어졌다(사용자 2026-12-09).
+ * 재기 전(서버 그리기)에는 둘째 줄까지 있는 값: 작은 카드 = 첫 줄 56 + 선 1 + 둘째 줄 46 = 103px, 보통 = 70 + 1 + 55 = 126px(`DaumMenuBar` 의 줄 높이). 붙지 않으면 테마 값(0) 그대로.
  */
-const bodyStyle = computed(() => (stickyMenu.value && hasBar.value ? { '--shell-header-h': compact.value ? '103px' : '126px' } : undefined));
+const menuWrap = ref<HTMLElement | null>(null);
+const menuH = ref(0);
+let menuObserver: ResizeObserver | null = null;
+watch(menuWrap, (el) => {
+    menuObserver?.disconnect();
+    menuObserver = null;
+    menuH.value = 0;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    menuObserver = new ResizeObserver(() => {
+        menuH.value = el.offsetHeight;
+    });
+    menuObserver.observe(el);
+});
+onBeforeUnmount(() => menuObserver?.disconnect());
+const bodyStyle = computed(() => (stickyMenu.value && hasBar.value ? { '--shell-header-h': menuH.value > 0 ? `${menuH.value}px` : compact.value ? '103px' : '126px' } : undefined));
 </script>

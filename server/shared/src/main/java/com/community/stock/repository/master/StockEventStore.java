@@ -23,6 +23,11 @@ public class StockEventStore extends IrobitRepositoryQDSL {
         return query.selectFrom(E).where(E.eventDate.between(from, to), E.hidden.isFalse()).orderBy(E.eventDate.asc(), E.eventAt.asc().nullsFirst(), E.id.asc()).limit(limit).fetch();
     }
 
+    /** 한 줄(숨긴 줄은 없다고 본다) — 「채팅에 인용」 확인 */
+    public java.util.Optional<StockEventEntity> one(long id) {
+        return java.util.Optional.ofNullable(query.selectFrom(E).where(E.id.eq(id), E.hidden.isFalse()).fetchFirst());
+    }
+
     /**
      * 자동 채우기 배치가 맞춰 볼 줄 — {@code from}~{@code to}(양 끝 포함)의 모든 줄 + 키가 {@code keys} 중 하나인 줄(날짜가 범위 밖으로 옮겨진 자동 줄).
      * 범위는 올해·내년 정도라 수백 줄이다(엔티티 — 같은 트랜잭션에서 변경 감지로 고친다).

@@ -55,7 +55,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       비회원: 쓰기 꺼짐 403 {@code CHAT_GUEST_DISABLED} → 브라우저 ID 꼴 400 {@code fields.guestId} → 이미지 403 {@code CHAT_IMAGE_MEMBER_ONLY} →
  *       통과 기록이 없는데 토큰 없음 400 {@code CAPTCHA_REQUIRED}.</li>
  *   <li>내용(400 {@code VALIDATION}): 서버 정화({@link StockChatHtml}) 뒤 글자도 이미지도 없음 {@code fields.html} · 보이는 글자 200자 초과 {@code fields.html} ·
- *       로보티콘 21개 이상 {@code fields.html} · 이미지가 없거나 남의 것·이미 붙음·하루 지남 {@code fields.imageId} · 꺼졌거나 없는 종목(켜진 시세 항목도, 상장 중인 국내 상장사 {@code kr:종목코드} 도 아님 — {@link StockChatStockService#selectable}) {@code fields.stockKey}.</li>
+ *       로보티콘 21개 이상 {@code fields.html} · 인용 대상이 없거나 볼 수 없음 {@code fields.quote}({@link StockChatQuotes}) · 이미지가 없거나 남의 것·이미 붙음·하루 지남 {@code fields.imageId} · 꺼졌거나 없는 종목(켜진 시세 항목도, 상장 중인 국내 상장사 {@code kr:종목코드} 도 아님 — {@link StockChatStockService#selectable}) {@code fields.stockKey}.</li>
  *   <li>링크 400 {@code CHAT_LINK} → 가지지 않은 팩의 로보티콘(비회원은 모든 로보티콘) 409 {@code EMOTICON_NOT_OWNED} → 홍보 낱말 400 {@code CHAT_BLOCKED_WORD}.</li>
  *   <li>간격 429 {@code CHAT_TOO_FAST}(회원 3초 · 비회원 5초, DB 의 마지막 시각 — 비회원은 같은 브라우저 ID 또는 같은 IP 해시) → 비회원 자동입력 방지 확인(트랜잭션 밖,
  *       기존 비회원 글쓰기와 같은 {@link CaptchaVerifier} — 거절 400 {@code fields.captchaToken}).</li>
@@ -74,6 +74,7 @@ public class StockChatService {
     private final StockSettingsRepository settings;
     private final StockChatStockService stocks;
     private final StockChatViews views;
+    private final StockChatQuotes quotes;
     private final BoardActorResolver actors;
     private final BoardCatalog catalog;
     private final EmoticonGuard emoticons;
@@ -84,7 +85,7 @@ public class StockChatService {
     private final TransactionTemplate tx;
 
     public StockChatService(StockChatStore store, StockChatMessageRepository messages, StockChatImageRepository images, StockSettingsRepository settings,
-                            StockChatStockService stocks, StockChatViews views, BoardActorResolver actors, BoardCatalog catalog, EmoticonGuard emoticons,
+                            StockChatStockService stocks, StockChatViews views, StockChatQuotes quotes, BoardActorResolver actors, BoardCatalog catalog, EmoticonGuard emoticons,
                             CaptchaVerifier captcha, BlindIndex index, SnowflakeIdGenerator ids, ObjectProvider<Clock> clocks, PlatformTransactionManager transactions) {
         this.store = store;
         this.messages = messages;
@@ -92,6 +93,7 @@ public class StockChatService {
         this.settings = settings;
         this.stocks = stocks;
         this.views = views;
+        this.quotes = quotes;
         this.actors = actors;
         this.catalog = catalog;
         this.emoticons = emoticons;
@@ -226,7 +228,14 @@ public class StockChatService {
                 fields.put("imageId", new MessageRef("stock.chat.image.gone"));
             }
         }
-        if (!fields.containsKey("html") && text.isEmpty() && imageId == null && !fields.containsKey("imageId")) {
+        StockChatStore.Quote quote = null;
+        if (present(body.quote())) {
+            quote = quotes.resolve(body.quote(), now).orElse(null);
+            if (quote == null) {
+                fields.put("quote", new MessageRef("stock.chat.quote.invalid"));
+            }
+        }
+        if (!fields.containsKey("html") && text.isEmpty() && imageId == null && quote == null && !fields.containsKey("imageId") && !fields.containsKey("quote")) {
             fields.put("html", new MessageRef("stock.chat.html.required"));
         }
         if (!fields.containsKey("html") && StockChatHtml.length(text) > StockChatHtml.TEXT_MAX) {
@@ -263,12 +272,17 @@ public class StockChatService {
         long id = ids.nextId();
         String gid = guestId;
         Long img = imageId;
+        StockChatStore.Quote q = quote;
         tx.executeWithoutResult(st -> {
             Instant at = clock.instant();
             store.lockWriter(userId != null ? "send:m:" + userId : "send:g:" + gid);
             requireGap(store.lastAt(userId, gid, ipHash), at, gap);
-            messages.persist(userId != null ? StockChatMessageEntity.member(id, userId, stockKey, html, text, img, ipHash, at)
-                    : StockChatMessageEntity.guest(id, gid, stockKey, html, text, ipHash, at));
+            StockChatMessageEntity row = userId != null ? StockChatMessageEntity.member(id, userId, stockKey, html, text, img, ipHash, at)
+                    : StockChatMessageEntity.guest(id, gid, stockKey, html, text, ipHash, at);
+            if (q != null) {
+                row.quote(q.kind(), q.ref(), q.title(), q.source(), q.url(), q.tone());
+            }
+            messages.persist(row);
             if (img != null && store.attachImage(img, userId, id, at.minus(StockChatRules.IMAGE_ATTACH_WINDOW)) != 1) {
                 throw ValidationException.of("imageId", new MessageRef("stock.chat.image.gone"));
             }
@@ -277,6 +291,12 @@ public class StockChatService {
         });
         StockChatMessageView view = broadcast(id).map(b -> b.message().withMine(true)).orElseThrow(() -> new IllegalStateException("방금 넣은 채팅 줄이 없다 id=" + id));
         return new Sent(view, verifiedNow);
+    }
+
+    /** 인용 미리 보기(입력 줄 위 카드) — 보내기와 같은 확인, 못 찾으면 빈 값 */
+    @Transactional(readOnly = true)
+    public Optional<StockChatMessageView.Quote> quote(String ref) {
+        return quotes.resolve(ref, clock.instant()).map(StockChatViews::of);
     }
 
     /** 회원 쓰기 자격 — 게시판 글쓰기와 같은 판정 재료({@link BoardActorResolver}): 없어짐 401 · 정지·탈퇴 진행 403 · 회원 역할에 댓글 쓰기 권한 없음 403 */

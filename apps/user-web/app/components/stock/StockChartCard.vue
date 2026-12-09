@@ -41,6 +41,7 @@
                     {{ t(`stock.period.${p}`) }}
                 </button>
             </div>
+            <StockChatQuoteButton v-if="!quote.checking && quote.value != null" :label="name" data-testid="stock-chart-quote" @quote="emit('quote', `market:${quote.key}`)" />
         </div>
 
         <dl v-if="last" class="m-0 mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-color" data-testid="stock-chart-ohlc">
@@ -121,7 +122,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { points: () => [], errorMessage: '', height: 280, fill: false, nextOpenAt: null, backLabel: '' });
 
-const emit = defineEmits<{ period: [period: StockPeriod]; retry: []; back: [] }>();
+const emit = defineEmits<{ period: [period: StockPeriod]; retry: []; back: []; quote: [ref: string] }>();
 
 const { t } = useI18n();
 const time = useDisplayTime();

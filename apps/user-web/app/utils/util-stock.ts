@@ -1,4 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router';
+import type { MenuNode } from '~/composables/menu/api/useMenuApi.types';
 import type { StockBoard, StockBoardGroup, StockDisclosureKind, StockEventImportance, StockFearGreed, StockFearGreedTarget, StockSentiment, StockPeriod, StockQuote, StockRestAccess, StockVote, StockVoteHistoryDay } from '~/composables/stock/api/useStockApi.types';
 
 /**
@@ -92,6 +93,21 @@ export default class UtilStock {
     /** 경제 일정 전체(달력 타임라인) 화면 */
     static readonly EVENTS_PATH = '/stock/events';
     /** 경제 일정 중요도 칩 색 — 높음 = 빨강 옅은 칩 · 보통 = 주 색상 옅은 칩 · 휴장 = 회색(늘 글자와 함께) */
+    /** 채팅 인용 카드 색(왼쪽 줄 · 출처 글자) — 인용 `tone`(뱃지 색), 없으면 주 색 */
+    static quoteTone(tone: string | null | undefined): { bar: string; text: string } {
+        switch (tone) {
+            case 'RED':
+                return { bar: 'border-l-red-500', text: 'text-red-600 dark:text-red-400' };
+            case 'AMBER':
+                return { bar: 'border-l-amber-500', text: 'text-amber-700 dark:text-amber-300' };
+            case 'BLUE':
+                return { bar: 'border-l-blue-500', text: 'text-blue-600 dark:text-blue-400' };
+            case 'GRAY':
+                return { bar: 'border-l-surface-400 dark:border-l-surface-500', text: 'text-muted-color' };
+            default:
+                return { bar: 'border-l-primary', text: 'text-primary' };
+        }
+    }
     static readonly EVENT_CHIP: Readonly<Record<StockEventImportance, string>> = {
         HIGH: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200',
         NORMAL: 'bg-primary/10 text-primary',
@@ -116,6 +132,13 @@ export default class UtilStock {
     static readonly POPULAR_SIZE = 10;
     /** 공시 소식 · 정보 글 줄 수 — lg 이상 두 카드는 이 줄 수에 맞춘 높이로 고정한다 */
     static readonly FEED_SIZE = 6;
+    /** 속보 가젯(라이브 뉴스) — 뉴스 게시판 slug · 속보 태그 · 받는 줄 수(게시판 첫 쪽 안) · 다시 받는 간격 */
+    static readonly NEWS_SLUG = 'news';
+    /** 최신글 카드 줄 수 — 라이브 뉴스 옆(lg 이상 26.5rem)에 맞춘다 */
+    static readonly INFO_SIZE = 9;
+    static readonly BREAKING_TAG = '속보';
+    static readonly BREAKING_SIZE = 20;
+    static readonly BREAKING_POLL_MS = 60_000;
     /** 투표 카드 안 지난 결과 줄 수 */
     static readonly VOTE_HISTORY_PREVIEW = 5;
     /** 지난 결과 창 한 번에 받는 줄 수 — 일별 · 주별/월별(서버 최대 60 · 24) */
@@ -456,6 +479,24 @@ export default class UtilStock {
      * @param {StockBoardGroup[]} groups - 묶음.
      * @returns {Set<string>} 보일 항목 키.
      */
+    /**
+     * 이 게시판이 주식 메뉴 묶음(불장연구소 — 주소 `/stock` 으로 가는 그룹, 또는 `/stock` 항목이 든 그룹) 안에 있는가 — 글 보기의 「채팅에 인용」 단추를 보일지(사용자 2026-12-09).
+     * 메뉴는 운영자가 정하므로 게시판 목록을 따로 두지 않고 메뉴 트리에서 찾는다.
+     */
+    static inStockMenu(nodes: MenuNode[], boardSlug: string): boolean {
+        const target = `/boards/${boardSlug}`;
+        const has = (list: MenuNode[], pred: (n: MenuNode) => boolean): boolean => list.some((n) => pred(n) || (n.kind === 'GROUP' && has(n.children, pred)));
+        const stockPath = (p: string | null | undefined) => !!p && (p === UtilStock.PATH || p.startsWith(`${UtilStock.PATH}?`));
+        const visit = (list: MenuNode[]): boolean =>
+            list.some((n) => {
+                if (n.kind !== 'GROUP') return false;
+                const stockGroup = stockPath(n.path) || n.children.some((c) => c.kind === 'ITEM' && stockPath(c.path));
+                if (stockGroup && has(n.children, (c) => c.kind === 'ITEM' && (c.path === target || c.path.startsWith(`${target}?`)))) return true;
+                return visit(n.children);
+            });
+        return visit(nodes);
+    }
+
     static mobileKeep(groups: StockBoardGroup[]): Set<string> {
         const by = (key: StockBoardGroup['key']) => groups.find((g) => g.key === key);
         const kr = by('ESTIMATE');
