@@ -82,7 +82,9 @@ public final class BoardFields {
     public static final String NEWS_SLUG = "news";
     /** 영상·짤 게시판 slug(홈 갤러리 가젯 기본 대상 · AI 기자 유튜브 소재 글 — ai-news-reporter-contract 「유튜브 영상 글」, 2026-11-24) */
     public static final String VIDEO_SLUG = "video";
-    public static final List<String> LAYOUTS = List.of("LIST", "CARD", "GALLERY");
+    /** 뉴스형 목록 — [말머리·시각] → 제목 → 한 줄 요약 → [원문 보기 · 링크 복사 · 댓글] 카드(news-board-contract, shared V316) */
+    public static final String LAYOUT_NEWS = "NEWS";
+    public static final List<String> LAYOUTS = List.of("LIST", "CARD", "GALLERY", LAYOUT_NEWS);
     public static final List<String> COLORS = List.of("BLUE", "TEAL", "AMBER", "PURPLE", "GREEN", "ORANGE", "SLATE", "RED", "PINK", "INDIGO", "SKY", "BROWN", "EMERALD"); // EMERALD — shared V186(사용자 2026-11-11)
     public static final List<String> WRITE_LOCKS = List.of("POST", "POST_COMMENT");
     /** 공통 말머리 4개(표시 순서) */

@@ -38,7 +38,30 @@
                 <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-color">
                     <span>{{ t('aiMember.newsSourceUnused', { n: list.unusedItems }) }}</span>
                     <span>{{ t('aiMember.newsBatchHint', { name: t('aiMember.newsBatchName') }) }}</span>
+                    <span>{{ t('aiMember.newsBreakingBatchHint', { name: t('aiMember.newsBreakingBatchName') }) }}</span>
                 </p>
+
+                <!-- 속보 계정(V315 — ai-news-reporter-contract 「속보」): 속보 RSS 항목을 이 AI 계정이 속보 글로 올린다. 고르면 바로 저장 -->
+                <div class="flex flex-col gap-2 rounded-lg border border-(--line) px-3 py-2.5">
+                    <LabeledField :label="t('aiMember.newsBreakingLabel')" :help="t('aiMember.newsBreakingHelp')" :error="breakingError">
+                        <template #default="{ id, describedBy, invalid }">
+                            <Select
+                                :model-value="list.breakingMemberId"
+                                :input-id="id"
+                                :options="breakingOptions"
+                                option-label="label"
+                                option-value="value"
+                                class="w-full max-w-sm"
+                                :invalid="invalid"
+                                :aria-describedby="describedBy"
+                                :disabled="!canManage || savingBreaking"
+                                :loading="savingBreaking"
+                                data-testid="ai-news-breaking-member"
+                                @update:model-value="saveBreaking"
+                            />
+                        </template>
+                    </LabeledField>
+                </div>
 
                 <!-- 관심 키워드(V230) — RSS·유튜브 항목은 제목·요약에 하나라도 들어간 것만 모은다. 쉼표로 나눠 적고 따로 저장한다(출처 줄과 따로 바로 반영) -->
                 <form class="flex flex-col gap-2 rounded-lg border border-(--line) px-3 py-2.5" novalidate @submit.prevent="saveKeywords">
@@ -91,7 +114,7 @@
                     </Column>
                     <Column :header="t('aiMember.newsSourceCol.kind')" style="width: 8rem">
                         <template #body="{ data }">
-                            <Tag :value="t(`aiMember.newsSourceKind.${data.kind}`)" :severity="data.kind === 'RSS' ? 'info' : data.kind === 'YOUTUBE' ? 'danger' : 'secondary'" class="ai-news-tag text-[11px]!" />
+                            <Tag :value="t(`aiMember.newsSourceKind.${data.kind}`)" :severity="data.kind === 'RSS' ? 'info' : data.kind === 'YOUTUBE' ? 'danger' : data.kind === 'BREAKING' ? 'warn' : 'secondary'" class="ai-news-tag text-[11px]!" />
                         </template>
                     </Column>
                     <Column :header="t('aiMember.newsSourceCol.name')" style="min-width: 8rem">
@@ -232,6 +255,30 @@ const editingName = ref('');
 const form = ref<AiNewsSourceSaveRequest>(blankForm());
 const fieldErrors = ref<Record<string, string>>({});
 const formError = ref('');
+
+/* ── 속보 계정(V315) ── */
+const savingBreaking = ref(false);
+const breakingError = ref('');
+/** 「쓰지 않음」 + 후보 계정(꺼진 계정은 이름 뒤에 표시) */
+const breakingOptions = computed(() => [
+    { value: null as string | null, label: t('aiMember.newsBreakingNone') },
+    ...(list.value?.breakingAccounts ?? []).map((a) => ({ value: a.id as string | null, label: a.enabled ? a.nickname : `${a.nickname} (${t('aiMember.newsBreakingOff')})` })),
+]);
+
+async function saveBreaking(value: string | null): Promise<void> {
+    if (savingBreaking.value || value === (list.value?.breakingMemberId ?? null)) return;
+    savingBreaking.value = true;
+    breakingError.value = '';
+    try {
+        list.value = await api.saveNewsBreakingMember({ aiMemberId: value });
+        toast.success(t('aiMember.newsBreakingSaved'));
+    } catch (e) {
+        const error = errorOf(e);
+        breakingError.value = error.fields?.aiMemberId ?? UtilAiMemberMessages.error(t, error);
+    } finally {
+        savingBreaking.value = false;
+    }
+}
 
 /** 관심 키워드 입력(쉼표로 나눔) — 불러오거나 저장하면 서버 값으로 다시 맞춘다 */
 const keywordsText = ref('');

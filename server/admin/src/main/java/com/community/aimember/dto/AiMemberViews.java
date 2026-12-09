@@ -206,9 +206,15 @@ public final class AiMemberViews {
 
     /**
      * 뉴스 출처 목록 — {@code kinds} 고를 수 있는 종류 · {@code unusedItems} 아직 안 쓴 수집 항목 수(7일 보관) · {@code batchKey} 수집 배치 키(배치 화면에서 주기·켜기) ·
-     * {@code keywords} 관심 키워드(V230 — RSS·YOUTUBE 항목은 제목·요약에 하나라도 들어간 것만 모은다, 비면 거르지 않음)
+     * {@code keywords} 관심 키워드(V230 — RSS·YOUTUBE 항목은 제목·요약에 하나라도 들어간 것만 모은다, 비면 거르지 않음) ·
+     * {@code breakingBatchKey} 속보 수집 배치 키(V315) · {@code breakingMemberId} 속보 글을 쓰는 AI 계정(null = 끔) · {@code breakingAccounts} 고를 수 있는 AI 계정(상담사·동물 소리 제외)
      */
-    public record NewsSourceList(List<NewsSource> items, List<String> kinds, NewsSourceLimits limits, long unusedItems, String batchKey, List<String> keywords) {
+    public record NewsSourceList(List<NewsSource> items, List<String> kinds, NewsSourceLimits limits, long unusedItems, String batchKey, List<String> keywords,
+                                 String breakingBatchKey, String breakingMemberId, List<NewsBreakingAccount> breakingAccounts) {
+    }
+
+    /** 속보 계정 후보 — AI 계정 ID · 닉네임 · 켜짐 */
+    public record NewsBreakingAccount(String id, String nickname, boolean enabled) {
     }
 
     /** 「지금 수집」 결과 — {@code busy} 다른 곳(배치)에서 수집 중이라 건너뛰었다. {@code list} 수집 뒤 목록 */

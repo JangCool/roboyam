@@ -28,6 +28,14 @@ export default {
     newMark: '새 글',
     hiddenPost: '신고로 숨겨진 글이에요',
     hiddenPostStaff: '운영자가 숨긴 글이에요',
+    /** 뉴스형 목록(news-board-contract) */
+    newsOriginal: '원문 보기',
+    newsRead: '글 보기',
+    newsCopyLink: '링크 복사',
+    newsComments: '댓글 {n}개 보기',
+    newsCommentsLoading: '댓글을 불러오는 중이에요',
+    newsCommentsRetry: '다시 시도',
+    newsCommentsEmpty: '아직 댓글이 없어요',
     viewsShort: '조회 {n}',
     likesShort: '추천 {n}',
     /** 칩 위치 「제목 위」 윗줄 — 말머리가 없는 글의 흐린 자리 칩(post-chip-position-contract) */

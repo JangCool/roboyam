@@ -49,6 +49,10 @@ public final class AiMemberRequests {
     public record NewsKeywordsSave(List<String> keywords) {
     }
 
+    /** 속보 계정 저장(V315) — AI 계정 ID, null·빈 글자 = 속보 글 끔 */
+    public record NewsBreakingMemberSave(String aiMemberId) {
+    }
+
     public record Enabled(Boolean enabled) {
     }
 

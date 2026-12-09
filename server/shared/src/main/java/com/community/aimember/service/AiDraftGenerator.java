@@ -99,8 +99,6 @@ public class AiDraftGenerator {
     static final double COMMENT_CHANCE = 0.5;
     /** 뉴스 글 태그가 하나도 남지 않았다(태그를 쓰는 게시판) — 번들 {@code aiMember.fail.NO_TAGS} */
     static final String NO_TAGS = "NO_TAGS";
-    /** 뉴스 글 본문(모델이 쓴 부분)의 최소 한도 — 꼬리가 아주 길어도 이만큼은 둔다 */
-    static final int NEWS_BODY_MIN = 600;
 
     private final AiMemberProfileRepository accounts;
     private final AiMemberSettingsRepository settings;
@@ -658,10 +656,9 @@ public class AiDraftGenerator {
         List<PostSource> sources = newsSources(board, m, memberLink);
         boolean tailInBody = sources.isEmpty();
         String reference = m.collected() ? null : AiPrompts.newsReference(m.title(), memberLink);
-        String longest = !tailInBody ? AiPrompts.INVEST_NOTICE
-                : m.collected() ? AiPrompts.newsTail(m.sourceName(), m.link(), true) : reference + "\n" + AiPrompts.INVEST_NOTICE;
-        int bodyMax = Math.max(NEWS_BODY_MIN, Math.min(AiPrompts.NEWS_BODY_MAX, AiPrompts.POST_BODY_MAX - longest.length() - 2));
-        AiPrompts.NewsAnswer answer = AiPrompts.splitNews(result.text(), config, bodyMax);
+        // 본문은 한 줄 요약(사용자 2026-12-09) — 줄바꿈을 합치고 NEWS_LINE_MAX 자에서 자른다. 꼬리(출처·투자 안내)는 그 뒤에 붙는다
+        AiPrompts.NewsAnswer split = AiPrompts.splitNews(result.text(), config, AiPrompts.NEWS_LINE_MAX);
+        AiPrompts.NewsAnswer answer = new AiPrompts.NewsAnswer(split.title(), split.prefix(), split.tags(), split.body().replaceAll("\\s*\\R+\\s*", " ").strip());
         if (answer.body().isBlank() || answer.title().isBlank()) {
             save(AiDraftEntity.failed(id, a.getId(), task.target(), a.getProvider(), a.getModel(), result.inputTokens(), result.outputTokens(), AiLlmException.EMPTY, now()));
             return;

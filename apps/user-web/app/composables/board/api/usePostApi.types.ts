@@ -221,6 +221,18 @@ export interface PostGroupInfo extends PostGroupRef {
 }
 
 /** 목록 한 줄 */
+/** 뉴스형 게시판 목록 한 줄의 덧붙임 칸(news-board-contract) */
+export interface PostNewsCard {
+    /** 한 줄 요약 — 본문 첫 문장(최대 140자). 본문 글자가 없으면 null */
+    summary: string | null;
+    /** 원문 출처 이름(글의 출처 칸 첫 줄) — 없으면 null(화면이 원문 주소의 도메인) */
+    sourceName: string | null;
+    /** 원문 주소 — 없으면 null(「원문 보기」 대신 「글 보기」) */
+    sourceUrl: string | null;
+    /** 글 태그(앞 4개) */
+    tags: string[];
+}
+
 export interface PostRow {
     id: string;
     prefix: PostPrefixRef | null;
@@ -267,6 +279,8 @@ export interface PostRow {
     debate?: PostFeedDebate | null;
     /** 구입 경로(trial-group-contract — 목록 칩 체험단·직접 구매·협찬). 구입 경로를 받지 않는 게시판·옛 응답은 null·없음 */
     purchaseSource?: PurchaseSource | null;
+    /** 뉴스형 게시판(layout NEWS) 목록의 줄이면 한 줄 요약·원문 주소·태그 — 그 밖 게시판·숨긴 글·읽을 수 없는 비밀글·섞인 목록은 없다(news-board-contract) */
+    news?: PostNewsCard | null;
     /** 구매 인증 승인 — 「구매 인증」 칩(직접 구매 칩 대신). 옛 응답은 없음 */
     purchaseProofApproved?: boolean;
     /** AI 연애상담소 상태(「AI 상담소」 말머리 글만 — 칩 채택 · AI 답변 n · 답변 기다리는 중, ai-love-counsel-contract). 게시판 글 목록만 준다(섞인 목록·프로필·숨긴 글·그 밖·옛 응답은 null·없음) */

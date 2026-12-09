@@ -239,6 +239,14 @@ public class AiMemberAdminController {
         return noStore(newsSources.saveKeywords(actor, body));
     }
 
+    /** 속보 계정 저장(V315 — 속보 글을 쓰는 AI 계정, 빈 값 = 끔). 400 {@code VALIDATION}(aiMemberId) */
+    @RequirePermission(Permission.AI_MEMBER_MANAGE)
+    @PutMapping("/news-sources/breaking-member")
+    public ResponseEntity<ApiResponse<AiMemberViews.NewsSourceList>> saveNewsBreakingMember(@RequestBody(required = false) AiMemberRequests.NewsBreakingMemberSave body,
+                                                                                            AdminActor actor) {
+        return noStore(newsSources.saveBreakingMember(actor, body));
+    }
+
     /** 「지금 수집」 — 켜진 출처를 모두 받는다(배치 ai-news-collect 와 같은 서비스, 돌고 있으면 busy) */
     @RequirePermission(Permission.AI_MEMBER_MANAGE)
     @PostMapping("/news-sources/collect")

@@ -36,7 +36,7 @@ public class AiNewsCollectJob implements BatchJob {
     @Override
     public BatchResult run(BatchContext context) {
         BatchStep step = context.step(BatchStepDefinition.MAIN);
-        AiNewsCollector.Result r = collector.collectAll();
+        AiNewsCollector.Result r = collector.collectArticles(); // 속보 출처는 ai-news-breaking 배치가 받는다(V315)
         if (r.busy()) {
             step.record(0, 0, 0);
             return BatchResult.of(new MessageRef("batch.result.aiNewsCollect.busy"));

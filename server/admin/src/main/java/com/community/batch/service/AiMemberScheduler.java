@@ -1,6 +1,7 @@
 package com.community.batch.service;
 
 import com.community.aimember.service.AiDraftGenerator;
+import com.community.aimember.service.AiNewsBreakingWriter;
 import com.community.aimember.service.AiDraftPublisher;
 import com.community.aimember.service.AiMemberProperties;
 import com.community.batch.config.BatchProperties;
@@ -19,7 +20,7 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li>{@code irobit.batch.enabled=false} 인 서버, 또는 {@code irobit.ai-member.runner-enabled=false}(환경 변수 {@code IROBIT_AI_MEMBER_RUNNER})인 서버는 돌지 않는다.</li>
- *   <li>한 바퀴({@code irobit.ai-member.poll-millis}, 기본 1분): ① 승인 줄 등록 ② AI 연애상담소({@link CounselRunner} — 판정·분류·상담사 답) ③ 할 일 생성.
+ *   <li>한 바퀴({@code irobit.ai-member.poll-millis}, 기본 1분): ① 승인 줄 등록 ② AI 연애상담소({@link CounselRunner} — 판정·분류·상담사 답) ③ 속보 글({@link AiNewsBreakingWriter} — V315) ④ 할 일 생성.
  *       전체 정지 중에는 모두 하지 않는다(각 부품이 본다).</li>
  *   <li>관리자 서버를 여러 대(배치를 켠 서버가 둘 이상) 띄워도 DB 어드바이저리 잠금({@link BatchLockService}, 키 {@value #LOCK_KEY})으로 한 바퀴는 한 곳에서만 돈다
  *       (잡지 못한 서버는 그 바퀴를 건너뛴다).</li>
@@ -41,10 +42,12 @@ public class AiMemberScheduler {
     private final AiDraftGenerator generator;
     private final WorkerHeartbeats heartbeats;
     private final CounselRunner counsel;
+    private final AiNewsBreakingWriter breaking;
 
     public AiMemberScheduler(BatchProperties batch, AiMemberProperties properties, BatchLockService locks, AiDraftPublisher publisher, AiDraftGenerator generator,
-                             WorkerHeartbeats heartbeats, CounselRunner counsel) {
+                             WorkerHeartbeats heartbeats, CounselRunner counsel, AiNewsBreakingWriter breaking) {
         this.counsel = counsel;
+        this.breaking = breaking;
         this.batch = batch;
         this.properties = properties;
         this.locks = locks;
@@ -66,10 +69,12 @@ public class AiMemberScheduler {
             int published = publisher.publishApproved();
             // AI 연애상담소(ai-love-counsel-contract) — 보통 AI 회원 차례 앞에: 새 사연 판정 · AI 분류 · 상담사 답(시간대·하루 호출 상한과 상관없이 — 목표 10분 안)
             int counseled = counsel.runOnce();
+            // 속보(ai-news-reporter-contract 「속보」) — 보통 차례보다 먼저(늦으면 속보가 아니다). 바퀴마다 최대 2건
+            int breakingNews = breaking.runOnce();
             int generated = generator.runOnce();
-            int handled = published + counseled + generated;
+            int handled = published + counseled + breakingNews + generated;
             if (handled > 0) {
-                log.info("AI 회원 실행기 한 바퀴 published={} counsel={} generated={}", published, counseled, generated);
+                log.info("AI 회원 실행기 한 바퀴 published={} counsel={} breaking={} generated={}", published, counseled, breakingNews, generated);
             }
             heartbeats.success(LOCK_KEY, handled);
             return handled;
