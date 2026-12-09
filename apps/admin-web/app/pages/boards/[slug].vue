@@ -517,6 +517,15 @@
                             </template>
                         </LabeledField>
 
+                        <!-- 글쓰기 안내문 자리(`writeGuideInBody`, V318) — 켜면 새 글 빈 본문의 안내 글자로(본문을 누르면 사라짐), 끄면 글쓰기 화면 맨 위 상자 -->
+                        <div class="flex items-start gap-2 md:col-span-2">
+                            <ToggleSwitch v-model="form.writeGuideInBody" :input-id="`${idBase}-guide-body`" :disabled="!canSettings || saving" class="shrink-0" data-testid="board-guide-in-body" />
+                            <label :for="`${idBase}-guide-body`" class="flex flex-col gap-0.5">
+                                <span class="text-sm">{{ t('board.field.writeGuideInBody') }}</span>
+                                <span class="text-xs text-muted-color">{{ t('board.fieldHelp.writeGuideInBody') }}</span>
+                            </label>
+                        </div>
+
                         <!-- 글 양식 목록(`writeTemplates`): 이름 + 평문 본문, 최대 8. 맨 위 양식이 새 글 본문에 미리 채워진다, 나머지는 글쓰기의 「양식」 단추로 고른다 -->
                         <div class="flex flex-col gap-2 md:col-span-2" data-testid="board-write-templates">
                             <div class="flex flex-wrap items-center gap-2">

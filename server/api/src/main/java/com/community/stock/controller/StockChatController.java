@@ -2,6 +2,7 @@ package com.community.stock.controller;
 
 import com.community.auth.dto.AuthUser;
 import com.community.stock.dto.request.StockChatSendRequest;
+import com.community.stock.dto.response.StockChatMessageView;
 import com.community.stock.dto.response.StockChatPageView;
 import com.community.stock.dto.response.StockChatSentView;
 import com.community.stock.dto.response.StockChatStockOptionsView;
@@ -12,6 +13,8 @@ import com.community.stock.service.StockChatImageService;
 import com.community.stock.service.StockChatRules;
 import com.community.stock.service.StockChatService;
 import com.community.stock.service.StockChatStockService;
+import com.community.zconfiguration.exception.ValidationException;
+import com.community.zconfiguration.message.MessageRef;
 import com.community.zconfiguration.response.ApiResponse;
 import com.community.zconfiguration.web.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
@@ -98,6 +101,12 @@ public class StockChatController {
     @GetMapping("/stocks")
     public ResponseEntity<ApiResponse<StockChatStockOptionsView>> stocks(@RequestParam(required = false) String q) {
         return noStore(stocks.search(q));
+    }
+
+    /** 「채팅에 인용」 미리 보기 — {@code ref} = {@code post:글ID} · {@code dart:접수번호}. 볼 수 없거나 없으면 400 {@code fields.quote} */
+    @GetMapping("/quote")
+    public ResponseEntity<ApiResponse<StockChatMessageView.Quote>> quote(@RequestParam(required = false) String ref) {
+        return noStore(chat.quote(ref).orElseThrow(() -> ValidationException.of("quote", new MessageRef("stock.chat.quote.invalid"))));
     }
 
     @PostMapping(path = "/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -106,7 +106,17 @@ public class StockChatViews {
                 : new StockChatMessageView.Image(storage.publicUrl(r.imageKey()), r.imageWidth() == null ? 0 : r.imageWidth(), r.imageHeight() == null ? 0 : r.imageHeight());
         return new StockChatMessageView(Long.toString(r.id()), member ? Objects.requireNonNullElse(r.nickname(), "") : "", member ? Objects.requireNonNullElse(r.level(), 1) : null,
                 member ? null : r.guestCode(), r.stockKey() == null ? null : stocks.get(r.stockKey()), r.hidden() ? "" : r.html(), r.hidden() ? "" : r.text(), image,
-                r.createdAt(), mine(r.authorId(), r.guestId(), viewerId, viewerGuestId), r.hidden());
+                r.createdAt(), mine(r.authorId(), r.guestId(), viewerId, viewerGuestId), r.hidden(), quote(r));
+    }
+
+    /** 인용 — 가린 줄은 없다 */
+    public static StockChatMessageView.Quote quote(MessageRow r) {
+        return r.hidden() || r.quote() == null ? null : of(r.quote());
+    }
+
+    /** 저장소 인용 → 화면 모양 */
+    public static StockChatMessageView.Quote of(com.community.stock.repository.master.StockChatStore.Quote q) {
+        return new StockChatMessageView.Quote(q.kind(), q.ref(), q.title(), q.source(), q.url(), q.tone());
     }
 
     /** 받는 사람이 보낸 것인가 — 회원은 회원 ID, 비회원은 브라우저 ID */

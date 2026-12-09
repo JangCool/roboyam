@@ -1,4 +1,4 @@
-import type { StockChat, StockChatEvent, StockChatMessage, StockChatSendRequest, StockChatSettings, StockChatStock } from '~/composables/stock/api/useStockApi.types';
+import type { StockChat, StockChatEvent, StockChatMessage, StockChatQuote, StockChatSendRequest, StockChatSettings, StockChatStock } from '~/composables/stock/api/useStockApi.types';
 import type { StockChatAttachment, StockChatConnection, StockChatLine } from '~/composables/stock/useStockChat.types';
 import { ApiError } from '~/composables/common/useApiClient';
 import UtilBoardMessages from '~/utils/util-board-messages';
@@ -91,6 +91,10 @@ export function useStockChat() {
     const notice = ref('');
     /** 입력 줄 위에 붙은 이미지 */
     const attachment = ref<StockChatAttachment | null>(null);
+    /** 입력 줄 위에 붙은 인용(「채팅에 인용」 — 글 · 공시 하나). 보내면 비운다 */
+    const quote = ref<StockChatQuote | null>(null);
+    /** 붙인 인용의 참조 글자 그대로(`post:…` · `event:…` · `night` …) — 보낼 때 이것을 서버에 다시 준다(인용의 `ref` 칸은 종류마다 꼴이 달라 되만들 수 없다) */
+    let quoteRef: string | null = null;
     /** 비회원 자동입력 방지 통과 끝 시각(ms) */
     const guestVerifiedUntil = ref(0);
     /** 비회원 브라우저 ID(localStorage) */
@@ -374,7 +378,8 @@ export function useStockChat() {
             return false;
         }
         const image = att?.state === 'ready' ? att.image : null;
-        if (!text && !image) return false;
+        const q = quote.value;
+        if (!text && !image && !q) return false;
         if (UtilStockChat.length(text) > UtilStock.CHAT_MAX) {
             showNotice(t('stock.chatTooLong', { max: UtilStock.CHAT_MAX }));
             return false;
@@ -395,6 +400,7 @@ export function useStockChat() {
             imageId: image?.id ?? null,
             guestId: me ? null : guestId.value,
             captchaToken: askCaptcha ? captchaToken : null,
+            quote: q ? quoteRef : null,
         };
         localSeq++;
         const localId = `local-${localSeq}`;
@@ -410,6 +416,7 @@ export function useStockChat() {
             createdAt: new Date().toISOString(),
             mine: true,
             hidden: false,
+            quote: q,
             state: 'sending',
         };
         messages.value = [...messages.value, line];
@@ -418,6 +425,7 @@ export function useStockChat() {
             URL.revokeObjectURL(att.previewUrl);
             attachment.value = null;
         }
+        quote.value = null;
         void deliver(localId);
         return true;
     }
@@ -492,6 +500,30 @@ export function useStockChat() {
         }
     }
 
+    /**
+     * 「채팅에 인용」 — 참조(`post:글ID` · `dart:접수번호`)를 서버에서 확인해 입력 줄 위에 붙인다. 못 찾으면 안내만.
+     * @param {string} ref - 인용 참조.
+     * @returns {Promise<boolean>} 붙였는가.
+     */
+    async function attachQuote(ref: string): Promise<boolean> {
+        try {
+            const q = await api.chatQuote(ref);
+            if (!alive) return false;
+            quote.value = q;
+            quoteRef = ref.trim();
+            return true;
+        } catch (e) {
+            if (alive) showNotice(UtilBoardMessages.of(t, e));
+            return false;
+        }
+    }
+
+    /** 인용 빼기 */
+    function removeQuote(): void {
+        quote.value = null;
+        quoteRef = null;
+    }
+
     /** 붙인 이미지 빼기(올리는 중이면 그 결과도 버린다) */
     function removeImage(): void {
         attachSeq++;
@@ -524,6 +556,7 @@ export function useStockChat() {
         sending,
         notice,
         attachment,
+        quote,
         load,
         loadOlder,
         start,
@@ -532,6 +565,8 @@ export function useStockChat() {
         resend,
         attachImage,
         removeImage,
+        attachQuote,
+        removeQuote,
         showNotice,
     };
 }

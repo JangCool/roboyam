@@ -44,11 +44,14 @@
             <ul v-else class="m-0 list-none p-0" :class="[columnsClass, narrowXl ? 'stock-posts-narrow' : '']">
                 <li v-for="row in posts" :key="row.id" class="border-t border-hairline first:border-t-0" :class="secondRowClass">
                     <FoldedRow :reason="overrides.blockedOf(row.author.memberId, row.blocked)" kind="post" class="py-2 text-sm" hide-class="pb-2">
-                        <NuxtLink :to="`/posts/${row.id}`" class="group flex min-w-0 items-center gap-2 py-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" data-testid="stock-post-row">
+                        <div class="flex min-w-0 items-center gap-1">
+                        <NuxtLink :to="`/posts/${row.id}`" class="group flex min-w-0 flex-1 items-center gap-2 py-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" data-testid="stock-post-row">
                             <span v-if="showBoard && boardOf(row)" class="shrink-0 whitespace-nowrap text-xs text-muted-color" data-testid="stock-post-board">{{ boardOf(row) }}</span>
                             <span class="min-w-0 flex-1 group-hover:underline"><PostRowTitle :row="row" :new-post-hours="display.newPostHours" :show-prefix="showPrefix" chips truncate /></span>
                             <PostListDate v-if="showDate" :iso="row.createdAt" :mode="display.dateDisplay" class="shrink-0 text-xs tabular-nums text-muted-color" />
                         </NuxtLink>
+                        <StockChatQuoteButton small :label="row.title" @quote="emit('quote', `post:${row.id}`)" />
+                        </div>
                     </FoldedRow>
                 </li>
             </ul>
@@ -95,7 +98,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { icon: 'pi pi-list', errorMessage: '', testid: 'stock-posts', tabs: () => [], activeTab: '', tabsLabel: '', columns: 1, narrowXl: false, showPrefix: true, showDate: true, emptyTitle: '', showBoard: false, rows: 0 });
 
-const emit = defineEmits<{ retry: []; tab: [key: string] }>();
+const emit = defineEmits<{ retry: []; tab: [key: string]; quote: [ref: string] }>();
 
 const { t } = useI18n();
 const overrides = useBlockOverrides();

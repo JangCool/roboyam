@@ -377,6 +377,18 @@
 
                         <!-- 추천 · 링크 복사 · 신고 -->
                         <div class="flex flex-wrap items-center justify-center gap-2 py-3">
+                            <!-- 뉴스형 게시판의 글 — 추천 왼쪽에 「원문 보기」(첫 출처 주소, 목록 카드와 같은 단추 — 사용자 2026-12-09) -->
+                            <Button
+                                v-if="newsOriginalUrl"
+                                as="a"
+                                :href="newsOriginalUrl"
+                                target="_blank"
+                                rel="nofollow noopener noreferrer"
+                                icon="pi pi-external-link"
+                                :label="t('board.newsOriginal')"
+                                rounded
+                                data-testid="post-news-original"
+                            />
                             <Button
                                 type="button"
                                 :icon="post.liked ? 'pi pi-thumbs-up-fill' : 'pi pi-thumbs-up'"
@@ -390,6 +402,10 @@
                                 @click="onLike"
                             />
                             <Button type="button" icon="pi pi-link" :label="t('post.copyLink')" severity="secondary" variant="outlined" rounded @click="copyLink" />
+                            <!-- 불장연구소(주식 메뉴 묶음) 게시판의 글 — 주식 채팅 입력 줄에 이 글을 붙인다(사용자 2026-12-09 「야선지지처럼 채팅에 인용」) -->
+                            <Button v-if="quotable" type="button" :label="t('stock.chatQuoteToChat')" severity="secondary" variant="outlined" rounded data-testid="post-quote-chat" @click="quoteToChat">
+                                <template #icon><TablerIcon name="message-forward" class="size-4" /></template>
+                            </Button>
                             <Button v-if="board.reportEnabled && !post.mine" type="button" icon="pi pi-flag" :label="t('post.report')" severity="secondary" variant="text" rounded @click="openReport('POST', post.id)" />
                         </div>
 
@@ -622,6 +638,7 @@ import UtilRichBody from '#layers/rich-editor/utils/util-rich-body';
 import UtilRichEmoticon from '#layers/rich-editor/utils/util-rich-emoticon';
 import UtilRichJjal from '#layers/rich-editor/utils/util-rich-jjal';
 import UtilJjal from '~/utils/util-jjal';
+import UtilStock from '~/utils/util-stock';
 import UtilAd from '~/utils/util-ad';
 import UtilAdultBoard from '~/utils/util-adult-board';
 import UtilBlockMessages from '~/utils/util-block-messages';
@@ -680,6 +697,8 @@ const postTags = computed(() => UtilPostTag.list(post.value?.tags));
 /** 글 출처(shared V232) — 옛 응답이면 없음, http(s) 주소만(서버가 막지만 링크로 그리기 전에 한 번 더) */
 const postSources = computed(() => (post.value?.sources ?? []).filter((s) => UtilPostSource.urlOk(s.url)));
 const sourcesHeadingId = useId();
+/** 뉴스형 게시판(layout NEWS) 글의 원문 주소 — 첫 출처(목록 카드의 「원문 보기」와 같은 주소) */
+const newsOriginalUrl = computed(() => (board.value?.layout === 'NEWS' ? (postSources.value[0]?.url ?? null) : null));
 const postAi = computed(() => (post.value?.author.kind === 'MEMBER' ? (post.value.author.ai ?? null) : null));
 /** 읽을 수 없는 비밀글(`403 SECRET_POST` 의 extras `boardSlug` — 서버 후보) — [목록으로]가 갈 게시판. 없으면 뒤로 */
 const secretBoardSlug = ref<string | null>(null);
@@ -1373,6 +1392,19 @@ async function onLike(): Promise<void> {
     } finally {
         liking.value = false;
     }
+}
+
+/* ── 채팅에 인용 — 주식 메뉴 묶음의 게시판 글(공개 글만 — 서버가 다시 확인한다) ── */
+const { nodes: menuNodes, ensureLoaded: ensureMenu } = useMenu();
+void ensureMenu();
+const quotable = computed(() => {
+    const p = post.value;
+    return !!p && !p.group && !p.adult && UtilStock.inStockMenu(menuNodes.value, p.board.slug);
+});
+function quoteToChat(): void {
+    const p = post.value;
+    if (!p) return;
+    void navigateTo({ path: UtilStock.PATH, query: { tab: 'chat', quote: `post:${p.id}` } });
 }
 
 async function copyLink(): Promise<void> {

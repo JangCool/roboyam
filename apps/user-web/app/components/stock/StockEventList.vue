@@ -44,7 +44,7 @@
                     </li>
                     <li
                         class="flex items-center gap-2 rounded border-t border-hairline px-1.5 text-[0.8125rem] leading-5"
-                        :class="[rowClass, narrowXl ? 'xl:flex-wrap xl:content-center xl:gap-y-0.5' : '', isToday(e) ? 'bg-primary/5 font-semibold' : '', isPast(e) ? 'opacity-55' : '', folded && !keepIds.has(e.id) ? 'max-md:hidden' : '']"
+                        :class="[rowClass, narrowXl ? 'xl:flex-wrap xl:content-center xl:gap-y-1' : '', isToday(e) ? 'bg-primary/5 font-semibold' : '', isPast(e) ? 'opacity-55' : '', folded && !keepIds.has(e.id) ? 'max-md:hidden' : '']"
                         :data-upcoming="isPast(e) ? undefined : true"
                         :aria-current="isToday(e) ? 'date' : undefined"
                         data-testid="stock-event"
@@ -57,6 +57,7 @@
                         <span class="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-none" :class="CHIP[e.importance]">
                             <span class="chip-label">{{ t(`stock.importance.${e.importance}`) }}</span>
                         </span>
+                        <StockChatQuoteButton small :label="e.title" class="-my-0.5" @quote="emit('quote', `event:${e.id}`)" />
                     </li>
                 </template>
             </ul>
@@ -91,7 +92,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { errorMessage: '', narrowXl: false });
 
-const emit = defineEmits<{ retry: [] }>();
+const emit = defineEmits<{ retry: []; quote: [ref: string] }>();
 
 /** 몸통 높이의 기준 줄 수 — 넘으면 스크롤 */
 const ROWS = 7;
@@ -103,9 +104,9 @@ const time = useDisplayTime();
 const headingId = useId();
 
 /** 줄 높이 — 한 줄 2.25rem, 좁은 열(xl)의 두 줄은 2.75rem(테두리 포함) */
-const rowClass = computed(() => (props.narrowXl ? 'h-9 xl:h-11' : 'h-9'));
+const rowClass = computed(() => (props.narrowXl ? 'h-9 xl:h-[3.25rem]' : 'h-9'));
 /** 몸통 높이 = 줄 높이 × `ROWS`(7) — md 이상만(모바일은 줄 수만큼) */
-const bodyClass = computed(() => (props.narrowXl ? 'md:h-[15.75rem] xl:h-[19.25rem]' : 'md:h-[15.75rem]'));
+const bodyClass = computed(() => (props.narrowXl ? 'md:h-[15.75rem] xl:h-[20.5rem]' : 'md:h-[15.75rem]'));
 /** 모바일에서 접어 둔 채 보일 이번 주 일정 수 */
 const MOBILE_ROWS = 3;
 

@@ -47,7 +47,11 @@
                     <span v-if="vote.mine === c" class="sr-only">({{ t('stock.voteMine') }})</span>
                 </button>
             </div>
-            <p class="m-0 mt-2 text-[0.6875rem] text-muted-color" :class="compactLg ? (voted ? 'lg:sr-only' : 'lg:mt-1.5 lg:truncate') : ''" aria-live="polite">{{ voted ? t('stock.voteDone') : t('stock.voteHint') }}</p>
+            <!-- 안내 한 줄 + 오른쪽 끝 「채팅에 인용」(사용자 2026-12-09 「아래로」 — 오늘 투표 묶음의 아래 오른쪽) -->
+            <div class="mt-2 flex min-w-0 items-center gap-2" :class="compactLg ? 'lg:mt-1.5' : ''">
+                <p class="m-0 min-w-0 flex-1 text-[0.6875rem] text-muted-color" :class="compactLg ? (voted ? 'lg:sr-only' : 'lg:truncate') : ''" aria-live="polite">{{ voted ? t('stock.voteDone') : t('stock.voteHint') }}</p>
+                <StockChatQuoteButton small :label="vote.question" class="-my-1 ml-auto" data-testid="stock-vote-quote" @quote="emit('quote', `vote:${vote.id}`)" />
+            </div>
         </template>
 
         <!-- 지난 결과 — 투표를 못 불러와도 보인다 -->
@@ -112,7 +116,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { errorMessage: '', busy: false, compactLg: false, history: () => [], historyStatus: 'loading' });
 
-const emit = defineEmits<{ choose: [choice: StockVoteChoice]; retry: []; retryHistory: []; history: [] }>();
+const emit = defineEmits<{ choose: [choice: StockVoteChoice]; retry: []; retryHistory: []; history: []; quote: [ref: string] }>();
 
 const CHOICES: readonly StockVoteChoice[] = ['UP', 'DOWN'];
 

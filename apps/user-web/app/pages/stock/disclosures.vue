@@ -50,12 +50,12 @@
                 <div v-for="g in groups" :key="g.day" class="mt-3" data-testid="stock-disclosures-day">
                     <h2 class="m-0 border-b border-hairline pb-1.5 text-[0.8125rem] font-bold tabular-nums text-muted-color">{{ g.label }}</h2>
                     <ul class="m-0 list-none p-0">
-                        <li v-for="d in g.items" :key="d.rcpNo" class="border-t border-hairline first:border-t-0">
+                        <li v-for="d in g.items" :key="d.rcpNo" class="flex items-center gap-1 border-t border-hairline first:border-t-0">
                             <a
                                 :href="UtilStock.dartUrl(d.rcpNo)"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="group flex min-w-0 items-center gap-2.5 py-2.5 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary max-sm:flex-wrap max-sm:gap-y-1"
+                                class="group flex min-w-0 flex-1 items-center gap-2.5 py-2.5 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary max-sm:flex-wrap max-sm:gap-y-1"
                                 data-testid="stock-disclosure"
                             >
                                 <span class="w-11 shrink-0 tabular-nums text-muted-color">{{ time.clock(d.at) }}</span>
@@ -65,6 +65,17 @@
                                 <i class="pi pi-external-link shrink-0 text-[0.625rem] text-muted-color max-sm:hidden" aria-hidden="true" />
                                 <span class="sr-only">{{ t('stock.newTab') }}</span>
                             </a>
+                            <!-- 채팅에 인용(사용자 2026-12-09) — 주식 채팅 입력 줄에 이 공시를 붙인다 -->
+                            <button
+                                type="button"
+                                class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-muted-color hover:bg-surface-100 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-surface-800"
+                                :aria-label="`${t('stock.chatQuoteToChat')} — ${d.corpName} ${d.title}`"
+                                :title="t('stock.chatQuoteToChat')"
+                                data-testid="stock-disclosure-quote"
+                                @click="quoteToChat(d.rcpNo)"
+                            >
+                                <i class="pi pi-comments text-xs" aria-hidden="true" />
+                            </button>
                         </li>
                     </ul>
                 </div>
@@ -97,6 +108,11 @@ const api = useStockApi();
 const displayTime = useDisplayTime();
 const time = computed(() => displayTime.value);
 const headingId = useId();
+
+/** 채팅에 인용 — 주식 페이지 채팅(모바일은 전체 화면)으로 가서 입력 줄에 붙인다 */
+function quoteToChat(rcpNo: string): void {
+    void navigateTo({ path: UtilStock.PATH, query: { tab: 'chat', quote: `dart:${rcpNo}` } });
+}
 
 /** 주소의 `?kind=` — 알 수 없는 값이면 전체 */
 const kind = computed<StockDisclosureKind | null>(() => {

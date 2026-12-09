@@ -346,6 +346,8 @@ export interface BoardDetail extends BoardView {
     introText: string | null;
     /** 글쓰기 안내문 — 평문, null = 없음 */
     writeGuideText: string | null;
+    /** 글쓰기 안내문을 본문 빈 자리 안내 글자로(V318 — 새 글 빈 본문일 때만, 본문을 누르면 사라진다). 거짓이면 글쓰기 화면 맨 위 상자 */
+    writeGuideInBody: boolean;
     /** 글 양식(V153) — 호환용(= `writeTemplates[0].content`), null = 없음. 정본은 `writeTemplates` */
     writeTemplate?: string | null;
     /** 글 양식 여러 개(최대 8, 순서 = 배열 순서 — 맨 위가 새 글 처음 본문), 없으면 빈 배열. 비어 있고 `writeTemplate` 만 있으면 그것 하나로 본다(옛 서버 — `UtilPost.writeTemplates`) */

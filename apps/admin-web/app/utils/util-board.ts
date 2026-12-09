@@ -149,6 +149,8 @@ export interface BoardDetailForm {
     writeLock: BoardWriteLock | null;
     introText: string;
     writeGuideText: string;
+    /** 글쓰기 안내문을 본문 빈칸에(V318) */
+    writeGuideInBody: boolean;
     /** 글 양식 여러 개(맨 위 = 새 글 기본, 최대 8 — write-templates-contract) */
     writeTemplates: BoardWriteTemplate[];
     /** 운영자 추천 태그(최대 10, 글 태그 규칙 `UtilTag`) */
@@ -790,6 +792,7 @@ export default class UtilBoard {
             writeLock: detail.writeLock,
             introText: detail.introText ?? '',
             writeGuideText: detail.writeGuideText ?? '',
+            writeGuideInBody: detail.writeGuideInBody === true,
             writeTemplates: detail.writeTemplates.map((x) => ({ key: x.key, name: x.name, content: x.content })),
             suggestedTags: [...detail.suggestedTags],
             // 서버가 아직 주지 않으면(새 칸을 서버보다 먼저 배포한 경우) 빈 목록
@@ -844,6 +847,7 @@ export default class UtilBoard {
             writeLock: form.writeLock,
             introText: UtilBoard.normalizeText(form.introText),
             writeGuideText: UtilBoard.normalizeText(form.writeGuideText),
+            writeGuideInBody: form.writeGuideInBody,
             // 글 양식 여러 개 — 배열이면 전체 교체(서버가 호환 칸 `writeTemplate` 을 첫 양식 본문으로 맞춘다), 그대로면 null
             writeTemplates: templatesSame ? null : writeTemplates,
             suggestedTags: tagsSame ? null : [...form.suggestedTags],
@@ -917,7 +921,7 @@ export default class UtilBoard {
             basic,
             write: policyDiff(['writeMin', 'commentMin', 'postEditor', 'imageUploadAllowed', 'postJjalAllowed', 'commentEditor', 'commentJjalAllowed', 'prefixRequired', 'tagRequired', 'sourcesEnabled', 'purchaseSourceMode', 'trialReviewsEnabled']) + diff(form.writeLock, base.writeLock) + diff(form.secretMode, base.secretMode) + diff(form.statusEnabled, base.statusEnabled),
             prefix,
-            guide: diff(form.introText, base.introText) + diff(form.writeGuideText, base.writeGuideText) + templates,
+            guide: diff(form.introText, base.introText) + diff(form.writeGuideText, base.writeGuideText) + diff(form.writeGuideInBody, base.writeGuideInBody) + templates,
             // inHome 은 화면에서 다루지 않는다(가젯 노출 금지가 대신한다) — 가젯 선택은 순서 없이 묶음으로 1칸
             exposure:
                 policyDiff(['listSize', 'pinnedMax', 'indexable', 'searchable']) + diff(UtilBoard.gadgetKey(form.gadgetExclusions), UtilBoard.gadgetKey(base.gadgetExclusions)) + diff(form.adsHidden, base.adsHidden),

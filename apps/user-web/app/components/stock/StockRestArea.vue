@@ -2,10 +2,11 @@
     <!--
         멘탈회복센터(stock-page-contract 「세션 정리 결정 — 1층·2층」, 사용자 2026-12-08) — 카드 하나에 층 둘. 「센터」 건물의 층으로 나눠 카드 제목과 겹치지 않게 한다.
         · 두 층 모두 홈 가젯 글 목록 모양(사용자 2026-12-08 「홈가젯 형식으로」) — 줄마다 왼쪽 작은 사진 · 제목 · 게시판 이름 · 날짜 …… 오른쪽 추천 수, 층마다 4줄.
-          카드 폭이 36rem 이상이면 두 층을 나란히(1층 왼쪽 · 2층 오른쪽 — 칸 폭 기준 `@container`), 좁으면 위아래.
+          두 층은 늘 위아래 행(1층 위 · 2층 아래 — 사용자 2026-12-09 「1층 2층 행으로 구분, 좌우 칼럼으로 나누지 말고」).
+          카드 안쪽 폭이 32rem 이상(칸 폭 기준 `@container` — 데스크톱)이면 층마다 썸네일 4칸(위 사진 · 아래 제목 두 줄 · 게시판 · 날짜 · 추천, 사용자 「섬네일 방식」), 좁으면(모바일) 줄 목록.
         · 1층 개미 응급실(설정 1층 게시판) — 최근 글(사진 없는 글은 빈 썸네일). 2층 현실도피 상영관(설정 2층 게시판) — 사진 있는 글만. 설정이 비었거나 글이 없으면 2층을 그리지 않는다.
         층마다 「더보기 ›」가 그 층 첫 게시판으로 간다(칸 위 게시판 이름표는 없다 — 층이 구분해 준다).
-        1층은 옅은 회색 바탕(음영)으로 2층과 나누고, 이름 옆에 「후방 주의」 뱃지(카드 제목 옆이 아니다).
+        1층은 옅은 회색 바탕(음영)으로 2층과 나누고, 이름 옆에 「전방/후방 주의」 뱃지(카드 제목 옆이 아니다 — 사용자 2026-12-09 「전방/후방 주의로 경고 뱃지 바꿔」).
         보기 조건(`access` — ALL·MEMBER·ADULT)은 카드 전체에 하나: 막히면(`lock`) 두 층을 함께 흐리게(blur) 덮고 닿지 못하게(`inert`) 한 뒤 가운데 자물쇠 + 안내 + 단추
         (비회원 「로그인하면 볼 수 있어요」 + [로그인] — 로그인 뒤 이 화면으로 · 인증 전 회원 「본인인증하면 볼 수 있어요」 + [본인인증] — `verify` 를 알리면 부르는 쪽이 본인인증 확인을 띄운다).
         감추는 것은 편의다 — 서버가 막는다(막힌 사람에게는 사진 주소를 비워 보낸다). 막혀서 주소만 빈 사진 글(`hasImage`)은 단색 면 + 사진 아이콘.
@@ -19,10 +20,10 @@
         </div>
 
         <div v-if="status === 'loading'" role="status" :aria-label="t('stock.restLoading')" class="@container">
-            <div class="grid gap-4 @xl:grid-cols-2">
-                <div v-for="floor in 2" :key="floor" class="flex flex-col" aria-hidden="true">
-                    <div v-for="n in ROWS" :key="n" class="flex items-center gap-3 py-2.5">
-                        <div class="aspect-[16/10] w-[4.5rem] shrink-0 animate-pulse rounded-md bg-surface-100 dark:bg-surface-800" />
+            <div class="grid gap-4">
+                <div v-for="floor in 2" :key="floor" class="grid @lg:grid-cols-4 @lg:gap-3" aria-hidden="true">
+                    <div v-for="n in ROWS" :key="n" class="flex items-center gap-3 py-2.5 @lg:flex-col @lg:items-stretch @lg:gap-2">
+                        <div class="aspect-[16/10] w-[4.5rem] shrink-0 animate-pulse rounded-md bg-surface-100 @lg:w-full dark:bg-surface-800" />
                         <div class="flex min-w-0 flex-1 flex-col gap-1.5">
                             <div class="h-4 w-3/4 animate-pulse rounded bg-surface-100 dark:bg-surface-800" />
                             <div class="h-3 w-1/3 animate-pulse rounded bg-surface-100 dark:bg-surface-800" />
@@ -34,12 +35,12 @@
         <ErrorState v-else-if="status === 'error' || !list" :title="t('stock.restLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
         <EmptyState v-else-if="floors.length === 0" :title="t('stock.restEmpty')" icon="pi pi-image" />
         <div v-else class="@container relative">
-            <div class="grid gap-4" :class="[floors.length > 1 ? '@xl:grid-cols-2' : '', locked ? 'pointer-events-none select-none blur-md' : '']" :inert="locked" :aria-hidden="locked ? 'true' : undefined" data-testid="stock-rest-floors">
+            <div class="grid gap-4" :class="locked ? 'pointer-events-none select-none blur-md' : ''" :inert="locked" :aria-hidden="locked ? 'true' : undefined" data-testid="stock-rest-floors">
                 <section
                     v-for="floor in floors"
                     :key="floor.no"
                     class="min-w-0"
-                    :class="floor.no === 1 ? '-mx-2 rounded-lg bg-surface-100/70 px-2 pb-1 pt-2 dark:bg-surface-800/60' : 'pt-2'"
+                    :class="floor.no === 1 ? '-mx-2 rounded-lg bg-surface-100/70 px-2 pb-1 pt-2 @lg:pb-3 dark:bg-surface-800/60' : 'pt-2'"
                     :aria-labelledby="`${headingId}-f${floor.no}`"
                     :data-testid="`stock-rest-floor${floor.no}`"
                 >
@@ -63,16 +64,20 @@
                         </NuxtLink>
                     </div>
                     <p v-if="floor.items.length === 0" class="m-0 py-6 text-center text-xs text-muted-color">{{ t('stock.restEmpty') }}</p>
-                    <ul v-else class="m-0 list-none p-0" data-testid="stock-rest-list">
-                        <li v-for="item in floor.items.slice(0, ROWS)" :key="item.id" class="border-b border-surface last:border-b-0">
-                            <NuxtLink :to="`/posts/${item.id}`" class="gadget-hover flex min-w-0 items-center gap-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" data-testid="stock-rest-item">
-                                <span class="relative block aspect-[16/10] w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-surface-200 dark:bg-surface-700">
+                    <ul v-else class="m-0 grid list-none p-0 @lg:grid-cols-4 @lg:gap-3" data-testid="stock-rest-list">
+                        <li v-for="item in floor.items.slice(0, ROWS)" :key="item.id" class="relative min-w-0 border-b border-surface last:border-b-0 @lg:border-b-0">
+                            <NuxtLink
+                                :to="`/posts/${item.id}`"
+                                class="gadget-hover flex min-w-0 items-center gap-3 py-2.5 pr-7 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary @lg:flex-col @lg:items-stretch @lg:gap-2 @lg:py-0 @lg:pr-0"
+                                data-testid="stock-rest-item"
+                            >
+                                <span class="relative block aspect-[16/10] w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-surface-200 @lg:w-full dark:bg-surface-700">
                                     <img v-if="item.imageUrl && !locked" :src="item.imageUrl" alt="" class="size-full object-cover" loading="lazy" decoding="async" />
                                     <i v-else-if="item.hasImage" class="pi pi-image absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-base text-surface-400 dark:text-surface-500" aria-hidden="true" />
                                     <EmptyThumb v-else class="absolute inset-0" data-testid="stock-rest-empty-thumb" />
                                 </span>
                                 <span class="flex min-w-0 flex-1 flex-col">
-                                    <span class="gadget-hover-title truncate text-[0.9375rem] font-bold leading-snug">{{ item.title }}</span>
+                                    <span class="gadget-hover-title truncate text-[0.9375rem] font-bold leading-snug @lg:line-clamp-2 @lg:whitespace-normal @lg:text-sm">{{ item.title }}</span>
                                     <span class="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-color">
                                         <span class="min-w-0 truncate font-semibold text-primary">{{ localizedName(item.boardName, item.boardNameEn) }}</span>
                                         <span aria-hidden="true">·</span>
@@ -83,6 +88,14 @@
                                     </span>
                                 </span>
                             </NuxtLink>
+                            <StockChatQuoteButton
+                                v-if="!locked"
+                                small
+                                :label="item.title"
+                                class="absolute bottom-2 right-0 @lg:bottom-auto @lg:right-1 @lg:top-1 @lg:bg-card/85 @lg:shadow-sm @lg:backdrop-blur-sm"
+                                data-testid="stock-rest-quote"
+                                @quote="emit('quote', `post:${item.id}`)"
+                            />
                         </li>
                     </ul>
                 </section>
@@ -114,7 +127,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { errorMessage: '', lock: 'NONE' });
 
-const emit = defineEmits<{ retry: []; verify: [] }>();
+const emit = defineEmits<{ retry: []; verify: []; quote: [ref: string] }>();
 
 const { t } = useI18n();
 const { localizedName } = useLocalizedName();

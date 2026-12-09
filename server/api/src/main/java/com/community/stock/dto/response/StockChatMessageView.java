@@ -14,15 +14,27 @@ import java.time.Instant;
  * @param image     붙은 이미지 — 없거나 가렸으면 null
  * @param mine      받는 사람이 보낸 것(회원 ID · 비회원 브라우저 ID 기준)
  * @param hidden    운영자가 가렸다
+ * @param quote     인용(글 · 공시 — 「채팅에 인용」) — 없거나 가렸으면 null
  */
 public record StockChatMessageView(String id, String nickname, Integer level, String guestCode, StockChatStockView stock, String html, String text, Image image,
-                                   Instant createdAt, boolean mine, boolean hidden) {
+                                   Instant createdAt, boolean mine, boolean hidden, Quote quote) {
 
     /** 붙은 이미지 — 서버가 올린 그림 주소와 크기 */
     public record Image(String url, int width, int height) {
     }
 
+    /**
+     * 인용 카드 — 보낼 때 서버가 확인해 적어 둔 값.
+     *
+     * @param kind   {@code POST} 글 · {@code DISCLOSURE} 공시
+     * @param ref    글 ID · 접수번호
+     * @param source 출처(게시판 이름 · 회사 이름)
+     * @param url    글 주소({@code /posts/{id}}) · DART 원문 주소
+     */
+    public record Quote(String kind, String ref, String title, String source, String url, String tone) {
+    }
+
     public StockChatMessageView withMine(boolean value) {
-        return value == mine ? this : new StockChatMessageView(id, nickname, level, guestCode, stock, html, text, image, createdAt, value, hidden);
+        return value == mine ? this : new StockChatMessageView(id, nickname, level, guestCode, stock, html, text, image, createdAt, value, hidden, quote);
     }
 }

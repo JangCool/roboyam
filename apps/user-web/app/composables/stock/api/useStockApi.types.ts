@@ -311,6 +311,24 @@ export interface StockChatImage {
     height: number;
 }
 
+/**
+ * 채팅 인용 카드(「채팅에 인용」 — 사용자 2026-12-09, 야선지지 뉴스처럼). 보낼 때 서버가 확인해 적어 둔 값이다.
+ * `GET /api/stock/chat/quote?ref=` 미리 보기도 같은 모양(`ref` = `post:글ID` · `dart:접수번호`, 볼 수 없으면 400 `fields.quote`).
+ */
+export interface StockChatQuote {
+    /** `POST` 글 · `DISCLOSURE` 공시 · `EVENT` 경제 일정 · `MARKET` 시세·지수(보낼 때 값) · `FEARGREED` 공포·탐욕 · `VOTE` 오늘의 투표 */
+    kind: 'POST' | 'DISCLOSURE' | 'EVENT' | 'MARKET' | 'FEARGREED' | 'VOTE';
+    /** 글 ID · 접수번호 */
+    ref: string;
+    title: string;
+    /** 출처 — 게시판 이름 · 회사 이름 */
+    source: string | null;
+    /** 글 주소(`/posts/{id}`) · DART 원문 주소 */
+    url: string;
+    /** 카드 색 — 대상의 뱃지 색(`RED` 속보·중요·오름·탐욕 · `AMBER` 말머리 · `BLUE` 내림·공포 · `GRAY` 공시·휴장·보합·중립). 없으면 기본 주 색(옛 메시지도) */
+    tone?: 'RED' | 'AMBER' | 'BLUE' | 'GRAY' | null;
+}
+
 /** 채팅 한 줄 */
 export interface StockChatMessage {
     id: string;
@@ -333,6 +351,8 @@ export interface StockChatMessage {
     mine: boolean;
     /** 운영자가 가렸다 — 내용·이미지는 비어 온다 */
     hidden: boolean;
+    /** 인용 카드(글 · 공시) — 없거나 가렸으면 null(목업 줄은 칸이 없을 수 있다) */
+    quote?: StockChatQuote | null;
 }
 
 /** 채팅 이미지 한도(관리자 설정 — 회원당 `windowMinutes` 분에 `count` 번) */
@@ -396,6 +416,8 @@ export interface StockChatSendRequest {
     guestId: string | null;
     /** 비회원 자동입력 방지 토큰 — 통과 시각이 지났을 때만(회원 · 통과 중이면 null) */
     captchaToken: string | null;
+    /** 인용 참조(`post:글ID` · `dart:접수번호`) — 없으면 null. 인용이 있으면 글이 비어도 보낼 수 있다(볼 수 없는 대상 400 `fields.quote`) */
+    quote: string | null;
 }
 
 /** `POST /api/stock/chat` 응답 — 보낸 메시지 + (비회원이면) 자동입력 방지 통과 끝 시각 */

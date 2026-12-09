@@ -59,9 +59,14 @@ public class StockChatStore extends IrobitRepositoryQDSL {
      *
      * @param nickname 회원 닉네임(비회원 · 프로필 없음이면 null)
      * @param imageKey 붙은 이미지의 저장소 키(없으면 null)
+     * @param quote    인용(shared V317 — 글 · 공시) — 없으면 null
      */
     public record MessageRow(long id, Long authorId, String guestId, String guestCode, String nickname, Integer level, String stockKey, String html, String text,
-                             String imageKey, Integer imageWidth, Integer imageHeight, boolean hidden, Instant createdAt) {
+                             String imageKey, Integer imageWidth, Integer imageHeight, boolean hidden, Instant createdAt, Quote quote) {
+    }
+
+    /** 인용 — {@code kind} POST · DISCLOSURE, 보낼 때 적어 둔 제목 · 출처(게시판 이름 · 회사 이름) · 주소 */
+    public record Quote(String kind, String ref, String title, String source, String url, String tone) {
     }
 
     /** 관리자 목록 한 줄 — 공개 줄 + IP 해시 · 가린 사유·사람·시각 */
@@ -248,7 +253,7 @@ public class StockChatStore extends IrobitRepositoryQDSL {
 
     private static Expression<?>[] columns(Expression<?>... extra) {
         Expression<?>[] base = {M.id, M.authorId, M.guestId, M.guestCode, P.nickname, P.level, M.stockKey, M.html, M.text,
-                IMG.storageKey, IMG.width, IMG.height, M.hidden, M.createdAt};
+                IMG.storageKey, IMG.width, IMG.height, M.hidden, M.createdAt, M.quoteKind, M.quoteRef, M.quoteTitle, M.quoteSource, M.quoteUrl, M.quoteTone};
         Expression<?>[] out = Arrays.copyOf(base, base.length + extra.length);
         System.arraycopy(extra, 0, out, base.length, extra.length);
         return out;
@@ -262,7 +267,12 @@ public class StockChatStore extends IrobitRepositoryQDSL {
         Long authorId = t.get(M.authorId);
         return new MessageRow(t.get(M.id), authorId, t.get(M.guestId), t.get(M.guestCode), authorId == null ? null : t.get(P.nickname),
                 authorId == null ? null : t.get(P.level), t.get(M.stockKey), t.get(M.html), t.get(M.text), t.get(IMG.storageKey), t.get(IMG.width), t.get(IMG.height),
-                Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.createdAt));
+                Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.createdAt), quote(t));
+    }
+
+    private static Quote quote(Tuple t) {
+        String kind = t.get(M.quoteKind);
+        return kind == null || Boolean.TRUE.equals(t.get(M.hidden)) ? null : new Quote(kind, t.get(M.quoteRef), t.get(M.quoteTitle), t.get(M.quoteSource), t.get(M.quoteUrl), t.get(M.quoteTone));
     }
 
     private static BooleanExpression before(Instant at, long id) {
