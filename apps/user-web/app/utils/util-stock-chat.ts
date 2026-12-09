@@ -10,6 +10,12 @@ export interface StockChatRun {
     color: string | null;
 }
 
+/** 채팅 글자의 한 토막 — 「@닉네임」 부르기면 `nick` 이 그 닉네임 */
+export interface StockChatMentionPart {
+    text: string;
+    nick: string | null;
+}
+
 /** 채팅 이미지 한도(관리자 설정 모양) */
 interface ImageLimit {
     enabled: boolean;
@@ -31,6 +37,32 @@ const SPACES = /[\s ]+/g;
  * 서버 정화와 같은 허용 목록이다(`strong` · `span style="color:팔레트값"` — 그 밖의 태그·속성·style 은 글자만 남기거나 통째로 버린다). 화면은 받은 HTML 도 이 규칙으로 한 번 더 정리해 Vue 로 그린다(v-html 을 쓰지 않는다).
  */
 export default class UtilStockChat {
+    /**
+     * 글자를 「@닉네임」 부르기와 나머지로 나눈다 — 앞은 처음이나 띄어쓰기, 뒤는 끝 · 띄어쓰기 · 문장부호일 때만(「@철수」 가 「@철수네」 에 걸리지 않게).
+     * 대화에 보이는 닉네임(`nicks`)을 긴 것부터 먼저 맞추고(띄어쓰기 든 닉네임도), 없으면 「@」 뒤 띄어쓰기 전까지를 닉네임으로 본다.
+     * @param {string} text - 글자.
+     * @param {string[]} nicks - 아는 닉네임.
+     * @returns {StockChatMentionPart[]} 토막(부르기가 없으면 글자 하나).
+     */
+    static mentions(text: string, nicks: string[]): StockChatMentionPart[] {
+        if (!text.includes('@')) return [{ text, nick: null }];
+        const known = [...new Set(nicks.filter(Boolean))].sort((a, b) => b.length - a.length);
+        const out: StockChatMentionPart[] = [];
+        let from = 0;
+        for (let at = text.indexOf('@'); at >= 0; at = text.indexOf('@', at + 1)) {
+            if (at < from || (at > 0 && !/\s/.test(text[at - 1]!))) continue;
+            const rest = text.slice(at + 1);
+            const ends = (n: string): boolean => rest.startsWith(n) && /^$|^[\s.,!?~]/.test(rest.slice(n.length));
+            const nick = known.find(ends) ?? /^[^\s@.,!?~]+/.exec(rest)?.[0] ?? null;
+            if (!nick) continue;
+            if (at > from) out.push({ text: text.slice(from, at), nick: null });
+            out.push({ text: `@${nick}`, nick });
+            from = at + 1 + nick.length;
+        }
+        if (from < text.length) out.push({ text: text.slice(from), nick: null });
+        return out.length ? out : [{ text, nick: null }];
+    }
+
     /**
      * HTML 을 서식 조각으로 나눈다 — 굵게(`strong`·`b`·굵은 style)와 팔레트 글자색(`span style`·`font color`)만 남기고 나머지는 글자만. 공백은 한 칸으로, 앞뒤 공백은 뗀다.
      * @param {string | null | undefined} html - 정리할 HTML.
