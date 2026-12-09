@@ -37,6 +37,9 @@ public class StockChatMessageEntity {
     private String quoteUrl;
     /** 인용 카드 색(RED · AMBER · BLUE · GRAY — null 이면 기본 주 색) */
     private String quoteTone;
+    /** 인용 카드 작은 차트(V319 — JSON {@code {type:LINE,points,base}} · {@code {type:GAUGE,value}}, 없으면 null) */
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    private String quoteChart;
 
     protected StockChatMessageEntity() {
     }
@@ -69,13 +72,14 @@ public class StockChatMessageEntity {
     }
 
     /** 인용 붙이기(보낼 때 서버가 확인한 값 — 글 · 공시 하나) */
-    public StockChatMessageEntity quote(String kind, String ref, String title, String source, String url, String tone) {
+    public StockChatMessageEntity quote(String kind, String ref, String title, String source, String url, String tone, String chart) {
         this.quoteKind = kind;
         this.quoteRef = ref;
         this.quoteTitle = title;
         this.quoteSource = source;
         this.quoteUrl = url;
         this.quoteTone = tone;
+        this.quoteChart = chart;
         return this;
     }
 
@@ -97,6 +101,7 @@ public class StockChatMessageEntity {
         this.quoteSource = null;
         this.quoteUrl = null;
         this.quoteTone = null;
+        this.quoteChart = null;
         return true;
     }
 

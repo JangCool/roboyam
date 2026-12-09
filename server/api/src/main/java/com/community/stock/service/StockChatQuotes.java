@@ -51,6 +51,9 @@ public class StockChatQuotes {
     static final String GRAY = "GRAY";
     /** 라이브 뉴스의 「속보」 태그(화면 UtilStock.BREAKING_TAG 와 같은 글자) */
     static final String BREAKING_TAG = "속보";
+    /** 인용 카드 차트에 싣는 선 값 최대 수 */
+    static final int CHART_POINTS = 60;
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("M/d HH:mm").withZone(StockSessions.KST);
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("M/d");
     static final int TITLE_MAX = 300;
@@ -126,18 +129,18 @@ public class StockChatQuotes {
         Optional<EffectiveBoard> board = snapshot.board(row.boardId()).filter(b -> b.active() && !b.adultOnly());
         // 색 — 라이브 뉴스 칩과 같게: 「속보」 태그 빨강 · 말머리 주황 · 그 밖 기본
         String tone = tags.of(List.of(id)).getOrDefault(id, List.of()).contains(BREAKING_TAG) ? RED : row.prefixId() != null ? AMBER : null;
-        return board.map(b -> new Quote(POST, Long.toString(id), cut(row.title().strip(), TITLE_MAX), cut(b.name(), SOURCE_MAX), "/posts/" + id, tone));
+        return board.map(b -> new Quote(POST, Long.toString(id), cut(row.title().strip(), TITLE_MAX), cut(b.name(), SOURCE_MAX), "/posts/" + id, tone, null));
     }
 
     private Optional<Quote> disclosure(String rcpNo) {
-        return disclosures.one(rcpNo).map(d -> new Quote(DISCLOSURE, rcpNo, cut(d.getReportNm().strip(), TITLE_MAX), cut(d.getCorpName(), SOURCE_MAX), DART_URL + rcpNo, GRAY));
+        return disclosures.one(rcpNo).map(d -> new Quote(DISCLOSURE, rcpNo, cut(d.getReportNm().strip(), TITLE_MAX), cut(d.getCorpName(), SOURCE_MAX), DART_URL + rcpNo, GRAY, null));
     }
 
     private Optional<Quote> event(long id) {
         return events.one(id).map(e -> {
             String when = e.getEventAt() != null ? WHEN.format(e.getEventAt()) : e.getEventDate().format(DAY);
             String source = e.getCountry() == null || e.getCountry().isBlank() ? when : when + " · " + e.getCountry();
-            return new Quote(EVENT, Long.toString(id), cut(e.getTitle().strip(), TITLE_MAX), cut(source, SOURCE_MAX), STOCK_URL, eventTone(e.getImportance()));
+            return new Quote(EVENT, Long.toString(id), cut(e.getTitle().strip(), TITLE_MAX), cut(source, SOURCE_MAX), STOCK_URL, eventTone(e.getImportance()), null);
         });
     }
 
@@ -149,7 +152,7 @@ public class StockChatQuotes {
                         return Optional.empty();
                     }
                     String title = q.name() + " " + number(q.value(), q.decimals()) + (q.unit() == null || q.unit().isBlank() ? "" : " " + q.unit()) + pct(q.changePct());
-                    return Optional.of(new Quote(MARKET, key, cut(title, TITLE_MAX), WHEN.format(now), STOCK_URL, changeTone(q.changePct())));
+                    return Optional.of(new Quote(MARKET, key, cut(title, TITLE_MAX), WHEN.format(now), STOCK_URL, changeTone(q.changePct()), lineChart(q.spark(), null)));
                 }
             }
         }
@@ -160,7 +163,7 @@ public class StockChatQuotes {
         if (v == null) {
             return Optional.empty();
         }
-        return Optional.of(new Quote(MARKET, v.key(), cut(label + number(v.value(), 2) + pct(v.changePct()), TITLE_MAX), WHEN.format(now), STOCK_URL, changeTone(v.changePct())));
+        return Optional.of(new Quote(MARKET, v.key(), cut(label + number(v.value(), 2) + pct(v.changePct()), TITLE_MAX), WHEN.format(now), STOCK_URL, changeTone(v.changePct()), lineChart(v.points().stream().map(StockNightView.Point::v).toList(), v.dayClose())));
     }
 
     private Optional<Quote> fearGreed(String target) {
@@ -171,10 +174,10 @@ public class StockChatQuotes {
                 return Optional.empty();
             }
             int value = (int) Math.round(k.value());
-            return Optional.of(new Quote(FEAR_GREED, "KR", "코스피 공포·탐욕 " + value + " · " + level(value), k.date().format(DAY), STOCK_URL, moodTone(value)));
+            return Optional.of(new Quote(FEAR_GREED, "KR", "코스피 공포·탐욕 " + value + " · " + level(value), k.date().format(DAY), STOCK_URL, moodTone(value), gauge(value)));
         }
         return s.fearGreed().stream().filter(f -> StockSentimentService.COIN.equals(f.target())).findFirst()
-                .map(f -> new Quote(FEAR_GREED, "COIN", "코인 공포·탐욕 " + f.value() + " · " + level(f.value()), null, STOCK_URL, moodTone(f.value())));
+                .map(f -> new Quote(FEAR_GREED, "COIN", "코인 공포·탐욕 " + f.value() + " · " + level(f.value()), null, STOCK_URL, moodTone(f.value()), gauge(f.value())));
     }
 
     private Optional<Quote> vote(String id) {
@@ -182,10 +185,38 @@ public class StockChatQuotes {
         if (v == null || !v.id().equals(id)) {
             return Optional.empty();
         }
-        return Optional.of(new Quote(VOTE, id, cut(v.question().strip(), TITLE_MAX), java.time.LocalDate.parse(v.date()).format(DAY), STOCK_URL, null));
+        return Optional.of(new Quote(VOTE, id, cut(v.question().strip(), TITLE_MAX), java.time.LocalDate.parse(v.date()).format(DAY), STOCK_URL, null, null));
     }
 
     /** 공포·탐욕 단계(화면 {@code UtilStock.fearGreedLevel} 과 같은 경계) */
+    /** 선 차트 JSON — 값이 둘 미만이면 없음. 고르게 솎아 최대 {@link #CHART_POINTS}개(마지막 값은 늘 넣는다), 소수 넷째 자리까지 */
+    static String lineChart(List<Double> values, Double base) {
+        if (values == null) {
+            return null;
+        }
+        List<Double> clean = values.stream().filter(v -> v != null && Double.isFinite(v)).toList();
+        if (clean.size() < 2) {
+            return null;
+        }
+        List<Double> picked = new java.util.ArrayList<>();
+        int n = clean.size();
+        int m = Math.min(n, CHART_POINTS);
+        for (int i = 0; i < m; i++) {
+            int at = m == 1 ? n - 1 : (int) Math.round((double) i * (n - 1) / (m - 1));
+            picked.add(Math.round(clean.get(at) * 10000d) / 10000d);
+        }
+        java.util.Map<String, Object> chart = new java.util.LinkedHashMap<>();
+        chart.put("type", "LINE");
+        chart.put("points", picked);
+        chart.put("base", base == null || !Double.isFinite(base) ? null : Math.round(base * 10000d) / 10000d);
+        return JSON.writeValueAsString(chart);
+    }
+
+    /** 계기판 JSON — 0~100 */
+    static String gauge(int value) {
+        return JSON.writeValueAsString(java.util.Map.of("type", "GAUGE", "value", Math.max(0, Math.min(100, value))));
+    }
+
     /** 경제 일정 중요도 칩 색 — 높음 빨강 · 보통 기본(주 색) · 휴장 회색 */
     static String eventTone(Object importance) {
         String v = importance == null ? "" : importance.toString();

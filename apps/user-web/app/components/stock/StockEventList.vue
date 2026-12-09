@@ -25,7 +25,7 @@
             </NuxtLink>
         </div>
 
-        <div ref="body" class="relative flex flex-col max-md:min-h-[6.75rem] md:overflow-y-auto md:overscroll-contain md:[scrollbar-width:thin]" :class="bodyClass" data-testid="stock-events-body">
+        <div ref="body" class="relative flex flex-col max-md:min-h-[6.75rem] md:overflow-y-auto md:[scrollbar-width:thin]" :class="bodyClass" data-testid="stock-events-body">
             <div v-if="status === 'loading'" role="status" :aria-label="t('stock.eventsLoading')">
                 <div v-for="n in ROWS" :key="n" class="flex items-center border-t border-hairline first:border-t-0" :class="[rowClass, n > MOBILE_ROWS ? 'max-md:hidden' : '']" aria-hidden="true">
                     <div class="h-3.5 animate-pulse rounded bg-surface-100 dark:bg-surface-800" :class="n % 2 ? 'w-11/12' : 'w-3/4'" />

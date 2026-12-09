@@ -93,7 +93,7 @@
         <div v-else class="relative flex min-h-0 flex-1 flex-col">
             <div
                 ref="logEl"
-                class="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-[var(--gadget-card-pad-x)] [overflow-anchor:none]"
+                class="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-[var(--gadget-card-pad-x)] [overflow-anchor:none]"
                 role="log"
                 aria-live="polite"
                 :aria-label="t('stock.chatLog')"
@@ -194,6 +194,7 @@
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate text-[0.6875rem] font-semibold" :class="UtilStock.quoteTone(m.quote.tone).text">{{ quoteSource(m.quote) }}</span>
                                 <span class="line-clamp-2 block text-[0.8125rem] font-semibold leading-snug text-color">{{ clean(m.quote.title) }}</span>
+                                <StockChatQuoteChart v-if="m.quote.chart" :chart="m.quote.chart" />
                             </span>
                             <i class="pi shrink-0 text-xs text-muted-color" :class="m.quote.kind === 'DISCLOSURE' ? 'pi-external-link' : 'pi-angle-right'" aria-hidden="true" />
                             <span v-if="m.quote.kind === 'DISCLOSURE'" class="sr-only">({{ t('stock.chatNewWindow') }})</span>

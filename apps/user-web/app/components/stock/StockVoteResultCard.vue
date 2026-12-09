@@ -54,7 +54,7 @@
             <!-- 이번 주 적중왕 -->
             <h3 class="m-0 mt-3 shrink-0 border-t border-hairline pt-2.5 text-[0.8125rem] font-bold">{{ t('stock.voteLeadersTitle') }}</h3>
             <p v-if="result.leaders.length === 0" class="m-0 mt-1.5 shrink-0 text-xs text-muted-color">{{ t('stock.voteLeadersEmpty') }}</p>
-            <ol v-else class="m-0 mt-1 min-h-0 flex-1 list-none overflow-y-auto md:overscroll-contain p-0 [scrollbar-width:thin]" data-testid="stock-vote-leaders">
+            <ol v-else class="m-0 mt-1 min-h-0 flex-1 list-none overflow-y-auto p-0 [scrollbar-width:thin]" data-testid="stock-vote-leaders">
                 <li v-for="(leader, i) in result.leaders" :key="leader.memberId" class="flex min-w-0 items-center gap-2 py-1 text-[0.8125rem]">
                     <span class="w-4 shrink-0 font-extrabold tabular-nums text-primary">{{ i + 1 }}</span>
                     <span class="min-w-0 flex-1 truncate"><AuthorMenuName :member-id="leader.memberId" :name="leader.nickname" class="font-semibold" /></span>

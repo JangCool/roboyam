@@ -31,7 +31,18 @@ public record StockChatMessageView(String id, String nickname, Integer level, St
      * @param source 출처(게시판 이름 · 회사 이름)
      * @param url    글 주소({@code /posts/{id}}) · DART 원문 주소
      */
-    public record Quote(String kind, String ref, String title, String source, String url, String tone) {
+    public record Quote(String kind, String ref, String title, String source, String url, String tone, Chart chart) {
+    }
+
+    /**
+     * 인용 카드 작은 차트(V319 — 보낼 때의 값).
+     *
+     * @param type   {@code LINE} 선(코스피200 주간 · 야간 추정 · 시세) · {@code GAUGE} 반원 계기판(공포 · 탐욕)
+     * @param points 선의 값(오래된 차례, 최대 60개) — GAUGE 는 null
+     * @param base   선의 기준선(전일 · 주간 종가) — 없으면 null
+     * @param value  계기판 값 0~100 — LINE 은 null
+     */
+    public record Chart(String type, java.util.List<Double> points, Double base, Integer value) {
     }
 
     public StockChatMessageView withMine(boolean value) {
