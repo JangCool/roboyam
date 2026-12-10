@@ -245,10 +245,13 @@ const gridGroups = computed<GridGroup[]>(() => {
 const hasGrid = computed(() => state.value === 'ready' && gridGroups.value.length > 0);
 /** 게시판 영역(즐겨찾기 칸 · 격자)을 그리는가 — 고른 그룹이 있을 때만 */
 const showGridArea = computed(() => visible.value && hasGrid.value);
+/** 고른 그룹(격자에 펼칠 그룹)에 든 게시판 — 접힌 즐겨찾기 칸을 이 그룹 것만으로 거른다 */
+const pickedSlugs = computed(() => new Set(gridGroups.value.flatMap((group) => group.items.flatMap((row) => (row.node.board ? [row.node.board.slug] : [])))));
 /**
- * 접혔을 때 보일 즐겨찾기 칸 — 회원이 담은 게시판만. 담은 게 없으면(비회원·모두 뺀 회원) 기본 즐겨찾기 그룹을 깔지 않고 비워 화살표 단추만 남긴다(사용자 2026-12-10 「즐겨찾기 안 되어 있으면 이 버튼만 남기고 다 숨겨」)
+ * 접혔을 때 보일 즐겨찾기 칸 — 회원이 담은 게시판 가운데 **고른 그룹 안의 것만**(사용자 2026-12-11 「그룹 메뉴별로 있는 것만」 — 커뮤니티 화면에 불장연구소 게시판이 섞이지 않게).
+ * 그 그룹에 담은 게 없거나 담은 게 아예 없으면(비회원·모두 뺀 회원) 기본 즐겨찾기 그룹을 깔지 않고 비워 화살표 단추만 남긴다(사용자 2026-12-10 「즐겨찾기 안 되어 있으면 이 버튼만 남기고 다 숨겨」)
  */
-const favCells = computed(() => (fav.hasFavorites.value ? fav.rowItems.value : []));
+const favCells = computed(() => (fav.hasFavorites.value ? fav.rowItems.value.filter((row) => row.node.board && pickedSlugs.value.has(row.node.board.slug)) : []));
 
 const visible = computed(() => state.value === 'loading' || state.value === 'error' || tabs.value.length > 0);
 

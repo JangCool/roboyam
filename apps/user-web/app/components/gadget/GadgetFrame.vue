@@ -134,9 +134,14 @@ interface Props {
     ghost?: boolean;
     /** 카드 없이(배경·테두리·안 여백 없음) — 안의 글이 저마다 카드인 목록(최신글 뉴스형 카드, 시안 B안 2026-12-10). 빈 안내는 카드 한 장 안에 */
     plain?: boolean;
+    /**
+     * 머리까지 카드 한 장 안에(모바일 영상·짤 슬라이드 — 가젯 유형 카드형, 사용자 2026-12-11 시안): 뿌리가 글 카드와 같은 면·테두리(`gadget-news-card`)이고 머리·본문이 그 안.
+     * 안의 가로로 미는 줄은 카드 안 여백(`--gadget-bleed`)만큼 카드 끝까지 나간다
+     */
+    wrapped?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { emptyIcon: 'pi pi-inbox', empty: null, moreTo: null, ghost: false, plain: false });
+const props = withDefaults(defineProps<Props>(), { emptyIcon: 'pi pi-inbox', empty: null, moreTo: null, ghost: false, plain: false, wrapped: false });
 
 defineSlots<{ default?(): unknown; head?(): unknown }>();
 
@@ -202,9 +207,9 @@ const rootStyle = computed(() => {
  * 글 목록(`POST_LIST`)은 첫 글 카드를 섞어 스스로 그린다(`GadgetPostListCards`) — 여기서는 그 밖 가젯(핫딜 등)
  */
 const stackedFrame = useGadgetStacked();
-const boxed = computed(() => stackedFrame.value && props.gadget.type !== 'POST_LIST' && UtilGadgetNewsCard.mode(props.gadget.config) === 'ONE');
-const bare = computed(() => props.plain || boxed.value || style.value.cardLook === 'FLAT' || (props.gadget.type === 'AD_TEXT_LINE' && UtilAd.textLineLook(props.gadget.config) === 'BAND'));
-const rootClass = computed(() => `${bare.value ? 'min-w-0' : 'gadget-card'} flex flex-col`);
+const boxed = computed(() => !props.wrapped && stackedFrame.value && props.gadget.type !== 'POST_LIST' && UtilGadgetNewsCard.mode(props.gadget.config) === 'ONE');
+const bare = computed(() => props.plain || props.wrapped || boxed.value || style.value.cardLook === 'FLAT' || (props.gadget.type === 'AD_TEXT_LINE' && UtilAd.textLineLook(props.gadget.config) === 'BAND'));
+const rootClass = computed(() => (props.wrapped ? 'gadget-news-card min-w-0 flex flex-col px-3.5 pb-3 [--gadget-bleed:0.875rem]' : `${bare.value ? 'min-w-0' : 'gadget-card'} flex flex-col`));
 
 const card = ref<HTMLElement | null>(null);
 // 한 줄 광고 가젯은 맞추지 않는다 — 줄이 40px 높이라 위아래는 얇게(`main.css` `[data-gadget='AD_TEXT_LINE']`, 2026-11-06 사용자)

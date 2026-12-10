@@ -3,18 +3,15 @@
         갤러리 가젯(`GALLERY`) — 사진이 있는 글의 썸네일 격자(칸이 좁으면 2열, 넓으면 3열 — 템플릿이 `galleryColumns: 4` 를 고르면 4열). 서버가 사진이 있는 정상 공개 글만 보낸다.
         한 열(모바일) + 템플릿이 `mobile.galleryScroll` 을 고르면 가로로 미는 썸네일 줄(`gadget-scroll-row` — 한 칸 42%, 약 2.3장이 보여 더 있다는 걸 알 수 있다).
         격자 모양(한 열 아님)에서는 칸이 모자라도 `count` 칸이 다 찼을 때의 높이를 지킨다(보이지 않는 자리 칸 `UtilGadgetGhost`, 빈 문구는 그 위에 겹침 — 사용자 2026-12-02).
+        모바일 카드형(유형 `cardStyle` 글마다·한 장 모두, 한 열에서만 — 사용자 2026-12-11 시안): 머리까지 흰 카드 한 장(`GadgetFrame` `wrapped`) 안에 위의 가로로 미는 썸네일 줄(목록형 줄 대신).
         사진 위에 GIF·영상 표시(글자 「GIF」/「영상」 — 색만으로 알리지 않는다)와 영상 재생 표시를 얹는다. 칸 전체가 글 링크다. 마우스 올림 효과(설정 `hover`)는 사진 카드라 제목 밑줄(`gadget-hover-photo`, `main.css`).
     -->
-    <GadgetFrame :gadget="gadget" :empty="gadget.empty || real.length === 0" empty-icon="pi pi-images" :ghost="fillOn" :plain="newsCards">
-        <!-- 모바일 뉴스형 카드(유형 `cardStyle`, 한 열에서만 — 최신글 가젯과 같은 카드, 시안 B안 2026-12-10): 칸마다 카드(갤러리 칸에는 댓글 수가 없어 댓글 단추는 없다) -->
-        <ul v-if="newsCards" class="m-0 flex list-none flex-col gap-2.5 p-0 pt-1" data-testid="home-gallery-news-list">
-            <GadgetPostNewsCard v-for="item in items" :key="item.postId" :item="UtilGadgetNewsCard.fromGallery(item)" />
-        </ul>
+    <GadgetFrame :gadget="gadget" :empty="gadget.empty || real.length === 0" empty-icon="pi pi-images" :ghost="fillOn" :wrapped="newsCards">
         <!--
             모바일 목록형(템플릿 `mobile.listRows`) — 최신글·아추! 줄과 같은 틀(사용자 2026-11-19 「영상·짤도 동일한 UI」): 줄마다 선 · 왼쪽 사진 칸(64 × 48, 4:3 — GIF·영상 표시는 사진 위 그대로) +
             제목 한 줄(살짝 굵게 500) + 정보 줄(게시판 · 시간 …… 추천). 갤러리는 사진 있는 글만 오지만 사진을 못 불러오면 옅은 첫 글자
         -->
-        <ul v-else-if="listRows" class="m-0 list-none p-0" :aria-label="t('home.galleryLabel')" data-testid="home-gallery-rows">
+        <ul v-if="listRows && !newsCards" class="m-0 list-none p-0" :aria-label="t('home.galleryLabel')" data-testid="home-gallery-rows">
             <li v-for="item in items" :key="item.postId" class="border-b border-surface last:border-b-0">
                 <NuxtLink :to="`/posts/${item.postId}`" class="gadget-hover flex items-start gap-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" data-testid="home-gallery-row">
                     <GadgetThumb :src="item.thumbnailUrl" ratio="4 / 3" :letter="letterOf(item)" class="w-16 shrink-0">
@@ -88,12 +85,12 @@ const columnsClass = options.galleryColumns === 4 ? '@min-[36rem]:grid-cols-4' :
 
 /** 가로로 미는 줄 — 한 열(모바일)이고 템플릿이 골랐을 때만(데스크톱·태블릿 격자는 위 열 격자 그대로) */
 const stacked = useGadgetStacked();
-const scroll = computed(() => stacked.value && options.mobile.galleryScroll);
+const scroll = computed(() => stacked.value && (options.mobile.galleryScroll || newsCards.value));
 const ROW = { '--row-item': '42%' };
+/** 모바일 카드형(유형 `cardStyle` + 한 열) — 카드 한 장 안의 가로로 미는 줄(목록형 줄보다 먼저) */
+const newsCards = computed(() => stacked.value && UtilGadgetNewsCard.on(props.gadget.config));
 /** 모바일 목록형(템플릿 `mobile.listRows`, 한 열일 때만) — 켜면 가로로 미는 줄 대신 최신글 같은 글 줄 */
 const listRows = useGadgetListRows();
-/** 모바일 뉴스형 카드(유형 `cardStyle` + 한 열) — 목록형 줄·가로 줄보다 먼저 */
-const newsCards = computed(() => stacked.value && UtilGadgetNewsCard.on(props.gadget.config));
 const { display } = useBoardDisplay();
 /** 사진 없는 줄의 빈 썸네일 글자 — 게시판 이름 첫 글자 하나 */
 function letterOf(item: GalleryItem): string {
