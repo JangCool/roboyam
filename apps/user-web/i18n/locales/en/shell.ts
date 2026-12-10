@@ -37,6 +37,7 @@ export default {
     tabBoards: 'Boards',
     tabGroups: 'Clubs',
     tabCommunity: 'Community',
+    tabAchu: 'Achu!', // 메뉴의 아추! 항목(/achu)을 못 찾을 때의 자리 — 보통은 그 항목의 이름이 보인다
 
     // Write button
     write: 'Write',
