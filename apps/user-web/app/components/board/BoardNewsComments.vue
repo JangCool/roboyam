@@ -115,6 +115,7 @@
                 <AnonymousBoardNotice v-if="board.authorMode === 'ANONYMOUS'" compact />
                 <CommentForm
                     :key="`new-${formSeq}`"
+                    :autofocus="autofocusNew && formSeq === 0"
                     :board="board"
                     :placeholder="anonymousPlaceholder"
                     :guest-mode="board.viewer.guest"
@@ -162,9 +163,11 @@ interface Props {
     board?: BoardDetail | null;
     /** 글쓴이가 AI 회원이면 그 제공사·모델 — 새 댓글·답글 위 AI 글 경고 */
     aiPost?: AuthorAi | null;
+    /** 펼치자마자 새 댓글 칸에 초점(가젯 카드 댓글 단추 — 사용자 2026-12-11 「누르면 댓글 편집창」) */
+    autofocusNew?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { board: null, aiPost: null });
+const props = withDefaults(defineProps<Props>(), { board: null, aiPost: null, autofocusNew: false });
 const emit = defineEmits<{
     /** 댓글 수가 바뀌었다(불러온 뒤·쓰기·고치기·지우기 뒤 — 서버의 보이는 댓글 수) */
     count: [n: number];

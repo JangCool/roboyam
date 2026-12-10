@@ -60,6 +60,17 @@ public class PostCounterQueries extends IrobitRepositoryQDSL {
         return orZero(query.select(POST.likeCount).from(POST).where(POST.id.eq(postId)).fetchOne());
     }
 
+    /** 글 추천을 푼다(가젯 카드 추천 되돌리기 — 사용자 2026-12-11) — 있었으면 true */
+    public boolean deletePostLike(long postId, long userId) {
+        return query.delete(POST_LIKE).where(POST_LIKE.postId.eq(postId), POST_LIKE.userId.eq(userId)).execute() == 1;
+    }
+
+    /** 글 추천 수 -1(0 아래로 내려가지 않는다) → 새 값 */
+    public int decrementPostLikes(long postId) {
+        query.update(POST).set(POST.likeCount, atLeastZero(POST.likeCount.subtract(1))).where(POST.id.eq(postId)).execute();
+        return orZero(query.select(POST.likeCount).from(POST).where(POST.id.eq(postId)).fetchOne());
+    }
+
     /** 댓글 추천을 넣는다 — 처음이면 true */
     public boolean insertCommentLike(long commentId, long postId, long userId) {
         return entityManager.createNativeQuery("INSERT INTO comment_likes (comment_id, user_id, post_id) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING")

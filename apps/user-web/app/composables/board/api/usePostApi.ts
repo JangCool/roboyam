@@ -23,7 +23,8 @@ import type {
  *  - `PUT /api/posts/{id}` 고치기(비회원 글은 본문에 `password`) · 보호 중 `409 POST_PROTECTED` · 숨긴 글 `403 POST_HIDDEN`
  *  - `POST /api/posts/{id}/delete` 지우기(비회원 글은 본문에 `password` — 비밀번호를 주소에 싣지 않으려고 본문 있는 POST) → `{ scheduledAt }`(보호 중 예약 삭제면 시각)
  *  - `POST /api/posts/{id}/verify-password` 비회원 글 비밀번호 확인(204) · 틀리면 `403 PASSWORD_MISMATCH` · 여러 번 틀리면 `429 PASSWORD_ATTEMPTS_EXCEEDED`
- *  - `POST /api/posts/{id}/like` 추천(취소 없음) → `{ likeCount, liked }` · 이미 추천 `409 ALREADY_LIKED` · 내 글 `400 CANNOT_LIKE_OWN`
+ *  - `POST /api/posts/{id}/like` 추천 → `{ likeCount, liked }` · 이미 추천 `409 ALREADY_LIKED` · 내 글 `400 CANNOT_LIKE_OWN`
+ *  - `DELETE /api/posts/{id}/like` 추천 되돌리기 → `{ likeCount, liked:false }`(추천하지 않았어도 200 — 가젯 카드 추천 토글)
  * 오류: 입력 `400 VALIDATION` + `fields`(`title`·`content`·`prefixId`·`adult`·`guest.name`·`guest.password`·`guest.captchaToken`), 금지어 `400 BLOCKED_WORD`,
  * 작성 간격 `429 POST_TOO_FAST`(+`retryAfterSeconds`), 하루 한도 `429 POST_DAILY_LIMIT`, 같은 글 반복 `409 DUPLICATE_POST`, 로그인 필요 `401 UNAUTHENTICATED`, 쓸 수 없는 게시판 `403 {WriteBlockedReason}`.
  * 핫딜 게시판(`kind DEAL` — `hotdeal-contract.md`): 쓰기 본문 `deal` 필수(칸 오류 `fields."deal.*"` — 사이트 제휴 방식의 개인 제휴 링크도 `fields."deal.productUrl"`),
@@ -87,6 +88,9 @@ export function usePostApi() {
         verifyPassword: (id: string, password: string): Promise<void> => client.post<void>(PATH.verify(id), { password }),
 
         like: (id: string): Promise<PostLikeResult> => client.post<PostLikeResult>(PATH.like(id)),
+
+        /** 추천 되돌리기 — 받은 추천 보너스 포인트는 그대로(글마다 한 번뿐) */
+        unlike: (id: string): Promise<PostLikeResult> => client.del<PostLikeResult>(PATH.like(id)),
 
         /** 구매 인증 사진 올리기(글 저장 뒤 — 글쓴이만, 「내 돈으로 샀어요」 글) — 확인하는 사람만 본다 */
         uploadPurchaseProof: (id: string, file: File): Promise<PurchaseProofResult> => {
