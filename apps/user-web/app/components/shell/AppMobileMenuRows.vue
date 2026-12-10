@@ -137,7 +137,8 @@
             data-testid="mobile-board-grid-toggle"
             @click="setGridOpen(!gridOpen)"
         >
-            <i :class="gridOpen ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="text-[0.625rem]" aria-hidden="true" />
+            <!-- 접힘 + 즐겨찾기 없음이면 영역이 0 높이라 단추 위 절반이 그룹 메뉴에 가린다 — 단추는 그대로 두고 화살표만 보이는 아래 절반으로 내린다(사용자 2026-12-11 「화살표 위치만 조정」) -->
+            <i :class="[gridOpen ? 'pi pi-chevron-up' : 'pi pi-chevron-down', !gridOpen && !favCells.length ? 'translate-y-[5px]' : '']" class="text-[0.625rem]" aria-hidden="true" />
         </button>
     </div>
 </template>

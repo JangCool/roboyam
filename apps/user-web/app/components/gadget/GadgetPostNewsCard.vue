@@ -4,7 +4,7 @@
         뉴스 게시판 카드(`BoardPostNews`)와 같은 짜임에서 「원문 보기」를 뺐다:
           [게시판 칩 · 말머리(색 글자)] …… 날짜(오른쪽 끝) → 굵은 제목(두 줄까지, 글 링크) + 오른쪽 위 작은 사진 → 본문 한 줄(말줄임) →
           구분선 → 내용 보기(글 본문 전체 화면) · 링크 복사 …… 추천(누르면 바로 추천·다시 누르면 되돌림) · 댓글(아이콘 + 수, 누르면 카드 아래로 댓글 펼침 + 새 댓글 칸 — 뉴스 게시판과 같다. 댓글 수를 모르는 칸(갤러리)은 단추 없음).
-        사진을 누르면 사진 전체 화면(사진 없는 글자 칸은 글로), 제목을 누르면 글 상세로 간다(사용자 2026-12-11).
+        사진을 누르면 사진 전체 화면(사진이 없으면 사진 없는 칸을 크게 — 글로 가지 않는다), 제목을 누르면 글 상세로 간다(사용자 2026-12-11).
         사진은 오른쪽 위에 떠 있고(float) 본문 줄이 그것을 비켜 흐른다 — 제목이 두 줄이면 본문 줄은 사진 밑이라 폭 전체, 한 줄이면 사진 옆에서 말줄임.
         그래서 본문 줄은 새 서식 문맥을 만들지 않는 `overflow-clip` 으로 자른다(`truncate` 의 overflow hidden 은 사진 옆에 갇힌다).
         `flat` 이면 카드 면·테두리 없이 내용만(카드 한 장 모양 `ONE` — 감싼 상자가 카드다). 가젯 틀은 카드 없이(`GadgetFrame` `plain`) 이 카드에만 가젯 카드 면 색·테두리(`gadget-news-card`)를 쓴다(시안 B안). 카드 안에 링크·단추가 여럿이라 카드 전체를 링크로 감싸지 않는다 — 제목이 글 링크다.
@@ -12,11 +12,11 @@
     <li :class="flat ? '' : 'gadget-news-card overflow-hidden'" :style="featured && !flat ? FEATURED_BORDER : undefined" :data-featured="featured ? '' : undefined" data-testid="home-post-news-card">
         <FoldedRow :reason="foldReason" kind="post" class="px-3 py-4 text-sm" hide-class="px-3 pb-2">
             <!-- 대표 글(`featured` — 아추! 첫 글): 카드 맨 위 폭 전체 낮은 사진(3:1 — 2:1 은 너무 커서 줄임, 사용자 2026-12-10. 아추 좁은 칸 큰 글과 같은 비율) -->
-            <!-- 사진이 있으면 누르면 전체 화면(사용자 2026-12-11 「섬네일 누르면 전체화면」), 없으면(글자 칸) 글로 -->
-            <component
-                :is="item.thumbnailUrl ? 'button' : NuxtLinkComp"
+            <!-- 누르면 전체 화면 — 사진이 없으면 사진 없는 칸 그대로 크게(사용자 2026-12-11 「섬네일 누르면 전체화면」·「없어도 동일하게, 본문으로 넘어가지 않게」) -->
+            <button
                 v-if="featured"
-                v-bind="item.thumbnailUrl ? { type: 'button', 'aria-label': t('home.imageViewerOpen') } : { to: `/posts/${item.id}`, tabindex: -1, 'aria-hidden': 'true' }"
+                type="button"
+                :aria-label="t('home.imageViewerOpen')"
                 class="block w-full cursor-pointer p-0 text-left"
                 data-testid="home-post-news-cover"
                 @click="openImage"
@@ -32,7 +32,7 @@
                         </span>
                     </span>
                 </GadgetThumb>
-            </component>
+            </button>
             <article class="px-3.5 pt-3">
                 <div class="flex min-w-0 items-center gap-1.5 text-xs text-muted-color">
                     <span class="inline-flex min-w-0 max-w-[55%] items-center rounded border border-surface px-1.5 py-[3px] text-[0.6875rem] font-semibold leading-none text-color" data-testid="home-post-news-board">
@@ -44,10 +44,10 @@
                     <PostListDate :iso="item.createdAt" :mode="display.dateDisplay" class="ml-auto shrink-0 pl-2 tabular-nums" />
                 </div>
                 <div class="mt-1.5 flow-root">
-                    <component
-                        :is="item.thumbnailUrl ? 'button' : NuxtLinkComp"
+                    <button
                         v-if="!featured"
-                        v-bind="item.thumbnailUrl ? { type: 'button', 'aria-label': t('home.imageViewerOpen') } : { to: `/posts/${item.id}`, tabindex: -1, 'aria-hidden': 'true' }"
+                        type="button"
+                        :aria-label="t('home.imageViewerOpen')"
                         class="float-right ml-3 block w-14 cursor-pointer overflow-hidden rounded-[5px] p-0"
                         data-testid="home-post-news-thumb"
                         @click="openImage"
@@ -57,7 +57,7 @@
                                 {{ item.kind === 'GIF' ? t('home.badgeGif') : t('home.badgeVideo') }}
                             </span>
                         </GadgetThumb>
-                    </component>
+                    </button>
                     <NuxtLink
                         :to="`/posts/${item.id}`"
                         class="font-bold leading-[1.4] tracking-tight hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -107,7 +107,16 @@
                 </div>
             </article>
             <BoardNewsComments v-if="open" :id="`gadget-news-comments-${uid}`" :post-id="item.id" :board="board" :ai-post="item.ai" autofocus-new @count="count = $event" />
-            <GadgetImageViewer :src="imageOpen ? item.thumbnailUrl : null" :alt="item.title" @close="imageOpen = false" />
+            <GadgetImageViewer
+                :open="imageOpen"
+                :src="item.thumbnailUrl"
+                :alt="item.title"
+                :variant="thumbVariant"
+                :letter="boardLetter"
+                :letter-color="item.board.color"
+                :emoji="item.board.emoji"
+                @close="imageOpen = false"
+            />
             <GadgetPostQuickView v-if="viewMounted" v-model:visible="viewOpen" :post-id="item.id" :title="item.title" />
         </FoldedRow>
     </li>
@@ -116,7 +125,6 @@
 <script setup lang="ts">
 import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
 import type { NewsCardItem } from '~/components/gadget/GadgetPostNewsCard.types';
-import { NuxtLink } from '#components';
 import { ApiError } from '~/composables/common/useApiClient';
 import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilBoard from '~/utils/util-board';
@@ -154,14 +162,9 @@ const { user } = useAuth();
 const { prompt } = useLoginPrompt();
 const postApi = usePostApi();
 const boardApi = useBoardApi();
-/** 사진 칸을 링크로 그릴 때의 컴포넌트(사진이 없으면 글로 간다) */
-const NuxtLinkComp = NuxtLink;
-
-/** 사진 전체 화면 — 사진이 있을 때만(없으면 칸이 링크라 글로 간다) */
+/** 사진 전체 화면 — 사진이 없으면 사진 없는 칸을 크게(글로 가지 않는다) */
 const imageOpen = ref(false);
-function openImage(e: MouseEvent): void {
-    if (!props.item.thumbnailUrl) return;
-    e.preventDefault();
+function openImage(): void {
     imageOpen.value = true;
 }
 
