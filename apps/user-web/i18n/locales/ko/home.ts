@@ -37,7 +37,8 @@ export default {
     // 주식 띠 가젯(STOCK_STRIP) — 제목 기본값 · 공포·탐욕 칸 이름
     stockStripTitle: '불장연구소',
     stockStripFearGreed: '공포·탐욕',
-    stockStripIndex: '코스피200', // 모바일 주식 띠 값 줄의 짧은 이름(「코스피200 추정」을 줄인 것 — 좁은 폭 한 줄)
+    stockStripNight: '코스피200 야선 추정', // 모바일 주식 띠 값 줄 이름 — 야간(하이퍼리퀴드 기반 자체 추정, 실제 지수 아님)
+    stockStripDay: '코스피200 주간 추정',
     stockStripVoteHint: '오늘의 투표 · 하루 한 번',
 
     // 게시판 카드
