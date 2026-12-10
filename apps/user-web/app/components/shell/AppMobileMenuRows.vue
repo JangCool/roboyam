@@ -190,6 +190,11 @@ function groupDivider(key: string): MenuDivider | null {
 }
 
 
+/** 홈 항목(`/`) — 하단 탭에 있어도 첫 줄 맨 왼쪽에 남긴다 */
+function isHome(node: { path?: string | null }): boolean {
+    return node.path === '/';
+}
+
 /** 하단 탭에 있는 그룹(소모임 …)은 첫 줄·격자에서 뺀다 — 커뮤니티 묶음은 남긴다(사용자 결정 2026-11-12) */
 function keepGroup(group: MenuGroupNode | null): boolean {
     return !(group && inBottomTabs(group) && !isCommunity(group));
@@ -198,7 +203,7 @@ function keepGroup(group: MenuGroupNode | null): boolean {
 /**
  * 첫 줄 — 최상위 항목(그룹 밖 항목)과 사이드 몫 그룹 이름을 메뉴 트리 차례대로(2026-11-12 — 예전엔 항목 먼저). 상단 띠 몫 그룹은 첫 줄에 두지 않는다(데스크톱과 같게).
  * 하단 탭(숏컷)에 있는 항목·그룹(홈·최신글·소모임 …)은 이 줄에서 뺀다 — 커뮤니티 묶음만 남긴다 — 기준은 하단 탭 목록 하나(`useBottomTabs().covers`, 사용자 결정 2026-11-06 — 데스크톱 메뉴는 그대로).
- * 예전에 홈만 맨 왼쪽에 남기던 예외(2026-11-12)는 없앴다(2026-12-02 — 홈도 하단 탭에 있다).
+ * 홈은 하단 탭에 있어도 남긴다 — 트리 차례대로 맨 왼쪽(뉴스 왼쪽, 사용자 2026-12-11 「그룹 메뉴 뉴스 좌측에 홈 노출」. 2026-12-02 에 없앴던 예외를 되살림).
  * 로고 옆 항목(`logoOrder` 있음)도 뺀다 — 상단 바 로고 옆 줄에 이미 있다. 전체 트리(`useMenuItems()`)를 쓰므로 여기서 직접 거른다.
  * 공지는 띠가 켜져 있어도 이 줄(아추! 왼쪽, 트리 차례)에 늘 둔다 — 예전 「띠가 켜지면 첫 줄에서 공지를 뺀다」(2026-11-12)는 모바일 첫 줄에서 없앴다(사용자 2026-12-02 「공지를 아추 좌측에」). 다음식 데스크톱 GNB 는 그대로.
  */
@@ -207,7 +212,7 @@ const tabs = computed<FirstTab[]>(() => {
         .filter((section) => section.title === null)
         .flatMap<FirstTab>((section) =>
             section.entries.flatMap<FirstTab>((entry) =>
-                entry.kind === 'item' && entry.row.node.logoOrder === null && !inBottomTabs(entry.row.node)
+                entry.kind === 'item' && entry.row.node.logoOrder === null && (isHome(entry.row.node) || !inBottomTabs(entry.row.node))
                     ? [{ kind: 'item', key: entry.key, row: entry.row, divider: entry.row.node.divider ?? null }]
                     : [],
             ),

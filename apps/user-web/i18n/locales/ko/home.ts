@@ -34,6 +34,11 @@ export default {
     badgeVideo: '영상',
     // 모바일 뉴스형 카드 — 하이라이트(아추!) 첫 글 표시
     featuredPick: '오늘의 픽',
+    newsViewContent: '내용 보기', // 가젯 카드 「내용 보기」 — 누르면 글 본문 전체 화면(GadgetPostQuickView)
+    quickViewLoading: '글을 불러오는 중이에요',
+    quickViewOpenPost: '글로 가기',
+    imageViewerLabel: '사진 크게 보기', // 썸네일 전체 화면(GadgetImageViewer)
+    imageViewerOpen: '사진 크게 보기',
     // 주식 띠 가젯(STOCK_STRIP) — 제목 기본값 · 공포·탐욕 칸 이름
     stockStripTitle: '불장연구소',
     stockStripFearGreed: '공포·탐욕',

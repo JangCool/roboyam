@@ -21,6 +21,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -84,10 +85,16 @@ public class PostController {
         return ResponseEntity.noContent().build();
     }
 
-    /** 추천(취소 없음) — 이미 추천 409 ALREADY_LIKED, 내 글 400 CANNOT_LIKE_OWN */
+    /** 추천 — 이미 추천 409 ALREADY_LIKED, 내 글 400 CANNOT_LIKE_OWN. 되돌리기는 DELETE */
     @PostMapping("/{id}/like")
     public ApiResponse<PostLikeResult> like(@PathVariable String id, Authentication authentication) {
         return ApiResponse.success(writes.like(id, userId(authentication)));
+    }
+
+    /** 추천 되돌리기 — 추천하지 않았어도 지금 수로 200 {@code { likeCount, liked:false }} */
+    @DeleteMapping("/{id}/like")
+    public ApiResponse<PostLikeResult> unlike(@PathVariable String id, Authentication authentication) {
+        return ApiResponse.success(writes.unlike(id, userId(authentication)));
     }
 
     /**

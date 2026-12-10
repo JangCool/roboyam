@@ -676,6 +676,28 @@ public class PostWriteService {
         });
     }
 
+    /**
+     * 추천 되돌리기(가젯 카드에서 다시 누르면 — 사용자 2026-12-11 「다시 클릭하면 해제」). 추천하지 않았으면 지금 수 그대로 {@code liked=false}.
+     * 이미 받은 추천 보너스 포인트는 되돌리지 않는다 — 보너스는 글마다 한 번뿐이라(`PointService` 장부 중복 막기) 풀었다 다시 눌러도 또 받지 않는다.
+     */
+    public PostLikeResult unlike(String idText, Long userId) {
+        if (userId == null) {
+            throw new CommonException(ErrorCode.UNAUTHENTICATED);
+        }
+        BoardCatalogSnapshot s = catalog.snapshot();
+        BoardActor actor = actors.resolve(userId, s);
+        requireReactable(actor);
+        return tx.execute(status -> {
+            Instant now = Instant.now();
+            PostEntity post = queries.requireVisible(idText, now);
+            groupGate.resolve(s, post, userId); // 소모임 비공개 글은 멤버만
+            if (!counters.deletePostLike(post.getId(), userId)) {
+                return new PostLikeResult(post.getLikeCount(), false);
+            }
+            return new PostLikeResult(counters.decrementPostLikes(post.getId()), false);
+        });
+    }
+
     /** 추천·신고를 할 수 있는 회원인가 — 비회원 401, 정지 403 ACCOUNT_RESTRICTED, 역할 권한 없음 403 BOARD_RESTRICTED */
     public static void requireReactable(BoardActor actor) {
         if (actor.guest()) {
