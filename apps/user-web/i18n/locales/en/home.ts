@@ -36,6 +36,8 @@ export default {
     // Stock strip gadget (STOCK_STRIP)
     stockStripTitle: 'Bull Lab',
     stockStripFearGreed: 'Fear & Greed',
+    stockStripIndex: 'KOSPI 200', // 모바일 주식 띠 값 줄의 짧은 이름(「코스피200 추정」을 줄인 것 — 좁은 폭 한 줄)
+    stockStripVoteHint: "Today's vote · once a day",
 
     // Board cards
     boardGo: 'Go to board',
