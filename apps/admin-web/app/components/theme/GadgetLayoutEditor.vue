@@ -442,8 +442,8 @@ function add(kind: string): void {
     newSeq += 1;
     const id = `new-${newSeq}`;
     const title = kindName(kind);
-    // 광고 가젯은 처음 꾸미기(머리 숨김·배너 FLAT·비면 접기 — 서버 처음 꾸미기와 같다)를 실어 미리보기에 바로 그 모양으로 보인다
-    const style = UtilGadgetConfig.isAdKind(kind) ? { style: UtilGadgetStyle.initial(kind, theme.value) } : {};
+    // 광고 가젯·주식 띠는 처음 꾸미기(머리 숨김 · 배너 FLAT · 비면 접기 — 서버 처음 꾸미기와 같다)를 실어 미리보기에 바로 그 모양으로 보인다
+    const style = UtilGadgetConfig.isAdKind(kind) || UtilGadgetStyle.isHeaderless(kind) ? { style: UtilGadgetStyle.initial(kind, theme.value) } : {};
     gadgets.value = [...gadgets.value, { id, type: kind, title, desktop: true, mobile: true, ...style, config: UtilGadgetConfig.initial(kind, place.value) }];
     apply(UtilGadgetLayoutEditor.add(items.value, id, kind, columns.value));
     addOpen.value = false;

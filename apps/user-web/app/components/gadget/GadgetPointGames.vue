@@ -6,21 +6,23 @@
         비로그인: 입구만 — 누르면 로그인(`UtilRedirect.toLogin`, 로그인 뒤 그 게임으로). 설명 줄은 「로그인하고 시작해요」.
         사업자 전용 계정: 포인트가 없어 격자가 자리째 감춘다(`UtilGadget.hiddenForViewer`) — 격자 밖에서 그려져도 여기서 한 번 더 거른다(서버 403 을 부르지 않는다).
         비지 않는다(`:empty="false"`) — 두 입구는 늘 있다.
+        모바일 뉴스형 카드(유형 `cardStyle`, 한 열에서만 — 시안 B안 2026-12-10, 사용자 「포인트 게임도 카드형」): 가젯 틀은 카드 없이, 입구마다 글 카드와 같은 면·테두리(`gadget-news-card`)의 카드.
     -->
-    <GadgetFrame v-if="!business" :gadget="gadget" :empty="false">
+    <GadgetFrame v-if="!business" :gadget="gadget" :empty="false" :plain="cards">
         <nav :aria-label="gadget.title || t('pointGame.gadgetTitle')">
-            <ul class="m-0 flex list-none flex-col gap-2 p-0" data-testid="home-point-games">
+            <ul class="m-0 flex list-none flex-col p-0" :class="cards ? 'gap-2.5 pt-1' : 'gap-2'" data-testid="home-point-games">
                 <li v-for="entry in entries" :key="entry.key">
                     <NuxtLink
                         :to="entry.to"
-                        class="flex min-w-0 items-center gap-3 rounded-lg border border-hairline px-3 py-2 hover:bg-surface-50 focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-surface-800"
+                        class="flex min-w-0 items-center gap-3 focus-visible:outline-2 focus-visible:outline-primary"
+                        :class="cards ? 'gadget-news-card px-3.5 py-3 hover:brightness-[1.04]' : 'rounded-lg border border-hairline px-3 py-2 hover:bg-surface-50 dark:hover:bg-surface-800'"
                         :data-testid="`home-point-game-${entry.key}`"
                     >
-                        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+                        <span class="flex shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary" :class="cards ? 'size-10' : 'size-9'" aria-hidden="true">
                             <i :class="entry.icon" />
                         </span>
                         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span class="truncate text-sm font-semibold">{{ entry.label }}</span>
+                            <span class="truncate font-semibold" :class="cards ? 'text-[0.9375rem]' : 'text-sm'">{{ entry.label }}</span>
                             <span class="truncate text-xs text-muted-color">{{ entry.hint }}</span>
                         </span>
                         <span
@@ -44,6 +46,7 @@
 import type { RouteLocationRaw } from 'vue-router';
 import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilBusiness from '~/utils/util-business';
+import UtilGadgetNewsCard from '~/utils/util-gadget-news-card';
 import UtilPointGame from '~/utils/util-point-game';
 import UtilRedirect from '~/utils/util-redirect';
 
@@ -52,7 +55,10 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {});
-void props;
+
+/** 모바일 뉴스형 카드(유형 `cardStyle` + 한 열) — 입구마다 카드 */
+const stacked = useGadgetStacked();
+const cards = computed(() => stacked.value && UtilGadgetNewsCard.on(props.gadget.config));
 
 interface Entry {
     key: 'roulette' | 'lotto';

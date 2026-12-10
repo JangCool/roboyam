@@ -15,13 +15,18 @@
         아이로빗 오른쪽 작은 목록 줄은 추천을 제목 줄 오른쪽 끝으로(제목은 추천 칸 앞에서 두 줄 말줄임 — 사용자 2026-11-10 추가 결정). 작성자는 가젯 설정 「작성자 보이기」(`showAuthor`, 기본 켬)를 따른다.
         마우스 올림 효과(설정 `hover`, `main.css`): 목록 줄(오른쪽 작은 목록 · 두 열 목록 · 행)은 옅은 바탕(`gadget-hover`), 큰 글·슬라이드(사진 카드)는 제목 밑줄(`gadget-hover-photo`) — 줄 모양은 그대로.
     -->
-    <GadgetFrame :gadget="gadget" :empty="gadget.empty || real.length === 0" empty-icon="pi pi-star" :ghost="fillOn">
+    <GadgetFrame :gadget="gadget" :empty="gadget.empty || real.length === 0" empty-icon="pi pi-star" :ghost="fillOn" :plain="newsCards">
+        <!-- 모바일 뉴스형 카드(유형 `cardStyle`, 한 열에서만 — 최신글 가젯과 같은 카드, 시안 B안 2026-12-10): 글마다 카드, 운영자 노출 제목·요약·대표 이미지를 쓴다 -->
+        <ul v-if="newsCards" class="m-0 flex list-none flex-col gap-2.5 p-0 pt-1" data-testid="home-highlight-news-list">
+            <!-- 첫 글은 대표 글(`featured` — 큰 사진 · 「대표 추천」 배지 · 주 색상 테두리, 사용자 2026-12-10 「첫 항목은 나머지와 구분」) -->
+            <GadgetPostNewsCard v-for="(h, i) in picks" :key="h.id" :item="UtilGadgetNewsCard.fromHighlight(h)" :featured="i === 0 && picks.length > 1" />
+        </ul>
         <!-- 한 열(모바일) + 템플릿 한 열 모양(아이로빗) — 모든 글을 옆으로 밀어 넘기는 슬라이드(한 장씩 스냅, 다음 장이 조금 보인다). 사진은 낮게(5:2) 해 화면을 덜 차지한다(2026-11-05 사용자 결정) -->
         <!--
             모바일 목록형(템플릿 `mobile.listRows`) — 최신글 줄과 같은 틀(사용자 2026-11-19 「아추 최신글처럼」): 줄마다 선 · 위아래 10px · 왼쪽 사진 칸(64 × 48, 4:3) +
             제목 한 줄(살짝 굵게 500 · 댓글 수) + 정보 줄(게시판 · 시간 …… 추천). 사진이 없으면 최신글처럼 게시판 이모지, 없으면 옅은 첫 글자
         -->
-        <ul v-if="listRows" class="m-0 list-none p-0" data-testid="home-highlight-rows">
+        <ul v-else-if="listRows" class="m-0 list-none p-0" data-testid="home-highlight-rows">
             <li v-for="h in picks" :key="h.id" class="border-b border-surface last:border-b-0">
                 <FoldedRow :reason="foldOf(h)" kind="post" class="py-2.5 text-sm" hide-class="pb-2">
                     <NuxtLink :to="`/posts/${h.post.id}`" class="gadget-hover flex items-start gap-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" data-testid="home-highlight-row">
@@ -204,6 +209,7 @@
 import type { Gadget, HomeHighlight } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilGadget from '~/utils/util-gadget';
 import UtilGadgetGhost from '~/utils/util-gadget-ghost';
+import UtilGadgetNewsCard from '~/utils/util-gadget-news-card';
 import UtilBoard from '~/utils/util-board';
 
 interface Props {
@@ -235,6 +241,8 @@ const SLIDE = { '--row-item': '88%' };
 const cfg = computed(() => UtilGadget.highlightConfig(props.gadget.config));
 /** 좁은 칸을 「큰 글 + 글자 줄」로(`narrow: LIST`) — 기본은 위아래 한 열 */
 const narrowList = computed(() => cfg.value.narrow === 'LIST');
+/** 모바일 뉴스형 카드(유형 `cardStyle` + 한 열) — 큰 글·슬라이드·목록형 줄보다 먼저 */
+const newsCards = computed(() => stacked.value && UtilGadgetNewsCard.on(props.gadget.config));
 /** 받은 하이라이트 */
 const real = computed(() => UtilGadget.highlights(props.gadget.data));
 /**

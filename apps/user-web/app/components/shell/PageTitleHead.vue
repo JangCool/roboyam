@@ -11,8 +11,8 @@
                 <h1 class="m-0 min-w-0 break-words text-xl font-bold leading-tight tracking-tight" :style="titleStyle" :data-testid="titleTestid"><slot name="title">{{ title }}</slot></h1>
                 <slot name="title-after" />
             </div>
-            <h1 v-else class="m-0 break-words text-xl font-bold leading-tight tracking-tight" :style="titleStyle" :data-testid="titleTestid"><slot name="title">{{ title }}</slot></h1>
-            <p v-if="description" class="m-0 mt-1 whitespace-pre-line text-sm text-muted-color">{{ description }}</p>
+            <h1 v-else class="m-0 break-words text-xl font-bold leading-tight tracking-tight" :class="mobileTitleHidden ? 'max-md:sr-only' : ''" :style="titleStyle" :data-testid="titleTestid"><slot name="title">{{ title }}</slot></h1>
+            <p v-if="description" class="m-0 mt-1 whitespace-pre-line text-sm text-muted-color" :class="mobileTitleHidden ? 'max-md:mt-0' : ''">{{ description }}</p>
         </div>
         <div v-if="$slots.actions" class="flex min-w-0 shrink-0 items-center gap-1.5">
             <slot name="actions" />
@@ -31,7 +31,9 @@ interface Props {
     titleTestid?: string;
     /** 제목 글자 꾸미기(게시판 색 등). 글자 대신 그릴 것은 `title` 슬롯 */
     titleStyle?: StyleValue;
+    /** 모바일에서 제목을 화면에서 빼고 설명만(읽기 프로그램에는 남김) — 위 메뉴 줄이 이미 지금 페이지를 밝히는 가젯 페이지(사용자 2026-12-10). `title-after` 가 있는 제목 줄에는 쓰지 않는다 */
+    mobileTitleHidden?: boolean;
 }
 
-withDefaults(defineProps<Props>(), { description: null, divider: false, titleTestid: undefined, titleStyle: undefined });
+withDefaults(defineProps<Props>(), { description: null, divider: false, titleTestid: undefined, titleStyle: undefined, mobileTitleHidden: false });
 </script>

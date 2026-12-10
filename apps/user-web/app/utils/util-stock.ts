@@ -1,6 +1,6 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router';
 import type { MenuNode } from '~/composables/menu/api/useMenuApi.types';
-import type { StockBoard, StockBoardGroup, StockDisclosureKind, StockEventImportance, StockFearGreed, StockFearGreedTarget, StockSentiment, StockPeriod, StockQuote, StockRestAccess, StockVote, StockVoteHistoryDay } from '~/composables/stock/api/useStockApi.types';
+import type { StockBoard, StockBoardGroup, StockDay, StockNight, StockDisclosureKind, StockEventImportance, StockFearGreed, StockFearGreedTarget, StockSentiment, StockPeriod, StockQuote, StockRestAccess, StockVote, StockVoteHistoryDay } from '~/composables/stock/api/useStockApi.types';
 
 /**
  * 주식 페이지(`/stock?tab=`)의 규칙 — 모바일 탭 쿼리, 숫자·등락 글자, 등락 방향, 트레이딩뷰 링크, 차트 축 날짜, 작은 선, 공포·탐욕 단계·계기판,
@@ -303,6 +303,20 @@ export default class UtilStock {
         if (k) out.push({ target: 'KR', value: k.value, yesterday: k.previous, weekAgo: k.weekAgo, session: k.session });
         out.push(...sentiment.fearGreed.filter((i) => i.target !== 'KR'));
         return UtilStock.FEAR_GREED_TARGETS.flatMap((tg) => out.filter((i) => i.target === tg));
+    }
+
+    /**
+     * 코스피200 추정의 주간·야간 중 지금 보일 쪽(불장연구소 카드 · 홈 주식 띠) — 진행 중인 쪽, 둘 다 쉬면 막 끝난 쪽(15:30~18:00 야간 기다림 = 주간 · 06:00~09:00 · 주말 = 야간).
+     * @param {StockDay | null} day - 주간 추정.
+     * @param {StockNight | null} night - 야간 추정.
+     * @returns {'DAY' | 'NIGHT'} 보일 쪽.
+     */
+    static autoSession(day: StockDay | null, night: StockNight | null): 'DAY' | 'NIGHT' {
+        if (day?.state === 'LIVE') return 'DAY';
+        if (night?.state === 'LIVE') return 'NIGHT';
+        if (!day) return 'NIGHT';
+        if (!night || night.state === 'WAITING') return 'DAY';
+        return 'NIGHT';
     }
 
     /**

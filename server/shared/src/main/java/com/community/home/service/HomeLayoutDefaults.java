@@ -142,7 +142,7 @@ public final class HomeLayoutDefaults {
     public static final List<String> IROBIT_NEWS_TAG_TABS = List.of("AI", "반도체", "테슬라", "휴머노이드", "엔비디아");
 
     private static Home irobit() {
-        Builder b = new Builder("irobit", 24);
+        Builder b = new Builder("irobit", 24, true);
         String news = b.add("POST_LIST", "뉴스", true, true, plain("pi-megaphone"),
                 cfg().put("boardScope", GadgetConfigs.PICK).<ObjectNode>set("boardIds", meta(BoardFields.NEWS_SLUG)).put("sort", "LATEST").put("rowStyle", "LINE")
                         .put("lead", GadgetConfigs.LEAD_THUMB).put("thumbnail", "NONE").put("titleLines", 1).put("columns", 2).put("count", 17).put("dividers", false)
@@ -181,7 +181,51 @@ public final class HomeLayoutDefaults {
                 cfg().put("lead", "HERO").put("thumbs", "ALL").put("count", 5).put("narrow", "DEFAULT"), null, null, 0, 77, 9, 8);
         String latestMobile = b.add("POST_LIST", "최신글", false, true, plain("pi-clock"), latestTwoLine(2, 10), null, "/latest", 9, 77, 9, 9);
         // 모바일 한 열 순서(home-news-contract 「모바일 순서」 — 2026-11-19 인기글 → 최신글 → 아추!) — PC 전용(아추!·최신글 PC · 공동구매)은 모바일에 안 보여 넣지 않는다
-        return b.build(List.of(news, topStrip, popular, latestMobile, pickMobile, ad, games, tips, lectures, groups, gallery, strip));
+        List<String> mobileOrder = new ArrayList<>(List.of(news, topStrip, popular, latestMobile, pickMobile, ad, games, tips, lectures, groups, gallery, strip));
+        // 주식 띠(불장연구소) — 맨 위 전체 폭, 나머지는 그 높이만큼 아래로(모바일 순서도 맨 앞 — 이미 저장한 설치는 shared V320). 머리는 숨김(띠 안에 제목 — GadgetKinds.kindStyle)
+        b.pushDown(IROBIT_STOCK_STRIP_H);
+        mobileOrder.addFirst(b.add(GadgetKinds.STOCK_STRIP, IROBIT_STOCK_STRIP_TITLE, true, true, HomeLayoutJson.object().put("icon", "pi-chart-line"), cfg(), null, null,
+                0, 0, 24, IROBIT_STOCK_STRIP_H));
+        b.irobitMobile(mobileOrder); // 인기글·팁·강좌 모바일 숨김 · 핫딜 모바일 보임(모바일 아추! 뒤)
+        return b.build(List.copyOf(mobileOrder));
+    }
+
+    /** 아이로빗 주식 띠의 높이(행) — 맨 위 전체 폭 */
+    public static final int IROBIT_STOCK_STRIP_H = 2;
+    /** 아이로빗 주식 띠의 제목 */
+    public static final String IROBIT_STOCK_STRIP_TITLE = "불장연구소";
+
+    /** 카드 한 장({@code ONE})으로 그리는 글 목록 줄 모양 */
+    private static final List<String> ONE_CARD_ROW_STYLES = List.of("COMPACT", "LINE", "RANK");
+
+    /**
+     * 아이로빗 가젯 유형({@code cardStyle}) 규칙(shared V320 과 같다) — 글 목록은 기간 탭이 켜졌거나 첫 글 모양(lead)이 THUMB·HERO 거나 줄 모양(rowStyle)이 COMPACT·LINE·RANK 면
+     * 가젯 하나를 카드 한 장({@code ONE}), 그 밖(HEADLINE·ARTICLE 이고 lead NONE)은 글마다 카드({@code EACH}) · 하이라이트·영상·짤·포인트 게임·소모임은 {@code EACH} ·
+     * 핫딜은 {@code ONE} · 그 밖의 종류는 null(칸 없음 = 기본형).
+     */
+    public static String irobitCardStyle(String type, JsonNode config) {
+        if (type == null) {
+            return null;
+        }
+        return switch (type) {
+            case "POST_LIST" -> {
+                String lead = HomeLayoutJson.text(config, "lead", "NONE");
+                String rowStyle = HomeLayoutJson.text(config, "rowStyle", "HEADLINE");
+                yield HomeLayoutJson.flag(config, "periodTabs") || GadgetConfigs.LEAD_THUMB.equals(lead) || "HERO".equals(lead) || ONE_CARD_ROW_STYLES.contains(rowStyle)
+                        ? "ONE" : "EACH";
+            }
+            case "HIGHLIGHT", "GALLERY", GadgetKinds.POINT_GAMES, "GROUPS" -> "EACH";
+            case GadgetKinds.HOT_DEALS -> "ONE";
+            default -> null;
+        };
+    }
+
+    /**
+     * 아이로빗 홈의 모바일 숨김 대상(shared V320 과 같다 — 홈만): PC 에 보이는 인기순 글 목록(POST_LIST sort POPULAR — 인기글은 메뉴에 있다)·게시판 카드(BOARD_CARDS).
+     * PC 에 안 보이는 가젯은 그대로 둔다(어디에도 안 보이는 가젯을 만들지 않는다). 핫딜(HOT_DEALS)은 모바일 보임 — {@link Builder#irobitMobile}.
+     */
+    static boolean irobitMobileHidden(GadgetSpec g) {
+        return g.desktop() && ("BOARD_CARDS".equals(g.type()) || "POST_LIST".equals(g.type()) && "POPULAR".equals(HomeLayoutJson.text(g.config(), "sort", "LATEST")));
     }
 
     /** 아이로빗 최신글(PC)의 글 수 — 왼쪽 열(아추! + 띠 배너 + 핫딜) 높이에 두 줄 모양으로 들어가는 만큼(로컬 1920 폭에서 잼 — 2026-11-19 13개) */
@@ -242,12 +286,48 @@ public final class HomeLayoutDefaults {
 
         private final String theme;
         private final int columns;
+        /** 가젯마다 아이로빗 가젯 유형 규칙({@link #irobitCardStyle})을 설정에 입힌다 */
+        private final boolean cardStyles;
         private final List<GadgetSpec> gadgets = new ArrayList<>();
         private final List<HomeLayoutItem> items = new ArrayList<>();
 
         Builder(String theme, int columns) {
+            this(theme, columns, false);
+        }
+
+        Builder(String theme, int columns, boolean cardStyles) {
             this.theme = theme;
             this.columns = columns;
+            this.cardStyles = cardStyles;
+        }
+
+        /** 지금까지 놓은 자리를 모두 {@code rows} 행 아래로 */
+        void pushDown(int rows) {
+            items.replaceAll(it -> new HomeLayoutItem(it.gadgetId(), it.x(), it.y() + rows, it.w(), it.h()));
+        }
+
+        /**
+         * 아이로빗 홈의 모바일 보임 조정 — {@link #irobitMobileHidden} 은 모바일 숨김, 핫딜은 모바일 보임. 모바일에 안 보이는 가젯은 모바일 순서에서 빼고,
+         * 순서에 없는 핫딜은 순서의 첫 하이라이트 바로 뒤(없으면 맨 끝)에 넣는다(shared V320 과 같다)
+         */
+        void irobitMobile(List<String> mobileOrder) {
+            List<String> hotDeals = new ArrayList<>();
+            gadgets.replaceAll(g -> {
+                if (irobitMobileHidden(g)) {
+                    return new GadgetSpec(g.id(), g.type(), g.title(), g.desktop(), false, g.style(), g.config(), g.more());
+                }
+                if (GadgetKinds.HOT_DEALS.equals(g.type())) {
+                    if (!mobileOrder.contains(g.id())) {
+                        hotDeals.add(g.id());
+                    }
+                    return new GadgetSpec(g.id(), g.type(), g.title(), g.desktop(), true, g.style(), g.config(), g.more());
+                }
+                return g;
+            });
+            mobileOrder.removeIf(id -> gadgets.stream().anyMatch(g -> g.id().equals(id) && !g.mobile()));
+            String firstHighlight = mobileOrder.stream().filter(id -> gadgets.stream().anyMatch(g -> g.id().equals(id) && "HIGHLIGHT".equals(g.type()))).findFirst()
+                    .orElse(null);
+            mobileOrder.addAll(firstHighlight == null ? mobileOrder.size() : mobileOrder.indexOf(firstHighlight) + 1, hotDeals);
         }
 
         /** @return 시드 가젯 ID({@code seed-<n>}) — 모바일 순서에 쓴다 */
@@ -262,7 +342,12 @@ public final class HomeLayoutDefaults {
             if (moreTo != null) {
                 more = HomeLayoutJson.object().put("label", moreLabel).put("to", moreTo);
             }
-            gadgets.add(new GadgetSpec(id, type, title, desktop, mobile, style, config == null ? HomeLayoutJson.object() : config, more));
+            ObjectNode cfg = config == null ? HomeLayoutJson.object() : config;
+            String cardStyle = cardStyles ? irobitCardStyle(type, cfg) : null;
+            if (cardStyle != null) {
+                cfg.put("cardStyle", cardStyle);
+            }
+            gadgets.add(new GadgetSpec(id, type, title, desktop, mobile, style, cfg, more));
             items.add(new HomeLayoutItem(id, x, y, w, h));
             return id;
         }

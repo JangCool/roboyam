@@ -539,6 +539,12 @@ html[data-theme='naver'] {
 .gadget-card {
     --p-content-border-color: var(--hairline);
 }
+/* 모바일 뉴스형 카드(가젯 유형 `cardStyle`, 시안 B안 2026-12-10) — 가젯 틀은 카드 없이 두고 글 카드·카드 상자 목록에만 가젯 카드 면 색·테두리 */
+@utility gadget-news-card {
+    background-color: var(--gadget-card-bg);
+    border: 1px solid var(--gadget-card-border);
+    border-radius: 10px;
+}
 /* 머리 없는 가젯 카드 — 머리 줄 안쪽 여백이 없으니 네 쪽 모두 좌우 값 */
 .gadget-card[data-headless] {
     padding: var(--gadget-card-pad-x);

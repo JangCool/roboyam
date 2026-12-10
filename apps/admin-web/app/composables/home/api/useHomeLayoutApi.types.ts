@@ -8,10 +8,28 @@
  */
 import type { HomeLayout } from '#layers/home-layout/utils/util-home-layout';
 
-/** 가젯 종류 8종 + 광고 2종 + 핫딜(`HOT_DEALS` — 회원 핫딜 1차, user-web `GadgetKind` 와 같은 키, 서버 `GadgetKinds.HOT_DEALS`) */
-export type GadgetKind = 'HIGHLIGHT' | 'POST_LIST' | 'BOARD_CARDS' | 'GALLERY' | 'GROUPS' | 'GROUP_BUY' | 'HOT_DEALS' | 'QUICK_LINKS' | 'NOTICE_TEXT' | 'AD' | 'AD_TEXT_LINE' | 'ADULT_POSTS' | 'POINT_GAMES' | TipsGadgetKind;
+/** 가젯 종류 8종 + 광고 2종 + 핫딜(`HOT_DEALS` — 회원 핫딜 1차, user-web `GadgetKind` 와 같은 키, 서버 `GadgetKinds.HOT_DEALS`) + 포인트 게임 + 주식 띠(`STOCK_STRIP` — 서버 `GadgetKinds.STOCK_STRIP`) */
+export type GadgetKind =
+    | 'HIGHLIGHT'
+    | 'POST_LIST'
+    | 'BOARD_CARDS'
+    | 'GALLERY'
+    | 'GROUPS'
+    | 'GROUP_BUY'
+    | 'HOT_DEALS'
+    | 'QUICK_LINKS'
+    | 'NOTICE_TEXT'
+    | 'AD'
+    | 'AD_TEXT_LINE'
+    | 'ADULT_POSTS'
+    | 'POINT_GAMES'
+    | 'STOCK_STRIP'
+    | TipsGadgetKind;
 /** 팁·강좌·사용기 `/tips` 의 가젯(시스템 페이지 TIPS 배치에서만 — 서버 `GadgetKinds`, tips-contract 「/tips 레이아웃 편집」) */
 export type TipsGadgetKind = 'TIPS_HEADLINE' | 'TIPS_LATEST' | 'TIPS_POPULAR' | 'TIPS_TAGS';
+
+/** 가젯 유형 값(`config.cardStyle`) — 기본형 · 카드형(글·항목마다 카드) · 카드형(가젯 하나를 카드 한 장) */
+export type GadgetCardStyle = 'BASIC' | 'EACH' | 'ONE';
 
 /** 광고 일정표 유형(`AdType`) 중 배너 다섯 */
 export type HomeAdBannerType = 'WIDE_BANNER' | 'STRIP_BANNER' | 'SQUARE_BANNER' | 'SMALL_BANNER' | 'HALF_BANNER';
@@ -90,6 +108,7 @@ export interface HomeQuickLink {
  *     `QUICK_LINKS` `shape` PILL·TAB · `items`(12개까지) / `NOTICE_TEXT` `text`(0~300자) · `format` PLAIN·BULLETS
  *   · `AD` `adType`(HomeAdBannerType, 처음 값 WIDE_BANNER) · `whenEmpty`(HIDE·KEEP·FALLBACK, 처음 HIDE) · `fallback`(FALLBACK 일 때만 — `AdFallbackConfig`) / `AD_TEXT_LINE` `count` 1~5(처음 값 3) — 서버 칸 후보
  *   · 공통 `hover`(마우스 올림 효과, 기본 켬 — 항목이 있는 종류만: 안내 글·광고 2종 제외, ⚙ 「모양」 탭)
+ *   · 공통 `cardStyle`(가젯 유형 BASIC·EACH·ONE, 처음 BASIC — 글 목록·하이라이트·갤러리·포인트 게임·소모임·핫딜만, ⚙ 「내용」 탭 맨 위. 모든 테마 — 카드형 모양은 지금 휴대폰 화면만 그린다. BASIC 을 보내면 서버가 키를 지운다)
  * 관리자 응답은 그 종류의 표 칸 전부(저장 값, 없으면 처음 값 — 서버 `GadgetConfigs.view`)를 준다. 게시판 본문(`BOARD_BODY`)은 null.
  */
 export interface GadgetConfig {
@@ -149,6 +168,8 @@ export interface GadgetConfig {
     narrow?: 'DEFAULT' | 'LIST';
     /** 항목 마우스 올림 효과(기본 켬 — 글 줄·카드·바로가기에 옅은 바탕, 사진 카드는 제목 밑줄) */
     hover?: boolean;
+    /** 가젯 유형 — 기본형(처음 값) · 카드형 글마다 · 카드형 한 장(카드형 모양은 지금 휴대폰 화면만) */
+    cardStyle?: GadgetCardStyle;
     /** 가젯 페이지 제목 카드에 넣기(기본 끔 — 켜면 격자에서 빠지고 페이지 제목 아래 굵은 밑줄 뒤에 붙는다, 가젯 페이지만·한 페이지에 하나, 사용자 2026-11-10) */
     pageHead?: boolean;
     /** 바로가기 `PILL`·`TAB` · 공구(`GROUP_BUY`) `CAROUSEL`(한 장씩 넘기기, 기본)·`SPREAD`(여러 장 나란히, 최대 4장) */

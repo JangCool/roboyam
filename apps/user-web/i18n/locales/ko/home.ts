@@ -32,6 +32,11 @@ export default {
     galleryLabel: '사진이 있는 글',
     badgeGif: 'GIF',
     badgeVideo: '영상',
+    // 모바일 뉴스형 카드 — 하이라이트(아추!) 첫 글 표시
+    featuredPick: '오늘의 픽',
+    // 주식 띠 가젯(STOCK_STRIP) — 제목 기본값 · 공포·탐욕 칸 이름
+    stockStripTitle: '불장연구소',
+    stockStripFearGreed: '공포·탐욕',
 
     // 게시판 카드
     boardGo: '게시판 가기',

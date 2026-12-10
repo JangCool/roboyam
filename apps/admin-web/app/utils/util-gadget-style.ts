@@ -51,8 +51,8 @@ const ICONS: readonly string[] = [
 ];
 /** 비어도 자리를 남기는 종류(처음 값) — user-web `UtilGadget.defaultKeep` 과 같다 */
 const KEEP_KINDS: readonly string[] = ['POST_LIST', 'BOARD_CARDS', 'GALLERY', 'HIGHLIGHT', 'GROUPS'];
-/** 머리 숨김이 처음 값인 종류 — 「광고」 표시가 제목 노릇을 한다(user-web `HEADERLESS_KINDS`) */
-const HEADERLESS_KINDS: readonly string[] = ['AD', 'AD_TEXT_LINE'];
+/** 머리 숨김이 처음 값인 종류 — 광고 2종은 「광고」 표시가, 주식 띠는 띠 안의 제목이 제목 노릇을 한다(user-web `HEADERLESS_KINDS`, 서버 `GadgetKinds.isHeaderless`) */
+const HEADERLESS_KINDS: readonly string[] = ['AD', 'AD_TEXT_LINE', 'STOCK_STRIP'];
 /** 카드 없이(평평)가 처음 값인 종류 — 배너는 그림 자체가 면이다(user-web `FLAT_KINDS`) */
 const FLAT_KINDS: readonly string[] = ['AD'];
 
@@ -133,6 +133,15 @@ export default class UtilGadgetStyle {
     static readonly ICON_BGS = ICON_BGS;
     /** 올릴 수 있는 아이콘 파일 크기 한도(서버 `GadgetIconUploadService.MAX_KB`) */
     static readonly ICON_UPLOAD_MAX_KB = 200;
+
+    /**
+     * 처음 꾸미기가 머리 숨김인 종류인가(광고 2종 · 주식 띠) — 새로 넣을 때 처음 꾸미기를 실어 미리보기에 바로 그 모양으로 보인다
+     * @param {string} type - 가젯 종류.
+     * @returns {boolean} 머리 숨김이 처음 값이면 true.
+     */
+    static isHeaderless(type: string): boolean {
+        return HEADERLESS_KINDS.includes(type);
+    }
 
     /**
      * 처음 값 — user-web `readStyle` 이 빈 꾸미기를 읽은 값. 제목 아이콘의 보이기·바탕만 테마 기본을 따른다(테마를 모르면 보이기 · 바탕 없음)

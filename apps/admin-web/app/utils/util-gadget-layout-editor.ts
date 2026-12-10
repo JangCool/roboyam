@@ -54,8 +54,10 @@ const KINDS: readonly GadgetKindSpec[] = [
     // 배너는 처음에 전체 폭, 한 줄 광고는 반 폭 3줄
     { kind: 'AD', icon: 'pi-image', minW: 2, minH: 2, w: 12, h: 4 },
     { kind: 'AD_TEXT_LINE', icon: 'pi-bars', minW: 3, minH: 2, w: 6, h: 6 },
-    // 포인트 게임 입구(point-games-contract 「홈 가젯」 — 룰렛·로또 번호 뽑기, 서버 `GadgetKinds.POINT_GAMES` 와 같은 최소 3×5). ⚙ 내용 설정 없음
+    // 포인트 게임 입구(point-games-contract 「홈 가젯」 — 룰렛·로또 번호 뽑기, 서버 `GadgetKinds.POINT_GAMES` 와 같은 최소 3×5). ⚙ 내용 칸은 가젯 유형(`cardStyle`)만
     { kind: 'POINT_GAMES', icon: 'pi-gift', minW: 3, minH: 5, w: 4, h: 6 },
+    // 주식 띠(불장연구소 코스피200 추정 값·등락 + 공포·탐욕 한 줄, 서버 `GadgetKinds.STOCK_STRIP` 와 같은 최소 3×2). ⚙ 없음, 처음 꾸미기 머리 숨김. 처음에 전체 폭 한 줄
+    { kind: 'STOCK_STRIP', icon: 'pi-chart-line', minW: 3, minH: 2, w: 12, h: 2 },
     // 팁·강좌·사용기 `/tips` 의 카드(사용자 2026-11-13 — tips-contract 「/tips 레이아웃 편집」, 서버 `GadgetKinds` 와 같은 최소 크기). 그 배치에서만 넣기 목록에 보인다
     { kind: 'TIPS_HEADLINE', icon: 'pi-star', minW: 6, minH: 10, w: 12, h: 20, systemPage: 'TIPS' },
     { kind: 'TIPS_LATEST', icon: 'pi-clock', minW: 4, minH: 10, w: 8, h: 40, systemPage: 'TIPS' },

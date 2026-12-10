@@ -7,7 +7,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * 가젯 종류 8종 + 광고 2종({@code AD}·{@code AD_TEXT_LINE} — ad-contract 「공개 노출 목업」 확정 2026-11-01)과 종류별 최소 크기 — admin-web {@code UtilGadgetLayoutEditor.KINDS}
+ * 가젯 종류 8종(+ 핫딜·19금·포인트 게임·주식 띠) + 광고 2종({@code AD}·{@code AD_TEXT_LINE} — ad-contract 「공개 노출 목업」 확정 2026-11-01)과 종류별 최소 크기 — admin-web {@code UtilGadgetLayoutEditor.KINDS}
  * (12칸 기준 minW·minH, 24칸이면 폭 ×2)와 같은 값. 아이로빗에 없는 핫딜·직접홍보는 없다. 광고 가젯은 공개 응답의 {@code data} 가 null 이다(화면이 {@code GET /api/ads} 로 채운다). 격자 고정값(행 높이 15px · 간격 16px, 높이 최대 {@value #MAX_H}행, 위치 최대 {@value #MAX_Y}행)은 공유 레이어 {@code UtilHomeLayout} 과 같다.
  */
 public final class GadgetKinds {
@@ -64,6 +64,13 @@ public final class GadgetKinds {
      */
     public static final String POINT_GAMES = "POINT_GAMES";
 
+    /**
+     * 주식 띠 가젯(코스피200 추정 값·등락 + 코스피 공포·탐욕 한 줄). 포인트 게임 가젯과 같은 방식 — 내용 설정({@code config})이 없고 공개 응답의
+     * {@code data} 는 null 이다(화면이 공개 API {@code GET /api/stock/night}·{@code /api/stock/day}·{@code /api/stock/sentiment} 로 직접 받는다). 머리(제목 줄) 없이 띠 안에
+     * 제목을 그린다 — 처음 꾸미기 머리 숨김({@link #kindStyle}). 최소 크기 12칸 기준 3×2. 아이로빗 홈 기본 배치의 맨 위 전체 폭(이미 저장한 설치는 shared V320).
+     */
+    public static final String STOCK_STRIP = "STOCK_STRIP";
+
     /** 광고 배너 가젯 — {@code config.adType}(배너 넷, 처음 {@code WIDE_BANNER} — 날개 배너는 가젯에 없다) */
     public static final String AD = "AD";
     /** 한 줄 광고 가젯 — {@code config.count} 1~5(처음 3) */
@@ -84,7 +91,8 @@ public final class GadgetKinds {
             Map.entry("BOARD_CARDS", "pi-th-large"), Map.entry("GALLERY", "pi-images"), Map.entry("GROUPS", "pi-users"), Map.entry("GROUP_BUY", "pi-shopping-bag"),
             Map.entry(HOT_DEALS, "pi-ticket"), Map.entry("QUICK_LINKS", "pi-link"), Map.entry("NOTICE_TEXT", "pi-megaphone"), Map.entry(AD, "pi-image"),
             Map.entry(AD_TEXT_LINE, "pi-bars"), Map.entry(TIPS_HEADLINE, "pi-star"), Map.entry(TIPS_LATEST, "pi-clock"), Map.entry(TIPS_POPULAR, "pi-eye"),
-            Map.entry(TIPS_TAGS, "pi-hashtag"), Map.entry(ADULT_POSTS, "pi-eye-slash"), Map.entry(POINT_GAMES, "pi-gift"));
+            Map.entry(TIPS_TAGS, "pi-hashtag"), Map.entry(ADULT_POSTS, "pi-eye-slash"), Map.entry(POINT_GAMES, "pi-gift"),
+            Map.entry(STOCK_STRIP, "pi-chart-line"));
 
     /** 종류 → {minW, minH}(12칸 기준) */
     private static final Map<String, int[]> MIN = minSizes();
@@ -212,15 +220,24 @@ public final class GadgetKinds {
         return AD.equals(type) || AD_TEXT_LINE.equals(type);
     }
 
+    /** 처음 꾸미기가 머리 숨김인 종류인가 — 광고 2종 · 주식 띠(띠 안에 제목을 그린다) */
+    public static boolean isHeaderless(String type) {
+        return isAd(type) || STOCK_STRIP.equals(type);
+    }
+
     /**
      * 종류만의 처음 꾸미기를 테마 기본 위에 덮는다 — 광고 가젯은 머리 숨김(「광고」 표시가 제목 노릇) · 비면 접기, 배너({@code AD})는 평평(그림 자체가 면).
+     * 주식 띠({@code STOCK_STRIP})는 머리 숨김만(띠 안에 제목을 그린다).
      * admin-web {@code UtilGadgetStyle} 의 {@code HEADERLESS_KINDS}·{@code FLAT_KINDS} 와 같다. 다른 종류는 그대로 돌려준다.
      */
     public static ObjectNode kindStyle(ObjectNode style, String type) {
-        if (!isAd(type)) {
+        if (!isHeaderless(type)) {
             return style;
         }
         style.put("headerStyle", "HIDDEN");
+        if (!isAd(type)) {
+            return style;
+        }
         if (AD.equals(type)) {
             style.put("cardLook", "FLAT");
         }
@@ -243,6 +260,7 @@ public final class GadgetKinds {
         min.put("QUICK_LINKS", new int[]{3, 2});
         min.put("NOTICE_TEXT", new int[]{2, 3});
         min.put(POINT_GAMES, new int[]{3, 5});
+        min.put(STOCK_STRIP, new int[]{3, 2});
         min.put(AD, new int[]{2, 2});
         min.put(AD_TEXT_LINE, new int[]{3, 2});
         return java.util.Collections.unmodifiableMap(min);
