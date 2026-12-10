@@ -3,10 +3,10 @@
         갤러리 가젯(`GALLERY`) — 사진이 있는 글의 썸네일 격자(칸이 좁으면 2열, 넓으면 3열 — 템플릿이 `galleryColumns: 4` 를 고르면 4열). 서버가 사진이 있는 정상 공개 글만 보낸다.
         한 열(모바일) + 템플릿이 `mobile.galleryScroll` 을 고르면 가로로 미는 썸네일 줄(`gadget-scroll-row` — 한 칸 42%, 약 2.3장이 보여 더 있다는 걸 알 수 있다).
         격자 모양(한 열 아님)에서는 칸이 모자라도 `count` 칸이 다 찼을 때의 높이를 지킨다(보이지 않는 자리 칸 `UtilGadgetGhost`, 빈 문구는 그 위에 겹침 — 사용자 2026-12-02).
-        모바일 카드형(유형 `cardStyle` 글마다·한 장 모두, 한 열에서만 — 사용자 2026-12-11 시안): 머리 줄 없는 흰 카드 한 장(`GadgetFrame` `wrapped`) 안에 위의 가로로 미는 썸네일 줄(목록형 줄 대신) + 카드 아래 「영상·짤 더보기 ›」.
+        모바일 카드형(유형 `cardStyle` 글마다·한 장 모두, 한 열에서만 — 사용자 2026-12-11 시안): 가로로 미는 썸네일 줄(목록형 줄 대신). 「글마다」면 머리 줄 없는 카드 한 장(`GadgetFrame` `wrapped`) + 카드 아래 「영상·짤 더보기 ›」, 「한 장」이면 위에 제목 머리 + 본문 카드 한 장.
         사진 위에 GIF·영상 표시(글자 「GIF」/「영상」 — 색만으로 알리지 않는다)와 영상 재생 표시를 얹는다. 칸 전체가 글 링크다. 마우스 올림 효과(설정 `hover`)는 사진 카드라 제목 밑줄(`gadget-hover-photo`, `main.css`).
     -->
-    <GadgetFrame :gadget="gadget" :empty="gadget.empty || real.length === 0" empty-icon="pi pi-images" :ghost="fillOn" :wrapped="newsCards">
+    <GadgetFrame :gadget="gadget" :empty="gadget.empty || real.length === 0" empty-icon="pi pi-images" :ghost="fillOn" :wrapped="wrapped">
         <!--
             모바일 목록형(템플릿 `mobile.listRows`) — 최신글·아추! 줄과 같은 틀(사용자 2026-11-19 「영상·짤도 동일한 UI」): 줄마다 선 · 왼쪽 사진 칸(64 × 48, 4:3 — GIF·영상 표시는 사진 위 그대로) +
             제목 한 줄(살짝 굵게 500) + 정보 줄(게시판 · 시간 …… 추천). 갤러리는 사진 있는 글만 오지만 사진을 못 불러오면 옅은 첫 글자
@@ -89,6 +89,11 @@ const scroll = computed(() => stacked.value && (options.mobile.galleryScroll || 
 const ROW = { '--row-item': '42%' };
 /** 모바일 카드형(유형 `cardStyle` + 한 열) — 카드 한 장 안의 가로로 미는 줄(목록형 줄보다 먼저) */
 const newsCards = computed(() => stacked.value && UtilGadgetNewsCard.on(props.gadget.config));
+/**
+ * 머리 없는 카드 한 장(`wrapped`)은 카드형 「글마다」(`EACH`)일 때만 — 영상·짤.
+ * 「한 장」(`ONE`)이면 다른 가젯처럼 위에 제목 머리(＋더보기), 본문만 카드 한 장(`GadgetFrame` boxed) — 라운지 몸스타그램(사용자 2026-12-11 「기존 가젯처럼 상단에 제목」)
+ */
+const wrapped = computed(() => newsCards.value && UtilGadgetNewsCard.mode(props.gadget.config) === 'EACH');
 /** 모바일 목록형(템플릿 `mobile.listRows`, 한 열일 때만) — 켜면 가로로 미는 줄 대신 최신글 같은 글 줄 */
 const listRows = useGadgetListRows();
 const { display } = useBoardDisplay();
