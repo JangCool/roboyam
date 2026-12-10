@@ -61,11 +61,12 @@
 
         <!-- 내용 — 접어도 DOM 은 남긴다(안쪽 상태를 잃지 않게) -->
         <!-- 본문이 남는 높이를 받아 바닥 줄(`mt-auto`)·「더보기」 줄은 카드 아래에 붙는다 -->
-        <div v-show="bodyShown" :id="bodyId" class="@container flex min-w-0 flex-1 flex-col" :class="ghostEmpty ? 'relative' : ''" data-grid-fill>
+        <!-- 카드 한 장(`boxed` — 모바일 뉴스형 카드 `ONE`): 머리는 카드 밖, 본문 전체를 카드 한 장(글 카드와 같은 면·테두리)에 — 목록은 그대로 -->
+        <div v-show="bodyShown" :id="bodyId" class="@container flex min-w-0 flex-1 flex-col" :class="[ghostEmpty ? 'relative' : '', boxed ? 'gadget-news-card mt-1 px-3.5 py-1' : '']" data-grid-fill>
             <template v-if="showEmpty && !ghost">
                 <!-- 칸이 크면 세로 가운데에 띄운다 — 띄움 여백은 `useGadgetInk` 가 걸고 격자 높이 재기는 세지 않는다 -->
                 <!-- 아이콘을 글 위 한 줄로 — `.pi` 가 inline-block 이라 `block` 클래스로는 줄이 바뀌지 않아 세로 flex 로 쌓는다 -->
-                <p v-if="style.empty.message" class="m-0 flex flex-col items-center px-1 py-8 text-center text-sm text-muted-color" data-grid-float data-testid="home-gadget-empty">
+                <p v-if="style.empty.message" class="m-0 flex flex-col items-center px-1 py-8 text-center text-sm text-muted-color" :class="plain ? 'gadget-news-card mt-1' : ''" data-grid-float data-testid="home-gadget-empty">
                     <i :class="[emptyIcon, 'mb-2 text-xl']" aria-hidden="true" />{{ UtilGadgetMessages.emptyTitle(t, gadget) }}
                 </p>
                 <!-- 안내를 끈 경우 — 틀은 남기고 높이만 조금 가진 빈 칸 -->
@@ -115,6 +116,7 @@ import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilAd from '~/utils/util-ad';
 import UtilGadget from '~/utils/util-gadget';
 import UtilGadgetGhost from '~/utils/util-gadget-ghost';
+import UtilGadgetNewsCard from '~/utils/util-gadget-news-card';
 import UtilGadgetMessages from '~/utils/util-gadget-messages';
 
 interface Props {
@@ -130,9 +132,11 @@ interface Props {
      * 영역 유지가 꺼진 빈 가젯은 이전처럼 템플릿이 자리째 뺀다(`UtilGadget.hiddenWhenEmpty`)
      */
     ghost?: boolean;
+    /** 카드 없이(배경·테두리·안 여백 없음) — 안의 글이 저마다 카드인 목록(최신글 뉴스형 카드, 시안 B안 2026-12-10). 빈 안내는 카드 한 장 안에 */
+    plain?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { emptyIcon: 'pi pi-inbox', empty: null, moreTo: null, ghost: false });
+const props = withDefaults(defineProps<Props>(), { emptyIcon: 'pi pi-inbox', empty: null, moreTo: null, ghost: false, plain: false });
 
 defineSlots<{ default?(): unknown; head?(): unknown }>();
 
@@ -193,7 +197,13 @@ const rootStyle = computed(() => {
 
 /** 카드 — 평평한 가젯만 카드 없이. 세로 flex 라 운영자가 키운 높이의 남는 공간은 본문(`flex-1`)이 받는다 */
 /** 카드 없는 가젯 — 꾸미기 「평평」, 또는 한 줄 광고의 띠 모양(BAND — 글 보기 한 줄 광고처럼, 카드·안 여백 없음) */
-const bare = computed(() => style.value.cardLook === 'FLAT' || (props.gadget.type === 'AD_TEXT_LINE' && UtilAd.textLineLook(props.gadget.config) === 'BAND'));
+/**
+ * 카드 한 장(모바일 뉴스형 카드 `cardStyle: ONE`, 한 열에서만 — 사용자 2026-12-10 「목록은 그대로, 카드 디자인만」): 틀은 카드 없이 본문 전체를 카드 한 장에.
+ * 글 목록(`POST_LIST`)은 첫 글 카드를 섞어 스스로 그린다(`GadgetPostListCards`) — 여기서는 그 밖 가젯(핫딜 등)
+ */
+const stackedFrame = useGadgetStacked();
+const boxed = computed(() => stackedFrame.value && props.gadget.type !== 'POST_LIST' && UtilGadgetNewsCard.mode(props.gadget.config) === 'ONE');
+const bare = computed(() => props.plain || boxed.value || style.value.cardLook === 'FLAT' || (props.gadget.type === 'AD_TEXT_LINE' && UtilAd.textLineLook(props.gadget.config) === 'BAND'));
 const rootClass = computed(() => `${bare.value ? 'min-w-0' : 'gadget-card'} flex flex-col`);
 
 const card = ref<HTMLElement | null>(null);
@@ -206,7 +216,7 @@ useGadgetInk(
 
 /** 기본형 「더보기」 줄은 카드 좌우 끝까지 — 아래 바깥 여백은 `useGadgetInk` 가 건다 */
 const classicMoreStyle = computed(() =>
-    style.value.cardLook === 'FLAT'
+    bare.value
         ? undefined
         : {
               marginLeft: 'calc(-1 * var(--gadget-card-pad-x))',

@@ -6,6 +6,7 @@ import type {
     HomeAdBannerType,
     HomeBoardScope,
     GadgetConfig,
+    GadgetCardStyle,
     HomeGroupBuySort,
     HomeHotDealSort,
     HomeLayoutGadget,
@@ -94,8 +95,12 @@ const AD_FALLBACK_HREF_MAX = 500;
 const AD_FALLBACK_IMAGE_PURPOSE: FilePurpose = 'GADGET_IMAGE';
 /** 마우스 올림 효과 칸(`hover`, 기본 켬 — 사용자 2026-11-10)이 있는 종류 — 누르면 가는 항목이 있는 것(안내 글·광고 2종은 없다). 서버 `GadgetConfigs.HOVER_KINDS`·user-web `UtilGadget.hoverOn` 과 같다 */
 const HOVER_KINDS: readonly string[] = ['HIGHLIGHT', 'POST_LIST', 'BOARD_CARDS', 'GALLERY', 'GROUPS', 'GROUP_BUY', 'HOT_DEALS', 'QUICK_LINKS', 'ADULT_POSTS'];
+/** 가젯 유형 칸(`cardStyle`)이 있는 종류 — 서버 가젯 유형 종류 목록과 같다(모든 테마 — 카드형 모양은 지금 휴대폰 화면만 그린다) */
+const CARD_STYLE_KINDS: readonly string[] = ['POST_LIST', 'HIGHLIGHT', 'GALLERY', 'POINT_GAMES', 'GROUPS', 'HOT_DEALS'];
+/** 가젯 유형 값(보일 차례 — 첫 값이 처음 값) — 기본형 · 카드형(글·항목마다 카드) · 카드형(가젯 하나를 카드 한 장) */
+const CARD_STYLES: readonly GadgetCardStyle[] = ['BASIC', 'EACH', 'ONE'];
 
-/** 내용 설정(⚙)을 고칠 수 있는 종류 — 8종 전부(2026-10-30) + 광고 2종. user-web `UtilAdminPreview` 의 `SETTABLE_KINDS` 와 같은 종류 */
+/** 내용 설정(⚙)을 고칠 수 있는 종류 — 8종 전부(2026-10-30) + 광고 2종 + 포인트 게임(가젯 유형만). user-web `UtilAdminPreview` 의 `SETTABLE_KINDS` 와 같은 종류 */
 const SPECS: Readonly<Record<string, GadgetConfigSpec>> = {
     GROUP_BUY: { boards: false, count: { field: 'count', min: 1, max: 10, initial: 5 }, sorts: GROUP_BUY_SORTS, sort: 'DEADLINE' },
     // 핫딜(회원 핫딜 1차) — 핫딜 게시판 고르기는 종류만의 칸(`boards` — 일반 대상 게시판 `boardScope` 와 다르다, `normalize`)
@@ -112,6 +117,8 @@ const SPECS: Readonly<Record<string, GadgetConfigSpec>> = {
     // 배너 유형(`adType`)은 종류만의 칸(`normalize`)
     AD: { boards: false, count: null, sorts: [], sort: null },
     AD_TEXT_LINE: { boards: false, count: { field: 'count', min: 1, max: 5, initial: 3 }, sorts: [], sort: null },
+    // 포인트 게임 — 종류만의 내용 칸은 없고 가젯 유형(`cardStyle`)만 고친다(서버 `GadgetConfigs.view` 가 이 칸을 준다). 주식 띠(`STOCK_STRIP`)는 고칠 것이 없어 ⚙ 가 없다
+    POINT_GAMES: { boards: false, count: null, sorts: [], sort: null },
 };
 
 /** 직접 고를 수 있는 게시판 수 한도 */
@@ -233,6 +240,17 @@ export default class UtilGadgetConfig {
     static readonly AD_FALLBACK_TEXT_MAX = AD_FALLBACK_TEXT_MAX;
     static readonly AD_FALLBACK_HREF_MAX = AD_FALLBACK_HREF_MAX;
     static readonly AD_FALLBACK_IMAGE_PURPOSE = AD_FALLBACK_IMAGE_PURPOSE;
+    /** 가젯 유형 값 — 기본형 · 카드형(글마다) · 카드형(한 장) */
+    static readonly CARD_STYLES = CARD_STYLES;
+
+    /**
+     * 가젯 유형 칸(`cardStyle`)이 있는 종류인가 — ⚙ 「내용」 탭 맨 위에 「가젯 유형」을 보인다
+     * @param {string} type - 가젯 종류.
+     * @returns {boolean} 있으면 true.
+     */
+    static hasCardStyle(type: string): boolean {
+        return CARD_STYLE_KINDS.includes(type);
+    }
 
     /**
      * 광고 가젯인가(`AD`·`AD_TEXT_LINE`) — 새로 넣을 때 처음 꾸미기를 싣는다
@@ -298,6 +316,7 @@ export default class UtilGadgetConfig {
         }
         if (HOVER_KINDS.includes(type)) out.hover = true;
         if (place === 'PAGE' && HOVER_KINDS.includes(type)) out.pageHead = false;
+        if (CARD_STYLE_KINDS.includes(type)) out.cardStyle = 'BASIC';
         switch (type) {
             case 'POST_LIST':
                 Object.assign(out, {
@@ -385,6 +404,8 @@ export default class UtilGadgetConfig {
         }
         if (HOVER_KINDS.includes(type)) out.hover = c.hover !== false; // 마우스 올림 효과 — 칸이 없는 옛 가젯도 켬
         if (place === 'PAGE' && HOVER_KINDS.includes(type)) out.pageHead = c.pageHead === true; // 제목 카드에 넣기 — 가젯 페이지만(서버 GadgetPatches 도 PAGE 만 받는다)
+        // 가젯 유형 — 칸이 없거나 모르는 값이면 기본형(BASIC 으로 보내면 서버가 저장 값에서 키를 지운다)
+        if (CARD_STYLE_KINDS.includes(type)) out.cardStyle = oneOf(c.cardStyle, CARD_STYLES, 'BASIC');
         switch (type) {
             case 'POST_LIST':
                 // 제외할 게시판 — 전체 범위일 때만 쓴다(다른 범위면 비운다, home-news-contract)

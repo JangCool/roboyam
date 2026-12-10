@@ -15,20 +15,22 @@
 
         <ErrorState v-else-if="status === 'error'" :title="t('gadgetPage.loadFailed')" :description="errorMessage" retry @retry="load" />
 
-        <div v-else class="flex flex-col gap-(--gadget-gap)" :aria-busy="status === 'loading'" data-cache-area="pages.layout">
+        <!-- 모바일은 본문 위 여백(셸 `main` 의 py-4)을 지워 설명 카드를 메뉴에 붙인다(사용자 2026-12-10 「위의 여백 없애 메뉴랑 붙여」) -->
+        <div v-else class="flex flex-col gap-(--gadget-gap) max-md:-mt-4" :aria-busy="status === 'loading'" data-cache-area="pages.layout">
             <!-- 제목 머리 — 흰 카드에 이름 + 운영자가 적은 설명(묶음 메뉴 화면 공용 `PageTitleHead` — 팁·강좌·사용기와 같은 글자 크기·여백, 사용자 2026-11-08. 2026-11-05 의 「제목 숨김」을 바꿈).
                  가젯 ⚙ 「페이지 제목 카드에 넣기」를 켠 가젯이 있으면 그 가젯을 격자에서 빼 이 카드 안 굵은 밑줄 아래에 붙인다(팁·강좌·사용기처럼 제목과 첫 내용이 한 카드 — 사용자 2026-11-10).
                  가젯 모양(카드형·기본형)은 템플릿이 정하므로 머리는 템플릿의 `lead` 슬롯으로 넘겨 템플릿 안에서 그린다(불러오는 동안만 밖에서). -->
             <template v-if="!grid">
                 <section v-if="head" class="gadget-card" data-headless>
-                    <PageTitleHead :title="head.name" :description="head.description" title-testid="gadget-page-title" />
+                    <PageTitleHead :title="head.name" :description="head.description" title-testid="gadget-page-title" mobile-title-hidden />
                 </section>
                 <GadgetSkeleton />
             </template>
             <component :is="template" v-else :layout="grid.layout" :gadgets="grid.gadgets">
                 <template v-if="head" #lead>
+                    <!-- 모바일은 제목을 화면에서 빼고 설명글만(제목은 읽기 프로그램용으로만 — h1). 위 메뉴 줄이 이미 지금 페이지를 밝힌다(사용자 2026-12-10 「타이틀은 빼고 설명글은 나올 만하지」) -->
                     <section class="gadget-card" data-headless data-testid="gadget-page-head">
-                        <PageTitleHead :title="head.name" :description="head.description" :divider="Boolean(headGadget)" title-testid="gadget-page-title" />
+                        <PageTitleHead :title="head.name" :description="head.description" :divider="Boolean(headGadget)" title-testid="gadget-page-title" mobile-title-hidden />
                         <div v-if="headGadget" class="page-head-gadget mt-[0.9375rem]" data-testid="gadget-page-head-gadget">
                             <GadgetRenderer :gadget="headGadget" />
                         </div>
@@ -48,6 +50,7 @@ import type { GadgetPageHead } from '~/composables/page/api/useGadgetPageApi.typ
 import { ApiError } from '~/composables/common/useApiClient';
 import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilGadget from '~/utils/util-gadget';
+import UtilGadgetNewsCard from '~/utils/util-gadget-news-card';
 import UtilTheme from '~/utils/util-theme';
 
 const { t } = useI18n();
@@ -94,6 +97,7 @@ const shown = useAdGadgets(data, 'PAGE');
 /**
  * 제목 카드에 넣을 가젯 — ⚙ 「페이지 제목 카드에 넣기」를 켠 가젯 중 이 폭에서 보이는 첫 가젯(읽는 순서 y·x). 한 페이지에 하나(관리자 편집기가 하나만 켜게 한다 — 여럿이면 첫 것).
  * 관리자 미리보기 **편집 중**에는 넣지 않는다(격자 손잡이로 옮기고 ⚙ 를 열 수 있게 격자에 그대로 둔다).
+ * 모바일(좁은 폭)에서 뉴스형 카드(`cardStyle`)를 켠 가젯도 넣지 않는다 — 한 열 차례(모바일 순서)대로 카드로 그린다(사용자 2026-12-10 「라운지 — 인기글은 최신글 밑으로」).
  */
 const headGadget = computed(() => {
     const s = shown.value;
@@ -102,7 +106,7 @@ const headGadget = computed(() => {
     const order = [...s.layout.items].sort((a, b) => a.y - b.y || a.x - b.x);
     for (const item of order) {
         const g = byId.get(item.gadgetId);
-        if (g && UtilGadget.pageHeadOn(g.type, g.config) && UtilGadget.isVisible(g, wide.value)) return g;
+        if (g && UtilGadget.pageHeadOn(g.type, g.config) && UtilGadget.isVisible(g, wide.value) && (wide.value || !UtilGadgetNewsCard.on(g.config))) return g;
     }
     return null;
 });

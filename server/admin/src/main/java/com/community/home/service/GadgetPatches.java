@@ -18,7 +18,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * 저장 요청의 가젯 칸 검사 — ⚙ 설정 창의 「내용」({@code config}) · 「모양」({@code style}) · 제목(gadget-page-contract 「가젯 설정」 2026-10-30). 칸·범위의 원천은 {@link GadgetConfigs}·{@link GadgetStyles}.
  * 보낸 칸만 본다 — 검사를 통과한 칸만 담은 덮을 조각을 돌려주고(저장 값의 다른 칸은 그대로), 틀린 칸은 경로({@code gadgets[i].config.<칸>}·{@code gadgets[i].style.<칸>})로 모은다.
- * 칸이 없거나 JSON {@code null} 이면 보내지 않은 것으로 본다. 표에 없는 칸(예: {@code badge}·{@code rank})은 버린다.
+ * 칸이 없거나 JSON {@code null} 이면 보내지 않은 것으로 본다. 내용 설정 조각의 맨 위 칸이 JSON {@code null} 이면 「저장 값에서 지움」이다(지금은 {@code cardStyle} BASIC 만). 표에 없는 칸(예: {@code badge}·{@code rank})은 버린다.
  * 칸 사이 규칙(기간 탭은 인기 순일 때만 · 직접 고르기는 게시판 1개 이상)은 저장 값에 덮은 결과로 본다.
  */
 final class GadgetPatches {
@@ -222,6 +222,13 @@ final class GadgetPatches {
             bool(raw, out, "hover", base, fields); // 마우스 올림 효과(항목이 있는 종류 공통 — 표에 없는 종류는 버린다)
             if (place == GadgetConfigs.Place.PAGE) {
                 bool(raw, out, "pageHead", base, fields); // 제목 카드에 넣기 — 가젯 페이지만(홈·게시판 레이아웃에서 온 값은 버린다)
+            }
+        }
+        if (GadgetConfigs.cardStyle(type) && present(raw, "cardStyle")) {
+            // 가젯 유형(기본형·카드형) — BASIC 은 저장 값에서 키를 지운다(조각에 JSON null — 덮는 쪽이 지운다), 목록 밖은 칸 오류(config.cardStyle)
+            option(raw, out, "cardStyle", GadgetConfigs.CARD_STYLES, at, opt, fields);
+            if (GadgetConfigs.CARD_STYLE_BASIC.equals(out.path("cardStyle").asString(""))) {
+                out.putNull("cardStyle");
             }
         }
         switch (type) {

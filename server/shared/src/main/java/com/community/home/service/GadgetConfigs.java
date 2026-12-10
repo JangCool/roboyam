@@ -31,6 +31,7 @@ import tools.jackson.databind.node.ObjectNode;
  *       {@code NOTICE_TEXT} {@code text} 0~300 · {@code format} · {@code AD} {@code adType} 배너 넷(WIDE_BANNER) · {@code whenEmpty} HIDE·KEEP·FALLBACK(HIDE) · {@code fallback}({@link #adFallback} — ad-gadget-fallback-contract) · {@code AD_TEXT_LINE} {@code count} 1~5(3) · {@code look} BAND(글 보기 한 줄 광고처럼 — 기본)·CARD(가젯 카드) ·
  *       {@code HOT_DEALS} {@code count} 1~10(5) · {@code sort} LATEST·POPULAR·ENDING_SOON · {@code boards} 핫딜 게시판 slug 0~20(비면 모두 — 종류만의 칸) · {@code thumbnails} 줄 사진 보이기(기본 켬 — 2026-11-15 홈 핫딜 칸) · {@code newBadge} 새 글 N 보이기(기본 켬 — 기준 시간은 사이트 「새 글」 설정, 2026-12-03) · {@code adTop} 광고 핫딜 위에 보이기(기본 끔 — 핫딜 게시판 상단 광고를 같은 개수(최대 2)로 맨 위에, 광고 줄도 {@code count} 에 든다, 알뜰구매 페이지 2026-12-04) ·
  *       {@code ADULT_POSTS}(19금 전용 가젯 — adult-board-contract) {@code count} 1~30(10) · {@code boards} 성인 전용 게시판 slug 0~20(비면 모두 — 종류만의 칸).</li>
+ *   <li>공통 {@code cardStyle} 가젯 유형 BASIC(기본형 — 기본, 저장 값에 키를 두지 않는다)·EACH(카드형: 글·항목마다 카드)·ONE(카드형: 가젯 하나를 카드 한 장), PC·모바일 모두 — {@link #CARD_STYLE_KINDS} 만.</li>
  *   <li>공통 {@code hover} 마우스 올림 효과(누르면 가는 항목에 옅은 바탕 — 기본 켬, 칸이 없는 옛 가젯도 켬, 사용자 2026-11-10) — 항목이 있는 종류({@link #HOVER_KINDS})만. 안내 글·광고 2종에는 없다.</li>
  *   <li>공통 {@code pageHead} 가젯 페이지 제목 카드에 넣기(켜면 격자에서 빠지고 페이지 제목 아래 굵은 밑줄 뒤에 붙는다 — 기본 끔, 가젯 페이지 가젯만, 사용자 2026-11-10) — {@link #HOVER_KINDS} 와 같은 종류.</li>
  *   <li>대상 게시판 {@code boardScope}: {@code ALL} 전체 · {@code FOLDER} 가젯 페이지의 기준 폴더 게시판 전체(페이지에서만) · {@code BOARD} 지금 보는 게시판(게시판 레이아웃에서만) ·
@@ -110,6 +111,13 @@ public final class GadgetConfigs {
     public static final int QUICK_LINK_MAX = 12;
     public static final int QUICK_LABEL_MAX = 12;
     public static final int NOTICE_MAX = 300;
+    /** 가젯 유형 — 기본형(기본, 저장 값에 키가 없다) */
+    public static final String CARD_STYLE_BASIC = "BASIC";
+    /** 가젯 유형 값 — 기본형 · 카드형(글·항목마다 카드) · 카드형(가젯 하나를 카드 한 장). PC·모바일 모두에 쓴다 */
+    public static final List<String> CARD_STYLES = List.of(CARD_STYLE_BASIC, "EACH", "ONE");
+    /** 가젯 유형 칸({@code cardStyle})이 있는 종류 */
+    public static final List<String> CARD_STYLE_KINDS = List.of("POST_LIST", "HIGHLIGHT", "GALLERY", GadgetKinds.POINT_GAMES, "GROUPS", GadgetKinds.HOT_DEALS);
+
     /** 마우스 올림 효과 칸({@code hover})이 있는 종류 — 누르면 가는 항목(글 줄·카드·바로가기)이 있는 것. admin-web {@code UtilGadgetConfig}·user-web {@code UtilGadget.hoverOn} 과 같은 종류 */
     public static final List<String> HOVER_KINDS = List.of("HIGHLIGHT", "POST_LIST", "BOARD_CARDS", "GALLERY", "GROUPS", "GROUP_BUY", GadgetKinds.HOT_DEALS, "QUICK_LINKS",
             GadgetKinds.ADULT_POSTS);
@@ -177,6 +185,11 @@ public final class GadgetConfigs {
         return type != null && HOVER_KINDS.contains(type);
     }
 
+    /** 가젯 유형 칸({@code cardStyle})이 있는 종류인가 */
+    public static boolean cardStyle(String type) {
+        return type != null && CARD_STYLE_KINDS.contains(type);
+    }
+
     /** 개수 칸(없는 종류 — 바로가기 · 안내 글 — 는 null) */
     public static Count count(String type) {
         return type == null ? null : COUNTS.get(type);
@@ -235,6 +248,9 @@ public final class GadgetConfigs {
             if (HomeLayoutJson.flag(config, "pageHead")) {
                 out.put("pageHead", true); // 가젯 페이지 제목 카드에 넣기(켠 가젯만 칸을 둔다 — 사용자 2026-11-10)
             }
+        }
+        if (cardStyle(type)) {
+            out.put("cardStyle", oneOf(config, "cardStyle", CARD_STYLES, CARD_STYLE_BASIC)); // 가젯 유형 — 키가 없으면 기본형
         }
         switch (type) {
             case "POST_LIST" -> {

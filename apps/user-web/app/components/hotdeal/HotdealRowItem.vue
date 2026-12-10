@@ -5,6 +5,8 @@
             윗줄(줄 폭 전체, 사진보다 위) = 왼쪽 칩[딜 배지(광고(사업자 글)/제휴·수수료/종료·품절·기간 종료/품절 알림 N/얼마 안 남음/마감 임박/HOT/링크 바뀜·가격 수정) + 말머리(없으면 흐린 「일반」)·처리 상태·19]
                      | 얇은 세로선 | 상점 아이콘 + 몰 이름 · 오른쪽 끝 추천·조회(`PostRowStats` — 차례·강조 기준·색은 운영자 설정)
             → 사진(왼쪽) + 제목·[댓글 수] / 할인율 · 딜가 굵게 · 정상가 취소선 · 배송비 / 작성자(사업자 글은 상호 + 「사업자」) · 시각 · 댓글(모바일은 작성자 줄이 사진 밑 줄 폭 전체 · 오른쪽 끝 추천 · 조회 · 날짜, 윗줄 숫자 없음, 댓글은 제목 옆 숫자만 — 2026-11-12)
+        · `compact` + `topLine`(가젯 모바일 뉴스형 카드 — 사용자 2026-12-10 「핫딜 게시판 목록처럼」): 윗줄(줄 폭 전체, 사진보다 위) = 왼쪽 칩[딜 배지 + 말머리(없으면 흐린 「일반」)] | 얇은 세로선 | 상점 아이콘 + 몰 이름 …… 오른쪽 끝 날짜
+          → 사진 + 제목(한 줄) / 가격.
         · `compact`(가젯): 사진 · 배지 · 제목(한 줄 말줄임 — 새 글 N 은 잘리지 않음, N 은 가젯 설정 `newBadge` 로 끔) / 몰 이름(6자 넘으면 「…」) · 가격 한 줄 — 말머리·메타 줄·수정 이력 배지·「배송비 모름」 없이 좁게(이전 모양 그대로). 제휴 배지는 딜마다 — `deal.affiliateCommission`(그 제휴 링크 규칙이 「수수료 받는 중」)이면 「제휴·수수료」, 아니면 「제휴」
     -->
     <NuxtLink
@@ -61,6 +63,43 @@
             <PostRowStats :row="row" class="ml-auto" />
         </p>
     </NuxtLink>
+    <!-- 가젯 모바일 뉴스형 카드 — 윗줄 [배지 …… 날짜] → 사진 + 제목 / 몰 이름 · 가격 -->
+    <NuxtLink
+        v-else-if="topLine"
+        :to="UtilPost.link(row.id, linkQuery)"
+        class="block py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        :class="over ? 'opacity-55' : ''"
+        :data-deal-view="deal?.view"
+        data-testid="hotdeal-row"
+    >
+        <div class="mb-1.5 flex min-w-0 items-center gap-2" data-testid="hotdeal-row-top">
+            <div class="flex min-w-0 items-center gap-x-1.5">
+                <PostRowChips :row="row" general>
+                    <template v-if="deal" #default><HotdealBadges :deal="deal" :revision="false" :short-affiliate="!deal.affiliateCommission" /></template>
+                </PostRowChips>
+                <template v-if="deal?.storeName">
+                    <span class="h-[11px] w-px shrink-0 bg-hairline-strong" aria-hidden="true" />
+                    <span class="inline-flex min-w-0 items-center gap-1 text-xs leading-none text-muted-color" data-testid="hotdeal-row-store">
+                        <i class="pi pi-shop text-[0.6875rem]" aria-hidden="true" />
+                        <span class="sr-only">{{ t('hotdeal.storeNav') }}</span>
+                        <span class="min-w-0 truncate">{{ deal.storeName }}</span>
+                    </span>
+                </template>
+            </div>
+            <PostListDate v-if="date" :iso="row.createdAt" :mode="dateDisplay" class="ml-auto shrink-0 text-xs text-muted-color" data-testid="hotdeal-row-date" />
+        </div>
+        <div class="flex items-start gap-3">
+            <HotdealThumb v-if="thumb" :url="deal?.image?.url ?? row.thumbnailUrl" class="size-12" />
+            <div class="min-w-0 flex-1">
+                <p class="flex min-w-0 items-center text-sm leading-snug">
+                    <PostRowTitle :row="row" :new-post-hours="newPostHours" :show-prefix="false" :pinned-mark="false" :comment-count="false" truncate class="min-w-0 flex-1" />
+                </p>
+                <p v-if="deal" class="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2">
+                    <HotdealPriceLine :deal="deal" shipping compact />
+                </p>
+            </div>
+        </div>
+    </NuxtLink>
     <NuxtLink
         v-else
         :to="UtilPost.link(row.id, linkQuery)"
@@ -108,9 +147,11 @@ interface Props {
     linkQuery?: LocationQueryRaw | null;
     /** 지금 보는 글(글 상세 아래 목록) — 링크에 `aria-current="page"`(바탕 강조는 줄을 감싼 목록이 준다) */
     current?: boolean;
+    /** 좁은 줄의 윗줄 모양(가젯 모바일 뉴스형 카드) — 배지 …… 날짜를 사진 위 한 줄로 */
+    topLine?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { dateDisplay: 'STANDARD', compact: false, thumb: true, date: false, linkQuery: null, current: false });
+const props = withDefaults(defineProps<Props>(), { dateDisplay: 'STANDARD', compact: false, thumb: true, date: false, linkQuery: null, current: false, topLine: false });
 
 const { t } = useI18n();
 const deal = computed(() => props.row.deal ?? null);

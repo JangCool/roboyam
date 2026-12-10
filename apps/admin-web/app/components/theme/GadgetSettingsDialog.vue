@@ -1,13 +1,15 @@
 <template>
     <!--
         가젯 설정 창(⚙) — 홈·가젯 페이지 편집기(`GadgetLayoutEditor`)가 연다. 8종 전부(2026-10-30). 구획 셋(탭):
-          · 「내용」 종류별 설정(`config` — 칸·범위·처음 값은 `UtilGadgetConfig`):
+          · 「내용」 맨 위 가젯 유형(`config.cardStyle` 기본형·카드형 글마다·카드형 한 장 — 글 목록·하이라이트·갤러리·포인트 게임·소모임·핫딜만, 모든 테마. 카드형 모양은 지금 휴대폰 화면만) +
+            종류별 설정(`config` — 칸·범위·처음 값은 `UtilGadgetConfig`):
               공동구매 — 보일 개수(1~10) · 정렬 / 핫딜(`HOT_DEALS`) — 핫딜 게시판(비우면 전체) · 개수(1~10) · 정렬(최신·인기·마감 임박) / 글 목록 — 대상 게시판 · 개수(1~30) · 정렬 · 인기일 때 기간 탭 · 태그 탭(최대 8개 — ↑↓ 차례 · 추천 `usePopularTags` 눌러 넣기 · 직접 입력, post-tags-contract) + 보기 모양(줄 모양·열·사진·제목 줄·맨 위 글·줄 간격·구분선·줄 정보·추천 표시·NEW·HOT·모바일 쪽 넘기기) /
               갤러리 — 대상 게시판 · 개수(1~24) / 게시판 카드 — 카드로 보일 게시판 · 카드마다 글 수 · 열 수 · 카드 머리 /
               하이라이트 — 개수(1~6) · 큰 글 · 사진 · 좁은 칸 모양(노출할 글은 「하이라이트 관리」) / 인기 소모임 — 개수(1~6) / 바로가기 — 모양 · 항목(12개까지) / 안내 글 — 글(300자) · 모양 /
               광고 배너 — 배너 유형(넓은·띠·네모·작은) · 광고가 없을 때(숨기기 · 자리 비워 두기 · 대신 보일 내용 — 사이트 소개 · 그림 배너 · 안내 문구 · 글 하나, ad-gadget-fallback-contract.
                 「숨기기」가 아니면 「노출」 탭의 옛 「비었을 때」 칸은 잠근다) / 한 줄 광고 — 줄 수(1~5) (광고 2종은 저장을 편집기가 막는다) /
-              19금 전용(`ADULT_POSTS` — adult-board-contract) — 성인 전용 게시판(비우면 전체, 선택지는 게시판 목록의 `adultOnly`) · 보일 글 수(1~30), 목록형·본인인증 성인에게만
+              19금 전용(`ADULT_POSTS` — adult-board-contract) — 성인 전용 게시판(비우면 전체, 선택지는 게시판 목록의 `adultOnly`) · 보일 글 수(1~30), 목록형·본인인증 성인에게만 /
+              포인트 게임 — 가젯 유형 칸만(안내 줄 없음)
           · 「모양」 제목(1~40자) · 부제 · 아이콘 · 머리 모양 · 제목 크기·색 · 카드 모양·색 · 카드 아래 여백(`style` — `UtilGadgetStyle`) · 마우스 올림 효과(항목이 있는 종류만 — 값은 `config.hover`, 기본 켬)
           · 「노출」 PC/모바일(둘 다 끌 수 없다) · 모바일 접기(머리 숨김이면 못 고름) · 비었을 때(자리 남기기 · 안내 · 안내 문구)
         대상 게시판: 전체 게시판(홈) · 「이 페이지가 연결된 폴더의 게시판 전체」(가젯 페이지) · 「지금 보는 게시판」(게시판 레이아웃) · 직접 고르기(여러 개, 고른 차례 — 20개까지). 게시판 카드의 「전체」는 서버가 켜진 일반 게시판 앞 6개.
@@ -37,7 +39,25 @@
                     <!-- ── 내용 ── -->
                     <TabPanel value="content">
                         <div class="flex flex-col gap-4">
-                            <p class="m-0 text-sm leading-relaxed text-muted-color">{{ t(`homeLayout.settingsLead_${gadget.type}`) }}</p>
+                            <!-- 가젯 유형 — 글 목록·하이라이트·갤러리·포인트 게임·소모임·핫딜만, 처음 기본형(값은 `config.cardStyle`, 모든 테마 — 카드형 모양은 지금 휴대폰 화면만 그린다) -->
+                            <div v-if="UtilGadgetConfig.hasCardStyle(gadget.type)" class="flex flex-col gap-1">
+                                <span :id="`${uid}-cstyle`" class="text-sm font-medium">{{ t('homeLayout.cardStyle') }}</span>
+                                <SelectButton
+                                    v-model="cardStyleModel"
+                                    :options="optionsOf(UtilGadgetConfig.CARD_STYLES, 'cardStyle')"
+                                    option-label="label"
+                                    option-value="value"
+                                    :allow-empty="false"
+                                    size="small"
+                                    :aria-labelledby="`${uid}-cstyle`"
+                                    :aria-describedby="`${uid}-cstyle-hint`"
+                                    data-testid="gadget-card-style"
+                                />
+                                <small :id="`${uid}-cstyle-hint`" class="text-xs leading-relaxed text-muted-color">{{ t('homeLayout.cardStyleHint') }}</small>
+                            </div>
+
+                            <!-- 종류 안내 — 포인트 게임은 내용 칸이 가젯 유형뿐이라 안내 없이 그 칸만 -->
+                            <p v-if="gadget.type !== 'POINT_GAMES'" class="m-0 text-sm leading-relaxed text-muted-color">{{ t(`homeLayout.settingsLead_${gadget.type}`) }}</p>
 
                             <!-- 하이라이트 — 노출할 글은 하이라이트 관리 몫 -->
                             <p v-if="gadget.type === 'HIGHLIGHT'" class="m-0 text-xs leading-relaxed text-muted-color" data-testid="gadget-highlight-note">
@@ -746,7 +766,7 @@
                                 </div>
                             </template>
 
-                            <p class="m-0 text-xs leading-relaxed text-muted-color">{{ t(contentNoteKey) }}</p>
+                            <p v-if="contentNoteKey" class="m-0 text-xs leading-relaxed text-muted-color">{{ t(contentNoteKey) }}</p>
                         </div>
                     </TabPanel>
 
@@ -904,6 +924,7 @@ import type {
     AdFallbackSource,
     AdWhenEmpty,
     GadgetConfig,
+    GadgetCardStyle,
     GadgetStyle,
     HomeLayoutGadget,
     HomePostMeta,
@@ -965,7 +986,7 @@ const tab = ref<TabKey>('content');
 
 /* ── 지난 저장 실패의 칸 오류(서버) ── */
 
-/** 서버 칸 경로가 어느 탭의 것인가 — 제목·꾸미기는 「모양」, 노출·모바일 접기·비었을 때는 「노출」, 나머지(내용 설정·종류)는 「내용」 */
+/** 서버 칸 경로가 어느 탭의 것인가 — 제목·꾸미기는 「모양」, 노출·모바일 접기·비었을 때는 「노출」, 나머지(내용 설정·가젯 유형 `config.cardStyle`·종류)는 「내용」 */
 function serverTabOf(key: string): TabKey {
     if (key === 'desktop' || key === 'mobile' || key === 'style.mobileFold' || key.startsWith('style.empty')) return 'show';
     if (key === 'title' || key.startsWith('style') || key === 'config.hover') return 'look';
@@ -1356,6 +1377,14 @@ const pageHeadModel = computed<boolean>({
 });
 
 /** 항목 마우스 올림 효과 — 기본 켬(「모양」 탭에 두지만 값은 내용 설정 `config.hover`) */
+/** 가젯 유형 — 칸이 없으면 기본형 */
+const cardStyleModel = computed<GadgetCardStyle>({
+    get: () => draft.value?.cardStyle ?? 'BASIC',
+    set: (value) => {
+        if (draft.value) draft.value.cardStyle = value;
+    },
+});
+
 const hoverModel = computed<boolean>({
     get: () => draft.value?.hover !== false,
     set: (value) => {
@@ -1496,9 +1525,10 @@ const contentInvalid = computed(() => Boolean(boardError.value) || linkProblems.
 const lookInvalid = computed(() => Boolean(titleError.value));
 const showInvalid = computed(() => Boolean(showError.value));
 
-/** 내용 구획 아래 안내 — 저장 전 실제 화면이 어디까지 따르는지 */
-const contentNoteKey = computed(() => {
+/** 내용 구획 아래 안내 — 저장 전 실제 화면이 어디까지 따르는지(내용 칸이 없는 포인트 게임은 안내 없음) */
+const contentNoteKey = computed<string | null>(() => {
     const type = props.gadget?.type;
+    if (type === 'POINT_GAMES') return null;
     if (type === 'GROUP_BUY') return 'homeLayout.settingsPreviewNote';
     if (type === 'QUICK_LINKS' || type === 'NOTICE_TEXT') return 'homeLayout.settingsPreviewNoteDirect';
     if (type === 'AD' || type === 'AD_TEXT_LINE') return 'homeLayout.settingsPreviewNoteAd';

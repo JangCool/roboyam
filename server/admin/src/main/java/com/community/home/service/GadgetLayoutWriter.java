@@ -372,7 +372,7 @@ public class GadgetLayoutWriter {
         if (fields.size() > errors) {
             return null;
         }
-        return new GadgetSpec(base.id(), base.type(), title, desktop, mobile, merged(base.style(), stylePatch), merged(base.config(), configPatch), base.more());
+        return new GadgetSpec(base.id(), base.type(), title, desktop, mobile, merged(base.style(), stylePatch), mergedConfig(base.config(), configPatch), base.more());
     }
 
     /** 저장 값에 바꿀 칸만 덮는다(다른 칸은 그대로) — 덮을 것이 없으면 저장 값 그대로 */
@@ -382,6 +382,15 @@ public class GadgetLayoutWriter {
         }
         ObjectNode out = base != null && base.isObject() ? (ObjectNode) base.deepCopy() : HomeLayoutJson.object();
         out.setAll(patch);
+        return out;
+    }
+
+    /** 내용 설정 — {@link #merged} 와 같되 조각의 맨 위 칸이 JSON null 이면 저장 값에서 그 키를 지운다(가젯 유형 기본형 BASIC — {@link GadgetPatches#config}) */
+    private static JsonNode mergedConfig(JsonNode base, ObjectNode patch) {
+        JsonNode out = merged(base, patch);
+        if (patch != null && out instanceof ObjectNode obj) {
+            patch.properties().stream().filter(e -> e.getValue().isNull()).map(java.util.Map.Entry::getKey).toList().forEach(obj::remove);
+        }
         return out;
     }
 

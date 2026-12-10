@@ -139,15 +139,7 @@ const panelId = useId();
 const userPicked = ref(false);
 const tab = ref<Session>('NIGHT');
 /** 시간대로 고른 쪽 — 진행 중인 쪽, 둘 다 쉬면 막 끝난 쪽(15:30~18:00 야간 기다림 = 주간 · 06:00~09:00 · 주말 = 야간) */
-const autoTab = computed<Session>(() => {
-    const d = props.day;
-    const n = props.night;
-    if (d?.state === 'LIVE') return 'DAY';
-    if (n?.state === 'LIVE') return 'NIGHT';
-    if (!d) return 'NIGHT';
-    if (!n || n.state === 'WAITING') return 'DAY';
-    return 'NIGHT';
-});
+const autoTab = computed<Session>(() => UtilStock.autoSession(props.day, props.night));
 watch(autoTab, (v) => {
     if (!userPicked.value) tab.value = v;
 }, { immediate: true });

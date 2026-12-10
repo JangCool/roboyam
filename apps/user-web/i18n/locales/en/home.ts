@@ -31,6 +31,11 @@ export default {
     galleryLabel: 'Posts with images',
     badgeGif: 'GIF',
     badgeVideo: 'Video',
+    // Mobile news cards — first highlight (Achu!) mark
+    featuredPick: "Today's pick",
+    // Stock strip gadget (STOCK_STRIP)
+    stockStripTitle: 'Bull Lab',
+    stockStripFearGreed: 'Fear & Greed',
 
     // Board cards
     boardGo: 'Go to board',

@@ -24,15 +24,22 @@
                 <NuxtLink
                     :to="ad.linkUrl"
                     :rel="UtilAd.REL"
-                    class="gadget-hover flex items-start gap-3 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                    class="gadget-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                    :class="cards ? 'block py-2.5' : 'flex items-start gap-3 py-2'"
                     data-testid="home-hot-deals-ad"
                     @click="onAdClick(ad)"
                 >
+                    <!-- 모바일 뉴스형 카드(`cards`) — 표시(핫딜·광고)는 사진 위 윗줄(일반 줄과 같게, 사용자 2026-12-10) -->
+                    <p v-if="cards" class="mb-1.5 flex items-center gap-1">
+                        <PointShopTag tone="danger">{{ t('ad.hotdealMark') }}</PointShopTag>
+                        <PointShopTag tone="neutral">{{ t('ad.mark') }}</PointShopTag>
+                    </p>
+                    <div :class="cards ? 'flex items-start gap-3' : 'contents'">
                     <HotdealThumb v-if="thumbnails" :url="ad.deal?.thumbnailUrl ?? null" class="size-12" />
                     <div class="min-w-0 flex-1">
                         <p class="flex min-w-0 items-center gap-1 text-sm leading-snug">
-                            <PointShopTag tone="danger">{{ t('ad.hotdealMark') }}</PointShopTag>
-                            <PointShopTag tone="neutral">{{ t('ad.mark') }}</PointShopTag>
+                            <PointShopTag v-if="!cards" tone="danger">{{ t('ad.hotdealMark') }}</PointShopTag>
+                            <PointShopTag v-if="!cards" tone="neutral">{{ t('ad.mark') }}</PointShopTag>
                             <span class="min-w-0 flex-1 truncate">{{ ad.deal?.title }}</span>
                         </p>
                         <p v-if="ad.deal" class="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2">
@@ -44,13 +51,14 @@
                             </span>
                         </p>
                     </div>
+                    </div>
                 </NuxtLink>
             </li>
         </ul>
         <!-- 광고 후보를 받는 동안은 보이지 않게(같은 높이) -->
         <ul class="m-0 list-none divide-y divide-surface p-0" v-bind="UtilGadgetGhost.attrs(holding)" data-testid="home-hot-deals">
             <li v-for="row in fill.rows" :key="row.id" v-bind="UtilGadgetGhost.attrs(fill.ghosts.has(row))">
-                <HotdealRowItem :row="row" :new-post-hours="newBadge ? display.newPostHours : 0" compact :thumb="thumbnails" :date="dates" :date-display="display.dateDisplay" class="gadget-hover" />
+                <HotdealRowItem :row="row" :new-post-hours="newBadge ? display.newPostHours : 0" compact :thumb="thumbnails" :date="dates" :date-display="display.dateDisplay" :top-line="cards" class="gadget-hover" />
             </li>
             <!-- 줄이 하나도 없을 때의 자리 줄 — 좁은 핫딜 줄(`HotdealRowItem compact`)과 같은 상자(위아래 8px · 사진 48px · 제목 한 줄 · 몰 이름·가격 줄) -->
             <li v-for="n in blank" :key="`ghost-${n}`" v-bind="UtilGadgetGhost.attrs(true)">
@@ -75,12 +83,16 @@ import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilAd from '~/utils/util-ad';
 import UtilGadget from '~/utils/util-gadget';
 import UtilGadgetGhost from '~/utils/util-gadget-ghost';
+import UtilGadgetNewsCard from '~/utils/util-gadget-news-card';
 
 interface Props {
     gadget: Gadget;
 }
 
 const props = withDefaults(defineProps<Props>(), {});
+/** 모바일 뉴스형 카드(유형 `cardStyle` + 한 열) — 줄 모양을 윗줄 [배지 …… 날짜] → 사진 + 제목 · 가격으로(목록 자체는 그대로, 카드 상자는 `GadgetFrame`) */
+const cardsStacked = useGadgetStacked();
+const cards = computed(() => cardsStacked.value && UtilGadgetNewsCard.on(props.gadget.config));
 
 /** 몰 이름 줄임 — 핫딜 줄(`HotdealRowItem`)과 같은 6자 */
 const SHOP_SHORT_MAX = 6;

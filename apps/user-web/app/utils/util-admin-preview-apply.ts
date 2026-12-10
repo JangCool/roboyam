@@ -112,6 +112,8 @@ export default class UtilAdminPreviewApply {
         const out = SETTABLE_KINDS.includes(type) ? UtilAdminPreviewApply.readKindConfig(type, value) : HOVER_KINDS.includes(type) ? {} : null;
         if (out && HOVER_KINDS.includes(type) && typeof value.hover === 'boolean') out.hover = value.hover;
         if (out && HOVER_KINDS.includes(type) && typeof value.pageHead === 'boolean') out.pageHead = value.pageHead;
+        // 가젯 유형(기본형·카드형) — 받은 값만(저장 전에도 미리보기의 휴대폰 폭에 바로)
+        if (out && (value.cardStyle === 'BASIC' || value.cardStyle === 'EACH' || value.cardStyle === 'ONE')) out.cardStyle = value.cardStyle;
         return out;
     }
 
@@ -198,6 +200,9 @@ export default class UtilAdminPreviewApply {
                               .slice(0, 12)
                         : undefined,
                 });
+            // 포인트 게임 — 내용 설정 없음(⚙ 는 노출 탭의 모바일 카드만, `readConfig` 가 덧붙인다)
+            case 'POINT_GAMES':
+                return {};
             default:
                 return defined({ text: typeof value.text === 'string' ? value.text.slice(0, 300) : undefined, format: oneOf(value.format, ['PLAIN', 'BULLETS']) });
         }
@@ -235,6 +240,7 @@ export default class UtilAdminPreviewApply {
     static applyConfig(gadget: Gadget, config: AdminPreviewGadgetConfig): void {
         // 마우스 올림 효과 — 종류에 상관없이 받은 값을 덮는다(그리기는 껍데기 `GadgetFrame` 이 `UtilGadget.hoverOn` 으로 읽는다)
         if (config.hover !== undefined) gadget.config = { ...gadget.config, hover: config.hover };
+        if (config.cardStyle !== undefined) gadget.config = { ...gadget.config, cardStyle: config.cardStyle === 'BASIC' ? null : config.cardStyle };
         if (AD_KINDS.includes(gadget.type)) {
             gadget.config = { ...gadget.config, ...defined({ adType: config.adType, count: config.count }) };
             return;

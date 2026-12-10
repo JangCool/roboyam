@@ -13,14 +13,19 @@
           「더보기」는 대상이 한 게시판이면 `/boards/{slug}?tag=`(`UtilGadget.tagMoreTo`), 아니면 그대로. 인기글 기간 탭과 함께면 태그 탭은 쓰지 않는다.
         꽉 찬 높이(사용자 2026-12-02): 격자 모양(한 열 아님)에서는 글이 모자라도 설정 `count`(기간 탭은 그 쪽 10개) 줄이 다 찼을 때의 높이를 지킨다 — 보이지 않는 자리 줄(`UtilGadgetGhost`, 두 열이면 줄 수는 절반 올림),
           비었으면 빈 문구·탭 빈 안내는 그 위 가운데에 겹친다.
+        모바일 뉴스형 카드(유형 `cardStyle`, 시안 B안 2026-12-10 — `UtilGadgetNewsCard`): 한 열이면 가젯 틀을 카드 없이 두고 글마다 카드(`GadgetPostNewsCard`).
+          글마다 카드(`EACH`): 첫 글을 크게 보이는 설정(`lead: THUMB`·`HERO`)이면 첫 글(쪽 넘기기면 쪽마다 첫 글)만 카드, 나머지는 카드 상자 안 원래 목록.
+          카드 한 장(`ONE` — 뉴스·공지): 카드 상자 하나 안에 [첫 글 카드 내용] + 원래 목록(`GadgetPostListCards`). 인기글 기간 탭은 탭 · 순위 목록 그대로 카드 한 장 안. 격자(PC)는 원래 모양.
         community 와 다른 점: 글 사이 광고(`inlineAd`)·채운 줄 표시(`fills`)는 옮기지 않았다.
     -->
-    <GadgetFrame :gadget="gadget" :empty="frameEmpty" :empty-icon="cfg.sort === 'POPULAR' ? 'pi pi-chart-line' : 'pi pi-file'" :more-to="tagMore" :ghost="fillOn">
+    <GadgetFrame :gadget="gadget" :empty="frameEmpty" :empty-icon="cfg.sort === 'POPULAR' ? 'pi pi-chart-line' : 'pi pi-file'" :more-to="tagMore" :ghost="fillOn" :plain="newsCards || oneBox">
         <template v-if="tagTabs.length && tabsInHead" #head>
             <GadgetTagTabs v-model="tag" :tags="tagTabs" :id-base="uid" :panel-id="`${uid}-panel`" class="ml-2" />
         </template>
-        <GadgetTagTabs v-if="tagTabs.length && !tabsInHead" v-model="tag" :tags="tagTabs" :id-base="uid" :panel-id="`${uid}-panel`" :stacked="stacked" class="mb-2.5" />
-        <div v-if="periods" class="mb-2.5 flex items-center gap-3">
+        <!-- 카드 한 장(`cardStyle: ONE` — 뉴스·공지): 태그 탭 · 첫 글 카드 · 목록 · 쪽 점까지 모두 카드 한 장 안(사용자 2026-12-10 「태그 탭은 카드 안 상단」). 그 밖은 감싸지 않는다(`contents`) -->
+        <div :class="oneBox ? 'gadget-news-card mt-1 overflow-hidden' : 'contents'" :data-testid="oneBox ? 'home-post-one-card' : undefined">
+        <GadgetTagTabs v-if="tagTabs.length && !tabsInHead" v-model="tag" :tags="tagTabs" :id-base="uid" :panel-id="`${uid}-panel`" :stacked="stacked" :class="oneBox ? 'border-b border-surface px-3.5 pb-1 pt-2' : 'mb-2.5'" />
+        <div v-if="periods" class="flex items-center gap-3" :class="oneBox ? 'border-b border-surface px-3.5 pt-1.5' : 'mb-2.5'">
             <div role="tablist" :aria-label="t('home.periodTabs')" class="flex gap-3.5" data-testid="home-period-tabs">
                 <button
                     v-for="key in periodKeys"
@@ -66,6 +71,17 @@
         >
             {{ periods ? t('home.periodEmpty') : t('postTag.tabEmpty') }}
         </p>
+        <!-- 모바일 뉴스형 카드(`cardStyle: EACH`, 첫 글 크게 아님): 글마다 카드, 쪽 넘기기·자리 줄은 쓰지 않는다 -->
+        <ul
+            v-else-if="allCards"
+            :id="tabbed ? `${uid}-panel` : undefined"
+            :role="tabbed ? 'tabpanel' : undefined"
+            :aria-labelledby="tabbed ? selectedTabId : undefined"
+            class="m-0 flex list-none flex-col gap-2.5 p-0 pt-1"
+            data-testid="home-post-news-list"
+        >
+            <GadgetPostNewsCard v-for="row in shown" :key="row.id" :item="UtilGadgetNewsCard.fromPost(row)" :new-hours="cfg.newBadgeHours" />
+        </ul>
         <!-- 모바일 쪽 넘기기 -->
         <div
             v-else-if="pages"
@@ -75,20 +91,24 @@
             data-testid="home-post-pages"
         >
             <div ref="pager" class="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" :aria-label="t('home.scrollRowLabel', { name: gadget.title })" @scroll.passive="onPagerScroll">
-                <ul v-for="(pg, p) in pages" :key="p" class="m-0 w-full shrink-0 snap-start list-none p-0" data-testid="home-post-page">
-                    <GadgetPostRow
-                        v-for="(row, i) in pg"
-                        :key="row.id"
-                        :row="row"
-                        :cfg="cfg"
-                        :rank="ranked ? p * cfg.mobilePageSize + i + 1 : null"
-                        :hero="hero && p === 0 && i === 0"
-                        :lead-thumb="leadThumb && i === 0"
-                        :class="leadThumb && i === 0 ? leadThumbClass : ''"
-                    />
-                </ul>
+                <!-- 모바일 뉴스형 카드(글마다 카드는 위 갈래)면 쪽마다 카드 묶음(`GadgetPostListCards`) -->
+                <div v-for="(pg, p) in pages" :key="p" class="w-full shrink-0 snap-start" data-testid="home-post-page">
+                    <GadgetPostListCards v-if="newsCards" :rows="pg" :cfg="cfg" :one="oneCard" :lead="leadCard" :ranked="ranked" :rank-base="p * cfg.mobilePageSize" />
+                    <ul v-else class="m-0 list-none p-0">
+                        <GadgetPostRow
+                            v-for="(row, i) in pg"
+                            :key="row.id"
+                            :row="row"
+                            :cfg="cfg"
+                            :rank="ranked ? p * cfg.mobilePageSize + i + 1 : null"
+                            :hero="hero && p === 0 && i === 0"
+                            :lead-thumb="leadThumb && i === 0"
+                            :class="leadThumb && i === 0 ? leadThumbClass : ''"
+                        />
+                    </ul>
+                </div>
             </div>
-            <div role="group" :aria-label="t('home.pageDots', { name: gadget.title })" class="mt-1 flex justify-center gap-0.5" data-testid="home-post-page-dots">
+            <div role="group" :aria-label="t('home.pageDots', { name: gadget.title })" class="mt-1 flex justify-center gap-0.5" :class="oneCard ? 'pb-1' : ''" data-testid="home-post-page-dots">
                 <button
                     v-for="(_, p) in pages"
                     :key="p"
@@ -103,8 +123,18 @@
                 </button>
             </div>
         </div>
+        <!-- 모바일 뉴스형 카드 묶음(쪽 넘기기 없음) — 카드 한 장(`ONE`) 또는 첫 글 카드 + 카드 상자 안 나머지 목록 -->
+        <div
+            v-else-if="newsCards"
+            :id="tabbed ? `${uid}-panel` : undefined"
+            :role="tabbed ? 'tabpanel' : undefined"
+            :aria-labelledby="tabbed ? selectedTabId : undefined"
+            data-testid="home-post-card-group"
+        >
+            <GadgetPostListCards :rows="shown" :cfg="cfg" :one="oneCard" :lead="leadCard" :ranked="ranked" />
+        </div>
         <!-- 격자 모양에서는 모자란 줄을 보이지 않는 자리 줄로 채워 `count` 줄이 다 찼을 때의 높이를 지킨다(사용자 2026-12-02) — 고른 탭이 비었으면 안내를 그 위 가운데에 겹친다 -->
-        <div v-else class="relative min-w-0">
+        <div v-else class="relative min-w-0" :class="oneBox ? 'px-3.5 py-1' : ''">
             <ul
                 :id="tabbed ? `${uid}-panel` : undefined"
                 :role="tabbed ? 'tabpanel' : undefined"
@@ -131,6 +161,7 @@
                 {{ periods ? t('home.periodEmpty') : t('postTag.tabEmpty') }}
             </p>
         </div>
+        </div>
     </GadgetFrame>
 </template>
 
@@ -141,6 +172,7 @@ import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilFeedMessages from '~/utils/util-feed-messages';
 import UtilGadget from '~/utils/util-gadget';
 import UtilGadgetGhost from '~/utils/util-gadget-ghost';
+import UtilGadgetNewsCard from '~/utils/util-gadget-news-card';
 import UtilPostTag from '~/utils/util-post-tag';
 
 interface Props {
@@ -159,6 +191,8 @@ const listLook = useGadgetListLook();
  * 글 목록 설정(정규화) — 목록형이면 최신글 줄(줄마다 구분선 · 왼쪽 사진 칸 + 제목 한 줄 + 정보 줄 …… 추천 · 보통 줄 간격). 뉴스형 한 줄(`LINE`)은 모바일에서 선만.
  * 촘촘 줄(`COMPACT` — 인기글 순위)은 모바일(한 열)에서 줄마다 선만 더한다(줄 위아래 8px — `GadgetPostRow`). 인기글을 최신글 줄로 바꿔 봤다가 처음 모양으로 되돌림(사용자 2026-11-19)
  */
+/** 한 열(모바일)인가 — 그러면 두 열 설정이어도 한 열 */
+const stacked = useGadgetStacked();
 const cfg = computed(() => {
     const base = UtilGadget.postList(props.gadget.config);
     if (!listLook) return base;
@@ -232,8 +266,19 @@ function rangeOf(p: number) {
     return { from: p * RANK_PAGE + 1, to: Math.min((p + 1) * RANK_PAGE, items.value.length) };
 }
 const ranked = computed(() => UtilGadget.rankShown(cfg.value));
-/** 한 열(모바일)인가 — 그러면 두 열 설정이어도 한 열 */
-const stacked = useGadgetStacked();
+/** 모바일 뉴스형 카드인가(한 열 + 유형 `cardStyle` — 기간 탭 목록은 제외). 그러면 가젯 틀은 카드 없이 */
+const newsCards = computed(() => stacked.value && UtilGadgetNewsCard.on(props.gadget.config) && !periods.value);
+/** 카드 한 장(`ONE` — 뉴스·공지) */
+const oneCard = computed(() => newsCards.value && UtilGadgetNewsCard.mode(props.gadget.config) === 'ONE');
+/**
+ * 카드 한 장 상자(`cardStyle: ONE` + 한 열) — 뉴스·공지(첫 글 카드 + 목록)와 인기글 기간 탭(탭 · 순위 목록 그대로, 사용자 2026-12-10 「커뮤니티 라운지 카드형」)이 같이 쓴다.
+ * 기간 탭은 글 카드 묶음(`newsCards`)을 쓰지 않고 원래 순위 목록을 카드 한 장 안에 그린다
+ */
+const oneBox = computed(() => stacked.value && UtilGadgetNewsCard.mode(props.gadget.config) === 'ONE');
+/** 첫 글을 카드로(첫 글을 크게 보이는 설정 — 뉴스) */
+const leadCard = computed(() => newsCards.value && (cfg.value.lead === 'THUMB' || cfg.value.lead === 'HERO'));
+/** 글마다 카드(`EACH` + 첫 글 크게 아님) — 그 밖의 카드 모양은 `GadgetPostListCards` */
+const allCards = computed(() => newsCards.value && !oneCard.value && !leadCard.value);
 
 /* ── 꽉 찬 높이(사용자 2026-12-02 「데이터가 다 꽉 찬 상태일 때의 높이」) ── */
 
