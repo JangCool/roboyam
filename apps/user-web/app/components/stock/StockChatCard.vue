@@ -102,8 +102,9 @@
                 data-testid="stock-chat-log"
                 @scroll="onScroll"
             >
-                <!-- 메시지가 적으면 아래부터 쌓이게(사용자 2026-12-08 「위부터 말고 아래부터」) — 빈 공간을 이 칸이 위에서 차지하고, 넘치면 0 이 되어 스크롤은 그대로 -->
-                <div class="mt-auto" aria-hidden="true" />
+                <!-- 메시지가 적으면 아래부터 쌓이게(사용자 2026-12-08 「위부터 말고 아래부터」) — 내용 묶음이 mt-auto 로 아래에 붙고, 넘치면 그대로 스크롤.
+                     이 묶음의 높이가 늦게 늘면(로보티콘·사진·작은 차트) 맨 아래를 보던 중일 때 다시 맨 아래로 맞춘다(사용자 2026-12-10 「입장하면 최신글부터」) -->
+                <div ref="contentEl" class="mt-auto">
                 <div v-if="hasMore || loadingOlder" class="flex justify-center py-2" data-testid="stock-chat-older">
                     <span v-if="loadingOlder" role="status" class="inline-flex items-center gap-1.5 text-xs text-muted-color">
                         <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true" />{{ t('stock.chatOlderLoading') }}
@@ -234,6 +235,7 @@
                             {{ t('stock.chatResend') }}
                         </button>
                     </p>
+                </div>
                 </div>
             </div>
             <button
@@ -1102,6 +1104,23 @@ watch(
 function onImageLoad(): void {
     if (atBottom) toBottom();
 }
+/**
+ * 목록 내용·목록 칸의 높이가 바뀌면(로보티콘·작은 차트·글꼴이 늦게 그려짐, 가젯 높이가 자리 잡음) 맨 아래를 보던 중일 때 다시 맨 아래로.
+ * 높이만 늘고 스크롤 위치는 그대로라 스크롤 이벤트가 없어, 들어오자마자 중간 글이 보이던 것을 막는다(사용자 2026-12-10).
+ */
+const contentEl = ref<HTMLElement | null>(null);
+let sizeWatch: ResizeObserver | null = null;
+watch([logEl, contentEl], ([log, content]) => {
+    sizeWatch?.disconnect();
+    sizeWatch = null;
+    if (!log || !content || typeof ResizeObserver === 'undefined') return;
+    sizeWatch = new ResizeObserver(() => {
+        if (atBottom && !olderAnchor) toBottom();
+    });
+    sizeWatch.observe(log);
+    sizeWatch.observe(content);
+});
+onBeforeUnmount(() => sizeWatch?.disconnect());
 watch(
     () => [shown.value.at(-1)?.id, props.status] as const,
     async ([lastId, status], prev) => {
