@@ -5,7 +5,7 @@
         주간·야간은 불장연구소 카드와 같은 규칙으로 고른다(`UtilStock.autoSession` — 진행 중인 쪽, 둘 다 쉬면 막 끝난 쪽). 값은 키 없는 실값만 — 못 받았거나 기준이 없으면 「—」(가짜 숫자 금지).
           · 격자(PC): 가젯 카드 안 한 줄 — 🔥 제목(불장연구소) | ☀/🌙 코스피200 추정 값 · 등락률 | 공포·탐욕 값 · 단계 ›. 줄 전체가 `/stock` 링크.
           · 한 열(모바일, 사용자 2026-12-11 시안 안 2): 글 카드와 같은 면(`gadget-news-card`) 한 장에 두 줄 —
-              ① 값 줄(이름 없음 — 바로 위 메뉴 줄에 「🔥 불장연구소」가 있어 겹쳐 어수선했다): ☀/🌙 코스피200 · 값 · 등락 · 오늘 흐름 작은 선 | 공포·탐욕 값 ›. 줄 전체가 `/stock` 링크(화면 읽기 이름에는 「불장연구소」를 남긴다).
+              ① 값 두 단(이름 없음 — 바로 위 메뉴 줄에 「🔥 불장연구소」가 있어 겹쳐 어수선했다): [LIVE 또는 ☀/🌙] 코스피200 야선 추정·주간 추정 · 값 · 등락 · 오늘 흐름 작은 선 › / 공포·탐욕 값 · 단계(사용자 2026-12-11 「탐욕을 아래로 2단」). 두 단 전체가 `/stock` 링크(화면 읽기 이름에는 「불장연구소」를 남긴다).
               ② 오늘의 투표 줄(불장연구소 「오늘의 투표」와 같은 투표): 질문 + [▲ 오른다] [▼ 내린다]. 고르기 전엔 비율을 숨기고(따라 고르지 않게), 고른 뒤엔 단추 안에 비율. 비회원이 누르면 로그인 안내 시트(`useLoginPrompt('vote')`).
                  질문 글자를 누르면 불장연구소로 간다. 투표를 못 받으면 이 줄은 없다.
     -->
@@ -13,30 +13,36 @@
         <div v-if="cards" class="gadget-news-card @container mt-1 overflow-hidden" data-testid="home-stock-strip-card">
             <NuxtLink
                 to="/stock"
-                class="flex min-w-0 items-center gap-1 whitespace-nowrap py-3 pl-3.5 pr-2.5 text-xs text-muted-color hover:brightness-[1.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                class="block min-w-0 whitespace-nowrap py-3 pl-3.5 pr-2.5 text-xs text-muted-color hover:brightness-[1.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 :aria-label="ariaLabel"
                 data-testid="home-stock-strip"
             >
-                <!-- 장 진행 중이면 빨간 「LIVE」(사용자 2026-12-11 「시안처럼 빨간 배지」), 쉬는 중이면 해·달 -->
-                <span v-if="live" class="inline-flex shrink-0 items-center gap-[3px] rounded-[3px] bg-red-600 px-1 py-0.5 text-[0.5625rem] font-extrabold leading-none tracking-wide text-white" aria-hidden="true" data-testid="home-stock-strip-live">
-                    <span class="live-dot size-1 rounded-full bg-white" />LIVE
+                <!-- 1단: 값 줄 — 「코스피200 야선 추정 / 주간 추정」을 밝혀 실제 지수로 보이지 않게(사용자 2026-12-11) -->
+                <span class="flex min-w-0 items-center gap-1" aria-hidden="true">
+                    <!-- 장 진행 중이면 빨간 「LIVE」(사용자 2026-12-11 「시안처럼 빨간 배지」), 쉬는 중이면 해·달 -->
+                    <span v-if="live" class="inline-flex shrink-0 items-center gap-[3px] rounded-[3px] bg-red-600 px-1 py-0.5 text-[0.5625rem] font-extrabold leading-none tracking-wide text-white" data-testid="home-stock-strip-live">
+                        <span class="live-dot size-1 rounded-full bg-white" />LIVE
+                    </span>
+                    <i v-else class="pi shrink-0 text-[0.6875rem]" :class="session === 'DAY' ? 'pi-sun' : 'pi-moon'" />
+                    <span class="shrink-0" data-testid="home-stock-strip-label">{{ sessionLabel }}</span>
+                    <span v-if="loading" class="h-3 w-20 shrink-0 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />
+                    <template v-else>
+                        <span class="shrink-0 text-sm font-bold tabular-nums text-color" data-testid="home-stock-strip-value">{{ valueText }}</span>
+                        <span class="shrink-0 font-semibold tabular-nums" :class="UtilStock.toneClass(cur?.changePct ?? null)" data-testid="home-stock-strip-change">{{ UtilStock.pct(cur?.changePct ?? null) }}</span>
+                        <!-- 폭이 모자라면(카드 안 21rem 미만) 작은 선부터 뺀다 — 「야선 추정」 이름은 자르지 않는다 -->
+                        <svg v-if="spark" class="ml-0.5 shrink-0 @max-[21rem]:hidden" :class="UtilStock.toneClass(cur?.changePct ?? null)" width="32" height="14" viewBox="0 0 32 14" data-testid="home-stock-strip-spark">
+                            <line x1="0" x2="32" :y1="spark.base" :y2="spark.base" stroke="currentColor" stroke-opacity="0.3" stroke-dasharray="2 2" />
+                            <polyline :points="spark.points" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                        </svg>
+                    </template>
+                    <i class="pi pi-angle-right ml-auto shrink-0 pl-1 text-xs" />
                 </span>
-                <i v-else class="pi shrink-0 text-[0.6875rem]" :class="session === 'DAY' ? 'pi-sun' : 'pi-moon'" aria-hidden="true" />
-                <span class="shrink-0" aria-hidden="true">{{ t('home.stockStripIndex') }}</span>
-                <span v-if="loading" class="h-3 w-24 animate-pulse rounded bg-surface-200 dark:bg-surface-800" aria-hidden="true" />
-                <template v-else>
-                    <span class="shrink-0 text-sm font-bold tabular-nums text-color" aria-hidden="true" data-testid="home-stock-strip-value">{{ valueText }}</span>
-                    <span class="shrink-0 font-semibold tabular-nums" :class="UtilStock.toneClass(cur?.changePct ?? null)" aria-hidden="true" data-testid="home-stock-strip-change">{{ UtilStock.pct(cur?.changePct ?? null) }}</span>
-                    <!-- 폭이 모자라면(카드 안 22rem 미만) 작은 선부터 뺀다 -->
-                    <svg v-if="spark" class="ml-0.5 shrink-0 @max-[22rem]:hidden" :class="UtilStock.toneClass(cur?.changePct ?? null)" width="32" height="14" viewBox="0 0 32 14" aria-hidden="true" data-testid="home-stock-strip-spark">
-                        <line x1="0" x2="32" :y1="spark.base" :y2="spark.base" stroke="currentColor" stroke-opacity="0.3" stroke-dasharray="2 2" />
-                        <polyline :points="spark.points" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-                    </svg>
-                    <span class="mx-0.5 h-3 w-px shrink-0 bg-hairline-strong" aria-hidden="true" />
-                    <span class="shrink-0" aria-hidden="true">{{ t('home.stockStripFearGreed') }}</span>
-                    <span class="shrink-0 text-sm font-bold tabular-nums" :class="fear === null ? '' : UtilStock.fearGreedTone(fear)" aria-hidden="true" data-testid="home-stock-strip-fear">{{ fearText }}</span>
-                </template>
-                <i class="pi pi-angle-right ml-auto shrink-0 text-xs" aria-hidden="true" />
+                <!-- 2단: 공포·탐욕(코스피 자체 지수) 값 · 단계 -->
+                <span class="mt-1.5 flex min-w-0 items-center gap-1" aria-hidden="true">
+                    <span class="shrink-0">{{ t('home.stockStripFearGreed') }}</span>
+                    <span class="shrink-0 text-sm font-bold tabular-nums" :class="fear === null ? '' : UtilStock.fearGreedTone(fear)" data-testid="home-stock-strip-fear">{{ fearText }}</span>
+                    <span v-if="fear !== null" class="min-w-0 truncate font-semibold" :class="UtilStock.fearGreedTone(fear)">{{ t(`stock.fearGreedLevel.${UtilStock.fearGreedLevel(fear)}`) }}</span>
+                </span>
             </NuxtLink>
             <div v-if="vote" class="mx-3.5 flex min-w-0 items-center gap-2 border-t border-surface py-2.5" data-testid="home-stock-vote">
                 <NuxtLink to="/stock" class="min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-primary" data-testid="home-stock-vote-question">
@@ -129,6 +135,8 @@ const session = computed(() => UtilStock.autoSession(day.value, night.value));
 const cur = computed<StockNight | null>(() => (session.value === 'DAY' ? day.value : night.value) ?? day.value ?? night.value);
 /** 고른 장이 진행 중인가 — 빨간 「LIVE」 배지 */
 const live = computed(() => cur.value?.state === 'LIVE');
+/** 모바일 값 줄 이름 — 야간이면 「코스피200 야선 추정」, 주간이면 「코스피200 주간 추정」(실제 지수로 보이지 않게) */
+const sessionLabel = computed(() => (session.value === 'DAY' ? t('home.stockStripDay') : t('home.stockStripNight')));
 const valueText = computed(() => (cur.value ? UtilStock.value(cur.value.value, 2) : UtilStock.NO_CHANGE));
 /** 코스피 공포·탐욕(자체 지수) — 없거나 묵었으면 null */
 const fear = computed(() => sentiment.value?.kospi?.value ?? null);
