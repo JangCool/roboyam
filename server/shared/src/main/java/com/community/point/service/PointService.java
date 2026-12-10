@@ -253,10 +253,12 @@ public class PointService {
     /**
      * 추천 받음 보너스 — 추천을 저장하고 추천 수를 올린 <b>같은 트랜잭션</b>에서(글·댓글 행 갱신으로 같은 대상의 추천이 줄을 선 뒤) 부른다.
      * 방금 추천한 회원이 인정되는 회원이고, 그 대상의 인정된 추천이 <b>정확히 문턱 개</b>가 됐을 때만 작성자에게 한 번 준다(문턱 뒤의 추천·나중에 인정된 추천은 소급하지 않는다).
+     * <b>늘 보류로 남긴다</b> — 최소 {@link #LIKE_BONUS_MIN_HOLD_HOURS}(24시간, 그 등급 보류 시간이 더 길면 그것). 확정 배치가 그때 인정된 추천이 아직 문턱 이상인지 다시 보고,
+     * 아래로 줄었으면 취소한다({@link HeldRelease#LIKES_DROPPED}). 취소된 뒤 다시 문턱에 닿으면 새 보류가 생긴다(원장·대기 보류 중복 막기는 그대로).
      * 게시판 {@code pointMode} 가 OFF 면 0(확정 2). <b>하루 총 한도 밖</b>(point-board-tier-contract 「규칙」).
      *
      * <p>게시판 등급별(point-board-tier-contract): 금액은 글이면 그 게시판 등급의 {@code likeBonusPoints}, 댓글이면 전역 {@code likeBonusPoints}. 그 등급의 보류 시간이 0 보다 크면
-     * 지금 주지 않고 보류({@code point_pending_grants}, 금액은 지금 정책값으로 고정)로 남긴다 — 확정은 관리자 배치. 하루 횟수({@code likeBonusDailyLimit})는 오늘 지급한 줄 + 오늘 시작해
+     * 그만큼(최소 24시간) 보류({@code point_pending_grants}, 금액은 지금 정책값으로 고정)로 남긴다 — 확정은 관리자 배치. 하루 횟수({@code likeBonusDailyLimit})는 오늘 지급한 줄 + 오늘 시작해
      * 대기 중인 보류로 센다.
      *
      * @param refType   {@link #REF_POST} · {@link #REF_COMMENT}
@@ -289,13 +291,17 @@ public class PointService {
             int cap = rules.likeBonusDailyLimit();
             BooleanSupplier overCap = () -> ledger.countSince(authorId, PointReason.LIKE_BONUS.name(), todayStartId())
                     + ledger.pendingCountSince(authorId, PointReason.LIKE_BONUS.name(), todayStartId()) >= cap;
-            if (values.holdHours() > 0) {
-                hold(authorId, PointReason.LIKE_BONUS, refType, refId, amount, values.holdHours(), overCap);
-                return 0L;
-            }
-            return grant(authorId, PointReason.LIKE_BONUS, refType, refId, amount, null, rules, overCap);
+            // 늘 보류 — 최소 LIKE_BONUS_MIN_HOLD_HOURS(24시간, 등급 보류가 더 길면 그것). 확정 때 추천이 문턱 아래로 줄었으면 취소(사용자 2026-12-11)
+            hold(authorId, PointReason.LIKE_BONUS, refType, refId, amount, Math.max(values.holdHours(), LIKE_BONUS_MIN_HOLD_HOURS), overCap);
+            return 0L;
         }, 0L);
     }
+
+    /**
+     * 추천 보너스 최소 보류 시간 — 추천은 되돌릴 수 있어서(글 추천 되돌리기 · 댓글 비추천으로 추천 풀기) 바로 주지 않고 이만큼 지난 뒤
+     * 그때도 인정된 추천이 문턱 이상이면 준다({@link #releaseHeld}). 사용자 결정 2026-12-11 「24시간 지나서도 추천이 유지되면 주고 아니면 회수」.
+     */
+    public static final int LIKE_BONUS_MIN_HOLD_HOURS = 24;
 
     /** {@link #likeBonus(Long, String, long, long, String)} — 게시판 포인트 켬(일반 등급)·끔으로만(1-3 시험 모양) */
     public long likeBonus(Long authorId, String refType, long refId, long likerId, boolean boardPoints) {
@@ -373,11 +379,14 @@ public class PointService {
         /** 정상(ACTIVE) 회원이 아니다 */
         MEMBER_INACTIVE,
         /** 포인트 동결 중 */
-        POINT_FROZEN
+        POINT_FROZEN,
+        /** 추천 보너스 — 확정 때 인정된 추천이 문턱 아래로 줄었다(추천 되돌리기 · 비추천으로 추천 풀기) */
+        LIKES_DROPPED
     }
 
     /**
      * 보류 하나를 확정한다(관리자 배치 {@code point-pending-release} — 보류 행을 잠근 같은 트랜잭션). 확정 때 다시 본다: 대상이 사라졌거나 숨겨졌으면 · 우수 글 선정이 취소됐으면 ·
+     * (추천 보너스) 인정된 추천이 문턱 아래로 줄었으면 ·
      * 정상 회원이 아니면 · 포인트 동결 중이면 주지 않는다(부르는 쪽이 취소로 남긴다). 그 밖이면 지급 한 길({@code grant} — 원장 유일로 이미 준 대상이면 0 이어도 확정)로 보류 때 고정한
      * 금액을 준다. 하루 횟수는 보류를 시작할 때 셌으므로 다시 세지 않는다. <b>격리하지 않는다</b> — 실패하면 배치가 그 건을 실패로 남긴다.
      */
@@ -389,6 +398,12 @@ public class PointService {
         }
         if (reason == PointReason.POST_FEATURED && !ledger.featureActive(refId)) {
             return HeldRelease.UNFEATURED;
+        }
+        if (reason == PointReason.LIKE_BONUS) {
+            int threshold = policy.current().likeBonusThreshold();
+            if (threshold > 0 && ledger.recognizedLikes(refType, refId, userId, threshold) < threshold) {
+                return HeldRelease.LIKES_DROPPED; // 보류한 사람 = 글·댓글 작성자 — 그 사람 말고 인정된 추천이 아직 문턱 이상이어야 준다
+            }
         }
         if (!ledger.earnable(userId)) {
             return HeldRelease.MEMBER_INACTIVE;

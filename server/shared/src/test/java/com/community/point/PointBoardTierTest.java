@@ -132,7 +132,10 @@ class PointBoardTierTest extends PointTestBase {
         kit.withSettings(Map.of("daily_total_cap", 20, "like_bonus_threshold", 1, "tier_normal_featured_points", 70), () -> {
             assertThat(earn(member, postRow(member, null), "가".repeat(60), NORMAL, true, 0)).isEqualTo(20);
             assertThat(earn(member, postRow(member, null), "가".repeat(60), NORMAL, true, 0)).as("총 한도 20P 를 채웠다").isZero();
-            assertThat(likePost(member, postRow(member, null), NORMAL)).as("추천 보너스는 한도 밖").isEqualTo(10);
+            long likedPost = postRow(member, null);
+            assertThat(likePost(member, likedPost, NORMAL)).as("추천 보너스는 바로 주지 않는다(24시간 보류)").isZero();
+            assertThat(pendings("POST", likedPost)).as("총 한도를 채웠어도 보류는 남는다 — 한도 밖").singleElement()
+                    .satisfies(row -> assertThat(row).containsEntry("amount", 10).containsEntry("status", "PENDING"));
             long featured = postRow(member, null);
             assertThat(kit.inTx(() -> kit.points.featurePost(member, featured, NORMAL)).granted()).as("우수 글은 한도 밖").isEqualTo(70);
             assertThat(kit.inTx(() -> kit.points.popularReward(member, postRow(member, null), 15))).as("인기글 보상은 한도 밖").isEqualTo(15);
@@ -231,7 +234,9 @@ class PointBoardTierTest extends PointTestBase {
 
             kit.withSettings(Map.of("exclude_ai_and_ops", false), () -> {
                 assertThat(earn(ops, postRow(ops, null), "가".repeat(60), NORMAL, true, 0)).as("스위치를 끄면 운영팀 계정도 받는다").isEqualTo(20);
-                assertThat(likePost(ops, postRow(ops, null), NORMAL)).isEqualTo(10);
+                long opsPost = postRow(ops, null);
+                assertThat(likePost(ops, opsPost, NORMAL)).isZero();
+                assertThat(pendings("POST", opsPost)).singleElement().satisfies(row -> assertThat(row).containsEntry("amount", 10));
             });
         });
         kit.assertInvariants(ops);
@@ -261,6 +266,26 @@ class PointBoardTierTest extends PointTestBase {
     }
 
     @Test
+    void 추천_보너스는_보류_0_등급도_24시간_보류이고_확정_때_추천이_문턱_아래면_취소_유지면_지급한다() {
+        long author = kit.newMember();
+        long kept = postRow(author, null);
+        long dropped = postRow(author, null);
+        kit.withSettings(Map.of("like_bonus_threshold", 1), () -> {
+            Instant at = kit.clock.instant();
+            assertThat(likePost(author, kept, NORMAL)).as("일반 등급(보류 0)이어도 바로 주지 않는다").isZero();
+            assertThat(likePost(author, dropped, NORMAL)).isZero();
+            Map<String, Object> keptRow = pendings("POST", kept).get(0);
+            assertThat(((Timestamp) keptRow.get("release_at")).toInstant()).as("최소 24시간").isEqualTo(at.plus(Duration.ofHours(PointService.LIKE_BONUS_MIN_HOLD_HOURS)));
+
+            kit.jdbc.update("DELETE FROM post_likes WHERE post_id = ?", dropped); // 추천 되돌리기
+            assertThat(release(pendings("POST", dropped).get(0))).as("문턱 아래로 줄었다").isEqualTo(HeldRelease.LIKES_DROPPED);
+            assertThat(release(keptRow)).isEqualTo(HeldRelease.RELEASED);
+            assertThat(ledger(author, "LIKE_BONUS")).as("유지된 글만").containsExactly(10);
+        });
+        kit.assertInvariants(author);
+    }
+
+    @Test
     void 댓글_추천_보너스는_전역_금액이고_보류_시간은_그_게시판_등급을_따른다() {
         long author = kit.newMember();
         long postId = postRow(kit.newMember(), null);
@@ -269,7 +294,8 @@ class PointBoardTierTest extends PointTestBase {
             assertThat(likeComment(author, postId, commentId, CORE)).isZero();
             assertThat(pendings("COMMENT", commentId)).singleElement().satisfies(row -> assertThat(row).containsEntry("amount", 13).containsEntry("reason", "LIKE_BONUS"));
             long other = commentRow(postId, author);
-            assertThat(likeComment(author, postId, other, NORMAL)).as("일반 등급(보류 0) 댓글은 바로 전역 금액").isEqualTo(13);
+            assertThat(likeComment(author, postId, other, NORMAL)).as("일반 등급(보류 0)이어도 추천 보너스는 24시간 보류").isZero();
+            assertThat(pendings("COMMENT", other)).singleElement().satisfies(row -> assertThat(row).containsEntry("amount", 13).containsEntry("status", "PENDING"));
         });
         kit.assertInvariants(author);
     }
@@ -284,7 +310,9 @@ class PointBoardTierTest extends PointTestBase {
             long second = postRow(author, null);
             assertThat(likePost(author, second, INFO)).isZero();
             assertThat(pendings("POST", second)).as("오늘 보류 1건이 하루 1회를 채웠다").isEmpty();
-            assertThat(likePost(author, postRow(author, null), NORMAL)).as("바로 주는 등급도 같은 횟수").isZero();
+            long third = postRow(author, null);
+            assertThat(likePost(author, third, NORMAL)).isZero();
+            assertThat(pendings("POST", third)).as("보류 0 등급도 같은 횟수").isEmpty();
         });
     }
 

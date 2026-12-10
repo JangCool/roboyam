@@ -101,7 +101,17 @@ class PointBoardTierBatchTest extends PointTestBase {
         long cancelled = pending(author, gone, PointReason.LIKE_BONUS, 50, past);
         long waiting = pending(author, later, PointReason.LIKE_BONUS, 50, kit.clock.instant().plus(Duration.ofHours(3)));
         kit.jdbc.update("UPDATE posts SET deleted_at = now() WHERE id = ?", gone);
+        // 추천 보너스는 확정 때 인정된 추천이 문턱 이상이어야 준다 — 지급될 글에 인정되는 추천 하나(문턱 1)
+        long liker = kit.newMember();
+        kit.jdbc.update("INSERT INTO profiles (user_id, nickname, grade_key) VALUES (?, ?, (SELECT grade_key FROM grades ORDER BY level LIMIT 1 OFFSET 1))", liker,
+                "lk" + Long.toString(liker % 1_000_000_000L, 36));
+        kit.jdbc.update("INSERT INTO post_likes (post_id, user_id) VALUES (?, ?)", alive, liker);
 
+        kit.withSettings(Map.of("like_bonus_threshold", 1), () -> releaseTwice(author, paid, cancelled, waiting));
+        kit.assertInvariants(author);
+    }
+
+    private void releaseTwice(long author, long paid, long cancelled, long waiting) {
         RunReport first = run(batch.runner(releaseJob), releaseJob, Map.of());
         assertThat(first.status()).isEqualTo(BatchRunStatus.OK);
         assertThat(row(paid)).containsEntry("status", "RELEASED");
@@ -111,7 +121,6 @@ class PointBoardTierBatchTest extends PointTestBase {
 
         run(batch.runner(releaseJob), releaseJob, Map.of());
         assertThat(ledger(author, "LIKE_BONUS")).as("다시 돌려도 한 번").containsExactly(50);
-        kit.assertInvariants(author);
     }
 
     @Test
