@@ -17,7 +17,11 @@
                 :aria-label="ariaLabel"
                 data-testid="home-stock-strip"
             >
-                <i class="pi shrink-0 text-[0.6875rem]" :class="session === 'DAY' ? 'pi-sun' : 'pi-moon'" aria-hidden="true" />
+                <!-- 장 진행 중이면 빨간 「LIVE」(사용자 2026-12-11 「시안처럼 빨간 배지」), 쉬는 중이면 해·달 -->
+                <span v-if="live" class="inline-flex shrink-0 items-center gap-[3px] rounded-[3px] bg-red-600 px-1 py-0.5 text-[0.5625rem] font-extrabold leading-none tracking-wide text-white" aria-hidden="true" data-testid="home-stock-strip-live">
+                    <span class="live-dot size-1 rounded-full bg-white" />LIVE
+                </span>
+                <i v-else class="pi shrink-0 text-[0.6875rem]" :class="session === 'DAY' ? 'pi-sun' : 'pi-moon'" aria-hidden="true" />
                 <span class="shrink-0" aria-hidden="true">{{ t('home.stockStripIndex') }}</span>
                 <span v-if="loading" class="h-3 w-24 animate-pulse rounded bg-surface-200 dark:bg-surface-800" aria-hidden="true" />
                 <template v-else>
@@ -28,7 +32,7 @@
                         <line x1="0" x2="32" :y1="spark.base" :y2="spark.base" stroke="currentColor" stroke-opacity="0.3" stroke-dasharray="2 2" />
                         <polyline :points="spark.points" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
                     </svg>
-                    <span class="mx-1 h-3 w-px shrink-0 bg-hairline-strong" aria-hidden="true" />
+                    <span class="mx-0.5 h-3 w-px shrink-0 bg-hairline-strong" aria-hidden="true" />
                     <span class="shrink-0" aria-hidden="true">{{ t('home.stockStripFearGreed') }}</span>
                     <span class="shrink-0 text-sm font-bold tabular-nums" :class="fear === null ? '' : UtilStock.fearGreedTone(fear)" aria-hidden="true" data-testid="home-stock-strip-fear">{{ fearText }}</span>
                 </template>
@@ -70,7 +74,10 @@
             </span>
             <span class="h-3 w-px shrink-0 bg-hairline-strong" aria-hidden="true" />
             <span class="flex min-w-0 flex-1 items-center gap-x-1.5 overflow-hidden whitespace-nowrap" aria-hidden="true">
-                <i class="pi shrink-0 text-[0.6875rem] text-muted-color" :class="session === 'DAY' ? 'pi-sun' : 'pi-moon'" />
+                <span v-if="live" class="inline-flex shrink-0 items-center gap-[3px] rounded-[3px] bg-red-600 px-1 py-0.5 text-[0.5625rem] font-extrabold leading-none tracking-wide text-white" data-testid="home-stock-strip-live">
+                    <span class="live-dot size-1 rounded-full bg-white" />LIVE
+                </span>
+                <i v-else class="pi shrink-0 text-[0.6875rem] text-muted-color" :class="session === 'DAY' ? 'pi-sun' : 'pi-moon'" />
                 <span class="shrink-0 text-muted-color">{{ t('stock.sessionTitle') }}</span>
                 <template v-if="loading">
                     <span class="h-3 w-24 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />
@@ -120,6 +127,8 @@ const loading = ref(true);
 /** 주간·야간 — 불장연구소 카드와 같은 규칙 */
 const session = computed(() => UtilStock.autoSession(day.value, night.value));
 const cur = computed<StockNight | null>(() => (session.value === 'DAY' ? day.value : night.value) ?? day.value ?? night.value);
+/** 고른 장이 진행 중인가 — 빨간 「LIVE」 배지 */
+const live = computed(() => cur.value?.state === 'LIVE');
 const valueText = computed(() => (cur.value ? UtilStock.value(cur.value.value, 2) : UtilStock.NO_CHANGE));
 /** 코스피 공포·탐욕(자체 지수) — 없거나 묵었으면 null */
 const fear = computed(() => sentiment.value?.kospi?.value ?? null);
@@ -141,7 +150,7 @@ const spark = computed<{ points: string; base: number } | null>(() => {
 });
 
 const ariaLabel = computed(() => {
-    const parts = [title.value, `${t('stock.sessionTitle')} ${valueText.value} ${UtilStock.pct(cur.value?.changePct ?? null)}`];
+    const parts = [title.value, `${live.value ? 'LIVE ' : ''}${t('stock.sessionTitle')} ${valueText.value} ${UtilStock.pct(cur.value?.changePct ?? null)}`];
     parts.push(`${t('home.stockStripFearGreed')} ${fearText.value}${fear.value === null ? '' : ` ${t(`stock.fearGreedLevel.${UtilStock.fearGreedLevel(fear.value)}`)}`}`);
     return parts.join(' · ');
 });
@@ -206,3 +215,24 @@ onBeforeUnmount(() => {
     if (timer) clearInterval(timer);
 });
 </script>
+
+<style scoped>
+/* LIVE 배지 안 흰 점 — 깜빡인다(불장연구소 실시간 표시와 같은 1.6초 박자). 움직임 줄이기 설정이면 멈춘다 */
+.live-dot {
+    animation: live-dot 1.6s ease-in-out infinite;
+}
+@keyframes live-dot {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.25;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .live-dot {
+        animation: none;
+    }
+}
+</style>
