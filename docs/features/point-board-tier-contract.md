@@ -40,7 +40,8 @@
 
 ## 보류 확정 방식 (결정 2026-11-17)
 - 새 표 **`point_pending_grants`**: 회원 · 사유(`LIKE_BONUS`|`POST_FEATURED`) · 대상(`POST`/`COMMENT` + id) · 금액 · `release_at` · 상태 `PENDING`|`RELEASED`|`CANCELLED` · 취소 사유. 같은 (사유, 대상) 에 PENDING 은 하나(유일 색인).
-- 보류 시간이 0 이면 지금처럼 바로 지급하고 표에 넣지 않는다.
+- 보류 시간이 0 이면 지금처럼 바로 지급하고 표에 넣지 않는다. **단 추천 보너스는 예외** — 아래 「추천 보너스 최소 보류」.
+- **추천 보너스 최소 보류(결정 2026-12-11)**: 추천을 되돌릴 수 있게 되어(글 추천 되돌리기 `DELETE /api/posts/{id}/like` · 댓글은 비추천으로 추천 풀기) 추천 보너스는 등급과 상관없이 **늘 보류**, 보류 시간은 `max(등급 holdHours, 24)`. 확정 때 그 대상의 인정된 추천(작성자 제외)이 아직 문턱 이상이면 지급, 아래로 줄었으면 취소(`LIKES_DROPPED`). 취소된 뒤 다시 문턱에 닿으면 새 보류가 생긴다. 확정된 뒤의 추천 되돌리기는 회수하지 않는다(우수 글 선정 취소와 같은 규칙).
 - 보류 시작: 추천 문턱을 채운 순간 / 운영자가 선정한 순간 → `release_at = 그때 + holdHours`. 금액은 **그 순간의 정책값**으로 고정한다.
 - 취소: 글·댓글 삭제(본인·운영자), 신고 숨김, 운영자 선정 취소가 일어나는 **같은 트랜잭션**에서 PENDING → CANCELLED.
 - 확정: **admin 서버 5분 배치**가 `release_at` 지난 PENDING 을 `FOR UPDATE SKIP LOCKED` 로 집어 기존 `PointService` 지급 한 길로 넘기고 RELEASED 로 바꾼다. pg_cron SQL 이 아니라 admin 인 이유 = 지급이 묶음·미회수 상계·경험치·등급 승급까지 이어지는 자바 로직이라 SQL 로 두 번 만들지 않으려고(배치 규칙상 admin 허용). 원장 유일 키가 있어 두 번 돌아도 한 번만 지급된다.
@@ -68,7 +69,7 @@
 - 출처 링크: 핫딜은 딜 키(`post_deals.product_url_key`), 출처 목록(`posts.sources`)이 있으면 그 모든 주소(딜 키 규칙으로 정규화). 사이트 전체에서 하나라도 이미 글 적립을 받은 링크면 0(지운 글 포함).
 - 적립 제외: 운영팀 계정 = `operator_member_accounts` 에 이어진 회원(스위치로 끌 수 있음). AI 회원은 스위치와 상관없이 늘 제외(ai-members 정책).
 - 우수 글: 공개 글만 선정, 취소는 상태와 상관없이. 확정 뒤 회수는 본인·운영자·스텝 삭제 모두(추천 보너스와 같은 규칙), 글 복구 때 되돌림. 오류 404 `POST_NOT_FOUND`·409 `POST_STATE_INVALID`, 감사 `POST_FEATURE`·`POST_UNFEATURE`. 권한 `post.feature`(역할 기본 부여 없음 — 루트만, 역할 편집에서 준다).
-- 보류: 정상·동결 아닌 회원일 때만 시작. 추천 보너스 하루 횟수는 시작 때(오늘 원장 + 오늘 대기 중 보류). 취소 까닭 `DELETED`·`HIDDEN`·`UNFEATURED`·`TARGET_GONE`·`MEMBER_INACTIVE`·`POINT_FROZEN`.
+- 보류: 정상·동결 아닌 회원일 때만 시작. 추천 보너스 하루 횟수는 시작 때(오늘 원장 + 오늘 대기 중 보류). 취소 까닭 `DELETED`·`HIDDEN`·`UNFEATURED`·`TARGET_GONE`·`MEMBER_INACTIVE`·`POINT_FROZEN`·`LIKES_DROPPED`(추천 보너스 — 확정 때 문턱 아래).
 - 배치(배치를 켠 admin 에서만): `point-pending-release` 5분마다(SKIP LOCKED) · `point-popular-reward` 매일 00:00 KST(인기글 「어제」 탭과 같은 `popular_rank_candidates` 기준, 글쓴이 상한, 비회원 글 제외, 파라미터 `day`).
 - 사진 최소는 올린 이미지(본문 이미지 id)만 센다.
 - 시험 못 한 것: 신고 자동 숨김(api)·신고 처리 댓글 숨김(admin)의 보류 취소 HTTP 시험(코드만 — 확정 때 숨김을 다시 보므로 지급은 안 됨), 기본값이 OFF 인 사이트의 V238 분기, 자정 경계·실제 0시 실행.

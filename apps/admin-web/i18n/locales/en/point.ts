@@ -125,7 +125,7 @@ export default {
         featuredPoints: 'Paid once when an operator features the post.',
         minLength: 'Characters without formatting, spaces or images. 0 means no condition.',
         minImages: 'No points with fewer photos in the body. 0 means no condition.',
-        holdHours: 'Bonuses are confirmed after this many hours. 0 pays at once.',
+        holdHours: 'Bonuses are confirmed after this many hours. 0 pays featured-post rewards at once. Like bonuses are always held at least 24 hours and paid only if likes are still at the threshold.',
     },
     tierColField: 'Item',
     tierTableLabel: 'Points and conditions by board tier',
