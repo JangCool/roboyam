@@ -99,6 +99,15 @@
         >
             {{ moreLabel }}<i class="pi pi-angle-right ml-0.5 align-middle text-xs" aria-hidden="true" />
         </NuxtLink>
+        <!-- 머리 없는 카드 한 장(`wrapped` — 모바일 영상·짤) — 카드 아래쪽 선 + 가운데 「영상·짤 더보기 ›」(사용자 2026-12-11 「더보기 칸 아래 영역에」) -->
+        <NuxtLink
+            v-else-if="more && wrapped && bodyShown && !showEmpty"
+            :to="moreTarget"
+            class="gadget-more mt-2 block border-t border-surface py-2.5 text-center text-[0.8125rem] text-muted-color hover:text-color focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            data-testid="home-gadget-more"
+        >
+            {{ gadget.title }} {{ moreLabel }} ›
+        </NuxtLink>
         <!-- 카드형인데 머리를 숨긴 가젯 — 「더보기」를 내용 아래 오른쪽에 -->
         <NuxtLink
             v-else-if="more && look === 'card' && !showHeader && bodyShown && !showEmpty"
@@ -135,7 +144,7 @@ interface Props {
     /** 카드 없이(배경·테두리·안 여백 없음) — 안의 글이 저마다 카드인 목록(최신글 뉴스형 카드, 시안 B안 2026-12-10). 빈 안내는 카드 한 장 안에 */
     plain?: boolean;
     /**
-     * 머리까지 카드 한 장 안에(모바일 영상·짤 슬라이드 — 가젯 유형 카드형, 사용자 2026-12-11 시안): 뿌리가 글 카드와 같은 면·테두리(`gadget-news-card`)이고 머리·본문이 그 안.
+     * 머리 없는 카드 한 장(모바일 영상·짤 슬라이드 — 가젯 유형 카드형, 사용자 2026-12-11 시안 안 3): 뿌리가 글 카드와 같은 면·테두리(`gadget-news-card`)이고 머리 줄 없이 본문 + 아래 「○○ 더보기 ›」 줄.
      * 안의 가로로 미는 줄은 카드 안 여백(`--gadget-bleed`)만큼 카드 끝까지 나간다
      */
     wrapped?: boolean;
@@ -156,7 +165,8 @@ const bodyId = `${uid}-body`;
 const style = computed(() => props.gadget.style);
 /** 항목 마우스 올림 효과(설정 `hover`, 기본 켬) */
 const hoverOn = computed(() => UtilGadget.hoverOn(props.gadget.type, props.gadget.config));
-const showHeader = computed(() => style.value.headerStyle !== 'HIDDEN');
+/** 머리 줄 — 꾸미기에서 숨겼거나 머리 없는 카드 한 장(`wrapped` — 모바일 영상·짤, 「더보기」는 카드 아래 줄)이면 없다 */
+const showHeader = computed(() => !props.wrapped && style.value.headerStyle !== 'HIDDEN');
 /** 잠긴 가젯에는 「더보기」가 없다(서버도 비운다) */
 const more = computed(() => (props.gadget.locked ? null : props.gadget.more));
 const moreLabel = computed(() => more.value?.label ?? t('home.more'));
@@ -209,7 +219,7 @@ const rootStyle = computed(() => {
 const stackedFrame = useGadgetStacked();
 const boxed = computed(() => !props.wrapped && stackedFrame.value && props.gadget.type !== 'POST_LIST' && UtilGadgetNewsCard.mode(props.gadget.config) === 'ONE');
 const bare = computed(() => props.plain || props.wrapped || boxed.value || style.value.cardLook === 'FLAT' || (props.gadget.type === 'AD_TEXT_LINE' && UtilAd.textLineLook(props.gadget.config) === 'BAND'));
-const rootClass = computed(() => (props.wrapped ? 'gadget-news-card min-w-0 flex flex-col px-3.5 pb-3 [--gadget-bleed:0.875rem]' : `${bare.value ? 'min-w-0' : 'gadget-card'} flex flex-col`));
+const rootClass = computed(() => (props.wrapped ? 'gadget-news-card min-w-0 flex flex-col px-3.5 pt-2.5 pb-1 [--gadget-bleed:0.875rem]' : `${bare.value ? 'min-w-0' : 'gadget-card'} flex flex-col`));
 
 const card = ref<HTMLElement | null>(null);
 // 한 줄 광고 가젯은 맞추지 않는다 — 줄이 40px 높이라 위아래는 얇게(`main.css` `[data-gadget='AD_TEXT_LINE']`, 2026-11-06 사용자)

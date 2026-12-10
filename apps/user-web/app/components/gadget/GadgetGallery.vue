@@ -3,7 +3,7 @@
         갤러리 가젯(`GALLERY`) — 사진이 있는 글의 썸네일 격자(칸이 좁으면 2열, 넓으면 3열 — 템플릿이 `galleryColumns: 4` 를 고르면 4열). 서버가 사진이 있는 정상 공개 글만 보낸다.
         한 열(모바일) + 템플릿이 `mobile.galleryScroll` 을 고르면 가로로 미는 썸네일 줄(`gadget-scroll-row` — 한 칸 42%, 약 2.3장이 보여 더 있다는 걸 알 수 있다).
         격자 모양(한 열 아님)에서는 칸이 모자라도 `count` 칸이 다 찼을 때의 높이를 지킨다(보이지 않는 자리 칸 `UtilGadgetGhost`, 빈 문구는 그 위에 겹침 — 사용자 2026-12-02).
-        모바일 카드형(유형 `cardStyle` 글마다·한 장 모두, 한 열에서만 — 사용자 2026-12-11 시안): 머리까지 흰 카드 한 장(`GadgetFrame` `wrapped`) 안에 위의 가로로 미는 썸네일 줄(목록형 줄 대신).
+        모바일 카드형(유형 `cardStyle` 글마다·한 장 모두, 한 열에서만 — 사용자 2026-12-11 시안): 머리 줄 없는 흰 카드 한 장(`GadgetFrame` `wrapped`) 안에 위의 가로로 미는 썸네일 줄(목록형 줄 대신) + 카드 아래 「영상·짤 더보기 ›」.
         사진 위에 GIF·영상 표시(글자 「GIF」/「영상」 — 색만으로 알리지 않는다)와 영상 재생 표시를 얹는다. 칸 전체가 글 링크다. 마우스 올림 효과(설정 `hover`)는 사진 카드라 제목 밑줄(`gadget-hover-photo`, `main.css`).
     -->
     <GadgetFrame :gadget="gadget" :empty="gadget.empty || real.length === 0" empty-icon="pi pi-images" :ghost="fillOn" :wrapped="newsCards">

@@ -13,8 +13,14 @@
             <!-- 대표 글(`featured` — 아추! 첫 글): 카드 맨 위 폭 전체 낮은 사진(3:1 — 2:1 은 너무 커서 줄임, 사용자 2026-12-10. 아추 좁은 칸 큰 글과 같은 비율) -->
             <NuxtLink v-if="featured" :to="`/posts/${item.id}`" class="block" tabindex="-1" aria-hidden="true" data-testid="home-post-news-cover">
                 <GadgetThumb :src="item.thumbnailUrl" :variant="thumbVariant" ratio="3 / 1" :letter="boardLetter" :letter-color="item.board.color" :emoji="item.board.emoji" class="w-full">
-                    <span v-if="item.kind" class="pointer-events-none absolute left-2 top-2 inline-flex items-center rounded bg-surface-950/75 px-1.5 py-0.5 text-[0.625rem] font-bold leading-none text-surface-0">
-                        {{ item.kind === 'GIF' ? t('home.badgeGif') : t('home.badgeVideo') }}
+                    <!-- 사진 왼쪽 위 — 대표 글 배지(「오늘의 픽」, 사용자 2026-12-11 「섬네일 좌측 상단에」) 다음에 GIF·영상 표시 -->
+                    <span class="pointer-events-none absolute left-2 top-2 flex items-center gap-1">
+                        <span class="inline-flex items-center gap-1 rounded bg-primary px-1.5 py-[3px] text-[0.6875rem] font-bold leading-none text-primary-contrast shadow-sm" data-testid="home-post-news-featured">
+                            <i class="pi pi-star-fill text-[0.5625rem]" aria-hidden="true" /><span class="chip-label">{{ t('home.featuredPick') }}</span>
+                        </span>
+                        <span v-if="item.kind" class="inline-flex items-center rounded bg-surface-950/75 px-1.5 py-[3px] text-[0.625rem] font-bold leading-none text-surface-0">
+                            {{ item.kind === 'GIF' ? t('home.badgeGif') : t('home.badgeVideo') }}
+                        </span>
                     </span>
                 </GadgetThumb>
             </NuxtLink>
@@ -24,10 +30,8 @@
                         <span class="chip-label truncate">{{ boardName }}</span>
                     </span>
                     <PostPrefixTag v-if="item.prefix" :prefix="item.prefix" mode="TEXT" class="min-w-0 truncate font-bold!" />
-                    <!-- 대표 글 배지 — 게시판 칩 · 말머리 바로 오른쪽(사용자 2026-12-10) -->
-                    <span v-if="featured" class="inline-flex shrink-0 items-center gap-1 rounded bg-primary px-1.5 py-[3px] text-[0.6875rem] font-bold leading-none text-primary-contrast" data-testid="home-post-news-featured">
-                        <i class="pi pi-star-fill text-[0.5625rem]" aria-hidden="true" /><span class="chip-label">{{ t('home.featuredPick') }}</span>
-                    </span>
+                    <!-- 대표 글 배지는 사진 위(화면 읽기 프로그램은 사진 링크를 건너뛰므로 여기서 읽힌다) -->
+                    <span v-if="featured" class="sr-only">{{ t('home.featuredPick') }}</span>
                     <PostListDate :iso="item.createdAt" :mode="display.dateDisplay" class="ml-auto shrink-0 pl-2 tabular-nums" />
                 </div>
                 <div class="mt-1.5 flow-root">
