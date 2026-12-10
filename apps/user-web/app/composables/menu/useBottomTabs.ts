@@ -15,6 +15,8 @@ export interface BottomTab {
  * 메뉴 그룹에는 고유 키가 없어 이 주소로 그 그룹을 먼저 찾고, 없으면 이름으로 찾는다(아래 `community`). 이름·영문명·가는 곳은 찾은 그룹 것을 쓴다
  */
 const COMMUNITY_PATH = '/p/community';
+/** 아추! 탭이 가는 곳 — 이름·영문명은 메뉴의 이 주소 항목(`ACHU`) 것을 쓴다 */
+const ACHU_PATH = '/achu';
 
 /** 끝의 `/` 를 뗀 경로 */
 function trim(path: string): string {
@@ -25,6 +27,19 @@ function trim(path: string): string {
 function itemPaths(list: readonly MenuNode[]): string[] {
     // 바로가기(`shortcut` — 진짜 자리가 다른 묶음인 게시판)는 세지 않는다: 그 게시판에 있을 때 밝은 묶음은 진짜 자리 쪽이다
     return list.flatMap((node) => (node.kind === 'GROUP' ? itemPaths(node.children) : node.shortcut !== true && node.path.startsWith('/') ? [trim(node.path)] : []));
+}
+
+/** 메뉴 트리에서 이 주소로 가는 항목 — 어느 단계든 처음 맞는 것(바로가기 제외) */
+function findItem(list: readonly MenuNode[], path: string): MenuNode | null {
+    for (const node of list) {
+        if (node.kind === 'GROUP') {
+            const inner = findItem(node.children, path);
+            if (inner) return inner;
+        } else if (node.shortcut !== true && node.path && trim(node.path) === path) {
+            return node;
+        }
+    }
+    return null;
 }
 
 /** 메뉴 트리에서 조건에 맞는 그룹 — 어느 단계든 처음 맞는 것 */
@@ -39,7 +54,7 @@ function findGroup(list: readonly MenuNode[], hit: (group: MenuGroupNode) => boo
 }
 
 /**
- * 모바일 하단 탭(숏컷) 목록 — 홈·최신글·커뮤니티·소모임·메뉴(2026-11-12 인기글 뺌)(mobile-nav-prefix-style-contract 3절, 2026-11-11 — 게시판·내 정보 탭을 빼고 인기글·메뉴를 넣었다. 내 정보는 상단 바 오른쪽 끝 아이콘).
+ * 모바일 하단 탭(숏컷) 목록 — 홈·아추!·커뮤니티(라운지)·소모임·메뉴(2026-11-12 인기글 뺌, 2026-12-11 최신글 → 아추!)(mobile-nav-prefix-style-contract 3절, 2026-11-11 — 게시판·내 정보 탭을 빼고 인기글·메뉴를 넣었다. 내 정보는 상단 바 오른쪽 끝 아이콘).
  * **이 목록 하나가 원천이다**:
  * 하단 탭(`AppBottomTabs`)이 그리고, 모바일 상단 메뉴 줄(`AppMobileMenuRows`·`AppTopTabs`)은 `covers` 로 하단 탭에 있는 항목·그룹을 뺀다(데스크톱 메뉴는 그대로).
  * 탭을 바꾸면 상단 줄도 따라간다.
@@ -68,6 +83,8 @@ export function useBottomTabs() {
             findGroup(nodes.value, (group) => Boolean(group.path) && trim(group.path as string) === COMMUNITY_PATH) ??
             findGroup(nodes.value, (group) => group.label.trim() === '커뮤니티' || group.nameEn?.trim().toLowerCase() === 'community'),
     );
+    /** 아추! 메뉴 항목 — 탭 이름(운영자가 바꾼 이름·영문명)을 여기서 읽는다. 없으면 기본 이름 */
+    const achu = computed(() => findItem(nodes.value, ACHU_PATH));
     /** 커뮤니티 탭이 가는 곳 — 그 그룹의 사이트 안 연결, 없으면 기본 가젯 페이지 */
     const communityTo = computed(() => (community.value?.path?.startsWith('/') ? trim(community.value.path) : COMMUNITY_PATH));
     /** 커뮤니티 탭이 밝은가 — 가젯 페이지이거나 그 묶음 안 게시판(목록·그 아래 주소) */
@@ -78,7 +95,14 @@ export function useBottomTabs() {
     const tabs = computed<BottomTab[]>(() => [
         { key: 'home', to: '/', label: t('shell.tabHome'), icon: 'pi pi-home', active: under('/') },
         // 인기글은 뺐다(사용자 2026-11-12 「하단에서 인기글 빼」) — 모바일 상단 첫 줄에 나온다
-        { key: 'latest', to: '/latest', label: term('LATEST'), icon: 'pi pi-clock', active: under('/latest') },
+        // 최신글 자리를 아추! 로 바꿨다(사용자 2026-12-11 「아래 최신글 메뉴를 아추로 바꿔 그룹메뉴에서 아추 빼」) — 아추! 는 `covers` 로 모바일 상단 첫 줄에서 빠진다
+        {
+            key: 'achu',
+            to: ACHU_PATH,
+            label: achu.value?.label ? localizedName(achu.value.label, achu.value.nameEn) : t('shell.tabAchu'),
+            icon: 'pi pi-star',
+            active: under(ACHU_PATH),
+        },
         {
             key: 'community',
             to: communityTo.value,
