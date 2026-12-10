@@ -10,7 +10,7 @@
             할 수 있는 일이 하나뿐이면 펼치지 않고 바로 한다(글쓰기만 = 연필로 이동, 즐겨찾기 편집만 = 별 단추로 시트). 둘 다 없으면 단추가 없다.
             펼친 동안 뒤를 살짝 어둡게 하고, 바깥 누르기·Esc·항목 고르기·주소 바뀜으로 닫힌다.
         스크롤해도 창 안에 그대로 보인다:
-          · 세로: 넓은 화면은 창 세로 가운데. 모바일은 가운데보다 아래(창 높이 78% — 사용자 2026-12-11 「좀 더 아래로」·「조금 더 내려」·「살짝 더」, 아래 구석까지는 내리지 않는다 — 댓글 [등록] 단추를 가린다, 사용자 결정 2026-11-05). 펼친 항목은 단추 위로 쌓인다.
+          · 세로: 넓은 화면은 창 세로 가운데. 모바일은 가운데보다 아래(창 높이 84% — 사용자 2026-12-11 「좀 더 아래로」·「조금 더 내려」·「살짝 더」·「더 내려」, 아래 구석까지는 내리지 않는다 — 댓글 [등록] 단추를 가린다, 사용자 결정 2026-11-05). 펼친 항목은 단추 위로 쌓인다.
           · 가로 — 넓은 화면(md 이상): 단추 가운데가 본문(`#main-content`) 오른쪽 끝 선 위.
             좁은 화면: 창 오른쪽에서 12px — 본문이 창 끝까지 닿아 선 위에 걸치면 절반이 창 밖으로 나간다.
         고정(`fixed`)은 바깥 상자가 맡는다 — PrimeVue 단추 자체는 `.p-button { position: relative }` 가 Tailwind 의 `fixed` 를 이긴다.
@@ -19,7 +19,7 @@
     <Teleport v-if="mode !== 'none'" to="#teleports">
         <!-- 펼친 동안 뒤를 살짝 어둡게 — 누르면 닫힌다 -->
         <div v-if="dialOpen" class="fixed inset-0 z-30 bg-black/20" aria-hidden="true" data-testid="write-float-backdrop" @click="dialOpen = false" />
-        <div class="fixed top-[78%] z-30 flex -translate-y-1/2 md:top-1/2" :style="{ right: `${right}px` }" data-testid="write-float" v-bind="$attrs">
+        <div class="fixed top-[84%] z-30 flex -translate-y-1/2 md:top-1/2" :style="{ right: `${right}px` }" data-testid="write-float" v-bind="$attrs">
             <!-- 펼친 항목 — 단추 바로 위에 쌓는 동그란 아이콘 단추. 이름은 펼친 동안 늘 왼쪽에 작은 말풍선으로(터치 화면엔 올려 보기가 없어 — 사용자 2026-12-01).
                  동그라미 가운데가 「+」 단추 가운데와 맞게 ul 의 오른쪽 여백 2px(44px 단추 − 40px 동그라미의 반) -->
             <ul v-if="dialOpen" :id="menuId" class="absolute bottom-full right-0.5 m-0 mb-3 flex list-none flex-col items-end gap-2.5 p-0" data-testid="write-float-menu">
