@@ -5,7 +5,7 @@
         주간·야간은 불장연구소 카드와 같은 규칙으로 고른다(`UtilStock.autoSession` — 진행 중인 쪽, 둘 다 쉬면 막 끝난 쪽). 값은 키 없는 실값만 — 못 받았거나 기준이 없으면 「—」(가짜 숫자 금지).
           · 격자(PC): 가젯 카드 안 한 줄 — 🔥 제목(불장연구소) | ☀/🌙 코스피200 추정 값 · 등락률 | 공포·탐욕 값 · 단계 ›. 줄 전체가 `/stock` 링크.
           · 한 열(모바일, 사용자 2026-12-11 시안 안 2): 글 카드와 같은 면(`gadget-news-card`) 한 장에 두 줄 —
-              ① 값 두 단(이름 없음 — 바로 위 메뉴 줄에 「🔥 불장연구소」가 있어 겹쳐 어수선했다): [LIVE 또는 ☀/🌙] 코스피200 야선 추정·주간 추정 · 값 · 등락 · 오늘 흐름 작은 선 › / 공포·탐욕 값 · 단계(사용자 2026-12-11 「탐욕을 아래로 2단」). 두 단 전체가 `/stock` 링크(화면 읽기 이름에는 「불장연구소」를 남긴다).
+              ① 값 영역(사용자 2026-12-11 시안 안 A — 메뉴 줄 「🔥 불장연구소」와 겹치던 이름은 뺐다): 머리 [LIVE 또는 ☀/🌙] 코스피200 야선 추정·주간 추정 › / 값(크게) · ▼ 차이 (등락률) | 오늘 흐름 그림(점선 = 기준 종가) / 공포·탐욕 값 · 단계 · 0~100 색 막대 · 직전 마감. 전체가 `/stock` 링크(화면 읽기 이름에는 「불장연구소」를 남긴다).
               ② 오늘의 투표 줄(불장연구소 「오늘의 투표」와 같은 투표): 질문 + [▲ 오른다] [▼ 내린다]. 고르기 전엔 비율을 숨기고(따라 고르지 않게), 고른 뒤엔 단추 안에 비율. 비회원이 누르면 로그인 안내 시트(`useLoginPrompt('vote')`).
                  질문 글자를 누르면 불장연구소로 간다. 투표를 못 받으면 이 줄은 없다.
     -->
@@ -13,35 +13,51 @@
         <div v-if="cards" class="gadget-news-card @container mt-1 overflow-hidden" data-testid="home-stock-strip-card">
             <NuxtLink
                 to="/stock"
-                class="block min-w-0 whitespace-nowrap py-3 pl-3.5 pr-2.5 text-xs text-muted-color hover:brightness-[1.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                class="block min-w-0 pb-3 hover:brightness-[1.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 :aria-label="ariaLabel"
                 data-testid="home-stock-strip"
             >
-                <!-- 1단: 값 줄 — 「코스피200 야선 추정 / 주간 추정」을 밝혀 실제 지수로 보이지 않게(사용자 2026-12-11) -->
-                <span class="flex min-w-0 items-center gap-1" aria-hidden="true">
-                    <!-- 장 진행 중이면 빨간 「LIVE」(사용자 2026-12-11 「시안처럼 빨간 배지」), 쉬는 중이면 해·달 -->
+                <!-- 머리: [LIVE 또는 ☀/🌙] 코스피200 야선 추정 · 주간 추정 › (실제 지수로 보이지 않게 이름을 밝힌다) -->
+                <span class="flex min-w-0 items-center gap-1.5 whitespace-nowrap pl-3.5 pr-2.5 pt-2.5 text-xs text-muted-color" aria-hidden="true">
                     <span v-if="live" class="inline-flex shrink-0 items-center gap-[3px] rounded-[3px] bg-red-600 px-1 py-0.5 text-[0.5625rem] font-extrabold leading-none tracking-wide text-white" data-testid="home-stock-strip-live">
                         <span class="live-dot size-1 rounded-full bg-white" />LIVE
                     </span>
                     <i v-else class="pi shrink-0 text-[0.6875rem]" :class="session === 'DAY' ? 'pi-sun' : 'pi-moon'" />
-                    <span class="shrink-0" data-testid="home-stock-strip-label">{{ sessionLabel }}</span>
-                    <span v-if="loading" class="h-3 w-20 shrink-0 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />
-                    <template v-else>
-                        <span class="shrink-0 text-sm font-bold tabular-nums text-color" data-testid="home-stock-strip-value">{{ valueText }}</span>
-                        <span class="shrink-0 font-semibold tabular-nums" :class="UtilStock.toneClass(cur?.changePct ?? null)" data-testid="home-stock-strip-change">{{ UtilStock.pct(cur?.changePct ?? null) }}</span>
-                        <!-- 폭이 모자라면(카드 안 21rem 미만) 작은 선부터 뺀다 — 「야선 추정」 이름은 자르지 않는다 -->
-                        <svg v-if="spark" class="ml-0.5 shrink-0 @max-[21rem]:hidden" :class="UtilStock.toneClass(cur?.changePct ?? null)" width="32" height="14" viewBox="0 0 32 14" data-testid="home-stock-strip-spark">
-                            <line x1="0" x2="32" :y1="spark.base" :y2="spark.base" stroke="currentColor" stroke-opacity="0.3" stroke-dasharray="2 2" />
-                            <polyline :points="spark.points" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-                        </svg>
-                    </template>
-                    <i class="pi pi-angle-right ml-auto shrink-0 pl-1 text-xs" />
+                    <span class="min-w-0 truncate" data-testid="home-stock-strip-label">{{ sessionLabel }}</span>
+                    <i class="pi pi-angle-right ml-auto shrink-0 text-xs" />
                 </span>
-                <!-- 2단: 공포·탐욕(코스피 자체 지수) 값 · 단계 -->
-                <span class="mt-1.5 flex min-w-0 items-center gap-1" aria-hidden="true">
+                <!-- 값(크게) · 등락 | 오늘 흐름(점선 = 기준 종가) — 사용자 2026-12-11 시안 안 A, 「높이·글자 살짝 줄여」 -->
+                <span class="mt-1 flex min-w-0 items-end gap-3 px-3.5" aria-hidden="true">
+                    <span class="shrink-0">
+                        <span v-if="loading" class="block h-5 w-20 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />
+                        <template v-else>
+                            <span class="block text-xl font-extrabold leading-tight tabular-nums text-color" data-testid="home-stock-strip-value">{{ valueText }}</span>
+                            <span class="mt-0.5 block text-xs font-semibold tabular-nums" :class="UtilStock.toneClass(cur?.changePct ?? null)" data-testid="home-stock-strip-change">{{ changeText }}</span>
+                        </template>
+                    </span>
+                    <svg v-if="chart" class="ml-auto h-[30px] w-full min-w-0 max-w-32" :class="UtilStock.toneClass(cur?.changePct ?? null)" viewBox="0 0 128 30" preserveAspectRatio="none" data-testid="home-stock-strip-spark">
+                        <defs>
+                            <linearGradient :id="fillId" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="currentColor" stop-opacity="0.25" />
+                                <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+                            </linearGradient>
+                        </defs>
+                        <line x1="0" x2="128" :y1="chart.base" :y2="chart.base" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" />
+                        <polygon :points="`0,30 ${chart.points} 128,30`" :fill="`url(#${fillId})`" />
+                        <polyline :points="chart.points" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+                    </svg>
+                </span>
+                <!-- 공포·탐욕: 값 · 단계 · 0~100 색 막대 위 점 · 직전 마감 -->
+                <span class="mx-3.5 mt-2.5 flex min-w-0 items-center gap-2 whitespace-nowrap rounded-lg bg-surface-100 px-2.5 py-2 text-xs text-muted-color dark:bg-surface-800/70" aria-hidden="true">
                     <span class="shrink-0">{{ t('home.stockStripFearGreed') }}</span>
                     <span class="shrink-0 text-sm font-bold tabular-nums" :class="fear === null ? '' : UtilStock.fearGreedTone(fear)" data-testid="home-stock-strip-fear">{{ fearText }}</span>
-                    <span v-if="fear !== null" class="min-w-0 truncate font-semibold" :class="UtilStock.fearGreedTone(fear)">{{ t(`stock.fearGreedLevel.${UtilStock.fearGreedLevel(fear)}`) }}</span>
+                    <span v-if="fear !== null" class="shrink-0 font-semibold" :class="UtilStock.fearGreedTone(fear)">{{ t(`stock.fearGreedLevel.${UtilStock.fearGreedLevel(fear)}`) }}</span>
+                    <span class="relative h-1.5 min-w-10 flex-1 rounded-full" style="background: linear-gradient(90deg, var(--price-down) 0%, var(--p-surface-400) 50%, var(--price-up) 100%)">
+                        <span v-if="fear !== null" class="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface-800 bg-surface-0 dark:border-surface-0 dark:bg-surface-900" :style="{ left: `${Math.min(100, Math.max(0, fear))}%` }" />
+                    </span>
+                    <span v-if="fearPrev !== null" class="shrink-0 text-[0.6875rem] @max-[19rem]:hidden" data-testid="home-stock-strip-fear-prev">
+                        {{ t('stock.fearGreedPastLabel.prevClose') }} <span class="tabular-nums">{{ Math.round(fearPrev) }}</span>
+                    </span>
                 </span>
             </NuxtLink>
             <div v-if="vote" class="mx-3.5 flex min-w-0 items-center gap-2 border-t border-surface py-2.5" data-testid="home-stock-vote">
@@ -140,22 +156,34 @@ const sessionLabel = computed(() => (session.value === 'DAY' ? t('home.stockStri
 const valueText = computed(() => (cur.value ? UtilStock.value(cur.value.value, 2) : UtilStock.NO_CHANGE));
 /** 코스피 공포·탐욕(자체 지수) — 없거나 묵었으면 null */
 const fear = computed(() => sentiment.value?.kospi?.value ?? null);
+/** 직전 마감 공포·탐욕 — 없으면 null(칸을 그리지 않는다) */
+const fearPrev = computed(() => sentiment.value?.kospi?.previous ?? null);
+/** 「▼ 16.70 (−2.02%)」 — 기준 종가가 없으면 「—」 */
+const changeText = computed(() => {
+    const c = cur.value?.change ?? null;
+    const pct = UtilStock.pct(cur.value?.changePct ?? null);
+    if (c === null) return pct;
+    return `${c > 0 ? '▲' : c < 0 ? '▼' : ''} ${UtilStock.value(Math.abs(c), 2)} (${pct})`.trim();
+});
 const fearText = computed(() => (fear.value === null ? UtilStock.NO_CHANGE : String(Math.round(fear.value))));
 
-/** 오늘 흐름 작은 선(32 × 14) — 고른 장의 5분 값, 점선은 시가. 값이 둘 미만이면 그리지 않는다 */
-const spark = computed<{ points: string; base: number } | null>(() => {
+/** 오늘 흐름 그림(128 × 30) — 고른 장의 5분 값, 점선은 기준 종가(없으면 첫 값). 값이 둘 미만이면 그리지 않는다 */
+const chart = computed<{ points: string; base: number } | null>(() => {
     const pts = cur.value?.points ?? [];
     if (pts.length < 2) return null;
     const values = pts.map((p) => p.v);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
+    const baseValue = cur.value?.dayClose ?? (values[0] as number);
+    const min = Math.min(baseValue, ...values);
+    const max = Math.max(baseValue, ...values);
     const span = max - min || 1;
-    const y = (v: number): number => Math.round((12 - ((v - min) / span) * 12 + 1) * 10) / 10;
+    const y = (v: number): number => Math.round((2 + (1 - (v - min) / span) * 26) * 10) / 10;
     return {
-        points: values.map((v, i) => `${Math.round((i / (values.length - 1)) * 320) / 10},${y(v)}`).join(' '),
-        base: y(values[0] as number),
+        points: values.map((v, i) => `${Math.round((i / (values.length - 1)) * 1280) / 10},${y(v)}`).join(' '),
+        base: y(baseValue),
     };
 });
+/** 그라데이션 id — 한 화면에 띠가 둘(PC·모바일 미리보기 등)이어도 겹치지 않게 */
+const fillId = `stock-strip-fill-${useId()}`;
 
 const ariaLabel = computed(() => {
     const parts = [title.value, `${live.value ? 'LIVE ' : ''}${t('stock.sessionTitle')} ${valueText.value} ${UtilStock.pct(cur.value?.changePct ?? null)}`];
