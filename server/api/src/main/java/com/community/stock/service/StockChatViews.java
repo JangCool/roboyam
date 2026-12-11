@@ -1,6 +1,7 @@
 package com.community.stock.service;
 
 import com.community.media.service.ImageStorage;
+import com.community.pointshop.service.AvatarLooks;
 import com.community.stock.dto.response.StockChatMessageView;
 import com.community.stock.dto.response.StockChatStockView;
 import com.community.stock.entity.StockItemEntity;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 채팅 줄 → 화면 모양. 종목 태그는 시세 항목 표(이름) + 최신 값 표(지금 등락률 — 확인 중이면 null) + 국내 상장사 표(이름)를 한 번에 읽어 채우고, 이미지 주소는 저장소가 만든다.
+ * 회원 아바타는 글 · 댓글 작성자와 같은 {@link AvatarLooks} 로 목록마다 한 번에 푼다.
  * {@code mine} 은 받는 사람(회원 ID · 비회원 브라우저 ID) 기준이다. 지연 로딩이 없다(프로젝션만 쓴다 — SSE 스레드에서도 부른다).
  */
 @Component
@@ -32,12 +34,14 @@ public class StockChatViews {
     private final StockMarketStore market;
     private final StockCorpStore corpStore;
     private final ImageStorage storage;
+    private final AvatarLooks avatarLooks;
 
-    public StockChatViews(StockItemRepository items, StockMarketStore market, StockCorpStore corpStore, ImageStorage storage) {
+    public StockChatViews(StockItemRepository items, StockMarketStore market, StockCorpStore corpStore, ImageStorage storage, AvatarLooks avatarLooks) {
         this.items = items;
         this.market = market;
         this.corpStore = corpStore;
         this.storage = storage;
+        this.avatarLooks = avatarLooks;
     }
 
     /** 줄 목록 → 화면 모양(차례 그대로) */
@@ -49,7 +53,27 @@ public class StockChatViews {
             }
         });
         Map<String, StockChatStockView> stocks = stocks(keys);
-        return rows.stream().map(r -> view(r, stocks, viewerId, viewerGuestId)).toList();
+        Map<Long, String> avatars = avatars(rows);
+        return rows.stream().map(r -> view(r, stocks, avatars, viewerId, viewerGuestId)).toList();
+    }
+
+    /**
+     * 회원 ID → 아바타 그림 주소 — 글 · 댓글 작성자와 같은 판정({@link AvatarLooks}, {@code ShopDecorationResolver} 가 쓰는 것). 고른 값은 메시지 줄이 닉네임과 같은 조인으로
+     * 이미 읽었으니({@link MessageRow#profileImage}) 더 읽지 않고, 내가 올린 아바타를 쓰는 회원이 있을 때만 승인된 신청을 한 번(IN) 읽는다. 가린 줄 · 비회원은 뺀다.
+     */
+    private Map<Long, String> avatars(List<MessageRow> rows) {
+        Map<Long, String> images = new HashMap<>();
+        for (MessageRow r : rows) {
+            if (r.authorId() != null && !r.hidden()) {
+                images.putIfAbsent(r.authorId(), r.profileImage());
+            }
+        }
+        Map<Long, String> out = new HashMap<>();
+        if (images.isEmpty()) {
+            return out;
+        }
+        avatarLooks.of(images).forEach((id, look) -> out.put(id, look.url()));
+        return out;
     }
 
     /**
@@ -100,12 +124,13 @@ public class StockChatViews {
         return out;
     }
 
-    public StockChatMessageView view(MessageRow r, Map<String, StockChatStockView> stocks, Long viewerId, String viewerGuestId) {
+    /** @param avatars 회원 ID → 아바타 주소({@link #avatars}) — 비회원 · 가린 줄은 null */
+    public StockChatMessageView view(MessageRow r, Map<String, StockChatStockView> stocks, Map<Long, String> avatars, Long viewerId, String viewerGuestId) {
         boolean member = r.authorId() != null;
         StockChatMessageView.Image image = r.hidden() || r.imageKey() == null ? null
                 : new StockChatMessageView.Image(storage.publicUrl(r.imageKey()), r.imageWidth() == null ? 0 : r.imageWidth(), r.imageHeight() == null ? 0 : r.imageHeight());
         return new StockChatMessageView(Long.toString(r.id()), member ? Objects.requireNonNullElse(r.nickname(), "") : "", member ? Objects.requireNonNullElse(r.level(), 1) : null,
-                member ? null : r.guestCode(), member ? null : r.guestIp(), r.stockKey() == null ? null : stocks.get(r.stockKey()), r.hidden() ? "" : r.html(), r.hidden() ? "" : r.text(), image,
+                member && !r.hidden() ? avatars.get(r.authorId()) : null, member ? null : r.guestCode(), member ? null : r.guestIp(), r.stockKey() == null ? null : stocks.get(r.stockKey()), r.hidden() ? "" : r.html(), r.hidden() ? "" : r.text(), image,
                 r.createdAt(), mine(r.authorId(), r.guestId(), viewerId, viewerGuestId), r.hidden(), quote(r));
     }
 

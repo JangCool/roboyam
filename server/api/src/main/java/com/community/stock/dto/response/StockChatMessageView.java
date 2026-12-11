@@ -7,6 +7,8 @@ import java.time.Instant;
  *
  * @param nickname  회원 닉네임 — 비회원이면 빈 글자(화면이 {@code guestCode} 로 「손님-xxxx」)
  * @param level     회원 레벨 — 비회원이면 null
+ * @param avatarUrl 회원 프로필 아바타 그림 주소 — 글 · 댓글 작성자({@code PostAuthorView.avatarUrl})와 같은 규칙({@code AvatarLooks}: 카탈로그 · 내가 올린 아바타 · 움직이는 아바타,
+ *                  고르지 않았거나 풀 수 없으면 {@code basic-default}). 읽을 때의 지금 값(메시지에 저장하지 않는다). 비회원 · 가린 메시지는 null
  * @param guestCode 비회원 4자 — 회원이면 null
  * @param guestIp   비회원 IP 앞자리(V325 — 게시판 비회원 글과 같은 123.45.*.*) — 회원 · 예전 메시지는 null
  * @param stock     종목 태그 — 없으면 null
@@ -17,7 +19,7 @@ import java.time.Instant;
  * @param hidden    운영자가 가렸다
  * @param quote     인용(글 · 공시 — 「채팅에 인용」) — 없거나 가렸으면 null
  */
-public record StockChatMessageView(String id, String nickname, Integer level, String guestCode, String guestIp, StockChatStockView stock, String html, String text, Image image,
+public record StockChatMessageView(String id, String nickname, Integer level, String avatarUrl, String guestCode, String guestIp, StockChatStockView stock, String html, String text, Image image,
                                    Instant createdAt, boolean mine, boolean hidden, Quote quote) {
 
     /** 붙은 이미지 — 서버가 올린 그림 주소와 크기 */
@@ -47,6 +49,6 @@ public record StockChatMessageView(String id, String nickname, Integer level, St
     }
 
     public StockChatMessageView withMine(boolean value) {
-        return value == mine ? this : new StockChatMessageView(id, nickname, level, guestCode, guestIp, stock, html, text, image, createdAt, value, hidden, quote);
+        return value == mine ? this : new StockChatMessageView(id, nickname, level, avatarUrl, guestCode, guestIp, stock, html, text, image, createdAt, value, hidden, quote);
     }
 }
