@@ -3,7 +3,7 @@
         주식 띠 가젯(`STOCK_STRIP` — 사용자 2026-12-10 「홈 뉴스 위에 불장연구소 주식 정보 + 공포지수」).
         가젯 `data` 는 늘 null — 값은 불장연구소 화면과 같은 공개 API(`GET /api/stock/day`·`/night`·`/sentiment`·`/vote`)를 브라우저에서 받는다(시세는 1분마다 다시).
         주간·야간은 불장연구소 카드와 같은 규칙으로 고른다(`UtilStock.autoSession` — 진행 중인 쪽, 둘 다 쉬면 막 끝난 쪽). 값은 키 없는 실값만 — 못 받았거나 기준이 없으면 「—」(가짜 숫자 금지).
-          · 격자(PC): 가젯 카드 안 한 줄 — 🔥 제목(불장연구소) | ☀/🌙 코스피200 추정 값 · 등락률 | 공포·탐욕 값 · 단계 ›. 줄 전체가 `/stock` 링크.
+          · 격자(PC): 가젯 카드 안 한 줄 — [LIVE 또는 ☀/🌙] 코스피200 야선 추정 · 값 · 등락률 · 오늘 흐름 작은 그림 | 공포·탐욕 값 · 단계 ›(사용자 2026-12-11 — 🔥 이름은 뺐다). 줄 전체가 `/stock` 링크.
           · 한 열(모바일, 사용자 2026-12-11 시안 안 2): 글 카드와 같은 면(`gadget-news-card`) 한 장에 두 줄 —
               ① 값 영역(사용자 2026-12-11 시안 안 A — 메뉴 줄 「🔥 불장연구소」와 겹치던 이름은 뺐다): 머리 [LIVE 또는 ☀/🌙] 코스피200 야선 추정·주간 추정 › / 값(크게) · ▼ 차이 (등락률) | 오늘 흐름 그림(점선 = 기준 종가) / 공포·탐욕 값 · 단계 · 0~100 색 막대 · 직전 마감. 전체가 `/stock` 링크(화면 읽기 이름에는 「불장연구소」를 남긴다).
               ② 오늘의 투표 줄(불장연구소 「오늘의 투표」와 같은 투표): 질문 + [▲ 오른다] [▼ 내린다]. 고르기 전엔 비율을 숨기고(따라 고르지 않게), 고른 뒤엔 단추 안에 비율. 비회원이 누르면 로그인 안내 시트(`useLoginPrompt('vote')`).
@@ -84,36 +84,35 @@
                 </button>
             </div>
         </div>
+        <!-- PC 한 줄(사용자 2026-12-11 — 휴대폰 한 줄 띠와 같은 구조, 🔥 이름은 빼고 오늘 흐름 작은 그림을 넣었다):
+             [LIVE 또는 ☀/🌙] 코스피200 야선 추정 · 값 · 등락 · 오늘 흐름 그림 | 공포·탐욕 값 · 단계 ›. 줄 전체가 `/stock` 링크(화면 읽기 이름에는 「불장연구소」를 남긴다) -->
         <NuxtLink
             v-else
             to="/stock"
-            class="flex min-w-0 items-center gap-x-2 rounded-md py-1.5 text-[0.8125rem] leading-none hover:bg-surface-50 focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-surface-800"
+            class="@container flex min-w-0 items-center gap-x-2 whitespace-nowrap rounded-md py-0.5 text-xs leading-none text-muted-color hover:bg-surface-50 focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-surface-800"
             :aria-label="ariaLabel"
             data-testid="home-stock-strip"
         >
-            <span class="inline-flex shrink-0 items-center gap-1 font-bold" data-testid="home-stock-strip-title">
-                <span aria-hidden="true">🔥</span>{{ title }}
+            <span v-if="live" class="inline-flex shrink-0 items-center gap-[3px] rounded-[3px] bg-red-600 px-1 py-0.5 text-[0.5625rem] font-extrabold leading-none tracking-wide text-white" aria-hidden="true" data-testid="home-stock-strip-live">
+                <span class="live-dot size-1 rounded-full bg-white" />LIVE
             </span>
-            <span class="h-3 w-px shrink-0 bg-hairline-strong" aria-hidden="true" />
-            <span class="flex min-w-0 flex-1 items-center gap-x-1.5 overflow-hidden whitespace-nowrap" aria-hidden="true">
-                <span v-if="live" class="inline-flex shrink-0 items-center gap-[3px] rounded-[3px] bg-red-600 px-1 py-0.5 text-[0.5625rem] font-extrabold leading-none tracking-wide text-white" data-testid="home-stock-strip-live">
-                    <span class="live-dot size-1 rounded-full bg-white" />LIVE
-                </span>
-                <i v-else class="pi shrink-0 text-[0.6875rem] text-muted-color" :class="session === 'DAY' ? 'pi-sun' : 'pi-moon'" />
-                <span class="shrink-0 text-muted-color">{{ t('stock.sessionTitle') }}</span>
-                <template v-if="loading">
-                    <span class="h-3 w-24 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />
-                </template>
-                <template v-else>
-                    <span class="shrink-0 font-bold tabular-nums" data-testid="home-stock-strip-value">{{ valueText }}</span>
-                    <span class="shrink-0 font-semibold tabular-nums" :class="UtilStock.toneClass(cur?.changePct ?? null)" data-testid="home-stock-strip-change">{{ UtilStock.pct(cur?.changePct ?? null) }}</span>
-                    <span class="mx-0.5 h-3 w-px shrink-0 bg-hairline" />
-                    <span class="shrink-0 text-muted-color">{{ t('home.stockStripFearGreed') }}</span>
-                    <span class="shrink-0 font-bold tabular-nums" :class="fear === null ? 'text-muted-color' : UtilStock.fearGreedTone(fear)" data-testid="home-stock-strip-fear">{{ fearText }}</span>
-                    <span v-if="fear !== null" class="min-w-0 truncate text-xs" :class="UtilStock.fearGreedTone(fear)">{{ t(`stock.fearGreedLevel.${UtilStock.fearGreedLevel(fear)}`) }}</span>
-                </template>
-            </span>
-            <i class="pi pi-angle-right shrink-0 text-xs text-muted-color" aria-hidden="true" />
+            <i v-else class="pi shrink-0 text-[0.6875rem]" :class="session === 'DAY' ? 'pi-sun' : 'pi-moon'" aria-hidden="true" />
+            <span class="shrink-0" aria-hidden="true" data-testid="home-stock-strip-label">{{ sessionLabel }}</span>
+            <span v-if="loading" class="h-3 w-24 animate-pulse rounded bg-surface-200 dark:bg-surface-800" aria-hidden="true" />
+            <template v-else>
+                <span class="shrink-0 text-sm font-bold tabular-nums text-color" aria-hidden="true" data-testid="home-stock-strip-value">{{ valueText }}</span>
+                <span class="shrink-0 text-[0.8125rem] font-semibold tabular-nums" :class="UtilStock.toneClass(cur?.changePct ?? null)" aria-hidden="true" data-testid="home-stock-strip-change">{{ UtilStock.pct(cur?.changePct ?? null) }}</span>
+                <!-- 오늘 흐름 작은 그림(점선 = 기준 종가) — 폭이 모자라면(26rem 미만) 먼저 뺀다 -->
+                <svg v-if="chart" class="h-4 w-12 shrink-0 @max-[26rem]:hidden" :class="UtilStock.toneClass(cur?.changePct ?? null)" viewBox="0 0 128 30" preserveAspectRatio="none" aria-hidden="true" data-testid="home-stock-strip-spark">
+                    <line x1="0" x2="128" :y1="chart.base" :y2="chart.base" stroke="currentColor" stroke-opacity="0.3" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" />
+                    <polyline :points="chart.points" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+                </svg>
+                <span class="mx-0.5 h-3 w-px shrink-0 bg-hairline-strong" aria-hidden="true" />
+                <span class="shrink-0" aria-hidden="true">{{ t('home.stockStripFearGreed') }}</span>
+                <span class="shrink-0 text-sm font-bold tabular-nums" :class="fear === null ? 'text-color' : UtilStock.fearGreedTone(fear)" aria-hidden="true" data-testid="home-stock-strip-fear">{{ fearText }}</span>
+                <span v-if="fear !== null" class="min-w-0 truncate" :class="UtilStock.fearGreedTone(fear)" aria-hidden="true">{{ t(`stock.fearGreedLevel.${UtilStock.fearGreedLevel(fear)}`) }}</span>
+            </template>
+            <i class="pi pi-angle-right ml-auto shrink-0 text-xs" aria-hidden="true" />
         </NuxtLink>
     </GadgetFrame>
 </template>
