@@ -1,0 +1,6 @@
+불장콘(로보티콘 운영 팩) 그림 출처
+
+그림: Google Noto Emoji — 움직이는 이모지(Noto Emoji Animation)
+https://googlefonts.github.io/noto-emoji-animation/
+라이선스: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+바꾼 것: 200×200 으로 줄이고 24프레임으로 다시 고른 뒤 한글 글자(가즈아!, 떡상 …)를 얹었다(robotikon/bulljang/build.mjs).
