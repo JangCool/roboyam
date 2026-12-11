@@ -405,6 +405,22 @@ const stickyVars = computed(() => ({
     '--stock-sticky-top': UtilMenuPosition.hasBar(menuPosition.value) ? 'calc(var(--shell-header-h) + var(--shell-bar-h) + 1rem)' : 'calc(var(--shell-header-h) + 1rem)',
 }));
 
+/**
+ * 채팅 참여(사용자 2026-12-12 「가젯에서 새로고침했다고 참여 수가 올라가면 안 된다 — 채팅방 참여할 때만 세야지」) — 채팅 카드가 화면 배치에 있는 동안만 접속 수에 든다.
+ * 넓은 화면은 채팅이 늘 제자리에 있어 참여, 모바일은 평소 숨겨(LIVE CHAT 가젯 미리 보기만 — 받기만) `?tab=chat` 으로 열었을 때만 참여.
+ * 숨김(display: none)↔보임은 크기가 0↔있음으로 바뀌어 ResizeObserver 가 알려 준다. 붙기 전에 한 번 정해 첫 연결부터 맞는 상태로 붙는다.
+ */
+let chatShownObserver: ResizeObserver | null = null;
+function watchChatShown(): void {
+    const el = document.getElementById('stock-live-chat');
+    if (!el) return;
+    const apply = (): void => chat.setActive(el.getClientRects().length > 0);
+    apply();
+    chatShownObserver = new ResizeObserver(apply);
+    chatShownObserver.observe(el);
+}
+onBeforeUnmount(() => chatShownObserver?.disconnect());
+
 /** 차트 높이 — 모바일은 낮게 */
 const chartHeight = ref(280);
 let mobileQuery: MediaQueryList | null = null;
@@ -867,6 +883,7 @@ onMounted(() => {
     void loadSentiment();
     void loadDisclosures();
     void loadEvents();
+    watchChatShown();
     void chat.load().then(() => chat.start());
     void takeQuote();
 });

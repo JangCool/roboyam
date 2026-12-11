@@ -6,6 +6,7 @@ import type {
     StockBuzz,
     StockChat,
     StockChatEvent,
+    StockChatSubscription,
     StockChatPage,
     StockChatSendRequest,
     StockChatSent,
@@ -88,6 +89,7 @@ const PATH = {
     chatQuote: '/api/stock/chat/quote',
     chatStream: '/api/stock/chat/stream',
     chatLeave: '/api/stock/chat/leave',
+    chatPresence: '/api/stock/chat/presence',
     events: '/api/stock/events',
     vote: '/api/stock/vote',
     voteResult: '/api/stock/vote/result',
@@ -229,18 +231,29 @@ export function useStockApi() {
          * 실시간 이벤트 구독(SSE) — 붙으면 `open`, 이벤트마다 `event`, 끊기면 `error`. 돌려준 함수를 부르면 끊는다.
          * 끊김 → 잠시 뒤 다시 붙기 → 빠진 것 받기(`chatAfter`)는 부르는 쪽(`useStockChat`)이 맡는다.
          */
-        chatSubscribe: (handlers: { open: () => void; event: (event: StockChatEvent) => void; error: () => void }, guestId: string | null): (() => void) => {
+        chatSubscribe: (handlers: { open: () => void; event: (event: StockChatEvent) => void; error: () => void }, guestId: string | null, active: boolean): StockChatSubscription => {
             // REAL: 이벤트 이름 없는 `data:` 한 줄 JSON(`onmessage`) · 10초 하트비트 주석. 끊기면 브라우저가 스스로 다시 붙지 않게 닫고 부르는 쪽이 다시 붙는다(빠진 것은 `chatAfter`)
-            const url = guestId ? `${PATH.chatStream}?guestId=${encodeURIComponent(guestId)}` : PATH.chatStream;
+            // 참여(사용자 2026-12-12 「채팅방 참여할 때만 세야지」): 채팅 창이 보이지 않으면 `active=false` 로 붙어 받기만 한다(접속 수에 안 든다) — 보이고 가려질 때 `setActive`
+            const query = new URLSearchParams();
+            if (guestId) query.set('guestId', guestId);
+            if (!active) query.set('active', 'false');
+            const url = query.size ? `${PATH.chatStream}?${query.toString()}` : PATH.chatStream;
             const source = new EventSource(url, { withCredentials: true });
             // 나감 알림(사용자 2026-12-12 「나간 사람은 바로 빠지게」) — 붙자마자 받은 연결 번호를 떠날 때(닫기 · 다른 화면 · 가려짐 · 끊김) 돌려보낸다.
             // 서버는 쓰기가 실패해야 끊긴 줄 알아 이것이 없으면 하트비트(10초) + 다음 바퀴까지 접속 수에 남는다. 창이 닫혀도 끝까지 가게 keepalive, 답은 보지 않는다
             let connection: string | null = null;
+            /** 서버가 아는 참여 상태(붙을 때 준 값 → 바꿀 때마다) */
+            let told = active;
             const leave = (): void => {
                 if (!connection) return;
                 const body = { connection };
                 connection = null;
                 client.post<void>(PATH.chatLeave, body, { keepalive: true }).catch(() => undefined);
+            };
+            const tell = (): void => {
+                if (!connection || told === active) return;
+                told = active;
+                client.post<void>(PATH.chatPresence, { connection, active }).catch(() => undefined);
             };
             window.addEventListener('pagehide', leave);
             const close = (): void => {
@@ -256,14 +269,23 @@ export function useStockApi() {
                 } catch {
                     return; // 모르는 모양은 버린다
                 }
-                if (event.type === 'online' && event.connection) connection = event.connection;
+                if (event.type === 'online' && event.connection) {
+                    connection = event.connection;
+                    tell(); // 번호를 받기 전에 바뀐 참여 상태
+                }
                 handlers.event(event);
             };
             source.onerror = () => {
                 close();
                 handlers.error();
             };
-            return close;
+            return {
+                close,
+                setActive: (value: boolean) => {
+                    active = value;
+                    tell();
+                },
+            };
         },
 
         /** 경제 일정 — 기간(서비스 날짜 `YYYY-MM-DD`, 양끝 포함)을 주지 않으면 오늘부터 30일 */

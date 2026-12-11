@@ -445,6 +445,12 @@ export interface StockChatSent {
  * 실시간 이벤트(서버 SSE `GET /api/stock/chat/stream` 후보 — PostgreSQL LISTEN/NOTIFY 로 서버 여러 대에 흘린다)
  * - `message` 새 메시지 · `hidden` 운영자가 가림(그 줄을 「운영자가 가린 메시지」로) · `online` 접속 수
  */
+/** 실시간 구독 — 닫기(나감 알림도 보낸다) · 참여 바꾸기(채팅 창이 보임 · 가려짐 — 접속 수에만 넣고 뺀다, 사용자 2026-12-12) */
+export interface StockChatSubscription {
+    close: () => void;
+    setActive: (active: boolean) => void;
+}
+
 export type StockChatEvent = { type: 'message'; message: StockChatMessage } | { type: 'hidden'; id: string } | { type: 'online'; online: number; connection?: string };
 
 /** 경제 일정 중요도 — `HIGH` 높음 · `NORMAL` 보통 · `HOLIDAY` 휴장 */

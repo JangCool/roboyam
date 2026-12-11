@@ -38,7 +38,11 @@ public class StockChatHub {
     private static final MediaType UTF8_TEXT = new MediaType("text", "plain", StandardCharsets.UTF_8);
 
     /** 연결을 연 사람 — 회원 ID(비회원 null) · 비회원 브라우저 ID(없으면 null) · 접속 수에서 한 사람으로 세는 열쇠({@link #viewerKey}) · 연결 번호(무작위 — 화면이 나갈 때 돌려보낸다) */
-    record Viewer(Long userId, String guestId, String key, String connection) {
+    record Viewer(Long userId, String guestId, String key, String connection, boolean active) {
+
+        Viewer withActive(boolean value) {
+            return value == active ? this : new Viewer(userId, guestId, key, connection, value);
+        }
     }
 
     private final Map<SseEmitter, Viewer> emitters = new ConcurrentHashMap<>();
@@ -62,10 +66,10 @@ public class StockChatHub {
     }
 
     /** 새 연결 — 붙자마자 지금 접속 수와 이 연결 번호를 한 번 보낸다(응답 머리가 바로 나가 화면 {@code onopen} 이 늦지 않게) */
-    public SseEmitter open(Long userId, String guestId, String viewerKey, int online) {
+    public SseEmitter open(Long userId, String guestId, String viewerKey, boolean active, int online) {
         SseEmitter emitter = new SseEmitter(TIMEOUT_MILLIS);
         String connection = UUID.randomUUID().toString();
-        emitters.put(emitter, new Viewer(userId, userId == null ? guestId : null, viewerKey, connection));
+        emitters.put(emitter, new Viewer(userId, userId == null ? guestId : null, viewerKey, connection, active));
         emitter.onCompletion(() -> emitters.remove(emitter));
         emitter.onTimeout(() -> {
             emitters.remove(emitter);
@@ -87,7 +91,7 @@ public class StockChatHub {
     /**
      * 화면이 나갔다고 알린 연결을 닫는다(사용자 2026-12-12 — 하트비트를 기다리지 않고 접속 수에서 바로 빼기). 이 서버에 그 연결이 없으면 빈 값(다른 서버 것).
      *
-     * @return 닫은 연결의 사람 열쇠 — 같은 사람의 다른 연결(탭)이 이 서버에 남아 있으면 빈 값(아직 접속 중)
+     * @return 닫은 연결의 사람 열쇠 — 같은 사람의 다른 참여 중 연결(탭)이 이 서버에 남아 있으면 빈 값(아직 참여 중)
      */
     public Optional<String> leave(String connection) {
         for (Map.Entry<SseEmitter, Viewer> e : emitters.entrySet()) {
@@ -96,14 +100,45 @@ public class StockChatHub {
             }
             String key = e.getValue().key();
             drop(e.getKey());
-            for (Viewer other : emitters.values()) {
-                if (other.key().equals(key)) {
-                    return Optional.empty();
-                }
-            }
-            return Optional.of(key);
+            return stillActive(key) ? Optional.empty() : Optional.of(key);
         }
         return Optional.empty();
+    }
+
+    /** 바뀐 참여 상태 — 접속 수에 그 사람을 넣을지({@code joined}) 뺄지 */
+    public record ActiveChange(String key, boolean joined) {
+    }
+
+    /**
+     * 연결의 참여 상태를 바꾼다(사용자 2026-12-12 「채팅방 참여할 때만 세야지」 — 채팅 창이 화면에 보이는 동안만 참여, 가젯 미리 보기 · 채팅을 안 연 모바일은 받기만).
+     * 이 서버에 그 연결이 없거나 이미 그 상태면 빈 값.
+     *
+     * @return 넣기 = 그 사람이 이제 참여 중 · 빼기 = 같은 사람의 다른 참여 중 연결이 이 서버에 없을 때만
+     */
+    public Optional<ActiveChange> setActive(String connection, boolean active) {
+        for (Map.Entry<SseEmitter, Viewer> e : emitters.entrySet()) {
+            Viewer v = e.getValue();
+            if (!v.connection().equals(connection)) {
+                continue;
+            }
+            if (v.active() == active || !emitters.replace(e.getKey(), v, v.withActive(active))) {
+                return Optional.empty();
+            }
+            if (active) {
+                return Optional.of(new ActiveChange(v.key(), true));
+            }
+            return stillActive(v.key()) ? Optional.empty() : Optional.of(new ActiveChange(v.key(), false));
+        }
+        return Optional.empty();
+    }
+
+    private boolean stillActive(String key) {
+        for (Viewer other : emitters.values()) {
+            if (other.active() && other.key().equals(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 이 서버의 연결 번호들(붙은 차례 아님) — 시험용 */
@@ -111,11 +146,13 @@ public class StockChatHub {
         return emitters.values().stream().map(Viewer::connection).toList();
     }
 
-    /** 이 서버에 붙은 사람들(겹침 없음) — 탭 여러 개는 한 사람 */
+    /** 이 서버에서 채팅에 참여 중인 사람들(겹침 없음) — 탭 여러 개는 한 사람, 받기만 하는 연결(가젯 미리 보기)은 빼고 */
     public Set<String> viewerKeys() {
         Set<String> keys = new HashSet<>();
         for (Viewer v : emitters.values()) {
-            keys.add(v.key());
+            if (v.active()) {
+                keys.add(v.key());
+            }
         }
         return keys;
     }
