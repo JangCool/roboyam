@@ -33,6 +33,8 @@
             <button v-if="!atEnd && endArrow" type="button" tabindex="-1" class="scroll-row-arrow" :class="touch ? '' : 'max-md:hidden'" data-edge="end" :aria-label="t('shell.scrollMenuRight')" data-testid="scroll-row-next" @click="page(1)">
                 <i class="pi pi-angle-right" aria-hidden="true" />
             </button>
+            <!-- 오른쪽 › 를 뺀 줄(`endArrow` false — 바로 옆에 다른 단추가 있는 줄)도 끝이 더 있다는 흐림만은 남긴다(사용자 2026-12-12 「버튼 가까운 영역은 그라데이션」) -->
+            <span v-if="!atEnd && !endArrow" class="scroll-row-fade" :class="touch ? '' : 'max-md:hidden'" data-edge="end" aria-hidden="true" data-testid="scroll-row-fade-end" />
         </template>
     </div>
 </template>

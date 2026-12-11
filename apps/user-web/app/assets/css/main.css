@@ -928,6 +928,18 @@ body {
         justify-content: flex-end;
         background: var(--scroll-arrow-overlay, linear-gradient(transparent, transparent)), linear-gradient(to left, var(--scroll-fade-bg) 45%, transparent);
     }
+    /* 화살표 없이 흐림만(`AppScrollRow` `endArrow` false) — 누를 것이 아니니 손가락을 가로채지 않는다 */
+    .scroll-row-fade {
+        position: absolute;
+        inset-block: 0;
+        z-index: 1;
+        width: 1.75rem;
+        pointer-events: none;
+    }
+    .scroll-row-fade[data-edge='end'] {
+        right: 0;
+        background: linear-gradient(to left, var(--scroll-fade-bg) 15%, transparent);
+    }
 }
 
 /*

@@ -9,8 +9,8 @@
           그 아래 게시판 영역(모바일만): **지금 고른 그룹 하나**(데스크톱 사이드와 같은 `useSideGroupPick` — 누른 그룹, 아니면 지금 화면이 든 그룹·그룹 화면)의 게시판. 소제목은 두지 않는다(첫 줄 밑줄이 그 그룹).
             고른 그룹도 없고 지금 화면이 어느 그룹에도 들지 않으면(홈·인기글·공지 …) 영역을 그리지 않는다. 즐겨찾기 안내 「☆ 를 누르면 …」는 모바일에서 뺐다(사용자 2026-12-10).
           게시판 영역(그룹 화면에서만 — 사용자 시안 확정 2026-12-12, 예전 「즐겨찾기 4열 칸 + 아래 선 가운데 화살표」(2026-12-10)를 바꿈): **하나의 영역**이 접힘·펼침을 오간다(두 목록이 한꺼번에 보이지 않는다 — 「하나처럼 보여야지」).
-            접힘 = 한 줄 가로 바 — 글자 단추(색 점·아이콘 + 이름, 알약 아님)를 줄바꿈 없이 옆으로 민다(`AppScrollRow` — 밀면 왼쪽 끝만 그라데이션, 오른쪽 › 는 빼고 펼치기 단추가 대신). 지금 보는 게시판은 진하게 + 처음에 줄 가운데로 끌어온다.
-              내용 = 회원 즐겨찾기 중 그 그룹 안의 것만(회원이 정한 차례). 그 그룹에 즐겨찾기가 없으면(비회원 포함) 그룹 게시판 전부를 메뉴 차례대로(12-10 「단추만 남기기」를 바꿈).
+            접힘 = 한 줄 가로 바 — 글자 단추(색 점·아이콘 + 이름, 알약 아님)를 줄바꿈 없이 옆으로 민다(`AppScrollRow` — 밀면 왼쪽 끝 그라데이션 ‹, 오른쪽은 › 없이 펼치기 단추 앞에 흐림만 — 사용자 2026-12-12). 지금 보는 게시판은 진하게 + 처음에 줄 가운데로 끌어온다.
+              내용 = 그 그룹 게시판 전부 — 그 그룹 안 즐겨찾기 먼저(회원이 정한 차례), 나머지는 메뉴 차례(사용자 2026-12-12 「즐겨찾기 우선이지 즐겨찾기만이 아니야」, 12-10 「단추만 남기기」를 바꿈).
             펼침 = 같은 영역이 제자리에서 아래로 늘어나 그 그룹 게시판 전부를 3열 격자로(칸마다 ☆ — 아이콘만 한 단계 작게, 이름은 말줄임). 첫 줄이 맨 위 그대로다.
             펼치기 단추 = 첫 줄 오른쪽 끝 같은 자리에 고정된 24px 동그라미(얇은 테두리·카드 바탕·⌄/⌃). 늘 접힘으로 시작(기억하지 않는다), 그룹 칸을 눌러도 펼치지 않는다.
             즐겨찾기 편집은 떠 있는 「+」 단추(`WriteFloatButton` — 펼치면 글쓰기 · 즐겨찾기 편집)로 옮겼다(사용자 2026-12-01).
@@ -80,7 +80,7 @@
         data-testid="mobile-board-grid"
     >
         <section :id="gridId" :aria-label="gridOpen ? t('menu.gridLabel') : barLabel" class="min-w-0 flex-1 py-1">
-            <!-- 접힘 — 한 줄 바. 글자 단추는 줄어들지 않는다(shrink-0 — 좁은 줄에서 폭 0 으로 찌그러지지 않게). 오른쪽 › 는 빼고(펼치기 단추가 대신) 왼쪽 그라데이션만 -->
+            <!-- 접힘 — 한 줄 바. 글자 단추는 줄어들지 않는다(shrink-0 — 좁은 줄에서 폭 0 으로 찌그러지지 않게). 오른쪽 › 는 빼고(펼치기 단추가 대신) 단추 앞에는 흐림만(`scroll-row-fade`) -->
             <AppScrollRow
                 v-if="!gridOpen"
                 ref="boardRow"
@@ -89,7 +89,7 @@
                 :end-arrow="false"
                 scroller-class="flex whitespace-nowrap py-0.5"
                 data-testid="mobile-board-bar"
-                :data-source="favCells.length ? 'favorites' : 'all'"
+                :data-source="favCells.length ? 'favorites-first' : 'all'"
             >
                 <AppMenuLink
                     v-for="row in barCells"
@@ -266,11 +266,15 @@ const favCells = computed(() => (fav.hasFavorites.value ? fav.rowItems.value.fil
 /** 펼친 격자 칸 — 고른 그룹 게시판 전부(메뉴 차례, 하위 그룹은 평평하게) */
 const gridCells = computed(() => gridGroups.value.flatMap((group) => group.items));
 /**
- * 접힌 한 줄 바의 칸 — 그 그룹 안 즐겨찾기(회원이 정한 차례), 없으면 그룹 게시판 전부(메뉴 차례 — 사용자 시안 확정 2026-12-12, 12-10 「단추만 남기기」를 바꿈)
+ * 접힌 한 줄 바의 칸 — 그 그룹 게시판 전부를 **즐겨찾기 먼저**(회원이 정한 차례), 나머지는 메뉴 차례로 잇는다
+ * (사용자 2026-12-12 「즐겨찾기 우선이라는 거지 즐겨찾기만 보이라는 게 아니야」 — 즐겨찾기가 없으면 메뉴 차례 그대로). 같은 게시판은 한 번만.
  */
-const barCells = computed(() => (favCells.value.length ? favCells.value : gridCells.value));
-/** 바의 화면 읽기 이름 — 즐겨찾기 줄인가 그룹 전부인가 */
-const barLabel = computed(() => (favCells.value.length ? t('menu.favRowLabel') : t('menu.gridLabel')));
+const barCells = computed(() => {
+    const favSlugs = new Set(favCells.value.flatMap((row) => (row.node.board ? [row.node.board.slug] : [])));
+    return [...favCells.value, ...gridCells.value.filter((row) => !(row.node.board && favSlugs.has(row.node.board.slug)))];
+});
+/** 바의 화면 읽기 이름 — 늘 그 그룹 게시판 전부(즐겨찾기 먼저) */
+const barLabel = computed(() => t('menu.gridLabel'));
 
 const visible = computed(() => state.value === 'loading' || state.value === 'error' || tabs.value.length > 0);
 
