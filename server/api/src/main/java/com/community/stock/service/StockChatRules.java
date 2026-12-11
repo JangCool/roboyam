@@ -29,6 +29,9 @@ public final class StockChatRules {
     public static final Duration GUEST_PASS = Duration.ofHours(1);
     /** 접속 수 — 최근 이 시간 안에 적힌 서버 줄만 합한다 */
     public static final Duration PRESENCE_WINDOW = Duration.ofSeconds(60);
+    /** 요약(모바일 하단 탭) — 새 메시지 수를 셀 최근 메시지 수(이만큼이면 「이만큼 이상」) · 서버 메모리에 두는 시간 */
+    public static final int SUMMARY_NEW_MAX = 100;
+    public static final Duration SUMMARY_TTL = Duration.ofSeconds(5);
     /** 이미지: 용량 · 각 변 · 총 화소 · 저장할 긴 변 · 올린 뒤 붙일 수 있는 시간 */
     public static final long IMAGE_MAX_BYTES = 5L * 1024 * 1024;
     public static final int IMAGE_MAX_SIDE = 8000;
