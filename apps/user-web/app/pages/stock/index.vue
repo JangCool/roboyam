@@ -87,12 +87,14 @@
             </aside>
 
             <!-- 가운데 1줄 — 한 칸에 하나만(사용자 2026-12-07 「야선하고 코스피 지수가 왜 같이 있어, 하나만」): 코스피200(기본)을 고르면 야간 추정 카드(주인공 — 「지금 이슈」 띠를 대신한다),
-                 다른 항목을 고르면 그 항목의 차트 카드(머리의 「야간 추정」 단추로 돌아온다). xl 은 상자를 풀어(`xl:contents`) 1줄 29rem 고정 -->
+                 다른 항목을 고르면 그 항목의 차트 카드(머리의 「야간 추정」 단추로 돌아온다). xl 은 상자를 풀어(`xl:contents`) 1줄 19.5rem 고정(사용자 2026-12-11 「코스피200 추정 2/3로」 — 29rem 에서),
+                 xl 아래는 추정 차트 높이 113px(170 의 2/3) -->
             <div class="flex min-w-0 flex-col gap-[var(--gadget-gap)] max-md:contents md:col-[2/3] md:row-[1/2] md:gap-4 lg:col-[2/4] xl:contents">
                 <StockNightCard
                     v-if="showNight"
-                    class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[29rem]"
+                    class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[19.5rem]"
                     fill
+                    :height="113"
                     :night="night"
                     :status="nightStatus"
                     :error-message="nightError"
@@ -106,7 +108,7 @@
 
                 <StockChartCard
                     v-else-if="active"
-                    class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[29rem]"
+                    class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[19.5rem]"
                     fill
                     :quote="active.quote"
                     :group="active.group"
@@ -123,7 +125,7 @@
                     @retry="loadSeries"
                     @quote="quoteToChat"
                 />
-                <div v-else-if="boardStatus === 'loading'" class="gadget-card max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[29rem] xl:overflow-hidden" aria-hidden="true">
+                <div v-else-if="boardStatus === 'loading'" class="gadget-card max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[19.5rem] xl:overflow-hidden" aria-hidden="true">
                     <div class="mt-3 h-7 w-1/2 animate-pulse rounded bg-surface-100 dark:bg-surface-800" />
                     <div class="mt-3 animate-pulse rounded-lg bg-surface-100 dark:bg-surface-800" :style="{ height: `${chartHeight}px` }" />
                 </div>
@@ -263,9 +265,9 @@
                 />
             </div>
 
-            <!-- 모바일 LIVE CHAT 가젯(md 이상에는 없다) — 시세 목록 바로 아래, 「채팅 참여하기」 → 채팅 전체 화면 -->
+            <!-- 모바일 LIVE CHAT 가젯(md 이상에는 없다) — 맨 위(그 아래 코스피200 추정 — 사용자 2026-12-11), 「채팅 참여하기」 → 채팅 전체 화면 -->
             <StockLiveChatCard
-                class="max-md:order-4 md:hidden"
+                class="max-md:order-first md:hidden"
                 :messages="chat.messages.value"
                 :online="chat.online.value"
                 :status="chat.status.value"
