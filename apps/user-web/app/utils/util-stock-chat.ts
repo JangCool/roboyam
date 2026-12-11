@@ -228,16 +228,6 @@ export default class UtilStockChat {
         return m.guestCode ? `g:${m.guestCode}` : `m:${m.nickname}`;
     }
 
-    /**
-     * 아바타 네모의 첫 글자 — 이름의 첫 글자(로마자는 대문자). 비었으면 「?」.
-     * @param {string} name - 보이는 이름.
-     * @returns {string} 한 글자.
-     */
-    static initial(name: string): string {
-        const first = Array.from(name.trim())[0];
-        return first ? first.toUpperCase() : '?';
-    }
-
     private static walk(node: Node, bold: boolean, color: string | null, out: StockChatRun[]): void {
         for (const child of Array.from(node.childNodes)) {
             if (child.nodeType === Node.TEXT_NODE) {

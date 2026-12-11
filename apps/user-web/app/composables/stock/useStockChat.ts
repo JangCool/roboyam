@@ -184,7 +184,8 @@ export function useStockChat() {
         if (!ids.length) return;
         const set = new Set(ids);
         if (!messages.value.some((m) => set.has(m.id) && !m.hidden)) return;
-        messages.value = messages.value.map((m) => (set.has(m.id) && !m.hidden ? { ...m, hidden: true, html: '', text: '', image: null } : m));
+        // 아바타도 비운다 — 서버가 가린 메시지의 `avatarUrl`·`avatarStillUrl` 을 null 로 주는 것과 같게
+        messages.value = messages.value.map((m) => (set.has(m.id) && !m.hidden ? { ...m, hidden: true, html: '', text: '', image: null, avatarUrl: null, avatarStillUrl: null } : m));
     }
 
     function setState(localId: string, state: 'sending' | 'failed'): void {
@@ -437,11 +438,15 @@ export function useStockChat() {
         };
         localSeq++;
         const localId = `local-${localSeq}`;
+        // 보내는 동안 이름 줄 아바타 — 서버가 준 내 지난 메시지의 것(없으면 서버 값이 올 때까지 비운다)
+        const myLast = me ? messages.value.findLast((m) => m.mine && !m.state && !m.hidden && !!m.avatarUrl) : undefined;
         const line: StockChatLine = {
             id: localId,
             nickname: me?.nickname ?? '',
             level: me ? (me.level ?? 1) : null,
             guestCode: me ? null : guestCode.value,
+            avatarUrl: myLast?.avatarUrl ?? null,
+            avatarStillUrl: myLast?.avatarStillUrl ?? null,
             stock: stockKey ? (stocks.value.find((s) => s.key === stockKey) ?? (picked?.key === stockKey ? picked : null)) : null,
             html: request.html,
             text,

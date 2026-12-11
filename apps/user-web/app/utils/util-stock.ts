@@ -69,8 +69,6 @@ const NICK_CLASSES = [
     'text-orange-700 dark:text-orange-400',
     'text-indigo-700 dark:text-indigo-400',
 ];
-/** 채팅 아바타 바탕 — `NICK_CLASSES` 와 같은 차례 · 같은 색 계열 */
-const NICK_AVATAR_CLASSES = ['bg-amber-600', 'bg-sky-600', 'bg-violet-600', 'bg-green-600', 'bg-pink-600', 'bg-teal-600', 'bg-orange-600', 'bg-indigo-600'];
 
 /** 닉네임 → 색 차례(닉네임마다 늘 같은 값) */
 function nickIndex(nickname: string): number {
@@ -402,15 +400,6 @@ export default class UtilStock {
      */
     static nickClass(nickname: string): string {
         return NICK_CLASSES[nickIndex(nickname)] ?? '';
-    }
-
-    /**
-     * 채팅 아바타 네모의 바탕 — 닉네임 색(`nickClass`)과 같은 색 계열(흰 첫 글자가 읽히는 진하기)
-     * @param {string} nickname - 닉네임.
-     * @returns {string} 클래스.
-     */
-    static nickAvatarClass(nickname: string): string {
-        return NICK_AVATAR_CLASSES[nickIndex(nickname)] ?? '';
     }
 
     /**

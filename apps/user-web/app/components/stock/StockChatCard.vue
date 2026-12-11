@@ -3,9 +3,9 @@
         실시간 채팅(stock-page-contract, 시안 오른쪽 아래 · 모바일은 LIVE CHAT 가젯에서 여는 전체 화면) — 방은 이것 하나.
         사용자 시안 확정 2026-12-12 — Slack 느낌, 화면만(반응 이모지 · 답글 스레드는 서버 작업이라 넣지 않았다). 데스크톱 카드와 모바일 전체 화면이 같은 모양.
         `closeTo` 를 주면(모바일 전체 화면) 머리 왼쪽에 「‹ 불장연구소」, 오른쪽 끝에 ✕ — 둘 다 그 주소로 돌아간다(md 이상에는 없다).
-        채널 머리: 「# 불장연구소」(# 는 옅게) · 연결 상태(초록 점 + 접속 수 / 「다시 연결 중」) · 설정 톱니 → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 목록 → 입력 상자.
-        메시지(모두 왼쪽 — 내 것도 말풍선 아님): 32px 네모 아바타(회원 아바타 주소가 메시지에 없어 이름 첫 글자 + 닉네임 색 바탕, 비회원은 회색) · 굵은 이름 · 손님 IP · Lv · 옅은 시:분 / 종목 칩 + 내용(굵게 · 팔레트 글자색 · 로보티콘) · 인용 카드(왼쪽 세로선) · 이미지.
-        같은 사람이 5분 안에(`UtilStock.CHAT_GROUP_MS`) 이어 쓴 메시지는 아바타 · 이름 줄 없이 글만 묶는다(날짜 구분선 · 새 메시지 선을 넘으면 새 묶음). 묶인 줄의 시:분은 PC 에서 올렸을 때만 왼쪽 여백에 옅게.
+        채널 머리: 「# 불장연구소」(# 는 옅게 · 모바일 전체 화면에서는 화면 읽기용으로만) · 연결 상태(초록 점 + 접속 수 / 「다시 연결 중」) · 설정 톱니 → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 목록 → 입력 상자.
+        메시지(모두 왼쪽 끝부터 — 내 것도 말풍선 아님, 왼쪽 아바타 칸 없음 · 사용자 2026-12-12): 이름 줄 = 작은 동그라미 아바타(글 목록 작성자 줄과 같은 `ProfileBorderAvatar` `2xs`, 움직이는 아바타는 정지 그림 · 비회원 · 가린 메시지는 없음) · 굵은 이름 · 손님 IP · Lv · 옅은 시:분 / 종목 칩 + 내용(굵게 · 팔레트 글자색 · 로보티콘) · 인용 카드(왼쪽 세로선) · 이미지.
+        같은 사람이 5분 안에(`UtilStock.CHAT_GROUP_MS`) 이어 쓴 메시지는 이름 줄 없이 글만 같은 왼쪽선에 묶는다(날짜 구분선 · 새 메시지 선을 넘으면 새 묶음). 묶인 줄의 시:분은 올렸을 때 뜨는 도구 막대 왼쪽 끝에 옅게.
         날짜가 바뀌는 곳에 「오늘」·「어제」·「12월 11일 (목)」 구분선. 들어올 때 읽은 「마지막으로 본 메시지」(`seenId`) 뒤 첫 남의 메시지 위에 빨간 「새 메시지」 선 — 내가 보내면 없앤다.
         메시지 동작: PC 는 올리면 줄이 옅게 칠해지고 오른쪽 위에 떠 있는 막대(답글 @부르기 · ⋯ 메뉴), 모바일(터치)은 길게 누르면 ⋯ 메뉴. 메뉴 = 답글 · 북마크 · 복사 · 차단.
         내용은 받은 HTML 을 같은 허용 목록으로 한 번 더 정리해(`UtilStockChat.runs`) Vue 로 그린다(v-html 없음). 운영자가 가린 줄은 「운영자가 가린 메시지」. 보내는 중 · 실패(다시 보내기) 표시.
@@ -17,19 +17,19 @@
     -->
     <section class="gadget-card flex min-h-0 flex-col p-0!" :aria-labelledby="headingId" data-testid="stock-chat" @keydown="onKey" @pointerdown.capture="unlockAudio">
         <div class="flex h-11 shrink-0 items-center gap-1.5 border-b border-hairline px-[var(--gadget-card-pad-x)] md:h-12" :class="closeTo ? 'max-md:box-content max-md:h-14 max-md:pt-[env(safe-area-inset-top)]' : ''">
-            <!-- 모바일 전체 화면 — 돌아가기(잘 보이게 바탕 있는 단추, 사용자 2026-12-08) -->
+            <!-- 모바일 전체 화면 — 돌아가기(글자 단추: ‹ + 「불장연구소」, 테두리 · 바탕 없음 · 누르는 칸 40px 유지 · 눌림은 잠깐 옅은 바탕, 사용자 2026-12-12) -->
             <NuxtLink
                 v-if="closeTo"
                 :to="closeTo"
                 replace
-                class="-ml-1 mr-1 inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-surface-100 pl-2 pr-3 text-sm font-bold text-color hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-primary md:hidden dark:bg-surface-800 dark:hover:bg-surface-700"
+                class="-ml-2 mr-1 inline-flex h-10 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-bold text-color active:bg-surface-100 focus-visible:outline-2 focus-visible:outline-primary md:hidden dark:active:bg-surface-800"
                 :aria-label="t('stock.chatBackLabel')"
                 data-testid="stock-chat-back"
             >
                 <i class="pi pi-chevron-left text-xs" aria-hidden="true" />{{ t('stock.chatBack') }}
             </NuxtLink>
-            <!-- 채널 이름(Slack 느낌 — 「#」 는 옅게) -->
-            <h2 :id="headingId" class="m-0 flex min-w-0 items-baseline gap-1 text-base font-bold">
+            <!-- 채널 이름(Slack 느낌 — 「#」 는 옅게). 모바일 전체 화면(뒤로 단추가 이름을 보인다)에서는 눈에서만 뺀다 — 화면 읽기용 제목은 남는다(사용자 2026-12-12) -->
+            <h2 :id="headingId" class="m-0 flex min-w-0 items-baseline gap-1 text-base font-bold" :class="closeTo ? 'max-md:sr-only' : ''">
                 <span class="font-semibold text-muted-color" aria-hidden="true">#</span>
                 <span class="truncate">{{ t('stock.chatChannel') }}</span>
                 <span class="sr-only">· {{ t('stock.chatTitle') }}</span>
@@ -91,12 +91,12 @@
         </div>
 
         <div v-if="status === 'loading'" role="status" :aria-label="t('stock.chatLoading')" class="min-h-0 flex-1 px-[var(--gadget-card-pad-x)]">
-            <div v-for="n in 6" :key="n" class="flex gap-2 py-2" aria-hidden="true">
-                <div class="size-8 shrink-0 animate-pulse rounded-[7px] bg-surface-100 dark:bg-surface-800" />
-                <div class="min-w-0 flex-1">
+            <div v-for="n in 6" :key="n" class="py-2" aria-hidden="true">
+                <div class="flex items-center gap-1.5">
+                    <div class="size-5 shrink-0 animate-pulse rounded-full bg-surface-100 dark:bg-surface-800" />
                     <div class="h-3 w-1/3 animate-pulse rounded bg-surface-100 dark:bg-surface-800" />
-                    <div class="mt-2 h-3.5 animate-pulse rounded bg-surface-100 dark:bg-surface-800" :class="n % 2 ? 'w-10/12' : 'w-2/3'" />
                 </div>
+                <div class="mt-2 h-3.5 animate-pulse rounded bg-surface-100 dark:bg-surface-800" :class="n % 2 ? 'w-10/12' : 'w-2/3'" />
             </div>
         </div>
         <div v-else-if="status === 'error'" class="grid min-h-0 flex-1 place-items-center px-[var(--gadget-card-pad-x)]">
@@ -139,7 +139,7 @@
                         <span class="shrink-0 text-[0.6875rem] font-bold text-red-600 dark:text-red-400" aria-hidden="true">{{ t('stock.chatNewLine') }}</span>
                     </div>
                     <div
-                        class="group/msg relative -mx-[var(--gadget-card-pad-x)] flex gap-2 px-[var(--gadget-card-pad-x)] hover:bg-surface-50 pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] dark:hover:bg-surface-800/50"
+                        class="group/msg relative -mx-[var(--gadget-card-pad-x)] flex px-[var(--gadget-card-pad-x)] hover:bg-surface-50 pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] dark:hover:bg-surface-800/50"
                         :class="[
                             row.grouped ? 'py-0.5' : 'pb-0.5 pt-1.5',
                             mentionsMe(row.m) ? 'border-l-2 border-l-amber-500 bg-amber-500/10 pl-[calc(var(--gadget-card-pad-x)-2px)]' : '',
@@ -155,29 +155,19 @@
                         @contextmenu="onContextMenu"
                         @click.capture="onRowClick"
                     >
-                        <!-- 왼쪽 칸 — 묶음 첫 줄은 32px 네모 아바타(첫 글자 + 닉네임 색), 묶인 줄은 PC 에서 올렸을 때만 옅은 시:분 -->
-                        <div class="relative w-8 shrink-0">
-                            <span
-                                v-if="!row.grouped"
-                                class="grid size-8 select-none place-items-center rounded-[7px] text-sm font-bold text-white"
-                                :class="row.m.guestCode ? 'bg-surface-400 dark:bg-surface-600' : UtilStock.nickAvatarClass(row.m.nickname)"
-                                aria-hidden="true"
-                                data-testid="stock-chat-avatar"
-                            >
-                                {{ UtilStockChat.initial(nameOf(row.m)) }}
-                            </span>
-                            <time
-                                v-else
-                                :datetime="row.m.createdAt"
-                                :title="time.full(row.m.createdAt)"
-                                class="absolute right-0 top-0 whitespace-nowrap text-[0.625rem] tabular-nums leading-[calc(0.8125rem*var(--chat-fs,1)*1.45)] text-muted-color opacity-0 group-hover/msg:opacity-100 max-md:hidden"
-                            >
-                                {{ time.clock(row.m.createdAt) }}
-                            </time>
-                        </div>
                         <div class="min-w-0 flex-1">
-                            <!-- 이름 줄 — 굵은 이름 · 손님 IP · Lv · 옅은 시:분 -->
+                            <!-- 이름 줄 — 작은 동그라미 아바타(닉네임과 세로 가운데) · 굵은 이름 · 손님 IP · Lv · 옅은 시:분 -->
                             <div v-if="!row.grouped" class="flex min-w-0 items-baseline gap-1.5">
+                                <ProfileBorderAvatar
+                                    v-if="avatarOf(row.m)"
+                                    :initial="UtilPointShop.initial(nameOf(row.m))"
+                                    :src="avatarOf(row.m)"
+                                    size="2xs"
+                                    surface="card"
+                                    lazy
+                                    class="self-center"
+                                    data-testid="stock-chat-avatar"
+                                />
                                 <span class="min-w-0 truncate text-[calc(0.8125rem*var(--chat-fs,1))] font-bold" :class="row.m.guestCode ? 'text-color' : UtilStock.nickClass(row.m.nickname)">{{ nameOf(row.m) }}</span>
                                 <!-- 손님 IP 앞자리(사용자 2026-12-12 「손님은 아이피도 보여줘 이름 옆에」) — 게시판 비회원 글과 같은 모양 -->
                                 <span v-if="row.m.guestCode && row.m.guestIp" class="shrink-0 whitespace-nowrap text-[0.6875rem] tabular-nums text-muted-color" :aria-label="t('stock.chatGuestIp', { ip: row.m.guestIp })" data-testid="stock-chat-guest-ip">({{ row.m.guestIp }})</span>
@@ -275,6 +265,15 @@
                             :aria-label="t('stock.chatMessageTools')"
                             data-testid="stock-chat-tools"
                         >
+                            <!-- 묶인 줄의 시:분 — 왼쪽 아바타 칸이 없어져 도구 막대 왼쪽 끝에 옅게(올렸을 때만 · 막대와 겹치지 않는다) -->
+                            <time
+                                v-if="row.grouped"
+                                :datetime="row.m.createdAt"
+                                :title="time.full(row.m.createdAt)"
+                                class="whitespace-nowrap px-1.5 text-[0.625rem] tabular-nums text-muted-color"
+                                data-testid="stock-chat-grouped-time"
+                                >{{ time.clock(row.m.createdAt) }}</time
+                            >
                             <button
                                 v-if="canReply(row.m)"
                                 type="button"
@@ -630,6 +629,7 @@ import type { StockChatAttachment, StockChatConnection, StockChatLine, StockChat
 import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 import type { StockChatMentionPart, StockChatRun } from '~/utils/util-stock-chat';
 import type { TimeParts } from '#layers/display-time/utils/util-time';
+import UtilPointShop from '~/utils/util-point-shop';
 import UtilPostMessages from '~/utils/util-post-messages';
 import UtilStock from '~/utils/util-stock';
 import UtilStockChat from '~/utils/util-stock-chat';
@@ -1114,6 +1114,11 @@ function plainOf(m: StockChatLine): string {
 }
 function nameOf(m: StockChatLine): string {
     return UtilStockMessages.chatName(t, m);
+}
+/** 이름 줄의 작은 동그라미 아바타 — 글 목록 작성자 줄과 같은 규칙(움직이는 아바타는 정지 그림). 비회원 · 가린 메시지(실시간 `hidden` 포함)는 없음 */
+function avatarOf(m: StockChatLine): string | null {
+    if (m.guestCode || m.hidden) return null;
+    return m.avatarStillUrl ?? m.avatarUrl ?? null;
 }
 // ── 「@닉네임」 부르기 — 굵은 대표색 · 누르면 그 회원의 글로 ──
 /** 대화에 보이는 회원 닉네임(나 포함) — 부르기 맞추기에 쓴다 */
