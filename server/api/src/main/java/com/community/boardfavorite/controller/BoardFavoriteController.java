@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 내 게시판 즐겨찾기(board-favorites-contract) — 로그인한 본인 것만(경로·본문에 회원 id 를 받지 않는다). 로그인 필요(401)·CSRF({@code PUT})는 {@code SecurityConfig} 가 건다.
- * 두 요청 모두 {@code { items: [{ boardId, slug }] }}(200, {@code no-store}).
+ * 두 요청 모두 {@code { items: [{ kind: 'BOARD', boardId, slug } | { kind: 'LINK', menuNodeId, label, ... }] }}(200, {@code no-store}).
  */
 @RestController
 @RequestMapping("/api/me/board-favorites")

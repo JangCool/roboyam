@@ -6,6 +6,7 @@
         Enter = 보내기(`enter` — 한글 조합 중 Enter 는 조합 끝내기라 빼고), Shift+Enter 줄바꿈은 넣지 않는다(한 줄 채팅). 비면 placeholder.
         「/」 넣기 · 「@」 부르기(사용자 2026-12-08): 줄 맨 앞이나 띄어쓰기 뒤에서 친 「/」·「@」 와 이어 친 글자를 `trigger` 로 알린다(붙여 넣기·커서 이동으론 안 열림, Esc 로 닫은 자리는 다시 안 열림).
         상자가 열린 동안(`menuOpen`) ↑↓·Enter·Tab·Esc 는 `menu-key` 로 넘기고, 고르면 부르는 쪽이 `replaceTrigger(글자)` 로 「/낱말」·「@낱말」 을 바꾼다.
+        도구 줄의 「/」·「@」 단추는 `openTrigger` 로 그 글자를 넣고 상자를 연다(사용자 시안 확정 2026-12-12 Slack 느낌, 화면만).
     -->
     <div
         :id="inputId || undefined"
@@ -289,6 +290,28 @@ function replaceTrigger(text: string): void {
     saveRange();
 }
 
+/**
+ * 도구 줄의 「/」·「@」 단추 — 커서 자리에 그 글자를 넣고(앞 글자에 붙어 있으면 띄어쓰기 하나 먼저) 친 것과 같이 고르기 상자를 연다(사용자 시안 2026-12-12 Slack 느낌 입력창).
+ * @param {'/' | '@'} kind - 넣기(`/` — 종목 · 넣기) 또는 부르기(`@`).
+ */
+function openTrigger(kind: '/' | '@'): void {
+    if (props.disabled) return;
+    restore();
+    const sel = window.getSelection();
+    let prev = '';
+    if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        if (range.startContainer.nodeType === Node.TEXT_NODE && range.startOffset > 0) prev = (range.startContainer as Text).data[range.startOffset - 1] ?? '';
+    }
+    quiet = true;
+    document.execCommand('insertText', false, prev && !/[\s ]/.test(prev) ? ` ${kind}` : kind);
+    quiet = false;
+    emitValue();
+    saveRange();
+    dismissed = null;
+    setTrigger(findTrigger());
+}
+
 function onBlur(): void {
     saveRange();
 }
@@ -330,7 +353,7 @@ function focus(): void {
     restore();
 }
 
-defineExpose({ toggleBold, applyColor, insertText, insertEmoticon, replaceTrigger, element, focus });
+defineExpose({ toggleBold, applyColor, insertText, insertEmoticon, replaceTrigger, openTrigger, element, focus });
 
 function onKeydown(e: KeyboardEvent): void {
     // 「/」·「@」 상자가 열린 동안 ↑↓·Enter·Tab·Esc 는 상자 몫(한글 조합 중 Enter 는 조합 끝내기라 빼고)

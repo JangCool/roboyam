@@ -181,6 +181,7 @@
                 :connection="chat.connection.value"
                 :has-more="chat.hasMore.value"
                 :loading-older="chat.loadingOlder.value"
+                :seen-id="chat.seenAtEntry.value"
                 :attachment="chat.attachment.value"
                 :quote="chat.quote.value"
                 @send="sendChat"

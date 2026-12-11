@@ -54,14 +54,15 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     }
 
     /**
-     * 메시지 한 줄(작성자 닉네임·레벨 · 이미지 키 포함) — 공개 화면 · SSE 가 쓴다.
+     * 메시지 한 줄(작성자 닉네임·레벨·아바타 값 · 이미지 키 포함) — 공개 화면 · SSE 가 쓴다.
      *
      * @param guestIp  비회원 IP 앞자리(V325 — 가린 값) — 회원 · 예전 메시지는 null
      * @param nickname 회원 닉네임(비회원 · 프로필 없음이면 null)
+     * @param profileImage 회원이 고른 아바타 값({@code profiles.profile_image} — 닉네임과 같은 조인으로 읽는다, 그림 주소는 {@code AvatarLooks} 가 푼다) — 비회원 · 프로필 없음이면 null
      * @param imageKey 붙은 이미지의 저장소 키(없으면 null)
      * @param quote    인용(shared V317 — 글 · 공시) — 없으면 null
      */
-    public record MessageRow(long id, Long authorId, String guestId, String guestCode, String guestIp, String nickname, Integer level, String stockKey, String html, String text,
+    public record MessageRow(long id, Long authorId, String guestId, String guestCode, String guestIp, String nickname, Integer level, String profileImage, String stockKey, String html, String text,
                              String imageKey, Integer imageWidth, Integer imageHeight, boolean hidden, Instant createdAt, Quote quote) {
     }
 
@@ -277,7 +278,7 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     }
 
     private static Expression<?>[] columns(Expression<?>... extra) {
-        Expression<?>[] base = {M.id, M.authorId, M.guestId, M.guestCode, M.guestIp, P.nickname, P.level, M.stockKey, M.html, M.text,
+        Expression<?>[] base = {M.id, M.authorId, M.guestId, M.guestCode, M.guestIp, P.nickname, P.level, P.profileImage, M.stockKey, M.html, M.text,
                 IMG.storageKey, IMG.width, IMG.height, M.hidden, M.createdAt, M.quoteKind, M.quoteRef, M.quoteTitle, M.quoteSource, M.quoteUrl, M.quoteTone, M.quoteChart};
         Expression<?>[] out = Arrays.copyOf(base, base.length + extra.length);
         System.arraycopy(extra, 0, out, base.length, extra.length);
@@ -291,7 +292,7 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     private static MessageRow row(Tuple t) {
         Long authorId = t.get(M.authorId);
         return new MessageRow(t.get(M.id), authorId, t.get(M.guestId), t.get(M.guestCode), authorId == null ? t.get(M.guestIp) : null, authorId == null ? null : t.get(P.nickname),
-                authorId == null ? null : t.get(P.level), t.get(M.stockKey), t.get(M.html), t.get(M.text), t.get(IMG.storageKey), t.get(IMG.width), t.get(IMG.height),
+                authorId == null ? null : t.get(P.level), authorId == null ? null : t.get(P.profileImage), t.get(M.stockKey), t.get(M.html), t.get(M.text), t.get(IMG.storageKey), t.get(IMG.width), t.get(IMG.height),
                 Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.createdAt), quote(t));
     }
 

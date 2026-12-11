@@ -349,6 +349,13 @@ export interface StockChatMessage {
     nickname: string;
     /** 회원 레벨 — 비회원이면 null */
     level: number | null;
+    /**
+     * 회원 프로필 아바타 그림 주소 — 글 작성자(`PostAuthor.avatarUrl`)와 같은 규칙(고르지 않았으면 `basic-default`, 올린 · 움직이는 아바타 포함).
+     * 읽을 때의 지금 값. 비회원 · 가린 메시지는 null(사용자 2026-12-12 채팅 작성자 아바타)
+     */
+    avatarUrl?: string | null;
+    /** 움직이는 아바타의 정지 그림 — 글 작성자(`PostAuthor.avatarStillUrl`)와 같다. 정지 아바타 · 비회원 · 가린 메시지는 null */
+    avatarStillUrl?: string | null;
     /** 비회원 4자 표시(브라우저마다 고정) — 회원이면 null */
     guestCode: string | null;
     /** 비회원 IP 앞자리(게시판 비회원 글과 같은 `123.45.*.*`) — 회원 · 예전 메시지는 null(사용자 2026-12-12 「손님은 아이피도 보여줘 이름 옆에」) */

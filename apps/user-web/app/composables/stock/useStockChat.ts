@@ -125,6 +125,11 @@ export function useStockChat() {
     let active = false;
     /** `active` 의 반응형 짝 — 하단 「채팅」 탭 요약에 본 메시지를 알릴 때 본다 */
     const shown = ref(false);
+    /**
+     * 채팅 창에 들어올 때(보이기 시작할 때) 읽은 「마지막으로 본 메시지 ID」 — 목록의 「새 메시지」 빨간 선 기준(사용자 시안 확정 2026-12-12 Slack 느낌).
+     * 들어온 뒤 「본 것」으로 바뀌는 저장 값과 따로 둬 선이 움직이지 않게 한다. 처음 방문(저장 값 없음)이면 null — 선 없음
+     */
+    const seenAtEntry = ref<string | null>(null);
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let noticeTimer: ReturnType<typeof setTimeout> | null = null;
     let started = false;
@@ -179,7 +184,8 @@ export function useStockChat() {
         if (!ids.length) return;
         const set = new Set(ids);
         if (!messages.value.some((m) => set.has(m.id) && !m.hidden)) return;
-        messages.value = messages.value.map((m) => (set.has(m.id) && !m.hidden ? { ...m, hidden: true, html: '', text: '', image: null } : m));
+        // 아바타도 비운다 — 서버가 가린 메시지의 `avatarUrl`·`avatarStillUrl` 을 null 로 주는 것과 같게
+        messages.value = messages.value.map((m) => (set.has(m.id) && !m.hidden ? { ...m, hidden: true, html: '', text: '', image: null, avatarUrl: null, avatarStillUrl: null } : m));
     }
 
     function setState(localId: string, state: 'sending' | 'failed'): void {
@@ -312,6 +318,8 @@ export function useStockChat() {
     function setActive(value: boolean): void {
         if (active === value) return;
         active = value;
+        // 「본 것」 저장(아래 watch — 다음 틱)보다 먼저 읽는다 — 들어오기 전의 기준
+        if (value) seenAtEntry.value = chatSummary.seenId();
         shown.value = value;
         subscription?.setActive(value);
     }
@@ -430,11 +438,15 @@ export function useStockChat() {
         };
         localSeq++;
         const localId = `local-${localSeq}`;
+        // 보내는 동안 이름 줄 아바타 — 서버가 준 내 지난 메시지의 것(없으면 서버 값이 올 때까지 비운다)
+        const myLast = me ? messages.value.findLast((m) => m.mine && !m.state && !m.hidden && !!m.avatarUrl) : undefined;
         const line: StockChatLine = {
             id: localId,
             nickname: me?.nickname ?? '',
             level: me ? (me.level ?? 1) : null,
             guestCode: me ? null : guestCode.value,
+            avatarUrl: myLast?.avatarUrl ?? null,
+            avatarStillUrl: myLast?.avatarStillUrl ?? null,
             stock: stockKey ? (stocks.value.find((s) => s.key === stockKey) ?? (picked?.key === stockKey ? picked : null)) : null,
             html: request.html,
             text,
@@ -575,6 +587,7 @@ export function useStockChat() {
         connection,
         hasMore,
         loadingOlder,
+        seenAtEntry,
         settings,
         guestWrite,
         guestCode,

@@ -18,6 +18,7 @@ import java.util.Set;
  *
  * <ul>
  *   <li><b>담을 수 있는 게시판</b>({@link #visibleBoards}) = 그 트리에 보이는 게시판 항목 전부(모든 그룹·깊이, 바로가기 포함 — 같은 게시판은 한 번).</li>
+ *   <li><b>담을 수 있는 링크 항목</b>({@link #visibleLinks}, V327) = 그 트리에 보이는 사이트 안 주소({@code PATH}) 항목 전부(모든 그룹·깊이). 노드 ID 로 기억한다.</li>
  *   <li><b>기본 목록</b>({@link #defaults}) = 기본 즐겨찾기 그룹(사이트 테마 메뉴 설정 {@code barGroupIds})의 게시판 항목을 메뉴 차례(깊이 우선)대로, 같은 게시판은 한 번,
  *       최대 {@value #MAX}개. 고른 그룹이 비었거나 그 사람의 트리에 없는 그룹뿐이면 <b>첫 최상위 그룹 하나</b> — user-web {@code UtilMenu.split} 의 상단 막대 그룹 고르기와 같은 규칙.</li>
  * </ul>
@@ -26,6 +27,12 @@ public final class BoardFavoriteRules {
 
     /** 회원당 즐겨찾기 한도(user-web {@code BOARD_FAVORITES_MAX}) */
     public static final int MAX = 20;
+
+    /**
+     * 즐겨찾기에 담을 수 있는 링크 항목의 연결 유형 — 사이트 안 주소({@code PATH})만(board-favorites-contract 「메뉴 링크 항목 즐겨찾기」).
+     * 외부 링크({@code URL})는 사이트 밖이라, 앱 화면({@code BUILTIN})은 홈·검색·마이페이지처럼 머리·하단 탭에 늘 있는 화면이라 뺀다.
+     */
+    public static final Set<String> LINK_TYPES = Set.of("PATH");
 
     private BoardFavoriteRules() {
     }
@@ -37,6 +44,30 @@ public final class BoardFavoriteRules {
             collect(menu.nodes(), board -> out.putIfAbsent(Long.parseLong(board.id()), board.slug()));
         }
         return out;
+    }
+
+    /**
+     * 그 사람이 담을 수 있는 메뉴 링크 항목 — 노드 ID → 항목(트리 차례). 트리에 보이는 항목 중 연결 유형이 {@link #LINK_TYPES}(사이트 안 주소 {@code PATH})인 것만.
+     * 폴더(그룹)·외부 링크({@code URL})·앱 화면({@code BUILTIN})·가젯 페이지·게시판은 아니다.
+     */
+    public static Map<Long, MenuItemNodeView> visibleLinks(MenuResponse menu) {
+        Map<Long, MenuItemNodeView> out = new LinkedHashMap<>();
+        if (menu != null) {
+            collectLinks(menu.nodes(), out);
+        }
+        return out;
+    }
+
+    private static void collectLinks(List<MenuNodeView> nodes, Map<Long, MenuItemNodeView> out) {
+        for (MenuNodeView node : nodes) {
+            if (node instanceof MenuItemNodeView item) {
+                if (LINK_TYPES.contains(item.type()) && item.id() != null && item.path() != null && !item.path().isBlank()) {
+                    out.putIfAbsent(Long.parseLong(item.id()), item);
+                }
+            } else if (node instanceof MenuGroupNodeView group) {
+                collectLinks(group.children(), out);
+            }
+        }
     }
 
     /** 기본 목록 — 게시판 ID(메뉴 차례, 최대 {@value #MAX}개) */

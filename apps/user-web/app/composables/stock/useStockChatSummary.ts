@@ -90,6 +90,11 @@ export function useStockChatSummary() {
         unread.value = 0;
     }
 
+    /** 이 브라우저가 마지막으로 본 메시지 ID(저장 값 그대로) — 없으면 null. 채팅 화면이 들어올 때 「새 메시지」 선의 기준으로 한 번 읽는다 */
+    function seenId(): string | null {
+        return readSeen();
+    }
+
     /** 채팅 창이 실시간으로 받은 참여자 수 — 요약을 이미 받았을 때만 숫자를 맞춘다 */
     function noteOnline(count: number): void {
         if (summary.value && summary.value.online !== count) summary.value = { ...summary.value, online: count };
@@ -133,5 +138,5 @@ export function useStockChatSummary() {
         });
     }
 
-    return { online, badge, badgeOver, refresh, markSeen, noteOnline, start };
+    return { online, badge, badgeOver, refresh, markSeen, seenId, noteOnline, start };
 }

@@ -1,6 +1,8 @@
 package com.community.boardfavorite.repository.master;
 
+import com.community.boardfavorite.dto.BoardFavoriteTarget;
 import com.community.boardfavorite.entity.QBoardFavoriteEntity;
+import com.querydsl.core.Tuple;
 import com.community.zconfiguration.jpa.IrobitRepositoryQDSL;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
@@ -52,9 +54,11 @@ public class BoardFavoriteRepositoryQDSL extends IrobitRepositoryQDSL {
                 .executeUpdate();
     }
 
-    /** 회원의 즐겨찾기 게시판 ID — 회원이 정한 차례 */
-    public List<Long> boardIdsOf(long userId) {
-        return query.select(FAVORITE.boardId).from(FAVORITE).where(FAVORITE.userId.eq(userId)).orderBy(FAVORITE.sortOrder.asc(), FAVORITE.id.asc()).fetch();
+    /** 회원의 즐겨찾기(게시판·메뉴 링크 항목) — 회원이 정한 차례 */
+    public List<BoardFavoriteTarget> targetsOf(long userId) {
+        List<Tuple> rows = query.select(FAVORITE.boardId, FAVORITE.menuNodeId).from(FAVORITE).where(FAVORITE.userId.eq(userId))
+                .orderBy(FAVORITE.sortOrder.asc(), FAVORITE.id.asc()).fetch();
+        return rows.stream().map(row -> new BoardFavoriteTarget(row.get(FAVORITE.boardId), row.get(FAVORITE.menuNodeId))).toList();
     }
 
     /** 회원의 즐겨찾기 줄을 모두 지운다(대량 DELETE — 바로 실행된다) */

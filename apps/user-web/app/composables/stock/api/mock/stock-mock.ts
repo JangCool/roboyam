@@ -70,6 +70,19 @@ function chatStock(key: string): StockChatStock | null {
 type ChatAuthor = { nickname: string; level: number } | { guestCode: string };
 const mem = (nickname: string, level: number): ChatAuthor => ({ nickname, level });
 const guest = (guestCode: string): ChatAuthor => ({ guestCode });
+/** 목업 회원 아바타(서버는 `AvatarLooks` 로 푼다 — 고르지 않았으면 `basic-default`). 여기 없는 닉네임은 기본 아바타 */
+const CHAT_AVATARS: Record<string, string> = {
+    반도체러버: '/avatars/irobit/animal-cat-f.svg',
+    로봇덕후: '/avatars/motion/motion-robot-blink.svg',
+    시초가지킴이: '/avatars/irobit/animal-jindo-m.svg',
+    출근길투자: '/avatars/irobit/basic-business.svg',
+};
+const chatAvatar = (nickname: string): string => CHAT_AVATARS[nickname] ?? '/avatars/irobit/basic-default.svg';
+/** 움직이는 아바타(`/avatars/motion/<id>.svg`)만 정지 그림 `<id>-still.svg`, 정지 아바타는 null(서버 `AvatarLooks.Look.stillUrl` 과 같게) */
+const chatAvatarStill = (nickname: string): string | null => {
+    const url = chatAvatar(nickname);
+    return url.startsWith('/avatars/motion/') ? url.replace(/\.svg$/, '-still.svg') : null;
+};
 
 /** 한 번에 주는 메시지 수(첫 조회 · 이전 조회) */
 const CHAT_PAGE = 30;
@@ -119,6 +132,8 @@ function message(author: ChatAuthor, stockKey: string, html: string, at: number,
         id: `chat-${String(chatSeq).padStart(6, '0')}`,
         nickname: 'nickname' in author ? author.nickname : '',
         level: 'nickname' in author ? author.level : null,
+        avatarUrl: 'nickname' in author ? chatAvatar(author.nickname) : null,
+        avatarStillUrl: 'nickname' in author ? chatAvatarStill(author.nickname) : null,
         guestCode: 'guestCode' in author ? author.guestCode : null,
         stock: stockKey ? chatStock(stockKey) : null,
         html: UtilStockChat.toHtml(runs),
@@ -182,7 +197,7 @@ function advance(): void {
     for (const h of s.hides.filter((x) => x.at <= now)) {
         const m = s.log.find((x) => x.id === h.id);
         if (!m) continue;
-        Object.assign(m, { hidden: true, html: '', text: '', image: null });
+        Object.assign(m, { hidden: true, html: '', text: '', image: null, avatarUrl: null, avatarStillUrl: null });
         s.hiddenIds.push(m.id);
         broadcast({ type: 'hidden', id: m.id });
     }

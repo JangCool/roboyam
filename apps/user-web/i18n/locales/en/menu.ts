@@ -23,7 +23,7 @@ export default {
     home: 'Home',
 
     // 게시판 즐겨찾기(메뉴 둘째 줄 · 모바일 게시판 격자 · 게시판 제목 옆 ☆ — `useBoardFavorites`)
-    favRowLabel: 'Favorite boards',
+    favRowLabel: 'My favorites',
     favMark: 'Favorites',
     favEdit: 'Edit favorites',
     favEditShort: 'Edit',

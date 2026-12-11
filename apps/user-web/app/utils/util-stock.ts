@@ -70,6 +70,13 @@ const NICK_CLASSES = [
     'text-indigo-700 dark:text-indigo-400',
 ];
 
+/** 닉네임 → 색 차례(닉네임마다 늘 같은 값) */
+function nickIndex(nickname: string): number {
+    let h = 0;
+    for (const ch of nickname) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+    return h % NICK_CLASSES.length;
+}
+
 /** 계기판 위의 점 — 200×112 칸, 가운데 (100, 100), 값 0 왼쪽 → 100 오른쪽 반원 */
 function gaugePoint(value: number, radius: number): [string, string] {
     const a = Math.PI * (1 - value / 100);
@@ -166,6 +173,8 @@ export default class UtilStock {
     static readonly CHAT_SUMMARY_POLL_MS = 45_000;
     /** 하단 「채팅」 탭 새 메시지 배지 상한 — 넘으면 「+99」 */
     static readonly CHAT_BADGE_MAX = 99;
+    /** 채팅 목록에서 같은 사람이 이 시간(ms) 안에 이어 쓴 메시지는 아바타·이름 줄 없이 묶는다(사용자 시안 2026-12-12 Slack 느낌) */
+    static readonly CHAT_GROUP_MS = 5 * 60_000;
     /** 채팅 이미지 — 올릴 수 있는 크기(바이트) */
     static readonly CHAT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
     /** 채팅 이미지 — 가로·세로 각각 최대(px) */
@@ -390,9 +399,7 @@ export default class UtilStock {
      * @returns {string} 클래스.
      */
     static nickClass(nickname: string): string {
-        let h = 0;
-        for (const ch of nickname) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
-        return NICK_CLASSES[h % NICK_CLASSES.length] ?? '';
+        return NICK_CLASSES[nickIndex(nickname)] ?? '';
     }
 
     /**

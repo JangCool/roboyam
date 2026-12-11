@@ -206,6 +206,28 @@ export default class UtilStockChat {
         return guestId.slice(0, 4);
     }
 
+    /**
+     * 메시지 ID 가 기준 ID 보다 뒤인가 — ID 는 큰 수 글자라 숫자로 바꾸지 않고 자릿수 → 글자 차례로 비교한다. 숫자 꼴이 아니면(보내는 중 줄 `local-…`) false.
+     * @param {string} id - 메시지 ID.
+     * @param {string} ref - 기준 ID(마지막으로 본 메시지).
+     * @returns {boolean} 뒤면 true.
+     */
+    static idAfter(id: string, ref: string): boolean {
+        if (!/^\d+$/.test(id) || !/^\d+$/.test(ref)) return false;
+        const a = id.replace(/^0+/, '');
+        const b = ref.replace(/^0+/, '');
+        return a.length !== b.length ? a.length > b.length : a > b;
+    }
+
+    /**
+     * 보낸 사람 열쇠 — 같은 사람이 이어 쓴 메시지를 묶을 때 쓴다(회원은 닉네임, 비회원은 「손님-xxxx」 4자).
+     * @param {{ nickname: string; guestCode: string | null }} m - 메시지(보낸 사람 칸).
+     * @returns {string} 열쇠.
+     */
+    static authorKey(m: { nickname: string; guestCode: string | null }): string {
+        return m.guestCode ? `g:${m.guestCode}` : `m:${m.nickname}`;
+    }
+
     private static walk(node: Node, bold: boolean, color: string | null, out: StockChatRun[]): void {
         for (const child of Array.from(node.childNodes)) {
             if (child.nodeType === Node.TEXT_NODE) {
