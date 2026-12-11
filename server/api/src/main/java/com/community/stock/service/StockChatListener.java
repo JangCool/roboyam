@@ -35,14 +35,16 @@ public class StockChatListener implements SmartLifecycle {
 
     private final StockChatService chat;
     private final StockChatHub hub;
+    private final StockChatPresence presence;
     private final Environment env;
     private volatile boolean running;
     private volatile Connection connection;
     private Thread thread;
 
-    public StockChatListener(StockChatService chat, StockChatHub hub, Environment env) {
+    public StockChatListener(StockChatService chat, StockChatHub hub, StockChatPresence presence, Environment env) {
         this.chat = chat;
         this.hub = hub;
+        this.presence = presence;
         this.env = env;
     }
 
@@ -127,6 +129,15 @@ public class StockChatListener implements SmartLifecycle {
     /** 알림 하나 — 실패해도 다음 알림은 받는다 */
     void handle(String payload) {
         if (payload == null || payload.length() < 3 || payload.charAt(1) != ':') {
+            return;
+        }
+        if (payload.charAt(0) == 'l') {
+            // 나감 알림 'l:<연결 번호>' — 그 연결을 가진 서버만 닫고, 그 사람의 마지막 연결이었으면 접속 줄을 지운다
+            try {
+                hub.leave(payload.substring(2)).ifPresent(presence::left);
+            } catch (RuntimeException e) {
+                log.warn("주식 채팅 나감 알림을 처리하지 못했다 사유={}", e.getClass().getSimpleName());
+            }
             return;
         }
         long id;

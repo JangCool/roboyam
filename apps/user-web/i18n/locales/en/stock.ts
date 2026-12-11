@@ -326,6 +326,7 @@ export default {
         color: 'Text color',
     },
     chatMentionedMe: 'mentions you',
+    chatGuestIp: 'Guest IP {ip}',
     chatSend: 'Send',
     chatTooFast: 'You can send once every {sec} seconds',
     chatLoginText: 'Log in to join the chat',

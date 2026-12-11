@@ -351,6 +351,8 @@ export interface StockChatMessage {
     level: number | null;
     /** 비회원 4자 표시(브라우저마다 고정) — 회원이면 null */
     guestCode: string | null;
+    /** 비회원 IP 앞자리(게시판 비회원 글과 같은 `123.45.*.*`) — 회원 · 예전 메시지는 null(사용자 2026-12-12 「손님은 아이피도 보여줘 이름 옆에」) */
+    guestIp?: string | null;
     /** 종목 태그 — 없으면 null */
     stock: StockChatStock | null;
     /** 서버가 정화한 내용 HTML — 허용은 `strong` · `span style="color:팔레트값"` 뿐, 로보티콘은 토큰 글자(`:emo-ID:`). 화면은 같은 허용 목록으로 한 번 더 정리해 그린다 */
@@ -443,7 +445,7 @@ export interface StockChatSent {
  * 실시간 이벤트(서버 SSE `GET /api/stock/chat/stream` 후보 — PostgreSQL LISTEN/NOTIFY 로 서버 여러 대에 흘린다)
  * - `message` 새 메시지 · `hidden` 운영자가 가림(그 줄을 「운영자가 가린 메시지」로) · `online` 접속 수
  */
-export type StockChatEvent = { type: 'message'; message: StockChatMessage } | { type: 'hidden'; id: string } | { type: 'online'; online: number };
+export type StockChatEvent = { type: 'message'; message: StockChatMessage } | { type: 'hidden'; id: string } | { type: 'online'; online: number; connection?: string };
 
 /** 경제 일정 중요도 — `HIGH` 높음 · `NORMAL` 보통 · `HOLIDAY` 휴장 */
 export type StockEventImportance = 'HIGH' | 'NORMAL' | 'HOLIDAY';

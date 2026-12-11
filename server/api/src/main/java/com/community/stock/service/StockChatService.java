@@ -2,6 +2,7 @@ package com.community.stock.service;
 
 import com.community.board.dto.BoardActor;
 import com.community.board.exception.BoardWriteBlockedException;
+import com.community.board.service.AuthorViews;
 import com.community.board.service.BoardAccessPolicy;
 import com.community.board.service.BoardActorResolver;
 import com.community.board.service.BoardCatalog;
@@ -167,7 +168,18 @@ public class StockChatService {
         return new StockChatPageView(views.views(page, userId, viewer(userId, guestId)), hasMore, hidden);
     }
 
-    /** 지금 접속 수(최근 60초 안에 적힌 서버 줄의 합) */
+    /**
+     * 화면이 채팅을 떠났다(연결 번호 — 사용자 2026-12-12 「나간 사람은 바로 빠지게」). 서버 여러 대 가운데 그 연결을 가진 서버가 받도록 알림({@code l:<번호>})으로 보낸다 —
+     * 받은 서버가 연결을 닫고, 그 사람의 마지막 연결이었으면 접속 줄을 지운다({@code StockChatListener}). 모양이 틀리면 조용히 무시한다(나가는 화면은 답을 보지 않는다).
+     */
+    @Transactional
+    public void leave(String connection) {
+        if (StockChatRules.validConnection(connection)) {
+            store.notify("l:" + connection);
+        }
+    }
+
+    /** 지금 접속 수(최근 60초 안에 적힌 사람 수 — V324, 탭·연결 수가 아니다) */
     @Transactional(readOnly = true)
     public int online() {
         return store.onlineTotal(clock.instant().minus(StockChatRules.PRESENCE_WINDOW));
@@ -278,7 +290,7 @@ public class StockChatService {
             store.lockWriter(userId != null ? "send:m:" + userId : "send:g:" + gid);
             requireGap(store.lastAt(userId, gid, ipHash), at, gap);
             StockChatMessageEntity row = userId != null ? StockChatMessageEntity.member(id, userId, stockKey, html, text, img, ipHash, at)
-                    : StockChatMessageEntity.guest(id, gid, stockKey, html, text, ipHash, at);
+                    : StockChatMessageEntity.guest(id, gid, AuthorViews.maskIp(ip), stockKey, html, text, ipHash, at);
             if (q != null) {
                 row.quote(q.kind(), q.ref(), q.title(), q.source(), q.url(), q.tone(), q.chart());
             }

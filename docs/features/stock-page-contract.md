@@ -126,9 +126,9 @@
 - **결정(사용자 2026-12-08)**: 내용 = 글자 + 이모지 + 로보티콘 + 굵게·팔레트 글자색만, 링크·스크립트 금지 · 비회원 쓰기 허용, 이미지는 회원만 · 실시간 = SSE(외부 채팅 API 안 씀) · 입력은 한 줄 서식 칸(contenteditable).
 - API(api 서버):
   - `GET /api/stock/chat` → `StockChat`(최근 30개 오래된 차례 · `hasMore` · `online` · `stocks` = 최근 24시간 태그된 종목(없으면 빈 목록) · `settings`). `?before=ID` → `StockChatPage`(그 앞 30개) · `?after=ID` → 그 메시지 시각 − 10초부터의 새 메시지(Snowflake ID 는 커밋 차례가 아니라 겹쳐 주고 화면이 ID 로 거름, 최대 50 — 넘으면 `hasMore`), `hiddenIds` = 그 구간에 가려진 ID.
-  - `POST /api/stock/chat` → `StockChatSent`. 규칙: 서버가 허용 목록으로 다시 정화(`strong` · `span style="color:팔레트값"` — `RichText` 팔레트, 그 밖은 글자만) · 보이는 글자 200자(로보티콘 토큰 1자) · 링크 감지 `400 CHAT_LINK` · 로보티콘은 회원이 가진 팩만(`EmoticonGuard`, 비회원 토큰 거부) · 간격 회원 3초 / 비회원 5초 `429 CHAT_TOO_FAST`(+`retryAfterSeconds`, DB 마지막 시각 기준 — 서버 여러 대) · 비회원 쓰기 꺼짐 `403 CHAT_GUEST_DISABLED` · 비회원 이미지 `403 CHAT_IMAGE_MEMBER_ONLY` · 비회원 자동입력 방지: 통과 기록(세션, 1시간)이 없으면 `captchaToken` 필요 `400 CAPTCHA_REQUIRED`(기존 비회원 글쓰기와 같은 검증기) · 홍보 낱말(관리자 설정, 기본 「리딩방」) `400 CHAT_BLOCKED_WORD` · 쓰기 제재 회원은 기존 제재 규칙대로 거부. 비회원 이름 = `guestId`(12자 영숫자) 앞 4자 「손님-xxxx」.
+  - `POST /api/stock/chat` → `StockChatSent`. 규칙: 서버가 허용 목록으로 다시 정화(`strong` · `span style="color:팔레트값"` — `RichText` 팔레트, 그 밖은 글자만) · 보이는 글자 200자(로보티콘 토큰 1자) · 링크 감지 `400 CHAT_LINK` · 로보티콘은 회원이 가진 팩만(`EmoticonGuard`, 비회원 토큰 거부) · 간격 회원 3초 / 비회원 5초 `429 CHAT_TOO_FAST`(+`retryAfterSeconds`, DB 마지막 시각 기준 — 서버 여러 대) · 비회원 쓰기 꺼짐 `403 CHAT_GUEST_DISABLED` · 비회원 이미지 `403 CHAT_IMAGE_MEMBER_ONLY` · 비회원 자동입력 방지: 통과 기록(세션, 1시간)이 없으면 `captchaToken` 필요 `400 CAPTCHA_REQUIRED`(기존 비회원 글쓰기와 같은 검증기) · 홍보 낱말(관리자 설정, 기본 「리딩방」) `400 CHAT_BLOCKED_WORD` · 쓰기 제재 회원은 기존 제재 규칙대로 거부. 비회원 이름 = `guestId`(12자 영숫자) 앞 4자 「손님-xxxx」 · 이름 옆 IP 앞자리 `guestIp`(V325 — 게시판 비회원 글과 같은 `123.45.*.*`, 가린 값만 저장, 사용자 2026-12-12).
   - `POST /api/stock/chat/images`(multipart `file`, 회원만) → `StockChatUploadedImage`. PNG·JPEG·WebP · 5MB · 한 변 ≤ 8000px · 2,500만 화소 이하(`PostImageProcessor` — 서명 확인·재인코딩으로 EXIF 제거) · 긴 변 1600px 로 저장(R2 `S3ImageStorage`) · 한도 = 관리자 설정(기본 켬 · 5분에 2번, DB 로 셈) `429 CHAT_IMAGE_LIMIT`(+`retryAfterSeconds`). 메시지에 안 붙은 이미지는 하루 뒤 지운다.
-  - `GET /api/stock/chat/stream`(SSE, 누구나) — 이벤트 `StockChatEvent`(`message` · `hidden` · `online`), `data:` 한 줄 JSON. 서버 여러 대 = PostgreSQL `LISTEN/NOTIFY`(커밋 때만 나감, 페이로드는 ID 만 · 받은 서버가 읽어 자기 연결에 보냄). 연결마다 25초 하트비트 주석(Cloudflare 100초 끊김) · 접속 수 = 서버별 연결 수를 DB 에 15초마다 적고 최근 60초 합(서버별 리스너·하트비트는 배치 규칙의 예외 — 연결을 가진 서버만 할 수 있는 일). `mine` 은 받는 사람 기준으로 서버가 채운다.
+  - `GET /api/stock/chat/stream`(SSE, 누구나) — 이벤트 `StockChatEvent`(`message` · `hidden` · `online`), `data:` 한 줄 JSON. 서버 여러 대 = PostgreSQL `LISTEN/NOTIFY`(커밋 때만 나감, 페이로드는 ID 만 · 받은 서버가 읽어 자기 연결에 보냄). 연결마다 10초 하트비트 주석(Cloudflare 100초 끊김 · 끊긴 연결을 빨리 알아채기, 2026-12-12 25→10초) · 접속 수 = 사람 수(V324 — 회원 ID · 비회원 브라우저 ID 마다 한 줄, 붙자마자 적고 서버가 15초마다 덮어씀 · 나간 사람은 다음 바퀴에 지움 · 최근 60초 안에 적힌 줄 수 — 새로고침·탭 여러 개·서버 여러 대여도 한 사람 · 나감 알림 `POST /api/stock/chat/leave {connection}`: 첫 `online` 이벤트의 연결 번호를 화면이 떠날 때(닫기·다른 화면·가려짐·끊김, keepalive) 돌려보내면 `NOTIFY l:<번호>` 로 그 연결을 가진 서버가 닫고 그 사람의 마지막 연결이면 줄을 지운 뒤 바뀐 수를 바로 보낸다, 답은 늘 204)(서버별 리스너·하트비트는 배치 규칙의 예외 — 연결을 가진 서버만 할 수 있는 일). `mine` 은 받는 사람 기준으로 서버가 채운다.
 - 관리(admin 서버, `site.manage`, 감사 `STOCK`): `GET/PUT /api/admin/stock/settings` 에 `chatGuestWriteEnabled`(기본 true) · `chatImageLimitEnabled`(true) · `chatImageWindowMinutes`(5) · `chatImageCount`(2) · `chatBlockedWords`(줄바꿈 목록, 기본 「리딩방」). `GET /api/admin/stock/chat?before&size` 최근 메시지(작성자·IP 해시 포함) · `POST /api/admin/stock/chat/{id}/hide` 가리기(내용·이미지 비움 + `hidden` 이벤트, 되돌리기 없음).
 - 보관: 메시지 30일 · 이미지 파일도 같이(admin 배치 `stock-daily` 단계 또는 pg_cron).
 - 마이그레이션 shared V309~ (번호는 폴더에서 다시 확인).
@@ -139,12 +139,12 @@
   - 비회원은 `GET /api/stock/chat?guestId=` · `GET /stream?guestId=` 로 자기 ID 를 넘긴다(`mine` 판정). 보내기 `POST` 는 `201`.
   - SSE 는 이벤트 이름 없는 `data:` 한 줄(`onmessage`) · 열자마자 `online` 한 번. 서버의 LISTEN 연결이 끊겼다 다시 붙으면 그 서버의 SSE 를 모두 닫는다 → 화면은 다시 연결하고 마지막 ID 로 `after` 를 부른다.
   - 오류: 칸 오류 `fields.html`·`guestId`·`imageId`·`stockKey`·`captchaToken`(400) · 로보티콘 미보유 `409 EMOTICON_NOT_OWNED` · 정지 회원 `403 ACCOUNT_RESTRICTED` · 댓글 쓰기 권한 없는 역할 `403 BOARD_RESTRICTED` · 이미지 업로드는 로그인 필요(401) · 깨진 파일 `fields.file`.
-  - WebP 는 줄이지 않고 그대로 둔다(긴 변 1600px 줄이기는 PNG·JPEG). 접속 수는 SSE 연결(탭) 수.
+  - WebP 는 줄이지 않고 그대로 둔다(긴 변 1600px 줄이기는 PNG·JPEG). 접속 수는 사람 수(2026-12-12 V324 — 예전엔 SSE 연결(탭) 수라 새로고침마다 늘었다).
   - 정화는 화면 `util-stock-chat` 과 같은 허용 목록. 다른 점 하나 — 서버는 조각을 이어 붙일 때 겹친 공백도 한 칸으로 줄인다(화면은 그릴 때 다시 줄이므로 보이는 결과는 같다).
 - 관리: `GET /api/admin/stock/chat`(`site.read`, `before`·`size` 기본 50 최대 100) · `POST /api/admin/stock/chat/{id}/hide`(`site.manage`, 본문 `reason` 선택 · 이미 가려졌으면 그대로 200) — 감사 `STOCK_CHAT_HIDE`(대상 `chat:<id>`).
 - dev Caddy: `/api/stock/chat/stream` 은 `encode` 에서 뺐다(압축 버퍼가 이벤트를 붙잡음). 운영(ALB 60초 유휴)은 25초 하트비트로 버틴다.
 - 시험: `StockChatHtmlTest` · `StockChatRulesTest` · `StockChatServiceSendTest`(api) · `StockChatWordsTest`(shared). api 시험의 Mockito 는 하위 클래스 방식(`src/test/resources/mockito-extensions`) — 홈 경로에 한글이 있는 PC 에서 inline 방식이 못 뜬다.
-- 남은 것: 사이트 전체 금지어(게시판 금칙어)는 채팅에 아직 안 건다 · 사업자 회원 채팅 제한 없음 · 접속 수는 사람이 아니라 탭 수.
+- 남은 것: 사이트 전체 금지어(게시판 금칙어)는 채팅에 아직 안 건다 · 사업자 회원 채팅 제한 없음.
 
 ## 미확정
 - 채팅: 회원 채팅 금지(채팅만 막기)는 기존 쓰기 제재로 대신 — 채팅 전용 제재가 필요하면 후속. admin-web 채팅 관리 화면은 서버 뒤에.

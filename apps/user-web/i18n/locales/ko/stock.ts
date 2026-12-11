@@ -326,6 +326,7 @@ export default {
         color: '글자색',
     },
     chatMentionedMe: '나를 부름',
+    chatGuestIp: '손님 IP {ip}',
     chatSend: '보내기',
     chatTooFast: '{sec}초에 한 번 보낼 수 있어요',
     chatLoginText: '로그인하면 채팅에 참여할 수 있어요',

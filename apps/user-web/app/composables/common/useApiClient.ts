@@ -121,6 +121,8 @@ export interface RequestOptions {
      * ⚠ 조건부 요청(`If-None-Match`)에 `304` 가 오면 성공이 아니라 `ApiError`(`status` 304)로 던진다 — 부르는 쪽이 가진 사본을 그대로 쓴다.
      */
     onHeaders?: (get: (name: string) => string | null) => void;
+    /** 화면이 닫혀도 요청을 끝까지 보낸다(`fetch` 의 `keepalive` — 예 주식 채팅 나감 알림). 주지 않으면 지금까지와 같다 */
+    keepalive?: boolean;
 }
 
 /** 파일 올리기 — 진행률을 알려면 XHR 이 필요해 `$fetch` 대신 이것을 쓴다(같은 통로 안에서) */
@@ -404,6 +406,7 @@ export function useApiClient(options: ApiClientOptions = {}) {
                 headers: { ...(request.headers ?? {}), ...languageHeaders(), ...(mutating ? csrfHeaders() : {}) },
                 signal: request.signal,
                 timeout: TIMEOUT_MS,
+                keepalive: request.keepalive,
                 retry: 0,
             });
             const data = unwrap<T>(response._data, response.status, response.headers.get('x-request-id'));

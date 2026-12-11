@@ -37,6 +37,8 @@ public final class StockChatRules {
     public static final Duration IMAGE_ATTACH_WINDOW = Duration.ofHours(24);
 
     private static final Pattern GUEST_ID = Pattern.compile("[A-Za-z0-9]{12}");
+    /** SSE 연결 번호(UUID 소문자 — {@code StockChatHub#open}) */
+    private static final Pattern CONNECTION = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
     private StockChatRules() {
     }
@@ -44,6 +46,11 @@ public final class StockChatRules {
     /** 비회원 브라우저 ID 꼴(영숫자 12자)인가 */
     public static boolean validGuestId(String guestId) {
         return guestId != null && GUEST_ID.matcher(guestId).matches();
+    }
+
+    /** 나감 알림의 연결 번호 모양 */
+    public static boolean validConnection(String connection) {
+        return connection != null && CONNECTION.matcher(connection).matches();
     }
 
     /** 표시 4자 — 브라우저 ID 의 앞 4자 */

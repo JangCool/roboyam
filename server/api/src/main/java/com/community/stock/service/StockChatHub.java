@@ -3,7 +3,11 @@ package com.community.stock.service;
 import com.community.stock.dto.response.StockChatEventView;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,8 +37,8 @@ public class StockChatHub {
     static final long TIMEOUT_MILLIS = 30L * 60 * 1000;
     private static final MediaType UTF8_TEXT = new MediaType("text", "plain", StandardCharsets.UTF_8);
 
-    /** 연결을 연 사람 — 회원 ID(비회원 null) · 비회원 브라우저 ID(없으면 null) */
-    record Viewer(Long userId, String guestId) {
+    /** 연결을 연 사람 — 회원 ID(비회원 null) · 비회원 브라우저 ID(없으면 null) · 접속 수에서 한 사람으로 세는 열쇠({@link #viewerKey}) · 연결 번호(무작위 — 화면이 나갈 때 돌려보낸다) */
+    record Viewer(Long userId, String guestId, String key, String connection) {
     }
 
     private final Map<SseEmitter, Viewer> emitters = new ConcurrentHashMap<>();
@@ -46,17 +50,29 @@ public class StockChatHub {
         this.json = json;
     }
 
-    /** 새 연결 — 붙자마자 지금 접속 수를 한 번 보낸다(응답 머리가 바로 나가 화면 {@code onopen} 이 늦지 않게) */
-    public SseEmitter open(Long userId, String guestId, int online) {
+    /**
+     * 접속 수에서 한 사람으로 세는 열쇠 — 회원 {@code m:회원ID} · 비회원 {@code g:브라우저ID} · 둘 다 없으면 연결마다 {@code c:무작위}(사용자 2026-12-12 「실제 참여자를 세야지」).
+     * 탭 여러 개 · 새로고침(끊긴 옛 연결은 하트비트에 걸릴 때까지 남는다) · 서버 여러 대에 붙어도 같은 사람은 같은 열쇠다.
+     */
+    public static String viewerKey(Long userId, String guestId) {
+        if (userId != null) {
+            return "m:" + userId;
+        }
+        return guestId != null ? "g:" + guestId : "c:" + UUID.randomUUID();
+    }
+
+    /** 새 연결 — 붙자마자 지금 접속 수와 이 연결 번호를 한 번 보낸다(응답 머리가 바로 나가 화면 {@code onopen} 이 늦지 않게) */
+    public SseEmitter open(Long userId, String guestId, String viewerKey, int online) {
         SseEmitter emitter = new SseEmitter(TIMEOUT_MILLIS);
-        emitters.put(emitter, new Viewer(userId, userId == null ? guestId : null));
+        String connection = UUID.randomUUID().toString();
+        emitters.put(emitter, new Viewer(userId, userId == null ? guestId : null, viewerKey, connection));
         emitter.onCompletion(() -> emitters.remove(emitter));
         emitter.onTimeout(() -> {
             emitters.remove(emitter);
             emitter.complete();
         });
         emitter.onError(e -> emitters.remove(emitter));
-        send(emitter, write(StockChatEventView.online(online)));
+        send(emitter, write(StockChatEventView.welcome(online, connection)));
         if (closing) {
             drop(emitter);
         }
@@ -66,6 +82,42 @@ public class StockChatHub {
     /** 이 서버의 연결 수 */
     public int size() {
         return emitters.size();
+    }
+
+    /**
+     * 화면이 나갔다고 알린 연결을 닫는다(사용자 2026-12-12 — 하트비트를 기다리지 않고 접속 수에서 바로 빼기). 이 서버에 그 연결이 없으면 빈 값(다른 서버 것).
+     *
+     * @return 닫은 연결의 사람 열쇠 — 같은 사람의 다른 연결(탭)이 이 서버에 남아 있으면 빈 값(아직 접속 중)
+     */
+    public Optional<String> leave(String connection) {
+        for (Map.Entry<SseEmitter, Viewer> e : emitters.entrySet()) {
+            if (!e.getValue().connection().equals(connection)) {
+                continue;
+            }
+            String key = e.getValue().key();
+            drop(e.getKey());
+            for (Viewer other : emitters.values()) {
+                if (other.key().equals(key)) {
+                    return Optional.empty();
+                }
+            }
+            return Optional.of(key);
+        }
+        return Optional.empty();
+    }
+
+    /** 이 서버의 연결 번호들(붙은 차례 아님) — 시험용 */
+    java.util.List<String> connections() {
+        return emitters.values().stream().map(Viewer::connection).toList();
+    }
+
+    /** 이 서버에 붙은 사람들(겹침 없음) — 탭 여러 개는 한 사람 */
+    public Set<String> viewerKeys() {
+        Set<String> keys = new HashSet<>();
+        for (Viewer v : emitters.values()) {
+            keys.add(v.key());
+        }
+        return keys;
     }
 
     /** 새 메시지 — 연결마다 {@code mine} 을 채워 보낸다 */
