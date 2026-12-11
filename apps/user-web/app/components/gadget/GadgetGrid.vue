@@ -138,7 +138,7 @@ interface Cell extends GadgetGridCell {
 }
 
 const { t } = useI18n();
-const { wide } = useGadgetShared();
+const { wide, stackAll } = useGadgetShared();
 /** 보는 사람 — 사업자 전용 계정이면 포인트 게임 가젯을 자리째 감춘다(`UtilGadget.hiddenForViewer`) */
 const { user } = useAuth();
 const viewer = computed(() => ({ businessAccount: UtilBusiness.isBusinessAccount(user.value?.role) }));
@@ -155,7 +155,8 @@ const width = ref(0);
 /** 가젯 ID → 잰 칸 높이(px) */
 const heights = ref<Record<string, number>>({});
 
-const mode = computed(() => UtilGadgetGrid.mode({ wide: wide.value, md: md.value, width: width.value }));
+// 「PC 에서도 모바일 모양」 페이지는 폭과 상관없이 한 열(사용자 2026-12-11 — 폭은 데스크톱 폭 그대로)
+const mode = computed(() => (stackAll.value ? 'stack' : UtilGadgetGrid.mode({ wide: wide.value, md: md.value, width: width.value })));
 /** 템플릿 한 열 모양(`reading`·`columns`·`beside`) */
 const stackRule = useGadgetLookOptions().mobile.order;
 provideGadgetStacked(computed(() => mode.value === 'stack'));

@@ -35,7 +35,7 @@ export default {
     writeButton: 'Show a Write button in the heading',
     writeButtonHelp: 'Opens the editor with the folder’s first board chosen.',
     mobileLook: 'Use the mobile look on PC too',
-    mobileLookHelp: 'On PC the page shows as one centered column, with the mobile gadgets in mobile order and card style.',
+    mobileLookHelp: 'On PC the page shows as one full-width column, with the mobile gadgets in mobile order and card style.',
     initialTitle: 'Starting layout',
     initialLead: 'Filled from the folder’s boards. Every theme starts with this layout and can change it separately.',
     initialWidth: '{w}/24 columns',

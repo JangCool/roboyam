@@ -35,7 +35,7 @@ export default {
     writeButton: '머리에 글쓰기 단추 두기',
     writeButtonHelp: '누르면 글쓰기 화면이 열려요(기준 폴더의 첫 게시판을 골라 둔 채).',
     mobileLook: 'PC에서도 모바일 모양으로 보이기',
-    mobileLookHelp: 'PC에서도 휴대폰처럼 가운데 한 열로, 모바일에 켠 가젯을 모바일 순서·카드 모양으로 보여요.',
+    mobileLookHelp: 'PC에서도 휴대폰처럼 한 열로(폭은 PC 폭 그대로), 모바일에 켠 가젯을 모바일 순서·카드 모양으로 보여요.',
     initialTitle: '처음 배치',
     initialLead: '기준 폴더의 게시판으로 채워요. 모든 테마가 이 배치로 시작하고, 테마마다 따로 고칠 수 있어요.',
     initialWidth: '{w}/24칸',

@@ -16,11 +16,10 @@
         <ErrorState v-else-if="status === 'error'" :title="t('gadgetPage.loadFailed')" :description="errorMessage" retry @retry="load" />
 
         <!-- 모바일은 본문 위 여백(셸 `main` 의 py-4)을 지워 설명 카드를 메뉴에 붙인다(사용자 2026-12-10 「위의 여백 없애 메뉴랑 붙여」).
-             「PC 에서도 모바일 모양」 페이지는 md 이상에서 가운데 좁은 한 열(30rem — 격자가 36rem 미만이면 한 열 `stack`, 사용자 2026-12-11 「PC 에서 AI·로봇 페이지를 모바일하고 동일하게」) -->
+             「PC 에서도 모바일 모양」 페이지는 폭은 그대로 다 쓰고 격자만 한 열(`stack` — 사용자 2026-12-11 「모바일하고 동일하게」·「폭은 데스크톱 폭 다 써야지」) -->
         <div
             v-else
             class="flex flex-col gap-(--gadget-gap) max-md:-mt-4"
-            :class="mobileLook ? 'md:mx-auto md:w-full md:max-w-[30rem]' : ''"
             :aria-busy="status === 'loading'"
             :data-mobile-look="mobileLook ? 'true' : undefined"
             data-cache-area="pages.layout"

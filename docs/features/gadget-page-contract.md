@@ -19,7 +19,7 @@
 - `folderId` 기준 폴더 = 공개 메뉴 `main` 의 폴더 ID(깊이 무관) 또는 null. 없는 폴더·폴더가 아닌 노드는 `400 fields.folderId`. 폴더가 나중에 지워지면 기준 폴더 없음으로 본다(FK 없음 — 메뉴 저장은 트리를 지우고 다시 넣는다).
   - 폴더 게시판 = 그 폴더 아래(하위 폴더까지) `BOARD` 항목의 게시판, 메뉴 차례, 겹치면 한 번. 꺼진 게시판은 공개 데이터에서 빠진다.
 - `writeButton` 참/거짓. 글쓰기 단추는 `/write?board=<기준 폴더의 첫 켜진 게시판>`(없으면 `/write`) — 판정은 글쓰기 화면·서버.
-- `mobileLook` 참/거짓(기본 거짓, V321 — 사용자 2026-12-11 「PC 에서 AI·로봇 페이지를 모바일하고 동일하게」). 켜면 md 이상에서도 휴대폰처럼 그린다: 가운데 30rem 한 열(격자 `stack`) · 가젯 노출은 「모바일」 칸 · 모바일 순서 · 뉴스형 카드(`cardStyle`). 공개 `GET /api/pages/{key}` 의 `page.mobileLook`, 관리자 저장 본문·응답의 `mobileLook`(빠지면 false). 관리자 미리보기에는 아직 반영하지 않는다.
+- `mobileLook` 참/거짓(기본 거짓, V321 — 사용자 2026-12-11 「PC 에서 AI·로봇 페이지를 모바일하고 동일하게」). 켜면 md 이상에서도 휴대폰처럼 그린다: 폭은 데스크톱 폭 그대로 다 쓰고 격자만 한 열(`stack` — 공유 `stackAll`) · 가젯 노출은 「모바일」 칸 · 모바일 순서 · 뉴스형 카드(`cardStyle`). 공개 `GET /api/pages/{key}` 의 `page.mobileLook`, 관리자 저장 본문·응답의 `mobileLook`(빠지면 false). 관리자 미리보기에는 아직 반영하지 않는다.
 - 페이지 수 한도 50.
 - 처음 배치(만들 때 서버가 기준 폴더의 **켜진** 게시판으로 만든다 — 서버 `GadgetPageInitial`, admin `UtilGadgetPage.initialLayout` 은 만들기 창의 미리 보기, 24칸 · 줄마다 꽉 차게, 가젯 ID `seed-<n>`):
   「{폴더} 인기글」(POST_LIST POPULAR·기간 탭·대상 FOLDER, 24칸) / 게시판 카드(BOARD_CARDS, 갤러리로 쓴 게시판을 뺀 폴더 게시판마다 하나 PICK, 12+12 두 열, 홀수면 마지막 24칸) /

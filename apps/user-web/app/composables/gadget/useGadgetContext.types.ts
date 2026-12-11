@@ -58,6 +58,8 @@ export type GadgetLookInput = Partial<Omit<GadgetLookOptions, 'mobile'>> & { mob
 export interface GadgetShared {
     /** 데스크톱 폭(`lg`, 1024px 이상)인가 — 가젯의 PC/모바일 노출과 홈 격자(`GadgetGrid`)의 데스크톱 배치가 이 값을 쓴다 */
     wide: Readonly<Ref<boolean>>;
+    /** 폭과 상관없이 한 열(`stack`)로 그리는가 — 가젯 페이지 「PC 에서도 모바일 모양」(사용자 2026-12-11). 홈 격자(`GadgetGrid`)가 본다 */
+    stackAll: Readonly<Ref<boolean>>;
     /** 지금 시각(밀리초, 1분마다) — NEW·마감까지 남은 날 */
     now: Ref<number>;
 }
