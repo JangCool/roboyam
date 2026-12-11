@@ -250,6 +250,8 @@ const headerClass = computed(() => {
     }
     if (h === 'FILLED') return `${base} mb-1 rounded-md px-3 py-1.5`;
     if (h === 'UNDERLINE') return `${base} border-b-2 pb-2`;
+    // 카드 모양(뉴스형 카드·한 장 상자) 가젯은 머리 아래 선을 긋지 않는다 — 아래 카드가 따로 상자라 선이 겹쳐 보인다(사용자 2026-12-11 「아래 선 빼」)
+    if (props.plain || props.wrapped || boxed.value) return `${base} pb-2`;
     return `${base} border-b border-surface pb-2`;
 });
 
