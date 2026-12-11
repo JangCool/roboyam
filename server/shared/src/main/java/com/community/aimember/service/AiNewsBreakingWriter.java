@@ -238,8 +238,7 @@ public class AiNewsBreakingWriter {
         List<AiNewsItemEntity> world = List.of();
         if (room > 0) {
             Instant worldFresh = now.minus(Duration.ofHours(WORLD_FRESH_HOURS));
-            List<AiNewsItemEntity> cand = items.findByUsedAtIsNullAndFetchedAtAfterAndSourceIdInOrderByFetchedAtDescIdDesc(worldFresh, worldOn, PageRequest.of(0, WORLD_CANDIDATES))
-                    .stream().filter(i -> i.getPublishedAt() == null || i.getPublishedAt().isAfter(worldFresh)).toList();
+            List<AiNewsItemEntity> cand = items.findFreshUnused(worldFresh, worldOn, PageRequest.of(0, WORLD_CANDIDATES));
             Instant gathered = now.minus(Duration.ofMinutes(WORLD_GATHER_MINUTES));
             if (cand.stream().anyMatch(i -> !i.getFetchedAt().isAfter(gathered))) {
                 world = cand;
