@@ -31,7 +31,7 @@
                 </NuxtLink>
             </li>
         </ul>
-        <ul v-else :class="scroll ? 'gadget-scroll-row' : deskFour ? 'm-0 grid list-none grid-cols-6 gap-2.5 p-0 pt-1' : ['m-0 grid list-none grid-cols-2 gap-x-3 gap-y-3.5 p-0 pt-1', columnsClass]" :style="scroll ? ROW : undefined" :aria-label="label" data-testid="home-gallery">
+        <ul v-else :class="scroll ? 'gadget-scroll-row' : deskFour ? 'm-0 grid list-none grid-cols-8 gap-2 p-0 pt-1' : ['m-0 grid list-none grid-cols-2 gap-x-3 gap-y-3.5 p-0 pt-1', columnsClass]" :style="scroll ? ROW : undefined" :aria-label="label" data-testid="home-gallery">
             <li v-for="item in items" :key="item.postId" v-bind="UtilGadgetGhost.attrs(fill.ghosts.has(item))" class="min-w-0" data-testid="home-gallery-item">
                 <NuxtLink :to="`/posts/${item.postId}`" class="gadget-hover-photo block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                     <GadgetThumb :src="fill.ghosts.has(item) ? null : item.thumbnailUrl" ratio="4 / 3" class="w-full">
@@ -79,12 +79,12 @@ const real = computed(() => UtilGadget.galleryItems(props.gadget.data));
 const fillOn = useGadgetFillRows();
 const fill = computed(() => UtilGadgetGhost.fill(real.value, Math.min(12, UtilGadgetGhost.count(props.gadget.config, 'count', { initial: 6, min: 1, max: 24 })), fillOn.value, UtilGadgetGhost.gallery));
 /**
- * PC 의 「모바일 모양」 가젯 페이지(공유 `stackAll` + lg 이상) — 가로로 미는 큰 카드 대신 작은 썸네일 6칸 한 줄(사용자 2026-12-11 「데스크톱 로봇 라운지 영상·짤은 썸네일 작게」·「더 작게 6개」)
+ * PC 의 「모바일 모양」 가젯 페이지(공유 `stackAll` + lg 이상) — 가로로 미는 큰 카드 대신 작은 썸네일 8칸 한 줄(사용자 2026-12-11 「데스크톱 로봇 라운지 영상·짤은 썸네일 작게」·「더 작게 8개」)
  */
 const { stackAll } = useGadgetShared();
 const desktop = useMediaQuery(UtilGadget.WIDE_QUERY);
 const deskFour = computed(() => stackAll.value && desktop.value);
-const items = computed(() => (deskFour.value ? fill.value.rows.slice(0, 6) : fill.value.rows));
+const items = computed(() => (deskFour.value ? fill.value.rows.slice(0, 8) : fill.value.rows));
 /** 넓은 칸의 열 수 — 템플릿이 고른 세부 모양(기본 3: 30rem 이상 3칸 · 4: 36rem 이상 한 줄 4칸). 좁으면 2칸 */
 const options = useGadgetLookOptions();
 const columnsClass = options.galleryColumns === 4 ? '@min-[36rem]:grid-cols-4' : '@min-[30rem]:grid-cols-3';
