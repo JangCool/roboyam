@@ -12,6 +12,11 @@ interface SavedFavorites {
     items: BoardFavoriteItem[];
 }
 
+/** 그 게시판(slug)의 즐겨찾기인가 — 메뉴 링크 항목(`kind: 'LINK'`)은 아니다 */
+function isBoardItem(item: BoardFavoriteItem, slug: string): boolean {
+    return item.kind === 'BOARD' && item.slug === slug;
+}
+
 /** 진행 중인 읽기 — 같은 화면 여러 곳이 불러도 한 번만 보낸다 */
 let inflight: Promise<void> | null = null;
 let inflightUser: string | null = null;
@@ -93,7 +98,7 @@ export function useBoardFavorites() {
     });
 
     /** 담은 게시판 칸(회원이 정한 차례) — 공개 메뉴에 없는 게시판(꺼짐·볼 수 없음)은 빠져 보인다 */
-    const favorites = computed<MenuItemRow[]>(() => (items.value ?? []).flatMap((item) => boardRows.value.get(item.slug) ?? []));
+    const favorites = computed<MenuItemRow[]>(() => (items.value ?? []).flatMap((item) => (item.kind === 'BOARD' ? (boardRows.value.get(item.slug) ?? []) : [])));
     const hasFavorites = computed(() => favorites.value.length > 0);
 
     /** 기본 즐겨찾기 그룹의 게시판 칸 — 메뉴 차례(깊이 우선)대로, 같은 게시판은 한 번, 최대 20개(서버가 가입·첫 조회 때 넣는 기본 목록과 같다). 게시판 아닌 링크는 넣지 않는다 */
@@ -121,7 +126,7 @@ export function useBoardFavorites() {
     const gridGroups = computed<MenuSection[]>(() => sections.value.filter((section) => section.group !== null && !defaultGroupIds.value.has(section.key)));
 
     function isFavorite(slug: string): boolean {
-        return items.value?.some((item) => item.slug === slug) ?? false;
+        return items.value?.some((item) => isBoardItem(item, slug)) ?? false;
     }
 
     function favoritable(slug: string | null | undefined): boolean {
@@ -160,13 +165,13 @@ export function useBoardFavorites() {
         const before = items.value ?? [];
         saved.value = { userId: who, items: next };
         try {
-            const res = await api.replace(next.map((item) => item.boardId));
+            const res = await api.replace(next);
             if (userId.value === who) saved.value = { userId: who, items: res.items };
             return true;
         } catch (error) {
             if (userId.value === who) saved.value = { userId: who, items: before };
-            // 서버 검증(400 `fields.boardIds`)은 서버 문구 그대로, 그 밖은 화면 문구
-            const message = error instanceof ApiError && error.code === 'VALIDATION' ? (error.fields?.boardIds ?? error.message) : translate('menu.favSaveFailed');
+            // 서버 검증(400 `fields.items`)은 서버 문구 그대로, 그 밖은 화면 문구
+            const message = error instanceof ApiError && error.code === 'VALIDATION' ? (error.fields?.items ?? error.fields?.boardIds ?? error.message) : translate('menu.favSaveFailed');
             toast.error(message);
             return false;
         }
@@ -190,8 +195,8 @@ export function useBoardFavorites() {
         }
         await ensureLoaded();
         const current = items.value ?? [];
-        if (current.some((item) => item.slug === slug)) {
-            if (await save(current.filter((item) => item.slug !== slug))) toast.show(translate('menu.favRemoved'));
+        if (current.some((item) => isBoardItem(item, slug))) {
+            if (await save(current.filter((item) => !isBoardItem(item, slug)))) toast.show(translate('menu.favRemoved'));
             return;
         }
         const board = boardRows.value.get(slug)?.node.board;
@@ -200,7 +205,7 @@ export function useBoardFavorites() {
             toast.error(translate('menu.favLimit', { max: BOARD_FAVORITES_MAX }));
             return;
         }
-        const next = [{ boardId: board.id, slug: board.slug }, ...current];
+        const next: BoardFavoriteItem[] = [{ kind: 'BOARD', boardId: board.id, slug: board.slug }, ...current];
         flash(slug);
         if (await save(next)) toast.success(translate('menu.favAdded'));
     }
@@ -208,7 +213,7 @@ export function useBoardFavorites() {
     /** 편집의 × — 조용히 뺀다(토스트는 ☆ 만) */
     async function remove(slug: string): Promise<void> {
         const current = items.value ?? [];
-        await save(current.filter((item) => item.slug !== slug));
+        await save(current.filter((item) => !isBoardItem(item, slug)));
     }
 
     /**
@@ -217,11 +222,12 @@ export function useBoardFavorites() {
      */
     async function reorder(slugs: readonly string[]): Promise<void> {
         const current = items.value ?? [];
-        const bySlug = new Map(current.map((item) => [item.slug, item]));
+        // 메뉴 링크 항목(`kind: 'LINK'`)은 아직 화면이 다루지 않아 뒤에 그대로 둔다(타입 맞춤만 — 링크 항목 편집은 화면 작업 몫)
+        const bySlug = new Map(current.flatMap((item) => (item.kind === 'BOARD' ? [[item.slug, item] as const] : [])));
         const shown = slugs.flatMap((slug) => bySlug.get(slug) ?? []);
-        const hidden = current.filter((item) => !slugs.includes(item.slug));
+        const hidden = current.filter((item) => item.kind !== 'BOARD' || !slugs.includes(item.slug));
         const next = [...shown, ...hidden];
-        if (next.every((item, index) => item.slug === current[index]?.slug)) return;
+        if (next.every((item, index) => item === current[index])) return;
         await save(next);
     }
 

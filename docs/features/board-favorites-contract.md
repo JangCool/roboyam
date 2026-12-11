@@ -50,3 +50,30 @@
 ## 미확정
 - 회원당 즐겨찾기 개수 한도(서버는 20으로 구현).
 - 데스크톱 즐겨찾기 편집 진입 위치(가정: 줄 오른쪽 끝 작은 단추).
+
+## 메뉴 링크 항목 즐겨찾기 — 2026-12-12
+**의도**: 게시판뿐 아니라 메뉴의 링크 항목(예: 불장연구소 그룹 안 「공시 소식」 `/stock/disclosures`)도 ☆ 로 담는다. **한도 20개와 차례는 게시판과 링크 항목을 하나로 묶어 센다**(사용자 결정 2026-12-12). 모바일 그룹 바·PC 즐겨찾기 줄·편집 목록이 링크 항목도 함께 다룬다(화면은 후속 작업).
+
+- **담을 수 있는 링크 항목** = 그 회원 기준 공개 메뉴 `main` 에 보이는 **항목(ITEM) 중 연결 유형 `PATH`(사이트 안 주소)** 만, 모든 그룹·깊이(서버 `BoardFavoriteRules.LINK_TYPES`·`visibleLinks`). 보는 사람 판정(audience·minGrade·숨김·판매 꺼짐)은 공개 `GET /api/menu` 와 같다.
+  - 뺀 것: 그룹(폴더 — 연결이 있어도 「묶음」이라), 외부 링크 `URL`(사이트 밖), 앱 화면 `BUILTIN`(홈·검색·마이페이지처럼 머리·하단 탭에 늘 있는 화면). 가젯 페이지 `GADGET_PAGE` 항목도 지금은 뺐다 — 넣으려면 `LINK_TYPES` 에 한 줄(미확정).
+- **열쇠 = 메뉴 노드 ID**(`menu_nodes.id`). 관리자 메뉴 저장(`MenuTreeStore#replace`)은 그룹의 노드를 모두 지우고 다시 넣지만 **기존 노드는 같은 ID 를 유지**한다(같은 그룹 안에서 다른 폴더로 옮겨도). 그래서 이름·주소·아이콘을 고쳐도 즐겨찾기가 따라가고, 항목을 지우면 조회에서 자연히 빠진다.
+  - 주소(path) 글자로 기억하는 방식은 뺐다: 운영자가 주소를 고치면 끊기고, `PATH` 는 같은 주소를 여러 항목에 둘 수 있어 어느 항목인지 모르며, 어차피 이름·아이콘은 메뉴 항목에서 가져와야 한다.
+  - **FK 는 걸지 않는다**: 메뉴 저장이 노드를 지웠다 다시 넣으므로 `ON DELETE CASCADE` 면 메뉴를 저장할 때마다 링크 즐겨찾기가 모두 지워지고, 일반 FK 면 메뉴 저장이 막힌다. 대신 조회 때 걸러 내고(지워진·안 보이는 항목은 응답에서 빠짐), 다음 저장(PUT 전체 교체) 때 줄이 정리된다. 노드 ID 는 Snowflake 라 다시 쓰이지 않는다.
+- 게시판 즐겨찾기는 그대로 게시판 기준(메뉴에서 빠져도 줄은 남고 다시 보이면 돌아온다 — 기존 동작). 기본 목록(가입·첫 조회 지연 채우기)·비회원 기본 줄 규칙도 그대로(게시판만).
+- **표**(shared **V327**, `board_favorites` 넓힘 — 한 표 한 `sort_order` 라 묶음 차례·한도가 쉽다): `board_id` NULL 허용 + `menu_node_id bigint`(FK 없음) + `ck_board_favorites_target`(둘 중 하나만) + 부분 유일 `ux_board_favorites_user_menu_node (user_id, menu_node_id) WHERE menu_node_id IS NOT NULL`. 기존 `(user_id, board_id)` 유일은 NULL 끼리 부딪히지 않아 그대로. 기존 줄 보존.
+  - 번호: 다른 세션이 shared V326(이모티콘 팩)·V328(뉴스 핵심 포인트)을 쓴다 — 병합 직전 다시 확인.
+  - 롤링 배포: 예전 서버는 링크 줄의 `board_id` 가 NULL 이라 응답에서 빼고, 예전 서버로 PUT 하면 링크 줄이 사라진다(배포가 겹치는 몇 분, 링크를 담은 사람이 아직 없는 때라 받아들임).
+
+### API (바뀐 점)
+- `GET`·`PUT /api/me/board-favorites` 응답 `items` 의 항목에 **`kind`** 가 붙는다. 게시판은 예전 칸 그대로:
+  ```json
+  { "items": [
+    { "kind": "LINK", "menuNodeId": "7800000000000102", "label": "공시 소식", "nameEn": null, "path": "/stock/disclosures",
+      "matchPrefix": false, "newTab": false, "icon": null, "dotColor": null },
+    { "kind": "BOARD", "boardId": "108521834202271744", "slug": "free" }
+  ] }
+  ```
+  링크 항목의 표시 값은 그 사람이 보는 공개 메뉴 항목과 같다 — 화면은 `menuNodeId` 로 메뉴 항목(`MenuItemNode.id`)을 찾아 그리고, 이 값은 대신 쓸 값이다.
+- `PUT` 요청은 **`{ items: [{ kind: 'BOARD', boardId } | { kind: 'LINK', menuNodeId }] }`**(응답 항목을 그대로 보내도 된다). 400 `VALIDATION` **`fields.items`** — `boardFavorite.items.required|max|duplicate|unavailable`(20개 초과는 게시판 + 링크 합쳐서, 잘못된 `kind`·ID 와 안 보이는 게시판·링크 항목은 `unavailable`).
+  - 예전 모양 `{ boardIds: [...] }` 도 받는다(배포가 겹치는 동안 예전 화면 — 게시판만, 오류는 `fields.boardIds` 그대로). 둘 다 오면 `items` 만 본다.
+- user-web: `BoardFavoriteItem` = `BoardFavoriteBoardItem | BoardFavoriteLinkItem`, `useBoardFavoriteApi().replace(items)` 가 항목 배열을 받아 `{ items }` 로 보낸다(`boardFavoriteKey`). `useBoardFavorites` 는 타입만 맞췄다 — 링크 항목은 줄·☆·편집에 아직 안 보이고 저장할 때 차례 뒤에 그대로 보존된다(화면 작업 몫).
