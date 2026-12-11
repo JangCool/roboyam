@@ -104,6 +104,21 @@ function withAlpha(rgb: string, alpha: number): string {
     return m ? `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${alpha})` : rgb;
 }
 
+/** y축 눈금 칸 수(글자는 하나 더 — 5개) */
+const Y_SPLITS = 4;
+
+/** `from`~`to` 를 덮는 깔끔한 간격(1·1.5·2·2.5·3·4·5·6·8 × 10ⁿ)의 Y_SPLITS 칸 범위 — 눈금 글자가 늘 Y_SPLITS + 1 개 */
+function yTicks(from: number, to: number): { min: number; max: number; step: number } {
+    const span = to > from ? to - from : Math.abs(to) * 0.01 || 1;
+    const exp = Math.pow(10, Math.floor(Math.log10(span / Y_SPLITS)));
+    for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100]) {
+        const step = m * exp;
+        const min = Math.floor(from / step) * step;
+        if (min + step * Y_SPLITS >= to - step * 1e-9) return { min, max: min + step * Y_SPLITS, step };
+    }
+    return { min: from, max: to, step: span / Y_SPLITS };
+}
+
 function escapeHtml(s: string): string {
     return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 }
@@ -130,6 +145,7 @@ function option(): ChartOption {
     const lo = all.length ? Math.min(...all) : 0;
     const hi = all.length ? Math.max(...all) : 1;
     const pad = Math.max((hi - lo) * 0.08, Math.abs(hi) * 0.001);
+    const y = yTicks(lo - pad, hi + pad);
     const widest = all.reduce((w, v) => Math.max(w, f.value(v).length), 4);
 
     return {
@@ -165,9 +181,10 @@ function option(): ChartOption {
         yAxis: {
             type: 'value',
             position: 'right',
-            min: lo - pad,
-            max: hi + pad,
-            splitNumber: 4,
+            // 눈금 글자 5개(사용자 2026-12-11 「y축 숫자 5개만」) — 깔끔한 간격 4칸으로 범위를 맞춘다(splitNumber 는 어림이라 6개가 나왔다)
+            min: y.min,
+            max: y.max,
+            interval: y.step,
             axisLabel: { ...axisText, formatter: (v: number) => f.value(v) },
             splitLine: { lineStyle: { color: line, type: [2, 3] } },
         },
