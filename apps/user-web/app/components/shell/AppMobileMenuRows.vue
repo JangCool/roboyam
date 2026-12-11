@@ -79,7 +79,7 @@
         class="flex items-start border-b border-surface bg-surface-0 pl-1.5 pr-1.5 text-sm [--scroll-fade-bg:var(--p-surface-0)] dark:bg-surface-900 dark:[--scroll-fade-bg:var(--p-surface-900)]"
         data-testid="mobile-board-grid"
     >
-        <section :id="gridId" :aria-label="gridOpen ? t('menu.gridLabel') : barLabel" class="min-w-0 flex-1 py-1">
+        <section :id="gridId" :aria-label="gridOpen ? t('menu.gridLabel') : barLabel" class="min-w-0 flex-1 py-0.5">
             <!-- 접힘 — 한 줄 바. 글자 단추는 줄어들지 않는다(shrink-0 — 좁은 줄에서 폭 0 으로 찌그러지지 않게). 오른쪽 › 는 빼고(펼치기 단추가 대신) 단추 앞에는 흐림만(`scroll-row-fade`) -->
             <AppScrollRow
                 v-if="!gridOpen"
@@ -87,7 +87,7 @@
                 mode="ARROWS"
                 touch
                 :end-arrow="false"
-                scroller-class="flex whitespace-nowrap py-0.5"
+                scroller-class="flex whitespace-nowrap"
                 data-testid="mobile-board-bar"
                 :data-source="favCells.length ? 'favorites-first' : 'all'"
             >
@@ -97,7 +97,7 @@
                     :node="row.node"
                     :data-active="row.active ? 'true' : undefined"
                     :aria-current="row.active ? 'page' : undefined"
-                    class="flex shrink-0 items-center gap-[3px] rounded px-2 py-2 text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                    class="flex shrink-0 items-center gap-[3px] rounded px-2 py-1.5 text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                     :class="row.active ? 'font-semibold text-color' : 'text-muted-color'"
                 >
                     <TablerIcon v-if="row.icon" :name="row.icon" class="inline-block size-3 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
@@ -108,12 +108,12 @@
             <!-- 펼침 — 그 그룹 게시판 전부 3열(메뉴 차례). 칸 사이 세로 구분선 — ☆ 가 다음 칸 이름에 붙어 한 칸처럼 보이지 않게(사용자 2026-12-01), 줄 끝 칸(3n)은 선 없음.
                  긴 이름은 말줄임(시안 2026-12-12). ☆ 는 누르는 칸(폭 24px)은 그대로, 아이콘만 이 자리에서 한 단계 작게(0.8125 → 0.75rem — 다른 화면의 ☆ 는 그대로) -->
             <ul v-else class="m-0 grid list-none grid-cols-3 p-0" data-testid="mobile-board-grid-all">
-                <li v-for="row in gridCells" :key="row.key" class="my-0.5 flex min-w-0 items-center border-r border-hairline pl-1.5 [&:nth-child(3n)]:border-r-0">
+                <li v-for="row in gridCells" :key="row.key" class="flex min-w-0 items-center border-r border-hairline pl-1.5 [&:nth-child(3n)]:border-r-0">
                     <AppMenuLink
                         :node="row.node"
                         :data-active="row.active ? 'true' : undefined"
                         :aria-current="row.active ? 'page' : undefined"
-                        class="flex min-w-0 flex-1 items-center gap-[3px] overflow-hidden rounded py-2 text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                        class="flex min-w-0 flex-1 items-center gap-[3px] overflow-hidden rounded py-1.5 text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                         :class="row.active ? 'font-semibold text-color' : 'text-muted-color'"
                     >
                         <TablerIcon v-if="row.icon" :name="row.icon" class="inline-block size-3 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
@@ -132,8 +132,8 @@
             </ul>
         </section>
         <!-- 펼치기 단추(A안) — 첫 줄 오른쪽 끝 같은 자리에 고정(접힘·펼침 모두). 칸 높이(위 여백 4 + 칸 2 + 글자 칸 약 35 + 2 + 4)에 맞춘 상자 안 세로 가운데, 왼쪽 구분선 없음 -->
-        <!-- 펼쳤을 때는 마지막 열 ☆ 와 단추 사이가 떠 보여(사용자 2026-12-12 「약간 더 붙이고」) 왼쪽 여백을 없애고 4px 당긴다 — 접힘은 흐림 자리 때문에 그대로 -->
-        <div class="flex h-[2.875rem] shrink-0 items-center" :class="gridOpen ? '-ml-1' : 'pl-1'">
+        <!-- 펼치기 단추 상자 — 높이는 바 첫 줄(위 여백 2 + 칸 약 31.5 + 2)에 맞춘 2.25rem, 세로 가운데. 펼쳤을 때는 왼쪽 여백 없음(4px 당겼더니 너무 붙어 0 으로 — 사용자 2026-12-12 「살짝 벌려」), 접힘은 흐림 자리 때문에 4px. 바 높이는 위 메뉴 줄보다 낮게(「그룹 메뉴 바보단 좁아도」 — 칸 위아래 6px) -->
+        <div class="flex h-[2.25rem] shrink-0 items-center" :class="gridOpen ? '' : 'pl-1'">
             <button
                 type="button"
                 class="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-hairline bg-card text-muted-color hover:text-color focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
