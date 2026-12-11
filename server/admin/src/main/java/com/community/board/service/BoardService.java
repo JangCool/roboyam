@@ -303,7 +303,8 @@ public class BoardService {
                 | diff(before, after, "prefixStyle", board.getPrefixStyle(), in.prefixStyle)
                 | diff(before, after, "detailList", board.getDetailList(), in.detailList)
                 | diff(before, after, "adultOnly", board.isAdultOnly(), in.adultOnly)
-                | diff(before, after, "listEmoji", board.getListEmoji(), in.listEmoji);
+                | diff(before, after, "listEmoji", board.getListEmoji(), in.listEmoji)
+                | diff(before, after, "newsCopyLink", board.isNewsCopyLink(), in.newsCopyLink);
         boolean settingsChanged = diff(before, after, "writeLock", board.getWriteLock(), in.writeLock)
                 | diff(before, after, "introText", board.getIntroText(), in.introText)
                 | diff(before, after, "writeGuideText", board.getWriteGuideText(), in.writeGuideText)
@@ -477,6 +478,7 @@ public class BoardService {
         board.changeBasic(in.name, in.nameEn, in.description, in.layout, in.viewToggle, in.color, in.allowAdult, in.investmentNotice);
         board.changeGuides(in.writeLock, in.introText, in.writeGuideText);
         board.changeWriteGuideInBody(in.writeGuideInBody);
+        board.changeNewsCopyLink(in.newsCopyLink);
         if (!board.getWriteTemplates().equals(in.templates)) {
             board.changeWriteTemplates(in.templates); // 호환 칸 write_template 도 맨 앞 본문으로
         }
@@ -670,6 +672,8 @@ public class BoardService {
         boolean adultOnly;
         /** 목록 이모지(V257) — 요청에 없으면 지금 값, 앞뒤 공백을 뗀 값, 빈 글자면 null(게시판 이름 첫 글자) */
         String listEmoji;
+        /** 뉴스형 목록 카드의 링크 복사(V323) — 요청에 없으면 지금 값 */
+        boolean newsCopyLink;
 
         /** 카드형은 보기 전환이 늘 꺼진다 */
         boolean viewToggleEffective() {
@@ -698,6 +702,7 @@ public class BoardService {
         in.detailList = request.detailList() == null ? board.getDetailList() : request.detailList().strip().toUpperCase(Locale.ROOT);
         in.adultOnly = request.adultOnly() == null ? board.isAdultOnly() : request.adultOnly();
         in.listEmoji = request.listEmoji() == null ? board.getListEmoji() : BoardRules.stripToNull(request.listEmoji());
+        in.newsCopyLink = request.newsCopyLink() == null ? board.isNewsCopyLink() : request.newsCopyLink();
         in.writeLock = request.writeLock() == null || request.writeLock().isBlank() ? null : request.writeLock();
         in.introText = BoardRules.normalizeText(request.introText());
         in.writeGuideText = BoardRules.normalizeText(request.writeGuideText());

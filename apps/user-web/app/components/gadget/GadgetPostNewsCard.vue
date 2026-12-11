@@ -3,7 +3,7 @@
         모바일 뉴스형 카드 한 장(가젯 유형 `cardStyle` — 한 열에서만, 시안 B안 2026-12-10, `UtilGadgetNewsCard`). 글 목록·하이라이트(아추!)·갤러리(영상·짤)가 같은 카드를 쓴다.
         뉴스 게시판 카드(`BoardPostNews`)와 같은 짜임에서 「원문 보기」를 뺐다:
           [게시판 칩 · 말머리(색 글자)] …… 날짜(오른쪽 끝) → 굵은 제목(두 줄까지, 글 링크) + 오른쪽 위 작은 사진 → 본문 한 줄(말줄임) →
-          구분선 → 내용 보기(글 본문 전체 화면) · 링크 복사 …… 추천(누르면 바로 추천·다시 누르면 되돌림) · 댓글(아이콘 + 수, 누르면 카드 아래로 댓글 펼침 + 새 댓글 칸 — 뉴스 게시판과 같다. 댓글 수를 모르는 칸(갤러리)은 단추 없음).
+          구분선 → 내용 보기(글 본문 전체 화면 — 링크 복사는 뺐다, 사용자 2026-12-11 「홈·라운지 가젯에 링크 복사 있으면 빼」) …… 추천(누르면 바로 추천·다시 누르면 되돌림) · 댓글(아이콘 + 수, 누르면 카드 아래로 댓글 펼침 + 새 댓글 칸 — 뉴스 게시판과 같다. 댓글 수를 모르는 칸(갤러리)은 단추 없음).
         사진을 누르면 사진 전체 화면(사진이 없으면 사진 없는 칸을 크게 — 글로 가지 않는다), 제목을 누르면 글 상세로 간다(사용자 2026-12-11).
         사진은 오른쪽 위에 떠 있고(float) 본문 줄이 그것을 비켜 흐른다 — 제목이 두 줄이면 본문 줄은 사진 밑이라 폭 전체, 한 줄이면 사진 옆에서 말줄임.
         그래서 본문 줄은 새 서식 문맥을 만들지 않는 `overflow-clip` 으로 자른다(`truncate` 의 overflow hidden 은 사진 옆에 갇힌다).
@@ -72,9 +72,8 @@
                     <p v-if="line" class="m-0 mt-1 overflow-clip text-ellipsis whitespace-nowrap text-[0.8125rem] leading-[1.4] text-muted-color" data-testid="home-post-news-excerpt">{{ line }}</p>
                 </div>
                 <div class="mt-2.5 flex min-w-0 items-center gap-1 border-t border-surface py-1">
-                    <!-- 내용 보기(글 본문 전체 화면) · 링크 복사 …… 추천(누르면 바로 추천, 다시 누르면 되돌림 — 수가 바로 바뀐다) · 댓글 -->
+                    <!-- 내용 보기(글 본문 전체 화면) …… 추천(누르면 바로 추천, 다시 누르면 되돌림 — 수가 바로 바뀐다) · 댓글 -->
                     <Button :label="t('home.newsViewContent')" icon="pi pi-file" size="small" severity="secondary" text class="-ml-2.5 shrink-0" aria-haspopup="dialog" data-testid="home-post-news-view" @click="viewOpen = true" />
-                    <Button :label="t('board.newsCopyLink')" icon="pi pi-link" size="small" severity="secondary" text class="shrink-0" data-testid="home-post-news-copy" @click="copyLink" />
                     <Button
                         type="button"
                         :icon="liked ? 'pi pi-thumbs-up-fill' : 'pi pi-thumbs-up'"
@@ -157,7 +156,6 @@ const { display } = useBoardDisplay();
 const { localizedName } = useLocalizedName();
 const overrides = useBlockOverrides();
 const toast = useAppToast();
-const { copy } = useCopyText();
 const { user } = useAuth();
 const { prompt } = useLoginPrompt();
 const postApi = usePostApi();
@@ -257,12 +255,6 @@ const line = computed(() => props.item.excerpt ?? null);
 const open = ref(false);
 const count = ref<number | null>(null);
 const commentCount = computed(() => (props.item.commentCount === null ? null : (count.value ?? props.item.commentCount)));
-
-/** 이 글 주소 복사(공유용 — 뉴스 게시판 카드와 같다) */
-async function copyLink(): Promise<void> {
-    if (await copy(`${window.location.origin}/posts/${props.item.id}`)) toast.success(t('post.linkCopied'));
-    else toast.error(t('post.linkCopyFailed'));
-}
 
 /** 접는 까닭 — 서버의 `blocked` 에 이 기기에서 방금 바꾼 차단을 겹친다 */
 const foldReason = computed(() => overrides.blockedOf(props.item.authorId, props.item.blocked));

@@ -31,13 +31,27 @@ import java.util.List;
  * @param suggestedTags    추천 태그(V297, 정책 묶음 {@code board.settings}). null 이면 바꾸지 않는다, 글 태그 규칙으로 정리(앞 # 떼기·공백 하나로)하고 띄어쓰기·대소문자만 다르면 처음 것 하나.
  *                         모양이 틀리면 400 {@code fields.suggestedTags}({@code post.tags.invalid}), 10개 초과 {@code post.tags.tooMany}, 금지어 {@code board.suggestedTags.blocked}
  * @param writeGuideInBody 글쓰기 안내문을 본문 빈 자리 안내 글자로(V318, 안내문 묶음 {@code board.settings}). null 이면 바꾸지 않는다
+ * @param newsCopyLink     뉴스형 목록 카드에 「링크 복사」 단추 보이기(V323 — news-board-contract, 기본 정보 묶음 {@code board.manage}). null 이면 바꾸지 않는다
  */
 public record BoardSaveRequest(String name, String nameEn, String description, String layout, Boolean viewToggle, String color, Boolean allowAdult,
                                Boolean investmentNotice, String writeLock, String introText, String writeGuideText, String writeTemplate, BoardPolicyValues policy,
                                List<BoardCommonPrefixSaveRequest> commonPrefixes, List<BoardPrefixSaveRequest> prefixes,
                                List<String> gadgetExclusions, Boolean adsHidden, String secretMode, Boolean statusEnabled, String chipPosition,
                                String authorMode, String prefixStyle, String detailList, Boolean adultOnly, String listEmoji,
-                               List<BoardWriteTemplateSaveRequest> writeTemplates, List<String> suggestedTags, Boolean writeGuideInBody) {
+                               List<BoardWriteTemplateSaveRequest> writeTemplates, List<String> suggestedTags, Boolean writeGuideInBody,
+                               Boolean newsCopyLink) {
+
+    /** 뉴스 링크 복사 칸 없이(그대로) */
+    public BoardSaveRequest(String name, String nameEn, String description, String layout, Boolean viewToggle, String color, Boolean allowAdult,
+                            Boolean investmentNotice, String writeLock, String introText, String writeGuideText, String writeTemplate, BoardPolicyValues policy,
+                            List<BoardCommonPrefixSaveRequest> commonPrefixes, List<BoardPrefixSaveRequest> prefixes,
+                            List<String> gadgetExclusions, Boolean adsHidden, String secretMode, Boolean statusEnabled, String chipPosition,
+                            String authorMode, String prefixStyle, String detailList, Boolean adultOnly, String listEmoji,
+                            List<BoardWriteTemplateSaveRequest> writeTemplates, List<String> suggestedTags, Boolean writeGuideInBody) {
+        this(name, nameEn, description, layout, viewToggle, color, allowAdult, investmentNotice, writeLock, introText, writeGuideText, writeTemplate, policy,
+                commonPrefixes, prefixes, gadgetExclusions, adsHidden, secretMode, statusEnabled, chipPosition, authorMode, prefixStyle, detailList, adultOnly, listEmoji,
+                writeTemplates, suggestedTags, writeGuideInBody, null);
+    }
 
     /** 글쓰기 안내문 자리 칸 없이(그대로) */
     public BoardSaveRequest(String name, String nameEn, String description, String layout, Boolean viewToggle, String color, Boolean allowAdult,
@@ -48,7 +62,7 @@ public record BoardSaveRequest(String name, String nameEn, String description, S
                             List<BoardWriteTemplateSaveRequest> writeTemplates, List<String> suggestedTags) {
         this(name, nameEn, description, layout, viewToggle, color, allowAdult, investmentNotice, writeLock, introText, writeGuideText, writeTemplate, policy,
                 commonPrefixes, prefixes, gadgetExclusions, adsHidden, secretMode, statusEnabled, chipPosition, authorMode, prefixStyle, detailList, adultOnly, listEmoji,
-                writeTemplates, suggestedTags, null);
+                writeTemplates, suggestedTags, null, null);
     }
 
     /** 글 양식 목록 · 추천 태그 칸 없이(그대로) */

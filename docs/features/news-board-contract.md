@@ -12,7 +12,7 @@
 - 윗줄: 칩(말머리·상태·19 — `PostRowChips`) · 출처 칩(출처 이름, 없으면 원문 주소의 도메인) · 날짜(사이트 날짜 표시 방식 `dateDisplay`).
 - 굵은 제목(글 상세 링크 — 새 글·비밀글 표시는 다른 목록과 같은 `PostRowTitle`, 댓글 수는 아래 댓글 단추가 보여 주므로 제목 옆에는 없다).
 - 한 줄 요약(말줄임, 마우스를 올리면 전체).
-- 구분선 아래 [**원문 보기**(PrimeVue `Button` 기본 = 주 색상, 새 창, `rel="nofollow noopener noreferrer"`) · 링크 복사(이 글 주소, 토스트)] …… 태그(앞 4개, 글자만 — 휴대폰 폭(sm 미만)에서는 숨김) · **댓글 단추**(맨 오른쪽, 말풍선 아이콘 + 댓글 수).
+- 구분선 아래 [**원문 보기**(PrimeVue `Button` 기본 = 주 색상, 새 창, `rel="nofollow noopener noreferrer"`) · 링크 복사(이 글 주소, 토스트 — 게시판 설정 `newsCopyLink` 를 켰을 때만, 기본 끔)] …… 태그(앞 4개, 글자만 — 휴대폰 폭(sm 미만)에서는 숨김) · **댓글 단추**(맨 오른쪽, 말풍선 아이콘 + 댓글 수).
 - 댓글 단추를 누르면 카드 아래로 그 글의 댓글을 펼친다(`BoardNewsComments` — 처음 펼칠 때 `GET /api/posts/{id}/comments` 한 번, 정렬은 보기 설정의 댓글 정렬, 여러 글 동시에 펼침 가능, 다시 누르면 접힘). 댓글 줄은 글 상세와 같은 `CommentItem`: 추천·비추천·**답글·고치기·지우기**는 그 자리에서(사용자 2026-12-09 — 비회원 댓글은 비밀번호 대화상자, 지우기는 확인 대화상자), 신고·공개 전 댓글 보기·고정 요청·제재는 글 상세의 그 댓글(`#comment-{id}`)로 옮겨 간다. 맨 아래 **새 댓글 입력**은 글 상세와 같은 `CommentForm`으로 목록에서 바로 쓴다(사용자 2026-12-09 「본문 화면으로 넘어가지 말고」) — 쓰기 제한 안내·AI 글 경고·익명 안내·막힌 까닭(로그인 단추)도 글 상세와 같고, 등록하면 댓글을 다시 읽어 단추 수를 맞춘다. 게시판 정보(판정 `viewer`)는 `useBoardListView` 의 `listExtra.board` 로 받는다. 모바일도 같은 동작.
 - 원문 주소가 없는 글(회원 글 등)은 「원문 보기」 자리에 「글 보기」(글 상세).
 - 고정 공지·전체 공지는 위에 한 줄씩(다른 모양과 같다). 숨긴 글·차단 글은 다른 모양과 같은 자리 표시. 한 줄 광고는 카드 사이 한 줄.
@@ -31,6 +31,8 @@
 
 ## 저장·설치
 - shared V316: `ck_boards_layout` 에 `NEWS` 추가, `slug = news` 이고 아직 `LIST` 인 게시판을 `NEWS` 로.
+- shared V323: `boards.news_copy_link`(기본 false) — 관리자 게시판 설정 「기본 정보 → 목록 모양」이 뉴스형일 때 토글(권한 `board.manage`). 공개 `BoardDetail.newsCopyLink`.
+- 홈·라운지 가젯의 카드형 글 카드(`GadgetPostNewsCard`)에는 링크 복사를 두지 않는다(사용자 2026-12-11).
 - 설치 프리셋 `irobit.structure.json` 의 뉴스 게시판 `layout: NEWS`, `view_toggle: false`.
 - 허용 값의 원천: 서버 `BoardFields.LAYOUTS`(+ `LAYOUT_NEWS`).
 

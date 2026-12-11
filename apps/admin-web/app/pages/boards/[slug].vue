@@ -98,6 +98,14 @@
                                 <label :for="`${idBase}-view`" class="text-sm">{{ t('board.field.viewToggle') }}</label>
                             </div>
                             <p class="m-0 text-xs leading-relaxed" :class="serverFields.viewToggle ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ serverFields.viewToggle || t(form.layout === 'CARD' ? 'board.viewToggleCard' : form.layout === 'NEWS' ? 'board.viewToggleNews' : 'board.viewToggleHelp') }}</p>
+                            <!-- 뉴스형 목록 카드의 「링크 복사」 단추(`newsCopyLink`, V323 — 기본 끔). 뉴스형일 때만 보인다 -->
+                            <template v-if="form.layout === 'NEWS'">
+                                <div class="mt-2 flex items-center gap-2">
+                                    <ToggleSwitch v-model="form.newsCopyLink" :input-id="`${idBase}-news-copy`" :disabled="!canManage || saving" data-testid="board-news-copy-link" />
+                                    <label :for="`${idBase}-news-copy`" class="text-sm">{{ t('board.field.newsCopyLink') }}</label>
+                                </div>
+                                <p class="m-0 text-xs leading-relaxed text-muted-color">{{ t('board.fieldHelp.newsCopyLink') }}</p>
+                            </template>
                         </div>
 
                         <!-- 종류(읽기 전용) · 19금 · 투자 고지 -->
