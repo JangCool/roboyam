@@ -62,6 +62,8 @@ export interface GadgetPage {
     folderBoards: GadgetPageBoard[];
     /** 머리에 글쓰기 단추를 두는가 — 누르면 글쓰기(기준 폴더의 첫 게시판을 골라 둔 채) */
     writeButton: boolean;
+    /** PC 에서도 모바일 모양 — 가운데 좁은 한 열 · 모바일 노출·순서 · 카드(사용자 2026-12-11) */
+    mobileLook: boolean;
     /** 이 페이지를 「누르면 가는 곳」으로 쓰는 메뉴 노드 수(서버가 센다 — 지울 때 안내) */
     menuLinks: number;
     updatedAt: string;
@@ -81,6 +83,7 @@ export interface GadgetPageCreateRequest {
     description: string;
     folderId: string | null;
     writeButton: boolean;
+    mobileLook: boolean;
 }
 
 /** `PUT /api/admin/gadget-pages/{id}` 본문 — 칸 전부. 기준 폴더를 바꿔도 이미 저장한 배치는 그대로다(「폴더 게시판 전체」 가젯만 새 폴더를 따른다) */

@@ -232,7 +232,7 @@ public class GadgetService {
         Ctx ctx = new Ctx(snapshot, Instant.now(), viewerId, adultOpen(snapshot, viewerId), activeFolder.isEmpty() ? null : activeFolder, null, true, place,
                 highlightTaken(page.specs(), place));
         String writeBoard = activeFolder.isEmpty() ? null : activeFolder.iterator().next();
-        GadgetPageResponse.Page head = new GadgetPageResponse.Page(page.pageKey(), page.name(), page.nameEn(), page.description(), page.writeButton(), writeBoard);
+        GadgetPageResponse.Page head = new GadgetPageResponse.Page(page.pageKey(), page.name(), page.nameEn(), page.description(), page.writeButton(), writeBoard, page.mobileLook());
         return new GadgetPageResponse(head, theme, page.layout(), page.specs().stream().map(spec -> view(spec, ctx)).toList());
     }
 
@@ -254,7 +254,7 @@ public class GadgetService {
             specs = gadgets.findByPageIdAndThemeOrderByIdAsc(page.getId(), theme).stream().map(GadgetEntity::toSpec).toList();
         }
         List<String> folderSlugs = List.copyOf(folders.of(page.getFolderId()).map(GadgetPageFolders.Folder::activeSlugs).orElse(List.of()));
-        return new PageLayout(page.getPageKey(), page.getName(), page.getNameEn(), page.getDescription(), page.isWriteButton(), layout, specs, folderSlugs);
+        return new PageLayout(page.getPageKey(), page.getName(), page.getNameEn(), page.getDescription(), page.isWriteButton(), page.isMobileLook(), layout, specs, folderSlugs);
     }
 
     /**
@@ -842,7 +842,7 @@ public class GadgetService {
     }
 
     /** 캐시에 담는 가젯 페이지 — 머리 · 배치 · 기준 폴더 게시판(켜짐 판정은 요청마다 게시판 사본으로) */
-    private record PageLayout(String pageKey, String name, String nameEn, String description, boolean writeButton, HomeGridLayout layout,
+    private record PageLayout(String pageKey, String name, String nameEn, String description, boolean writeButton, boolean mobileLook, HomeGridLayout layout,
                               List<GadgetSpec> specs, List<String> folderSlugs) {
     }
 

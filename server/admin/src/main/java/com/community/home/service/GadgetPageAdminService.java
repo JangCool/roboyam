@@ -147,6 +147,7 @@ public class GadgetPageAdminService {
             diff("description", before.description(), next.description(), was, now);
             diff("folderId", before.folderId(), next.folderId(), was, now);
             diff("writeButton", before.writeButton(), next.writeButton(), was, now);
+            diff("mobileLook", before.mobileLook(), next.mobileLook(), was, now);
             audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.GADGET_PAGE_UPDATE, AuditResult.SUCCESS)
                     .target("GADGET_PAGE", Long.toString(id)).with("before", was).with("after", now));
             notices.siteSettingsChanged(actor, "gadgetPage");
@@ -269,7 +270,8 @@ public class GadgetPageAdminService {
             throw new ValidationException(fields);
         }
         boolean writeButton = request.writeButton() == null || request.writeButton();
-        return new GadgetPageEntity.Fields(key, name, nameEn.isEmpty() ? null : nameEn, description, folderId, writeButton);
+        boolean mobileLook = Boolean.TRUE.equals(request.mobileLook());
+        return new GadgetPageEntity.Fields(key, name, nameEn.isEmpty() ? null : nameEn, description, folderId, writeButton, mobileLook);
     }
 
     private GadgetPageView view(GadgetPageEntity page, Map<Long, GadgetPageFolders.Folder> all) {
@@ -277,7 +279,7 @@ public class GadgetPageAdminService {
         List<GadgetPageView.Board> boards = folder == null ? List.of()
                 : boards(folder);
         return new GadgetPageView(Long.toString(page.getId()), page.getPageKey(), page.getName(), page.getNameEn(), page.getDescription(),
-                page.getFolderId() == null ? null : page.getFolderId().toString(), folder == null ? null : folder.name(), boards, page.isWriteButton(),
+                page.getFolderId() == null ? null : page.getFolderId().toString(), folder == null ? null : folder.name(), boards, page.isWriteButton(), page.isMobileLook(),
                 nodeQueries.countLinking(GadgetPageMenuTargetResolver.TYPE, page.getId()), page.getUpdatedAt(), operatorName(page.getUpdatedBy()),
                 page.getSystemPage());
     }

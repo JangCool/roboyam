@@ -67,7 +67,7 @@ class HighlightPlaceAdminTest extends CommerceAdminTestBase {
         pageId = ids.nextId();
         pageKey = "hp-" + Long.toString(pageId, 36);
         new TransactionTemplate(transactions).executeWithoutResult(s -> pages.persist(
-                GadgetPageEntity.create(pageId, new GadgetPageEntity.Fields(pageKey, "곳 페이지 " + Long.toString(pageId, 36), "Place page", "", null, false), "{}", rootId, Instant.now())));
+                GadgetPageEntity.create(pageId, new GadgetPageEntity.Fields(pageKey, "곳 페이지 " + Long.toString(pageId, 36), "Place page", "", null, false, false), "{}", rootId, Instant.now())));
         LocaleContextHolder.setLocale(java.util.Locale.KOREAN);
     }
 

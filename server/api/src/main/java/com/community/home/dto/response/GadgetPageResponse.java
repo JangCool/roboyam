@@ -16,7 +16,8 @@ public record GadgetPageResponse(Page page, String theme, HomeGridLayout layout,
      * @param key        영문 주소
      * @param nameEn     영문 이름 — 없으면 null
      * @param writeBoard 글쓰기에서 골라 둘 게시판 slug(기준 폴더의 첫 켜진 게시판) — 없으면 null
+     * @param mobileLook PC 에서도 모바일 모양(가운데 한 열 · 모바일 노출·순서 · 카드)
      */
-    public record Page(String key, String name, String nameEn, String description, boolean writeButton, String writeBoard) {
+    public record Page(String key, String name, String nameEn, String description, boolean writeButton, String writeBoard, boolean mobileLook) {
     }
 }

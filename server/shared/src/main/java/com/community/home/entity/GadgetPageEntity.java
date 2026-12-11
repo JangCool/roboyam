@@ -35,6 +35,8 @@ public class GadgetPageEntity {
     private String description;
     private Long folderId;
     private boolean writeButton;
+    /** PC 에서도 모바일 모양(가운데 한 열 · 모바일 노출·순서 · 카드 — 사용자 2026-12-11) */
+    private boolean mobileLook;
     /** 시스템 페이지({@value #SYSTEM_TIPS}) — 운영자가 만든 페이지는 null. 앱은 만들지도 바꾸지도 않는다(마이그레이션·설치 구조 파일만) */
     private String systemPage;
 
@@ -67,12 +69,13 @@ public class GadgetPageEntity {
         description = fields.description();
         folderId = fields.folderId();
         writeButton = fields.writeButton();
+        mobileLook = fields.mobileLook();
         updatedBy = operatorId;
         updatedAt = now;
     }
 
     public Fields fields() {
-        return new Fields(pageKey, name, nameEn, description, folderId, writeButton);
+        return new Fields(pageKey, name, nameEn, description, folderId, writeButton, mobileLook);
     }
 
     public Long getId() {
@@ -101,6 +104,10 @@ public class GadgetPageEntity {
 
     public boolean isWriteButton() {
         return writeButton;
+    }
+
+    public boolean isMobileLook() {
+        return mobileLook;
     }
 
     /** 시스템 페이지 값({@value #SYSTEM_TIPS}) — 운영자가 만든 페이지는 null */
@@ -146,7 +153,8 @@ public class GadgetPageEntity {
      * @param key      영문 주소
      * @param nameEn   영문 이름 — 없으면 null
      * @param folderId 기준 폴더 — 없으면 null
+     * @param mobileLook PC 에서도 모바일 모양
      */
-    public record Fields(String key, String name, String nameEn, String description, Long folderId, boolean writeButton) {
+    public record Fields(String key, String name, String nameEn, String description, Long folderId, boolean writeButton, boolean mobileLook) {
     }
 }

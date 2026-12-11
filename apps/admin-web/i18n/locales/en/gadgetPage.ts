@@ -34,6 +34,8 @@ export default {
     folderHint: 'A folder of the public menu. The “all boards in this page’s folder” gadget option and the starting layout use its boards. Making the folder open this page is set in Menus.',
     writeButton: 'Show a Write button in the heading',
     writeButtonHelp: 'Opens the editor with the folder’s first board chosen.',
+    mobileLook: 'Use the mobile look on PC too',
+    mobileLookHelp: 'On PC the page shows as one centered column, with the mobile gadgets in mobile order and card style.',
     initialTitle: 'Starting layout',
     initialLead: 'Filled from the folder’s boards. Every theme starts with this layout and can change it separately.',
     initialWidth: '{w}/24 columns',

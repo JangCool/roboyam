@@ -15,8 +15,16 @@
 
         <ErrorState v-else-if="status === 'error'" :title="t('gadgetPage.loadFailed')" :description="errorMessage" retry @retry="load" />
 
-        <!-- 모바일은 본문 위 여백(셸 `main` 의 py-4)을 지워 설명 카드를 메뉴에 붙인다(사용자 2026-12-10 「위의 여백 없애 메뉴랑 붙여」) -->
-        <div v-else class="flex flex-col gap-(--gadget-gap) max-md:-mt-4" :aria-busy="status === 'loading'" data-cache-area="pages.layout">
+        <!-- 모바일은 본문 위 여백(셸 `main` 의 py-4)을 지워 설명 카드를 메뉴에 붙인다(사용자 2026-12-10 「위의 여백 없애 메뉴랑 붙여」).
+             「PC 에서도 모바일 모양」 페이지는 md 이상에서 가운데 좁은 한 열(30rem — 격자가 36rem 미만이면 한 열 `stack`, 사용자 2026-12-11 「PC 에서 AI·로봇 페이지를 모바일하고 동일하게」) -->
+        <div
+            v-else
+            class="flex flex-col gap-(--gadget-gap) max-md:-mt-4"
+            :class="mobileLook ? 'md:mx-auto md:w-full md:max-w-[30rem]' : ''"
+            :aria-busy="status === 'loading'"
+            :data-mobile-look="mobileLook ? 'true' : undefined"
+            data-cache-area="pages.layout"
+        >
             <!-- 제목 머리 — 흰 카드에 이름 + 운영자가 적은 설명(묶음 메뉴 화면 공용 `PageTitleHead` — 팁·강좌·사용기와 같은 글자 크기·여백, 사용자 2026-11-08. 2026-11-05 의 「제목 숨김」을 바꿈).
                  가젯 ⚙ 「페이지 제목 카드에 넣기」를 켠 가젯이 있으면 그 가젯을 격자에서 빼 이 카드 안 굵은 밑줄 아래에 붙인다(팁·강좌·사용기처럼 제목과 첫 내용이 한 카드 — 사용자 2026-11-10).
                  가젯 모양(카드형·기본형)은 템플릿이 정하므로 머리는 템플릿의 `lead` 슬롯으로 넘겨 템플릿 안에서 그린다(불러오는 동안만 밖에서). -->
@@ -62,8 +70,10 @@ const { localizedName } = useLocalizedName();
 const { ensureLoaded: ensureDisplay } = useBoardDisplay();
 void ensureDisplay();
 
-// 이 방문에서 가젯들이 나눠 쓰는 것 — 폭(lg)·지금 시각
-const { wide } = provideGadgetShared();
+/** PC 에서도 모바일 모양(운영자가 페이지에 켠 것 — 받기 전엔 꺼짐). 아래 `raw` 가 정해지면 바뀐다 */
+const mobileLook = ref(false);
+// 이 방문에서 가젯들이 나눠 쓰는 것 — 폭(lg)·지금 시각. 모바일 모양 페이지는 넓은 화면이어도 좁은 화면으로 친다(모바일 노출·순서·카드)
+const { wide } = provideGadgetShared(mobileLook);
 
 const key = computed(() => String(route.params.key ?? ''));
 /** 지금 테마의 홈 템플릿(없으면 기본 테마 것) — 가젯 페이지도 홈과 같은 겉모양 */
@@ -135,12 +145,14 @@ async function load(): Promise<void> {
         const { page, ...rest } = res;
         if (!UtilGadget.sanitize(rest)) throw new Error('bad page response');
         raw.value = { res: rest, head: page, extra };
+        mobileLook.value = page.mobileLook === true;
         status.value = 'ready';
     } catch (e) {
         if (mine !== seq) return;
         if (e instanceof ApiError && e.code === 'ABORTED') return;
         if (e instanceof ApiError && e.status === 404) {
             raw.value = null;
+            mobileLook.value = false;
             status.value = 'missing';
             return;
         }
