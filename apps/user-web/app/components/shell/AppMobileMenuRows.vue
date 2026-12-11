@@ -3,16 +3,21 @@
         모바일 메뉴 + 즐겨찾기 두 줄(운영자 설정 「모바일 상단 메뉴」 `MENU` > 테마 기본 — 아이로빗 기본) — 운영자가 고른 「모바일 탭」 대신 데스크톱 메뉴와 같은 구조로 그린다.
           첫 줄: 최상위 항목(인기글 … — 하단 탭에 있는 홈·최신글·커뮤니티·소모임 등은 뺀다, `useBottomTabs`)은 링크, 사이드 몫 그룹(커뮤니티·소모임 …)은 이름 칸 — 데스크톱 첫 줄과 같다. 구분선(`divider`)도 데스크톱처럼 긋는다.
             로고 옆 항목(운영자 「로고 옆에 두기」 — 아이로빗은 「공지」)은 상단 바의 로고 옆 줄(`AppHeader` › `AppLogoLinks`)에 있으므로 첫 줄에서 뺀다(menu-logo-side-contract).
-            그룹 칸은 「누르면 가는 곳」(`group.path`)이 있으면 그곳으로 가는 링크(간 뒤 그 그룹을 연다), 없으면 그 그룹을 고르는 단추(다시 누르면 닫는다) — 고른 그룹이 아래 격자에 펼쳐진다.
+            그룹 칸은 「누르면 가는 곳」(`group.path`)이 있으면 그곳으로 가는 링크(간 뒤 그 그룹을 연다), 없으면 그 그룹을 고르는 단추(다시 누르면 닫는다) — 고른 그룹이 아래 게시판 영역에 나온다(접힌 채).
           둘째 줄(즐겨찾기 줄)은 모바일에서 뺐다(사용자 2026-12-10) — 아래는 예전 설명. 둘째 줄 = 즐겨찾기 줄(`docs/features/board-favorites-contract.md`): 회원이 담은 게시판(☆, 회원이 정한 차례) — 없으면(비회원·모두 뺀 회원) 기본 즐겨찾기 그룹(사이트 테마 메뉴 설정 `barGroupIds` — 메뉴 위치와 무관, 서버 기본 목록과 같은 규칙)의 게시판. 방금 담은 칸은 맨 앞에서 약 1초 노랗게.
             예전의 「그룹을 누르면 둘째 줄이 그 그룹 칸으로 바뀌기」와 메뉴 설명 줄은 없앴다(게시판 즐겨찾기 계약 「세션 정리 결정」).
-          그 아래 게시판 격자(모바일만): **지금 고른 그룹 하나**(데스크톱 사이드와 같은 `useSideGroupPick` — 누른 그룹, 아니면 지금 화면이 든 그룹·그룹 화면)의 소제목 + 3열 칸(이름·색 점·☆, 사용자 2026-12-01).
-            고른 그룹도 없고 지금 화면이 어느 그룹에도 들지 않으면(홈·인기글·공지 …) 격자와 손잡이 줄을 그리지 않는다 — 즐겨찾기 줄만. 즐겨찾기 없는 회원에게만 격자 위에 안내 「☆ 를 누르면 …」.
-          게시판 영역(그룹 화면에서만 — 2026-12-10): 접힘 = 즐겨찾기 칸만, 펼침 = 그룹 게시판 전부. 접기·펼치기는 영역 아래 선 가운데에 걸친 작은 화살표 단추(손잡이 줄은 없앴다, 늘 접힘으로 시작 — 기억하지 않는다, 그룹 칸을 누르면 펼친다). 즐겨찾기 편집은 떠 있는 「+」 단추(`WriteFloatButton` — 펼치면 글쓰기 · 즐겨찾기 편집)로 옮겼다(사용자 2026-12-01).
-        두 줄(`nav.app-top-tabs`)만 메뉴 붙이기(`data-sticky-menu`)로 창 위에 붙는다 — 격자·손잡이 줄은 그 옆 형제라 본문과 함께 위로 지나간다.
+          그 아래 게시판 영역(모바일만): **지금 고른 그룹 하나**(데스크톱 사이드와 같은 `useSideGroupPick` — 누른 그룹, 아니면 지금 화면이 든 그룹·그룹 화면)의 게시판. 소제목은 두지 않는다(첫 줄 밑줄이 그 그룹).
+            고른 그룹도 없고 지금 화면이 어느 그룹에도 들지 않으면(홈·인기글·공지 …) 영역을 그리지 않는다. 즐겨찾기 안내 「☆ 를 누르면 …」는 모바일에서 뺐다(사용자 2026-12-10).
+          게시판 영역(그룹 화면에서만 — 사용자 시안 확정 2026-12-12, 예전 「즐겨찾기 4열 칸 + 아래 선 가운데 화살표」(2026-12-10)를 바꿈): **하나의 영역**이 접힘·펼침을 오간다(두 목록이 한꺼번에 보이지 않는다 — 「하나처럼 보여야지」).
+            접힘 = 한 줄 가로 바 — 글자 단추(색 점·아이콘 + 이름, 알약 아님)를 줄바꿈 없이 옆으로 민다(`AppScrollRow` — 밀면 왼쪽 끝만 그라데이션, 오른쪽 › 는 빼고 펼치기 단추가 대신). 지금 보는 게시판은 진하게 + 처음에 줄 가운데로 끌어온다.
+              내용 = 회원 즐겨찾기 중 그 그룹 안의 것만(회원이 정한 차례). 그 그룹에 즐겨찾기가 없으면(비회원 포함) 그룹 게시판 전부를 메뉴 차례대로(12-10 「단추만 남기기」를 바꿈).
+            펼침 = 같은 영역이 제자리에서 아래로 늘어나 그 그룹 게시판 전부를 3열 격자로(칸마다 ☆ — 아이콘만 한 단계 작게, 이름은 말줄임). 첫 줄이 맨 위 그대로다.
+            펼치기 단추 = 첫 줄 오른쪽 끝 같은 자리에 고정된 24px 동그라미(얇은 테두리·카드 바탕·⌄/⌃). 늘 접힘으로 시작(기억하지 않는다), 그룹 칸을 눌러도 펼치지 않는다.
+            즐겨찾기 편집은 떠 있는 「+」 단추(`WriteFloatButton` — 펼치면 글쓰기 · 즐겨찾기 편집)로 옮겼다(사용자 2026-12-01).
+        두 줄(`nav.app-top-tabs`)만 메뉴 붙이기(`data-sticky-menu`)로 창 위에 붙는다 — 게시판 영역은 그 옆 형제라 본문과 함께 위로 지나간다.
         상단 띠·사이드 나누기는 데스크톱과 같은 `useMenuItems('bar' | 'side')`(`UtilMenu.split`), 즐겨찾기·격자는 `useBoardFavorites`.
         그룹 이름의 글자 색·굵게·배지는 항목과 같은 `AppMenuItemLabel` — 좁은 탭이라 배지는 작게(`compact`, `AppTopTabs` 와 같다).
-        두 줄 모두 옆으로 밀고 활성 칸을 가운데로 끌어온다. 넘치면 양끝에 그라데이션 화살표(`AppScrollRow` `ARROWS` + `touch` — 게시판 말머리 줄과 같다, 사용자 결정 2026-11-05). 겉모양은 테마 CSS(`app-top-tabs` 고리 클래스)가 정한다.
+        첫 줄은 옆으로 밀고 활성 칸을 가운데로 끌어온다. 넘치면 양끝에 그라데이션 화살표(`AppScrollRow` `ARROWS` + `touch` — 게시판 말머리 줄과 같다, 사용자 결정 2026-11-05). 겉모양은 테마 CSS(`app-top-tabs` 고리 클래스)가 정한다.
     -->
     <nav v-if="visible" v-bind="$attrs" :aria-label="t('menu.tabsLabel')" class="app-top-tabs border-b border-surface bg-surface-0 text-sm dark:bg-surface-900" data-testid="mobile-menu-rows">
         <AppScrollRow ref="firstRow" mode="ARROWS" touch scroller-class="flex whitespace-nowrap px-2">
@@ -65,27 +70,60 @@
         <!-- 둘째 줄(즐겨찾기 줄)은 모바일에서 뺐다(사용자 2026-12-10 「즐겨찾기 영역 빼자 — 모바일에서」) — 즐겨찾기 게시판은 아래 게시판 영역이 접혔을 때 보인다 -->
     </nav>
 
-    <!-- 게시판 영역 — 붙지 않는 형제(본문과 함께 지나간다).
-         접혔을 때는 즐겨찾기 게시판만(없으면 기본 즐겨찾기 그룹), 펼치면 고른 그룹의 게시판 전부(사용자 2026-12-10). 고른 그룹이 없는 화면(홈·뉴스 …)에서는 영역이 없다 -->
-    <div v-if="showGridArea" v-bind="$attrs" class="relative bg-surface-0 text-sm dark:bg-surface-900" :class="gridOpen || favCells.length ? 'border-b border-surface' : ''" data-testid="mobile-board-grid">
-        <section v-if="hasGrid && !gridOpen && favCells.length" :aria-label="t('menu.favRowLabel')" class="px-1.5 pb-2.5 pt-1.5" data-testid="mobile-menu-favorites" :data-default="fav.showingDefault.value ? 'true' : undefined">
-            <ul class="m-0 grid list-none grid-cols-4 p-0">
-                <li v-for="row in favCells" :key="row.key" class="my-0.5 flex min-w-0 items-center border-r border-hairline pl-1.5 [&:nth-child(4n)]:border-r-0">
+    <!-- 게시판 영역 — 붙지 않는 형제(본문과 함께 지나간다). 고른 그룹이 없는 화면(홈·뉴스 …)에서는 영역이 없다.
+         하나의 영역(사용자 시안 확정 2026-12-12): 접힘 = 한 줄 바(즐겨찾기 — 그 그룹에 없으면 그룹 전부), 펼침 = 같은 자리에서 그룹 전부 3열. 펼치기 단추는 첫 줄 오른쪽 끝 고정.
+         밀었을 때 왼쪽 그라데이션 바탕(`--scroll-fade-bg`) = 이 영역 바탕(기본 surface-0 · 다크 surface-900) -->
+    <div
+        v-if="showGridArea"
+        v-bind="$attrs"
+        class="flex items-start border-b border-surface bg-surface-0 pl-1.5 pr-1.5 text-sm [--scroll-fade-bg:var(--p-surface-0)] dark:bg-surface-900 dark:[--scroll-fade-bg:var(--p-surface-900)]"
+        data-testid="mobile-board-grid"
+    >
+        <section :id="gridId" :aria-label="gridOpen ? t('menu.gridLabel') : barLabel" class="min-w-0 flex-1 py-1">
+            <!-- 접힘 — 한 줄 바. 글자 단추는 줄어들지 않는다(shrink-0 — 좁은 줄에서 폭 0 으로 찌그러지지 않게). 오른쪽 › 는 빼고(펼치기 단추가 대신) 왼쪽 그라데이션만 -->
+            <AppScrollRow
+                v-if="!gridOpen"
+                ref="boardRow"
+                mode="ARROWS"
+                touch
+                :end-arrow="false"
+                scroller-class="flex whitespace-nowrap py-0.5"
+                data-testid="mobile-board-bar"
+                :data-source="favCells.length ? 'favorites' : 'all'"
+            >
+                <AppMenuLink
+                    v-for="row in barCells"
+                    :key="row.key"
+                    :node="row.node"
+                    :data-active="row.active ? 'true' : undefined"
+                    :aria-current="row.active ? 'page' : undefined"
+                    class="flex shrink-0 items-center gap-[3px] rounded px-2 py-2 text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                    :class="row.active ? 'font-semibold text-color' : 'text-muted-color'"
+                >
+                    <TablerIcon v-if="row.icon" :name="row.icon" class="inline-block size-3 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
+                    <i v-else-if="row.color" class="inline-block size-1.5 shrink-0 rounded-full" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" />
+                    <span class="whitespace-nowrap">{{ localizedName(row.node.label, row.node.nameEn) }}</span>
+                </AppMenuLink>
+            </AppScrollRow>
+            <!-- 펼침 — 그 그룹 게시판 전부 3열(메뉴 차례). 칸 사이 세로 구분선 — ☆ 가 다음 칸 이름에 붙어 한 칸처럼 보이지 않게(사용자 2026-12-01), 줄 끝 칸(3n)은 선 없음.
+                 긴 이름은 말줄임(시안 2026-12-12). ☆ 는 누르는 칸(폭 24px)은 그대로, 아이콘만 이 자리에서 한 단계 작게(0.8125 → 0.75rem — 다른 화면의 ☆ 는 그대로) -->
+            <ul v-else class="m-0 grid list-none grid-cols-3 p-0" data-testid="mobile-board-grid-all">
+                <li v-for="row in gridCells" :key="row.key" class="my-0.5 flex min-w-0 items-center border-r border-hairline pl-1.5 [&:nth-child(3n)]:border-r-0">
                     <AppMenuLink
                         :node="row.node"
                         :data-active="row.active ? 'true' : undefined"
                         :aria-current="row.active ? 'page' : undefined"
-                        class="flex min-w-0 flex-1 items-center gap-[3px] overflow-hidden rounded py-2 text-[0.8125rem] [mask-image:linear-gradient(to_right,#000_calc(100%_-_0.625rem),transparent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                        class="flex min-w-0 flex-1 items-center gap-[3px] overflow-hidden rounded py-2 text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                         :class="row.active ? 'font-semibold text-color' : 'text-muted-color'"
                     >
                         <TablerIcon v-if="row.icon" :name="row.icon" class="inline-block size-3 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
                         <i v-else-if="row.color" class="inline-block size-1.5 shrink-0 rounded-full" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" />
-                        <span class="min-w-0 overflow-hidden whitespace-nowrap">{{ localizedName(row.node.label, row.node.nameEn) }}</span>
+                        <span class="min-w-0 truncate">{{ localizedName(row.node.label, row.node.nameEn) }}</span>
                     </AppMenuLink>
                     <BoardFavoriteStar
                         v-if="row.node.board"
                         size="sm"
-                        class="w-6!"
+                        class="w-6! text-[0.75rem]!"
                         :on="fav.isFavorite(row.node.board.slug)"
                         :name="localizedName(row.node.label, row.node.nameEn)"
                         @toggle="fav.toggle(row.node.board.slug)"
@@ -93,53 +131,20 @@
                 </li>
             </ul>
         </section>
-        <section v-if="hasGrid" v-show="gridOpen" :id="gridId" :aria-label="t('menu.gridLabel')" class="px-1.5 pb-2.5 pt-1">
-            <!-- 즐겨찾기 안내(「☆ 를 누르면 …」)는 모바일에서 뺐다(사용자 2026-12-10) -->
-            <div v-for="group in gridGroups" :key="group.key" class="mb-2">
-                <h2 class="m-0 px-1 pb-1 pt-1.5 text-xs font-semibold text-muted-color">
-                    <AppMenuGroupLabel v-if="group.group" :group="group.group" />
-                    <template v-else>{{ localizedName(group.title, group.titleEn) }}</template>
-                </h2>
-                <!-- 칸 사이 세로 구분선 — ☆ 가 다음 칸 이름에 붙어 한 칸처럼 보이지 않게(사용자 2026-12-01). 줄 끝 칸(3n)은 선 없음.
-                     4칸(사용자 2026-12-10 「메뉴 4단」) — 칸이 좁아 가로 여백을 줄였다(영역 좌우 6px · 칸 왼쪽 6px · ☆ 단추 폭 24px, 사용자 2026-12-10). 긴 이름은 「…」 대신 끝을 흐리게(한 글자라도 더 보이게 — 사용자 2026-12-10), 흐림은 링크 칸 오른쪽 끝 10px 만이라 짧은 이름은 그대로 -->
-                <ul class="m-0 grid list-none grid-cols-4 p-0">
-                    <li v-for="row in group.items" :key="row.key" class="my-0.5 flex min-w-0 items-center border-r border-hairline pl-1.5 [&:nth-child(4n)]:border-r-0">
-                        <AppMenuLink
-                            :node="row.node"
-                            :data-active="row.active ? 'true' : undefined"
-                            :aria-current="row.active ? 'page' : undefined"
-                            class="flex min-w-0 flex-1 items-center gap-[3px] overflow-hidden rounded py-2 text-[0.8125rem] [mask-image:linear-gradient(to_right,#000_calc(100%_-_0.625rem),transparent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-                            :class="row.active ? 'font-semibold text-color' : 'text-muted-color'"
-                        >
-                            <TablerIcon v-if="row.icon" :name="row.icon" class="inline-block size-3 shrink-0" :style="UtilBoard.textStyle(row.color)" data-testid="menu-icon" />
-                            <i v-else-if="row.color" class="inline-block size-1.5 shrink-0 rounded-full" :style="UtilBoard.dotStyle(row.color)" aria-hidden="true" />
-                            <span class="min-w-0 overflow-hidden whitespace-nowrap">{{ localizedName(row.node.label, row.node.nameEn) }}</span>
-                        </AppMenuLink>
-                        <BoardFavoriteStar
-                            v-if="row.node.board"
-                            size="sm"
-                            class="w-6!"
-                            :on="fav.isFavorite(row.node.board.slug)"
-                            :name="localizedName(row.node.label, row.node.nameEn)"
-                            @toggle="fav.toggle(row.node.board.slug)"
-                        />
-                    </li>
-                </ul>
-            </div>
-        </section>
-        <!-- 접기·펼치기 — 영역 아래 선 가운데에 걸친 작은 화살표 단추(줄을 따로 먹지 않는다 — 사용자 2026-12-10 「메뉴 하단 선 중앙에 화살표 버튼」) -->
-        <button
-            type="button"
-            class="absolute bottom-0 left-1/2 z-10 inline-flex h-5 w-11 -translate-x-1/2 translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-surface bg-surface-0 text-muted-color shadow-sm hover:text-color focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:bg-surface-900"
-            :aria-expanded="gridOpen"
-            :aria-controls="gridId"
-            :aria-label="gridOpen ? t('menu.gridCollapse') : t('menu.gridExpand')"
-            data-testid="mobile-board-grid-toggle"
-            @click="setGridOpen(!gridOpen)"
-        >
-            <!-- 접힘 + 즐겨찾기 없음이면 영역이 0 높이라 단추 위 절반이 그룹 메뉴에 가린다 — 단추는 그대로 두고 화살표만 보이는 아래 절반으로 내린다(사용자 2026-12-11 「화살표 위치만 조정」) -->
-            <i :class="[gridOpen ? 'pi pi-chevron-up' : 'pi pi-chevron-down', !gridOpen && !favCells.length ? 'translate-y-[5px]' : '']" class="text-[0.625rem]" aria-hidden="true" />
-        </button>
+        <!-- 펼치기 단추(A안) — 첫 줄 오른쪽 끝 같은 자리에 고정(접힘·펼침 모두). 칸 높이(위 여백 4 + 칸 2 + 글자 칸 약 35 + 2 + 4)에 맞춘 상자 안 세로 가운데, 왼쪽 구분선 없음 -->
+        <div class="flex h-[2.875rem] shrink-0 items-center pl-1">
+            <button
+                type="button"
+                class="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-hairline bg-card text-muted-color hover:text-color focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                :aria-expanded="gridOpen"
+                :aria-controls="gridId"
+                :aria-label="gridOpen ? t('menu.gridCollapse') : t('menu.gridExpand')"
+                data-testid="mobile-board-grid-toggle"
+                @click="setGridOpen(!gridOpen)"
+            >
+                <i :class="gridOpen ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="text-[0.8125rem]" aria-hidden="true" />
+            </button>
+        </div>
     </div>
 </template>
 
@@ -162,9 +167,7 @@ interface GridGroup {
     items: MenuItemRow[];
 }
 
-/** 격자 접힘을 이 브라우저에 기억하는 저장 키 — 값 `'0'` 이면 접힘(없으면 펼침) */
-
-// 뿌리가 둘(붙는 두 줄 · 지나가는 격자)이라 받은 속성(`AppTopTabs` 의 `md:hidden` 등)을 둘 다에 붙인다
+// 뿌리가 둘(붙는 첫 줄 · 지나가는 게시판 영역)이라 받은 속성(`AppTopTabs` 의 `md:hidden` 등)을 둘 다에 붙인다
 defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
@@ -184,6 +187,8 @@ const { localizedName } = useLocalizedName();
 const gridId = useId();
 /** 첫 줄(`AppScrollRow`)과 그 안의 스크롤 상자 — 활성 칸 가운데로 끌어오기가 쓴다 */
 const { row: firstRow, scroller: firstScroller } = useScrollRowRef();
+/** 게시판 영역의 접힌 한 줄 바와 그 스크롤 상자 — 지금 보는 게시판 가운데로 끌어오기 */
+const { row: boardRow, scroller: boardScroller } = useScrollRowRef();
 
 /** 그룹의 구분선 — 메뉴 트리에서 같은 ID 의 최상위 그룹을 찾는다 */
 function groupDivider(key: string): MenuDivider | null {
@@ -255,25 +260,32 @@ const showGridArea = computed(() => visible.value && hasGrid.value);
 const pickedSlugs = computed(() => new Set(gridGroups.value.flatMap((group) => group.items.flatMap((row) => (row.node.board ? [row.node.board.slug] : [])))));
 /**
  * 접혔을 때 보일 즐겨찾기 칸 — 회원이 담은 게시판 가운데 **고른 그룹 안의 것만**(사용자 2026-12-11 「그룹 메뉴별로 있는 것만」 — 커뮤니티 화면에 불장연구소 게시판이 섞이지 않게).
- * 그 그룹에 담은 게 없거나 담은 게 아예 없으면(비회원·모두 뺀 회원) 기본 즐겨찾기 그룹을 깔지 않고 비워 화살표 단추만 남긴다(사용자 2026-12-10 「즐겨찾기 안 되어 있으면 이 버튼만 남기고 다 숨겨」)
+ * 그 그룹에 담은 게 없거나 담은 게 아예 없으면(비회원·모두 뺀 회원) 빈 목록 — 바는 그룹 게시판 전부로 채운다(`barCells`). 기본 즐겨찾기 그룹은 깔지 않는다.
  */
 const favCells = computed(() => (fav.hasFavorites.value ? fav.rowItems.value.filter((row) => row.node.board && pickedSlugs.value.has(row.node.board.slug)) : []));
+/** 펼친 격자 칸 — 고른 그룹 게시판 전부(메뉴 차례, 하위 그룹은 평평하게) */
+const gridCells = computed(() => gridGroups.value.flatMap((group) => group.items));
+/**
+ * 접힌 한 줄 바의 칸 — 그 그룹 안 즐겨찾기(회원이 정한 차례), 없으면 그룹 게시판 전부(메뉴 차례 — 사용자 시안 확정 2026-12-12, 12-10 「단추만 남기기」를 바꿈)
+ */
+const barCells = computed(() => (favCells.value.length ? favCells.value : gridCells.value));
+/** 바의 화면 읽기 이름 — 즐겨찾기 줄인가 그룹 전부인가 */
+const barLabel = computed(() => (favCells.value.length ? t('menu.favRowLabel') : t('menu.gridLabel')));
 
 const visible = computed(() => state.value === 'loading' || state.value === 'error' || tabs.value.length > 0);
 
 /**
- * 격자 펼침 — 늘 접힌 채로 시작한다(즐겨찾기 칸만, 없으면 화살표 단추만 — 사용자 2026-12-10 「즐겨찾기 등록된 게 없으면 기본 접은 상태로」).
- * 브라우저에 기억하지 않는다 — 이번 방문(화면 이동) 동안만 펼친 상태가 이어지고, 새로 들어오면 다시 접힘
+ * 게시판 영역 펼침 — 늘 접힌 채(한 줄 바)로 시작한다(사용자 2026-12-10 「기본 접은 상태로」, 시안 2026-12-12 에도 그대로).
+ * 브라우저에 기억하지 않는다 — 이번 방문(화면 이동) 동안만 펼친 상태가 이어지고, 새로 들어오면 다시 접힘. 그룹 칸을 눌러도 펼치지 않는다
  */
 const gridOpen = useState<boolean>('mobile-board-grid-open', () => false);
 function setGridOpen(open: boolean): void {
     gridOpen.value = open;
 }
 
-/** 연결 없는 그룹 칸 — 그 그룹을 고르거나(격자를 펼친다) 다시 누르면 닫는다(데스크톱 사이드 탭과 같은 `pick`) */
+/** 연결 없는 그룹 칸 — 그 그룹을 고르거나 다시 누르면 닫는다(데스크톱 사이드 탭과 같은 `pick`). 게시판 영역은 펼치지 않는다(접힌 바 그대로 — 시안 2026-12-12) */
 function pickGroup(key: string): void {
     sidePick.pick(key);
-    if (sidePick.picked.value === key && !gridOpen.value) setGridOpen(true);
 }
 
 /** 연결이 있는 그룹 칸 — 이동한 뒤 그 그룹을 닫지 않고 연다. 격자는 펼치지 않는다(접힘 그대로 — 사용자 2026-12-10 「기본 접은 상태」) */
@@ -291,4 +303,6 @@ function tabClass(active: boolean): string {
 
 // 활성 칸이 화면 밖이면 가운데로 끌어온다(줄만 민다 — `useCenterActive`)
 useCenterActive(firstScroller, [activeId, () => tabs.value.length, state]);
+// 게시판 바도 지금 보는 게시판을 가운데로 — 바가 새로 그려질 때(처음 · 다른 그룹 · 접기로 돌아올 때)마다 다시
+useCenterActive(boardScroller, [activeId, () => barCells.value.map((row) => row.key).join(), gridOpen, showGridArea], { onMount: true });
 </script>
