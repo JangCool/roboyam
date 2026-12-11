@@ -43,6 +43,9 @@ export default {
     sourcePasteNotAdded: "Couldn't add the source of the pasted text to Sources. Add it yourself if needed: {url}",
     sourcesTitle: 'Sources',
 
+    keyPointsEyebrow: 'KEY POINTS',
+    keyPointsTitle: 'Key points',
+
     protectTitle: 'Protected: this post has {n}+ comments',
     protectEdit: 'Can’t be edited',
     protectDeleteBlock: 'Can’t be deleted',
