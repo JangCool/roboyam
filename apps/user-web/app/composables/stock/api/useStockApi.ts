@@ -7,6 +7,7 @@ import type {
     StockChat,
     StockChatEvent,
     StockChatSubscription,
+    StockChatSummary,
     StockChatPage,
     StockChatSendRequest,
     StockChatSent,
@@ -61,6 +62,7 @@ import UtilStock from '~/utils/util-stock';
  *  - `GET /api/stock/story?key` 고른 항목의 이야기(채팅 언급 · 태그된 글)
  *  - `GET /api/stock/chat/quote?ref` 「채팅에 인용」 미리 보기(글 `post:ID` · 공시 `dart:접수번호`)
  *  - `GET /api/stock/chat` · `?before` · `?after` · `POST /api/stock/chat` · `POST /api/stock/chat/images` · `GET /api/stock/chat/stream`(SSE) 실시간 채팅(3차 — SSE + PostgreSQL LISTEN/NOTIFY, 비회원은 `guestId` 쿼리)
+ *  - `GET /api/stock/chat/summary?after` 모바일 하단 「채팅」 탭 요약(참여자 수 · 마지막 메시지 ID · `after` 뒤 새 메시지 수 — 인증 불필요, 서버 없이 볼 때는 목업 `mockStockChatSummary`)
  *  - `GET /api/stock/events?from&to` 경제 일정(출처 미정 — 운영자 입력 표 후보)
  *  - `GET /api/stock/vote` · `POST /api/stock/vote` 오늘의 투표(하루 한 번, 회원만)
  *  - `GET /api/stock/vote/result` 어제 투표 결과 · 이번 주 적중왕 · 내 적중 기록(회원만 — 비회원은 `me: null`)
@@ -90,6 +92,7 @@ const PATH = {
     chatStream: '/api/stock/chat/stream',
     chatLeave: '/api/stock/chat/leave',
     chatPresence: '/api/stock/chat/presence',
+    chatSummary: '/api/stock/chat/summary',
     events: '/api/stock/events',
     vote: '/api/stock/vote',
     voteResult: '/api/stock/vote/result',
@@ -206,6 +209,11 @@ export function useStockApi() {
         chatAfter: (after: string, guestId: string | null, signal?: AbortSignal): Promise<StockChatPage> =>
             // REAL:
             client.get<StockChatPage>(PATH.chat, { query: { after, guestId: guestId ?? undefined }, signal }),
+
+        /** 모바일 하단 「채팅」 탭 요약 — `after`(이 브라우저가 마지막으로 본 메시지 ID)를 주면 그 뒤 새 메시지 수(0~100)도 */
+        chatSummary: (after: string | null, signal?: AbortSignal): Promise<StockChatSummary> =>
+            // REAL: (서버 없이 볼 때는 `mockStockChatSummary(after)`)
+            client.get<StockChatSummary>(PATH.chatSummary, { query: { after: after ?? undefined }, signal }),
 
         /**
          * 채팅 보내기 — 보이는 글자 200자 · 회원 3초 / 비회원 10초에 한 번(`429 CHAT_TOO_FAST`) · 링크 금지(`400 CHAT_LINK`) ·

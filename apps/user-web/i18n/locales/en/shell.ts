@@ -38,6 +38,10 @@ export default {
     tabGroups: 'Clubs',
     tabCommunity: 'Community',
     tabAchu: 'Achu!', // 메뉴의 아추! 항목(/achu)을 못 찾을 때의 자리 — 보통은 그 항목의 이름이 보인다
+    tabChat: 'Chat', // 불장연구소 실시간 채팅(/stock?tab=chat)
+    tabChatOnline: '{n} online', // 채팅 탭 이름 아래 작은 참여자 수(앞에 초록 점)
+    tabChatOnlineLabel: '{n} people chatting now',
+    tabChatNewLabel: '{n} new messages',
 
     // Write button
     write: 'Write',

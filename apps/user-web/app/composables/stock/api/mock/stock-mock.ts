@@ -13,6 +13,7 @@ import type {
     StockChatSent,
     StockChatSettings,
     StockChatStock,
+    StockChatSummary,
     StockChatUploadedImage,
     StockStory,
     StockStoryPost,
@@ -250,6 +251,18 @@ export async function mockStockChatAfter(after: string): Promise<StockChatPage> 
     if (i < 0) return { items: [], hasMore: true, hiddenIds: [] };
     const missed = s.log.slice(i + 1);
     return { items: mockClone(missed.slice(0, CHAT_AFTER_MAX)), hasMore: missed.length > CHAT_AFTER_MAX, hiddenIds: [...s.hiddenIds] };
+}
+
+/** 하단 「채팅」 탭 요약 — 접속 수 · 가리지 않은 마지막 ID · `after` 뒤 가리지 않은 줄 수(100 에서 멈춘다, 모르는 ID 면 0) */
+export async function mockStockChatSummary(after: string | null): Promise<StockChatSummary> {
+    const { empty } = await common();
+    advance();
+    const s = chatServer();
+    const visible = empty ? [] : s.log.filter((m) => !m.hidden);
+    const lastMessageId = visible.length ? visible[visible.length - 1]!.id : null;
+    if (after === null) return { online: s.online, lastMessageId, newCount: null };
+    const i = visible.findIndex((m) => m.id === after);
+    return { online: s.online, lastMessageId, newCount: i < 0 ? 0 : Math.min(100, visible.length - i - 1) };
 }
 
 /** 채팅 보내기 — 서버 규칙 흉내(쓰기 꺼짐 · 간격 · 자동입력 방지 · 정화 · 글자 수 · 링크 · 이미지) */

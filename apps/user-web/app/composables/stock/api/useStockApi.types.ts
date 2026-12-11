@@ -412,6 +412,19 @@ export interface StockChatPage {
     hiddenIds: string[];
 }
 
+/**
+ * `GET /api/stock/chat/summary[?after=ID]` 모바일 하단 「채팅」 탭 요약(서버 메모리 5초 — 값은 5초까지 늦을 수 있다).
+ * ID 는 큰 수라 문자열 그대로 비교·저장한다(숫자로 바꾸지 않는다)
+ */
+export interface StockChatSummary {
+    /** 채팅 창을 보고 있는 사람 수(SSE `online` 과 같은 셈) */
+    online: number;
+    /** 가리지 않은 마지막 메시지 ID — 메시지가 없으면 null */
+    lastMessageId: string | null;
+    /** `after` 뒤의 가리지 않은 메시지 수(0~100, 100 = 100개 이상) — `after` 가 없거나 꼴이 틀리면 null */
+    newCount: number | null;
+}
+
 /** `POST /api/stock/chat/images` 응답 — 올린 이미지(보낼 때 `imageId` 로 붙인다) */
 export interface StockChatUploadedImage extends StockChatImage {
     id: string;
