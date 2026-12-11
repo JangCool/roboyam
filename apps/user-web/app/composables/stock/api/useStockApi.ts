@@ -298,16 +298,17 @@ export function useStockApi() {
             (await client.get<{ items: PostFeedRow[] }>(PATH.popular, { query: { size }, signal })).items,
 
         /**
-         * 속보 가젯(라이브 뉴스) — 뉴스 게시판 글 목록 첫 쪽(전체)과 그중 「속보」 태그 글(기존 게시판 글 목록 API의 `tag` 거르기). 고정 공지는 뺀다.
+         * 속보 가젯(라이브 뉴스) — 뉴스 게시판 글 목록 첫 쪽(전체)과 그중 「속보」 · 「외신」 태그 글(기존 게시판 글 목록 API의 `tag` 거르기). 고정 공지는 뺀다.
          * 뉴스 게시판이 없거나 꺼져 있으면 그 오류(404 등)를 그대로 던진다 — 부르는 쪽이 카드를 숨긴다
          */
-        breaking: async (size: number, signal?: AbortSignal): Promise<{ all: PostRow[]; breaking: PostRow[] }> => {
+        breaking: async (size: number, signal?: AbortSignal): Promise<{ all: PostRow[]; breaking: PostRow[]; world: PostRow[] }> => {
             const q = { prefix: '', sort: 'LATEST', q: '', page: 1 } as const;
-            const [all, tagged] = await Promise.all([
+            const [all, tagged, world] = await Promise.all([
                 boards.posts(UtilStock.NEWS_SLUG, { ...q }, signal),
                 boards.posts(UtilStock.NEWS_SLUG, { ...q, tag: UtilStock.BREAKING_TAG }, signal),
+                boards.posts(UtilStock.NEWS_SLUG, { ...q, tag: UtilStock.WORLD_TAG }, signal),
             ]);
-            return { all: all.items.slice(0, size), breaking: tagged.items.slice(0, size) };
+            return { all: all.items.slice(0, size), breaking: tagged.items.slice(0, size), world: world.items.slice(0, size) };
         },
 
         /** 주식 정보 글 — 정보 게시판 글 목록 첫 쪽(고정 공지 빼고, 최신 순 — 기존 게시판 글 목록 API) */

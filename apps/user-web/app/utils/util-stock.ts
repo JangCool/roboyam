@@ -137,6 +137,8 @@ export default class UtilStock {
     /** 최신글 카드 줄 수 — 라이브 뉴스 옆(lg 이상 26.5rem)에 맞춘다 */
     static readonly INFO_SIZE = 9;
     static readonly BREAKING_TAG = '속보';
+    /** 외신 속보 글 태그(ai-news-reporter-contract 「외신 속보」) — 라이브 뉴스 「외신」 탭 */
+    static readonly WORLD_TAG = '외신';
     static readonly BREAKING_SIZE = 20;
     static readonly BREAKING_POLL_MS = 60_000;
     /** 투표 카드 안 지난 결과 줄 수 */
