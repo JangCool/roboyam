@@ -521,6 +521,11 @@ export interface PostDetail {
     sources?: PostSource[];
     /** 구입 경로·구매 인증·표시 상자(trial-group-contract 「구현 결정」 5). 구입 경로를 받지 않는 게시판·옛 응답은 null·없음 */
     purchase?: PostPurchaseView | null;
+    /**
+     * 뉴스 글 핵심 포인트(shared V328 — ai-news-reporter-contract 「핵심 포인트」) — 한 문장짜리 3개(해라체, 30~45자 안팎, 최대 80자). AI 기자 뉴스 글만 오고,
+     * 사람이 쓴 글·그 밖의 글·V328 전에 올라간 뉴스 글·옛 응답은 null·없음 → 제목 아래·본문 위 「KEY POINTS / 핵심 포인트」 상자를 숨긴다. 목록 응답에는 없다
+     */
+    keyPoints?: string[] | null;
 }
 
 /**

@@ -32,6 +32,7 @@ import com.community.post.repository.master.PostCounterQueries;
 import com.community.post.repository.master.PostRepository;
 import com.community.post.service.AdultContentGate;
 import com.community.post.service.PostContentFields;
+import com.community.post.service.PostKeyPoints;
 import com.community.post.service.PostOpenRules;
 import com.community.post.service.PostSources;
 import com.community.post.service.PostTagStore;
@@ -228,6 +229,17 @@ public class AiContentWriter {
      */
     public long post(long userId, long boardId, Long prefixId, String titleText, String bodyText, List<String> tags, List<PostSource> sources, String youtubeVideoId,
                      boolean gradeExempt, String ip) {
+        return post(userId, boardId, prefixId, titleText, bodyText, tags, sources, youtubeVideoId, List.of(), gradeExempt, ip);
+    }
+
+    /**
+     * 게시판 글 — 핵심 포인트까지(AI 기자 뉴스 글 「핵심 포인트」 2026-12-12, V328). 핵심 포인트는 {@link PostKeyPoints#normalize} 로 다시 정리해 정확히 3개일 때만 싣고,
+     * 금지어가 들었으면 글은 그대로 두고 핵심 포인트만 뺀다(가림 방식 금지어는 가려 저장). 게시판 설정과 무관하게 싣는다.
+     *
+     * @param keyPoints 핵심 포인트(없으면 빈 목록)
+     */
+    public long post(long userId, long boardId, Long prefixId, String titleText, String bodyText, List<String> tags, List<PostSource> sources, String youtubeVideoId,
+                     List<String> keyPoints, boolean gradeExempt, String ip) {
         Writable w = writable(userId, boardId, gradeExempt);
         BoardCatalogSnapshot s = w.snapshot();
         EffectiveBoard b = w.board();
@@ -268,6 +280,13 @@ public class AiContentWriter {
         String title = ContentRules.mask(sec, c.title());
         ContentBody content = c.body().masked(sec);
         List<PostSource> maskedSources = savedSources.stream().map(x -> new PostSource(x.name() == null ? null : ContentRules.mask(sec, x.name()), x.url())).toList();
+        // 핵심 포인트(V328) — 금지어가 들었으면 그것만 뺀다(글은 올린다), 가림 방식 금지어는 가린다
+        List<String> cleanPoints = PostKeyPoints.normalize(keyPoints);
+        if (!cleanPoints.isEmpty() && ContentRules.blockedWord(sec, String.join("\n", cleanPoints)).isPresent()) {
+            log.info("AI 뉴스 글 핵심 포인트에 금지어가 있어 뺐다 userId={} boardId={}", userId, b.id());
+            cleanPoints = List.of();
+        }
+        String keyPointsJson = PostKeyPoints.toJson(cleanPoints.stream().map(p -> ContentRules.mask(sec, p)).toList());
         long id = ids.nextId();
         boolean secret = PostWriteRules.secretOnCreate(b, null);
         tx.executeWithoutResult(status -> {
@@ -277,6 +296,7 @@ public class AiContentWriter {
                     c.hasImage(), now);
             created.initOps(secret, b.statusEnabled());
             created.changeSources(PostSources.toJson(maskedSources)); // 출처(V232)
+            created.changeKeyPoints(keyPointsJson); // 핵심 포인트(V328)
             posts.persist(created);
             if (!savedTags.isEmpty()) {
                 tagStore.replace(created, savedTags, now);

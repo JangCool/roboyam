@@ -230,6 +230,8 @@
                         hide-class="flex justify-center pb-2"
                         data-testid="post-folded"
                     >
+                        <!-- 뉴스 글 핵심 포인트(AI 기자 뉴스 글만 — 서버 `keyPoints`) — 제목 아래·본문 위. 없으면 그리지 않는다 -->
+                        <PostKeyPoints :points="post.keyPoints" class="mt-4" />
                         <!--
                             구입 경로 표시 상자(trial-group-contract 「광고 표시」·「구현 결정」 5) — 본문 맨 위. 체험단·협찬이면 서버 문구(`purchase.disclosure` — 글쓴이가 못 지운다),
                             그 밖은 구입 경로 한 줄. 내 돈으로 산 글은 구매 인증 상태 — 승인 「구매 인증된 글」 · 내 글이고 확인 대기 「확인 중」 · 내 글이고 없음 [구매 인증하기](대화상자)

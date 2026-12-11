@@ -480,7 +480,14 @@ public class PostQueryService {
                 staffAuthor || BoardStaffActionService.noticeOrPinned(b, post), staffAuthor, post.isSecret(),
                 PostProcessStatus.effective(b, post.getProcessStatus()), PostProcessStatus.effectiveAt(b, post.getProcessStatusAt()),
                 statusChanger.lastNote(b, post.getId()), new PostViewerView(canChangeStatus(b, s, post, userId)), thumbnailFor(post, userId),
-                words.tags(tagStore.of(post.getId())), words.sources(PostSources.fromJson(post.getSources())), purchases.view(post));
+                words.tags(tagStore.of(post.getId())), words.sources(PostSources.fromJson(post.getSources())), purchases.view(post),
+                keyPoints(post, words));
+    }
+
+    /** 글 보기의 핵심 포인트(V328 — 뉴스 글만, 없으면 null). 보는 사람의 차단 단어는 제목·태그처럼 가린다 */
+    private static List<String> keyPoints(PostEntity post, BlockedWordMask words) {
+        List<String> points = PostKeyPoints.fromJson(post.getKeyPoints());
+        return points == null ? null : points.stream().map(words::text).toList();
     }
 
     /**

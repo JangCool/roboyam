@@ -29,6 +29,9 @@
 - AI 기자 뉴스 글 프롬프트: 본문 **첫 문장**을 기사 전체를 한 문장(60자 안팎, 「~다.」)으로 줄인 요약으로 쓰게 했다(「○○에 따르면」 같은 출처 머리는 둘째 문장부터) — ai-news-reporter-contract.
 - 속보 글은 본문이 곧 한 줄 요약(ai-news-reporter-contract 「속보」).
 
+## 글 보기 핵심 포인트(2026-12-12)
+- AI 기자 뉴스 글 상세(`GET /api/posts/{id}`)에 `keyPoints: string[] | null`(shared V328 `posts.key_points` — 한 문장 3개). 화면은 제목 아래·본문 위 「KEY POINTS / 핵심 포인트」 상자, null 이면 숨김. 목록 줄(`news`)에는 없다. 만드는 법·규칙은 ai-news-reporter-contract 「핵심 포인트」.
+
 ## 저장·설치
 - shared V316: `ck_boards_layout` 에 `NEWS` 추가, `slug = news` 이고 아직 `LIST` 인 게시판을 `NEWS` 로.
 - shared V323: `boards.news_copy_link`(기본 false) — 관리자 게시판 설정 「기본 정보 → 목록 모양」이 뉴스형일 때 토글(권한 `board.manage`). 공개 `BoardDetail.newsCopyLink`.

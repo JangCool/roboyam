@@ -49,6 +49,10 @@ export default {
     sourcePasteNotAdded: '붙여 넣은 글의 출처를 출처 칸에 넣지 못했어요. 필요하면 직접 넣어 주세요: {url}',
     sourcesTitle: '출처',
 
+    // 뉴스 글 핵심 포인트 상자(AI 기자 뉴스 글 — 제목 아래·본문 위)
+    keyPointsEyebrow: 'KEY POINTS',
+    keyPointsTitle: '핵심 포인트',
+
     // 댓글 많은 글 보호
     protectTitle: '댓글이 {n}개 이상 달려 보호 중인 글이에요',
     protectEdit: '수정할 수 없어요',
