@@ -175,7 +175,7 @@ public class AiNewsBreakingWriter {
         AiPrompts.Prompt prompt = AiPrompts.worldPick(siteName, list, plan.worldRoom());
         List<AiNewsItemEntity> picked = List.of();
         try {
-            AiLlmResult result = llm.generate(new AiLlmRequest(a.getProvider(), a.getModel(), prompt.system(), prompt.user(), 200), key.get().value());
+            AiLlmResult result = llm.generate(new AiLlmRequest(a.getProvider(), a.getModel(), prompt.system(), prompt.user(), properties.maxOutputTokens()), key.get().value()); // 작게 잡으면 Claude 가 빈 답(EMPTY)을 준다
             picked = AiPrompts.parsePicks(result.text(), candidates.size(), plan.worldRoom()).stream().map(candidates::get).toList();
             log.info("AI 외신 속보 고르기 후보={} 고름={}", candidates.size(), picked.size());
         } catch (AiLlmException e) {
