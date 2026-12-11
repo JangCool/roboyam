@@ -249,9 +249,9 @@ const thumbVariant = computed<'news' | 'default'>(() => (UtilBoard.isNews(props.
 const isNew = computed(() => props.newHours > 0 && UtilPost.isNew(props.item.createdAt, props.newHours, now.value));
 
 /**
- * 본문 한 줄 — 서버의 본문 앞부분(`excerpt`)·하이라이트 요약. 목업: 서버가 아직 모든 줄에 싣지 않아 없으면 자리 문장을 보인다(화면 확정 뒤 서버 연결 때 지운다)
+ * 본문 한 줄 — 서버의 본문 앞부분(`excerpt` — 카드형 글 목록은 모든 줄에 싣는다)·하이라이트 요약. 없으면(본문 글자가 없음·가려진 글·19금 글) 줄을 그리지 않는다
  */
-const line = computed(() => props.item.excerpt ?? '본문 첫 문장이 이 자리에 한 줄로 보여요 — 서버 연결 전 목업 문장이에요.');
+const line = computed(() => props.item.excerpt ?? null);
 
 /** 댓글을 펼쳤는가 · 펼친 뒤 서버의 댓글 수(새 댓글을 쓰면 바뀐다) — 모르는 칸은 null */
 const open = ref(false);
