@@ -19,6 +19,8 @@ public class StockChatMessageEntity {
     private Long authorId;
     private String guestId;
     private String guestCode;
+    /** 비회원 IP 앞자리(V325 — 123.45.*.*, 가린 값만) — 회원 · 예전 메시지는 null */
+    private String guestIp;
     private String stockKey;
     private String html;
     private String text;
@@ -51,11 +53,12 @@ public class StockChatMessageEntity {
         return row;
     }
 
-    /** 비회원 메시지 — {@code guestCode} = {@code guestId} 앞 4자 */
-    public static StockChatMessageEntity guest(long id, String guestId, String stockKey, String html, String text, String ipHash, Instant now) {
+    /** 비회원 메시지 — {@code guestCode} = {@code guestId} 앞 4자 · {@code guestIp} = 가린 IP 앞자리(V325) */
+    public static StockChatMessageEntity guest(long id, String guestId, String guestIp, String stockKey, String html, String text, String ipHash, Instant now) {
         StockChatMessageEntity row = base(id, stockKey, html, text, null, ipHash, now);
         row.guestId = guestId;
         row.guestCode = guestId.substring(0, 4);
+        row.guestIp = guestIp;
         return row;
     }
 

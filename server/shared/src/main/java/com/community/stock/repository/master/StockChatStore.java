@@ -10,7 +10,6 @@ import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
-import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
@@ -30,7 +29,7 @@ import org.springframework.stereotype.Repository;
  * 접속 수({@code stock_chat_presence}). 메시지 차례는 늘 {@code (created_at, id)} 다.
  *
  * <p>Native SQL 로 남긴 것(사유): 작성자 잠금 {@code pg_advisory_xact_lock}(서버 여러 대에서 간격·이미지 한도를 셀 때 같은 작성자의 동시 요청을 줄 세운다 — 잠글 행이 없다) ·
- * 알림 {@code pg_notify}(DB 함수 — 커밋 때만 나간다) · 접속 수 몰아 쓰기 {@code INSERT … ON CONFLICT DO UPDATE}(줄이 없을 수도 있어 upsert).
+ * 알림 {@code pg_notify}(DB 함수 — 커밋 때만 나간다) · 접속자 몰아 쓰기 {@code INSERT … SELECT unnest … ON CONFLICT DO UPDATE}(줄이 없을 수도 있어 upsert, 사람 여러 명을 한 문장으로 — V324).
  */
 @Repository
 public class StockChatStore extends IrobitRepositoryQDSL {
@@ -57,11 +56,12 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     /**
      * 메시지 한 줄(작성자 닉네임·레벨 · 이미지 키 포함) — 공개 화면 · SSE 가 쓴다.
      *
+     * @param guestIp  비회원 IP 앞자리(V325 — 가린 값) — 회원 · 예전 메시지는 null
      * @param nickname 회원 닉네임(비회원 · 프로필 없음이면 null)
      * @param imageKey 붙은 이미지의 저장소 키(없으면 null)
      * @param quote    인용(shared V317 — 글 · 공시) — 없으면 null
      */
-    public record MessageRow(long id, Long authorId, String guestId, String guestCode, String nickname, Integer level, String stockKey, String html, String text,
+    public record MessageRow(long id, Long authorId, String guestId, String guestCode, String guestIp, String nickname, Integer level, String stockKey, String html, String text,
                              String imageKey, Integer imageWidth, Integer imageHeight, boolean hidden, Instant createdAt, Quote quote) {
     }
 
@@ -210,22 +210,42 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     }
 
     public long deletePresenceBefore(Instant before) {
-        return query.delete(PR).where(PR.updatedAt.lt(before)).execute();
+        return query.delete(PR).where(PR.seenAt.lt(before)).execute();
     }
 
     // ── 접속 수 ──
 
-    /** 최근 {@code since} 뒤에 적힌 줄의 연결 수 합 */
+    /** 최근 {@code since} 뒤에 적힌 사람 수(V324 — 사람마다 한 줄) */
     public int onlineTotal(Instant since) {
-        // sum(int) 의 결과 형은 JPA 규약상 Long 이다(줄이 없으면 null) — 형을 맞춰 받는다
-        Long sum = query.select(Expressions.numberTemplate(Long.class, "sum({0})", PR.connections)).from(PR).where(PR.updatedAt.gt(since)).fetchOne();
-        return sum == null ? 0 : (int) Math.min(Integer.MAX_VALUE, sum);
+        Long n = query.select(PR.count()).from(PR).where(PR.seenAt.gt(since)).fetchOne();
+        return n == null ? 0 : (int) Math.min(Integer.MAX_VALUE, n);
     }
 
-    /** 이 서버의 연결 수 덮어쓰기 — 트랜잭션 없이(자동 커밋) */
-    public void writePresence(String instanceId, int connections, Instant now) {
-        jdbc.update("INSERT INTO stock_chat_presence (instance_id, connections, updated_at) VALUES (?, ?, ?) "
-                + "ON CONFLICT (instance_id) DO UPDATE SET connections = EXCLUDED.connections, updated_at = EXCLUDED.updated_at", instanceId, connections, Timestamp.from(now));
+    /**
+     * 이 서버에 붙은 사람들을 덮어쓴다 — 트랜잭션 없이(자동 커밋). 다른 서버가 적은 같은 사람 줄은 이 서버로 넘어온다(한 사람 한 줄).
+     * {@code viewerKeys} 는 겹치지 않아야 한다(한 문장 UPSERT 가 같은 줄을 두 번 고칠 수 없다).
+     */
+    public void writePresence(String instanceId, Collection<String> viewerKeys, Instant now) {
+        if (viewerKeys.isEmpty()) {
+            return;
+        }
+        jdbc.update("INSERT INTO stock_chat_presence (viewer_key, instance_id, seen_at) SELECT k, ?, ? FROM unnest(?::text[]) AS k "
+                + "ON CONFLICT (viewer_key) DO UPDATE SET instance_id = EXCLUDED.instance_id, seen_at = EXCLUDED.seen_at",
+                instanceId, Timestamp.from(now), viewerKeys.toArray(String[]::new));
+    }
+
+    /**
+     * 이 서버 줄 가운데 이제 붙어 있지 않은 사람을 지운다(나간 사람이 60초를 기다리지 않고 다음 바퀴에 빠진다) — 트랜잭션 없이.
+     * {@code before} 뒤에 적힌 줄은 남긴다 — 방금 붙어 바로 적혔지만 아직 연결 목록에 오르기 전인 사람을 지우지 않게.
+     */
+    public void deletePresenceExcept(String instanceId, Collection<String> viewerKeys, Instant before) {
+        jdbc.update("DELETE FROM stock_chat_presence WHERE instance_id = ? AND seen_at < ? AND NOT (viewer_key = ANY(?::text[]))",
+                instanceId, Timestamp.from(before), viewerKeys.toArray(String[]::new));
+    }
+
+    /** 한 사람 줄 지우기 — 그 사람이 마지막 연결을 닫고 나갔다고 알렸을 때(이 서버가 적은 줄만 — 다른 서버로 옮겨 간 줄은 그대로). 트랜잭션 없이 */
+    public void deletePresenceKey(String instanceId, String viewerKey) {
+        jdbc.update("DELETE FROM stock_chat_presence WHERE instance_id = ? AND viewer_key = ?", instanceId, viewerKey);
     }
 
     /** 이 서버 줄 지우기(내릴 때) — 트랜잭션 없이 */
@@ -240,7 +260,7 @@ public class StockChatStore extends IrobitRepositoryQDSL {
         entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(" + LOCK_CLASS + ", hashtext(?1))::text").setParameter(1, key).getSingleResult();
     }
 
-    /** 실시간 알림 — 커밋될 때만 나간다. 페이로드는 {@code m:<ID>}(새 메시지) · {@code h:<ID>}(가림) */
+    /** 실시간 알림 — 커밋될 때만 나간다. 페이로드는 {@code m:<ID>}(새 메시지) · {@code h:<ID>}(가림) · {@code l:<연결 번호>}(화면이 나감) */
     public void notify(String payload) {
         entityManager.createNativeQuery("SELECT pg_notify(?1, ?2)::text").setParameter(1, CHANNEL).setParameter(2, payload).getSingleResult();
     }
@@ -252,7 +272,7 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     }
 
     private static Expression<?>[] columns(Expression<?>... extra) {
-        Expression<?>[] base = {M.id, M.authorId, M.guestId, M.guestCode, P.nickname, P.level, M.stockKey, M.html, M.text,
+        Expression<?>[] base = {M.id, M.authorId, M.guestId, M.guestCode, M.guestIp, P.nickname, P.level, M.stockKey, M.html, M.text,
                 IMG.storageKey, IMG.width, IMG.height, M.hidden, M.createdAt, M.quoteKind, M.quoteRef, M.quoteTitle, M.quoteSource, M.quoteUrl, M.quoteTone, M.quoteChart};
         Expression<?>[] out = Arrays.copyOf(base, base.length + extra.length);
         System.arraycopy(extra, 0, out, base.length, extra.length);
@@ -265,7 +285,7 @@ public class StockChatStore extends IrobitRepositoryQDSL {
 
     private static MessageRow row(Tuple t) {
         Long authorId = t.get(M.authorId);
-        return new MessageRow(t.get(M.id), authorId, t.get(M.guestId), t.get(M.guestCode), authorId == null ? null : t.get(P.nickname),
+        return new MessageRow(t.get(M.id), authorId, t.get(M.guestId), t.get(M.guestCode), authorId == null ? t.get(M.guestIp) : null, authorId == null ? null : t.get(P.nickname),
                 authorId == null ? null : t.get(P.level), t.get(M.stockKey), t.get(M.html), t.get(M.text), t.get(IMG.storageKey), t.get(IMG.width), t.get(IMG.height),
                 Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.createdAt), quote(t));
     }

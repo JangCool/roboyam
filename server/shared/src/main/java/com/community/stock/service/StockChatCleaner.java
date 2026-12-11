@@ -22,7 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <ol>
  *   <li>이미지: 메시지에 안 붙은 채 {@value #ORPHAN_HOURS}시간 지난 것 · 붙은 메시지가 {@value #RETENTION_DAYS}일 지난 것 — 파일을 지우고(실패하면 로그만, 줄은 남겨 다음 바퀴가 다시 본다) 줄을 지운다.</li>
  *   <li>메시지: {@value #RETENTION_DAYS}일 지난 것.</li>
- *   <li>접속 수 줄: {@value #PRESENCE_HOURS}시간 넘게 안 적힌 것(내려간 서버).</li>
+ *   <li>접속자 줄: {@value #PRESENCE_HOURS}시간 넘게 안 적힌 것(내려간 서버가 못 지운 사람 줄).</li>
  * </ol>
  * 덩어리({@value #CHUNK}) + 한 번 실행 상한({@value #MAX_PER_RUN}) — 남은 것은 다음 바퀴가 잇는다. 멱등.
  */
