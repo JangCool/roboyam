@@ -4,7 +4,7 @@
         사용자 시안 확정 2026-12-12 — Slack 느낌, 화면만(반응 이모지 · 답글 스레드는 서버 작업이라 넣지 않았다). 데스크톱 카드와 모바일 전체 화면이 같은 모양.
         `closeTo` 를 주면(모바일 전체 화면) 머리 왼쪽에 「‹ 불장연구소」, 오른쪽 끝에 ✕ — 둘 다 그 주소로 돌아간다(md 이상에는 없다).
         채널 머리: 「# 불장연구소」(# 는 옅게 · 모바일 전체 화면에서는 화면 읽기용으로만) · 연결 상태(초록 점 + 접속 수 / 「다시 연결 중」) · 설정 톱니 → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 목록 → 입력 상자.
-        메시지(모두 왼쪽 끝부터 — 내 것도 말풍선 아님, 왼쪽 아바타 칸 없음 · 사용자 2026-12-12): 이름 줄 = 작은 동그라미 아바타(글 목록 작성자 줄과 같은 `ProfileBorderAvatar` `2xs`, 움직이는 아바타는 정지 그림 · 비회원 · 가린 메시지는 없음) · 굵은 이름 · 손님 IP · Lv · 옅은 시:분 / 종목 칩 + 내용(굵게 · 팔레트 글자색 · 로보티콘) · 인용 카드(왼쪽 세로선) · 이미지.
+        메시지(모두 왼쪽 끝부터 — 내 것도 말풍선 아님, 왼쪽 아바타 칸 없음 · 사용자 2026-12-12): 이름 줄 = 작은 동그라미 아바타(글 목록 작성자 줄과 같은 `ProfileBorderAvatar` `2xs`, 움직이는 아바타는 정지 그림 · 비회원 · 가린 메시지는 회색 기본 동그라미 `AnonymousAuthorIcon` — 이름 시작 위치를 맞춘다) · 굵은 이름 · 손님 IP · Lv · 옅은 시:분 / 종목 칩 + 내용(굵게 · 팔레트 글자색 · 로보티콘) · 인용 카드(왼쪽 세로선) · 이미지.
         같은 사람이 5분 안에(`UtilStock.CHAT_GROUP_MS`) 이어 쓴 메시지는 이름 줄 없이 글만 같은 왼쪽선에 묶는다(날짜 구분선 · 새 메시지 선을 넘으면 새 묶음). 묶인 줄의 시:분은 올렸을 때 뜨는 도구 막대 왼쪽 끝에 옅게.
         날짜가 바뀌는 곳에 「오늘」·「어제」·「12월 11일 (목)」 구분선. 들어올 때 읽은 「마지막으로 본 메시지」(`seenId`) 뒤 첫 남의 메시지 위에 빨간 「새 메시지」 선 — 내가 보내면 없앤다.
         메시지 동작: PC 는 올리면 줄이 옅게 칠해지고 오른쪽 위에 떠 있는 막대(답글 @부르기 · ⋯ 메뉴), 모바일(터치)은 길게 누르면 ⋯ 메뉴. 메뉴 = 답글 · 북마크 · 복사 · 차단.
@@ -168,6 +168,8 @@
                                     class="self-center"
                                     data-testid="stock-chat-avatar"
                                 />
+                                <!-- 아바타가 없는 줄(비회원 · 가린 메시지)도 같은 자리에 회색 기본 동그라미 — 이름 시작 위치를 회원 줄과 맞춘다(사용자 2026-12-12, 글 목록 익명 작성자와 같은 부품) -->
+                                <AnonymousAuthorIcon v-else circle size="2xs" class="self-center" data-testid="stock-chat-avatar-blank" />
                                 <span class="min-w-0 truncate text-[calc(0.8125rem*var(--chat-fs,1))] font-bold" :class="row.m.guestCode ? 'text-color' : UtilStock.nickClass(row.m.nickname)">{{ nameOf(row.m) }}</span>
                                 <!-- 손님 IP 앞자리(사용자 2026-12-12 「손님은 아이피도 보여줘 이름 옆에」) — 게시판 비회원 글과 같은 모양 -->
                                 <span v-if="row.m.guestCode && row.m.guestIp" class="shrink-0 whitespace-nowrap text-[0.6875rem] tabular-nums text-muted-color" :aria-label="t('stock.chatGuestIp', { ip: row.m.guestIp })" data-testid="stock-chat-guest-ip">({{ row.m.guestIp }})</span>
