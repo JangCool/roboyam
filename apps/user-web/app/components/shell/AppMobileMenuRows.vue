@@ -106,7 +106,7 @@
                 </AppMenuLink>
             </AppScrollRow>
             <!-- 펼침 — 그 그룹 게시판 전부 3열(메뉴 차례). 칸 사이 세로 구분선 — ☆ 가 다음 칸 이름에 붙어 한 칸처럼 보이지 않게(사용자 2026-12-01), 줄 끝 칸(3n)은 선 없음.
-                 긴 이름은 말줄임(시안 2026-12-12). ☆ 는 누르는 칸(폭 24px)은 그대로, 아이콘만 이 자리에서 한 단계 작게(0.8125 → 0.75rem — 다른 화면의 ☆ 는 그대로) -->
+                 긴 이름은 말줄임(시안 2026-12-12). ☆ 는 누르는 칸(폭 24px)은 그대로, 아이콘만 이 자리에서 작게(아이콘 `.pi` 에 직접 0.6875rem — 단추 글자 크기로는 안 먹는다, 사용자 2026-12-12 「크기 좀 줄이라고」 · 다른 화면의 ☆ 는 그대로) -->
             <ul v-else class="m-0 grid list-none grid-cols-3 p-0" data-testid="mobile-board-grid-all">
                 <li v-for="row in gridCells" :key="row.key" class="flex min-w-0 items-center border-r border-hairline pl-1.5 [&:nth-child(3n)]:border-r-0">
                     <AppMenuLink
@@ -123,7 +123,7 @@
                     <BoardFavoriteStar
                         v-if="row.node.board"
                         size="sm"
-                        class="w-6! text-[0.75rem]!"
+                        class="w-6! [&_.pi]:text-[0.6875rem]!"
                         :on="fav.isFavorite(row.node.board.slug)"
                         :name="localizedName(row.node.label, row.node.nameEn)"
                         @toggle="fav.toggle(row.node.board.slug)"
