@@ -30,9 +30,11 @@
             <button v-if="!atStart" type="button" tabindex="-1" class="scroll-row-arrow" :class="touch ? '' : 'max-md:hidden'" data-edge="start" :aria-label="t('shell.scrollMenuLeft')" data-testid="scroll-row-prev" @click="page(-1)">
                 <i class="pi pi-angle-left" aria-hidden="true" />
             </button>
-            <button v-if="!atEnd" type="button" tabindex="-1" class="scroll-row-arrow" :class="touch ? '' : 'max-md:hidden'" data-edge="end" :aria-label="t('shell.scrollMenuRight')" data-testid="scroll-row-next" @click="page(1)">
+            <button v-if="!atEnd && endArrow" type="button" tabindex="-1" class="scroll-row-arrow" :class="touch ? '' : 'max-md:hidden'" data-edge="end" :aria-label="t('shell.scrollMenuRight')" data-testid="scroll-row-next" @click="page(1)">
                 <i class="pi pi-angle-right" aria-hidden="true" />
             </button>
+            <!-- 오른쪽 › 를 뺀 줄(`endArrow` false — 바로 옆에 다른 단추가 있는 줄)도 끝이 더 있다는 흐림만은 남긴다(사용자 2026-12-12 「버튼 가까운 영역은 그라데이션」) -->
+            <span v-if="!atEnd && !endArrow" class="scroll-row-fade" :class="touch ? '' : 'max-md:hidden'" data-edge="end" aria-hidden="true" data-testid="scroll-row-fade-end" />
         </template>
     </div>
 </template>
@@ -49,8 +51,10 @@ interface Props {
     reserve?: boolean;
     /** `ARROWS` 화살표를 모바일(md 미만)에서도 그리는가 — 기본은 데스크톱만(셸 메뉴 줄) */
     touch?: boolean;
+    /** `ARROWS` 오른쪽(끝) 화살표를 그리는가 — 줄 오른쪽 끝에 다른 단추가 대신 서는 줄(모바일 그룹 게시판 바의 펼치기 단추)은 `false` 로 왼쪽 그라데이션만 남긴다 */
+    endArrow?: boolean;
 }
-withDefaults(defineProps<Props>(), { scrollerClass: '', reserve: false, touch: false });
+withDefaults(defineProps<Props>(), { scrollerClass: '', reserve: false, touch: false, endArrow: true });
 
 const { t } = useI18n();
 const root = ref<HTMLElement | null>(null);
