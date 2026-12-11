@@ -48,6 +48,12 @@ public class AiNewsItemEntity {
         return e;
     }
 
+    /** 외신 속보 고르기에서 빠졌다(글을 쓰지 않음 — 다시 고르지 않게 쓴 것으로 표시, 생성 줄 없음) */
+    public void skip(Instant now) {
+        this.usedAt = now;
+        this.usedDraftId = null;
+    }
+
     /** AI 기자가 소재로 썼다(생성 줄) */
     public void use(long draftId, Instant now) {
         this.usedAt = now;

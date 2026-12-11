@@ -50,6 +50,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       태그(「속보」 + 모델 제안, 최대 {@value AiNewsSources#TAG_MAX}개) · 출처 칸(출처 이름 + 원문 링크 — 출처 칸을 못 쓰는 게시판이면 본문 끝 꼬리). 원문 본문은 읽지 않는다.</li>
  *   <li><b>결과</b>: 보통 생성 줄과 같다 — 바로 게시 대상이면 곧바로 등록, 아니면 검수 대기함. 항목은 실패해도 쓴 것으로 표시한다(같은 속보를 바퀴마다 다시 부르지 않게).</li>
  * </ul>
+ * <p><b>외신 속보</b>(V322 {@code WORLD} — 같은 계약 「외신 속보」): 외신 피드는 하루 수백 건이라 하나씩 쓰지 않고, 안 쓴 최근 {@value #WORLD_FRESH_HOURS}시간 항목이 모이면
+ * (가장 오래된 것이 {@value #WORLD_GATHER_MINUTES}분 넘게 기다렸을 때) 제목 목록을 한 번에 보여 주식·경제·세계 외교에 중요한 것만 고르게 한다(시간당 글 {@value #WORLD_PER_HOUR}건까지 —
+ * 남은 칸만큼). 고른 기사는 원문 본문 발췌를 읽어 한국어 제목 + {@value AiPrompts#WORLD_LINES}줄 요약(번역)으로 쓰고, 고르지 않은 후보는 다시 고르지 않게 건너뜀 표시한다.
+ * 태그는 「속보」 + 「외신」 + 모델 제안.
  * 제공사 호출은 트랜잭션 밖에서 한다.
  */
 @Component
@@ -63,6 +67,16 @@ public class AiNewsBreakingWriter {
     static final int FRESH_HOURS = 6;
     /** 속보 글에 늘 다는 태그 — 뉴스 가젯 태그 탭·게시판 태그 목록으로 속보만 모아 본다 */
     public static final String BREAKING_TAG = "속보";
+    /** 외신 속보 글에 더 다는 태그 */
+    public static final String WORLD_TAG = "외신";
+    /** 외신 속보 — 시간당 최대 글 수(사용자 2026-12-11) */
+    static final int WORLD_PER_HOUR = 3;
+    /** 외신 후보 — 이보다 오래 받은(발행된) 항목은 고르지 않는다 */
+    static final int WORLD_FRESH_HOURS = 3;
+    /** 외신 후보가 이만큼 모인 뒤에 고른다(가장 오래 기다린 후보 기준) — 고르기 호출을 시간당 몇 번으로 */
+    static final int WORLD_GATHER_MINUTES = 15;
+    /** 한 번에 보여 주는 외신 후보 수(최신부터) */
+    static final int WORLD_CANDIDATES = 40;
     private static final DateTimeFormatter PUBLISHED = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ServiceTime.ZONE);
 
     private final AiMemberSettingsRepository settings;
@@ -80,12 +94,13 @@ public class AiNewsBreakingWriter {
     private final AiPromptSettings prompts;
     private final BoardCatalog catalog;
     private final SnowflakeIdGenerator ids;
+    private final AiNewsArticleReader articles;
     private final TransactionTemplate tx;
 
     public AiNewsBreakingWriter(AiMemberSettingsRepository settings, AiMemberProfileRepository accounts, AiMemberQueries queries, AiProviderKeys keys,
                                 AiModelCatalog models, AiMemberProperties properties, AiLlmClient llm, AiDraftRepository drafts, AiDraftPublisher publisher,
                                 AiNewsSourceRepository sources, AiNewsItemRepository items, AiNewsSources news, AiPromptSettings prompts, BoardCatalog catalog,
-                                SnowflakeIdGenerator ids, PlatformTransactionManager txManager) {
+                                SnowflakeIdGenerator ids, AiNewsArticleReader articles, PlatformTransactionManager txManager) {
         this.settings = settings;
         this.accounts = accounts;
         this.queries = queries;
@@ -101,13 +116,16 @@ public class AiNewsBreakingWriter {
         this.prompts = prompts;
         this.catalog = catalog;
         this.ids = ids;
+        this.articles = articles;
         TransactionTemplate t = new TransactionTemplate(txManager);
         t.setReadOnly(false);
         this.tx = t;
     }
 
-    /** 이번 바퀴의 일 — 쓰는 계정 · 쓰는 곳 · 소재(오래된 것부터) · 남은 호출 수 */
-    private record Plan(AiMemberProfileEntity account, boolean instant, EffectiveBoard board, List<AiNewsItemEntity> items) {
+    /**
+     * 이번 바퀴의 일 — 쓰는 계정 · 쓰는 곳 · 공식 발표 소재(오래된 것부터) · 외신 후보(최신부터, 고를 때가 아니면 빈 목록) · 외신으로 쓸 수 있는 글 수
+     */
+    private record Plan(AiMemberProfileEntity account, boolean instant, EffectiveBoard board, List<AiNewsItemEntity> items, List<AiNewsItemEntity> world, int worldRoom) {
     }
 
     /** 한 바퀴 — 부른 수(실패 포함) */
@@ -115,18 +133,63 @@ public class AiNewsBreakingWriter {
         Instant now = Instant.now();
         String siteName = news.siteName(); // 트랜잭션 밖
         Plan plan = tx.execute(status -> plan(now));
-        if (plan == null || plan.items().isEmpty()) {
+        if (plan == null || plan.items().isEmpty() && plan.world().isEmpty()) {
             return 0;
         }
         AiPromptConfig config = prompts.current();
         int calls = 0;
         for (AiNewsItemEntity item : plan.items()) {
-            if (!write(plan, item, config, siteName)) {
-                break; // 제공사를 쉬게 했다 — 이번 바퀴는 그만
+            if (!write(plan, item, config, siteName, false)) {
+                return calls; // 제공사를 쉬게 했다 — 이번 바퀴는 그만
+            }
+            calls++;
+        }
+        if (plan.world().isEmpty() || plan.worldRoom() <= 0) {
+            return calls;
+        }
+        List<AiNewsItemEntity> picked = pickWorld(plan, siteName);
+        if (picked == null) {
+            return calls; // 제공사를 쉬게 했다
+        }
+        for (AiNewsItemEntity item : picked) {
+            if (!write(plan, item, config, siteName, true)) {
+                break;
             }
             calls++;
         }
         return calls;
+    }
+
+    /**
+     * 외신 후보 중 중요한 것 고르기(호출 한 번) — 고른 항목(차례대로). 고르지 않은 후보는 건너뜀 표시한다. 답이 비거나 실패해도 후보는 모두 건너뜀(같은 목록을 바퀴마다 다시 부르지 않게).
+     * 제공사를 쉬게 했으면 null.
+     */
+    private List<AiNewsItemEntity> pickWorld(Plan plan, String siteName) {
+        AiMemberProfileEntity a = plan.account();
+        List<AiNewsItemEntity> candidates = plan.world();
+        Optional<AiProviderKeys.LoadedKey> key = keys.load(a.getProvider());
+        if (key.isEmpty()) {
+            return null;
+        }
+        List<AiPrompts.WorldCandidate> list = candidates.stream().map(i -> new AiPrompts.WorldCandidate(i.getTitle(), i.getSummary())).toList();
+        AiPrompts.Prompt prompt = AiPrompts.worldPick(siteName, list, plan.worldRoom());
+        List<AiNewsItemEntity> picked = List.of();
+        try {
+            AiLlmResult result = llm.generate(new AiLlmRequest(a.getProvider(), a.getModel(), prompt.system(), prompt.user(), 200), key.get().value());
+            picked = AiPrompts.parsePicks(result.text(), candidates.size(), plan.worldRoom()).stream().map(candidates::get).toList();
+            log.info("AI 외신 속보 고르기 후보={} 고름={}", candidates.size(), picked.size());
+        } catch (AiLlmException e) {
+            log.info("AI 외신 속보 고르기 실패 사유={}", e.reason());
+            if (e.pausesProvider()) {
+                keys.pause(a.getProvider(), e.reason(), e.detail(), key.get().keyUpdatedAt(), now());
+                return null;
+            }
+        }
+        java.util.Set<Long> keep = new java.util.HashSet<>(picked.stream().map(AiNewsItemEntity::getId).toList());
+        List<Long> skipped = candidates.stream().map(AiNewsItemEntity::getId).filter(id -> !keep.contains(id)).toList();
+        Instant at = now();
+        tx.executeWithoutResult(status -> news.markSkipped(skipped, at));
+        return picked;
     }
 
     private Plan plan(Instant now) {
@@ -147,8 +210,10 @@ public class AiNewsBreakingWriter {
         if (budget <= 0) {
             return null;
         }
-        List<Long> on = sources.findByEnabledTrueOrderBySortOrderAscIdAsc().stream().filter(x -> x.getKind().breaking()).map(AiNewsSourceEntity::getId).toList();
-        if (on.isEmpty()) {
+        List<AiNewsSourceEntity> enabled = sources.findByEnabledTrueOrderBySortOrderAscIdAsc();
+        List<Long> on = enabled.stream().filter(x -> x.getKind().breaking() && !x.getKind().world()).map(AiNewsSourceEntity::getId).toList();
+        List<Long> worldOn = enabled.stream().filter(x -> x.getKind().world()).map(AiNewsSourceEntity::getId).toList();
+        if (on.isEmpty() && worldOn.isEmpty()) {
             return null;
         }
         Optional<EffectiveBoard> board = news.newsTarget(a, catalog.snapshot());
@@ -157,18 +222,34 @@ public class AiNewsBreakingWriter {
         }
         Instant fresh = now.minus(Duration.ofHours(FRESH_HOURS));
         // 최근 받은 순으로 넉넉히 읽고 발행 시각이 오래된 것을 뺀 뒤 오래된 것부터
-        List<AiNewsItemEntity> found = new ArrayList<>(items.findByUsedAtIsNullAndFetchedAtAfterAndSourceIdInOrderByFetchedAtDescIdDesc(fresh, on, PageRequest.of(0, 50)).stream()
-                .filter(i -> i.getPublishedAt() == null || i.getPublishedAt().isAfter(fresh)).toList());
+        List<AiNewsItemEntity> found = new ArrayList<>(on.isEmpty() ? List.of()
+                : items.findByUsedAtIsNullAndFetchedAtAfterAndSourceIdInOrderByFetchedAtDescIdDesc(fresh, on, PageRequest.of(0, 50)).stream()
+                        .filter(i -> i.getPublishedAt() == null || i.getPublishedAt().isAfter(fresh)).toList());
         found.sort((x, y) -> {
             Instant ax = x.getPublishedAt() == null ? x.getFetchedAt() : x.getPublishedAt();
             Instant ay = y.getPublishedAt() == null ? y.getFetchedAt() : y.getPublishedAt();
             return ax.compareTo(ay);
         });
-        return new Plan(a, s.instantFor(a.getId()), board.get(), List.copyOf(found.subList(0, Math.min(budget, found.size()))));
+        List<AiNewsItemEntity> official = List.copyOf(found.subList(0, Math.min(budget, found.size())));
+        // 외신 — 남은 하루 호출 · 시간당 상한 안에서, 후보가 충분히 모였을 때만
+        int left = (int) Math.max(0, s.getDailyCallLimit() - used - official.size());
+        int room = worldOn.isEmpty() ? 0
+                : (int) Math.min(left, Math.max(0, WORLD_PER_HOUR - items.countByUsedAtAfterAndUsedDraftIdIsNotNullAndSourceIdIn(now.minus(Duration.ofHours(1)), worldOn)));
+        List<AiNewsItemEntity> world = List.of();
+        if (room > 0) {
+            Instant worldFresh = now.minus(Duration.ofHours(WORLD_FRESH_HOURS));
+            List<AiNewsItemEntity> cand = items.findByUsedAtIsNullAndFetchedAtAfterAndSourceIdInOrderByFetchedAtDescIdDesc(worldFresh, worldOn, PageRequest.of(0, WORLD_CANDIDATES))
+                    .stream().filter(i -> i.getPublishedAt() == null || i.getPublishedAt().isAfter(worldFresh)).toList();
+            Instant gathered = now.minus(Duration.ofMinutes(WORLD_GATHER_MINUTES));
+            if (cand.stream().anyMatch(i -> !i.getFetchedAt().isAfter(gathered))) {
+                world = cand;
+            }
+        }
+        return new Plan(a, s.instantFor(a.getId()), board.get(), official, world, room);
     }
 
-    /** 속보 하나 — 제공사를 쉬게 했으면 false(이번 바퀴를 멈춘다) */
-    private boolean write(Plan plan, AiNewsItemEntity item, AiPromptConfig config, String siteName) {
+    /** 속보 하나(외신이면 원문 발췌를 읽어 5줄 번역 요약) — 제공사를 쉬게 했으면 false(이번 바퀴를 멈춘다) */
+    private boolean write(Plan plan, AiNewsItemEntity item, AiPromptConfig config, String siteName, boolean world) {
         AiMemberProfileEntity a = plan.account();
         EffectiveBoard board = plan.board();
         AiDraftEntity.Target target = AiDraftEntity.Target.post(board.id(), null);
@@ -179,12 +260,16 @@ public class AiNewsBreakingWriter {
             return false;
         }
         List<String> prefixes = AiNewsSources.topicPrefixes(board).stream().map(p -> p.name().strip()).toList();
-        AiPrompts.Prompt prompt = AiPrompts.breaking(siteName, prefixes, item.getTitle(), item.getSummary(), item.getSourceName(),
-                item.getPublishedAt() == null ? null : PUBLISHED.format(item.getPublishedAt()));
+        String published = item.getPublishedAt() == null ? null : PUBLISHED.format(item.getPublishedAt());
+        AiPrompts.Prompt prompt = world
+                ? AiPrompts.world(siteName, prefixes, item.getTitle(), item.getSummary(), item.getSourceName(), published, articles.read(item.getLink()).text())
+                : AiPrompts.breaking(siteName, prefixes, item.getTitle(), item.getSummary(), item.getSourceName(), published);
         try {
             AiLlmResult result = llm.generate(new AiLlmRequest(a.getProvider(), a.getModel(), prompt.system(), prompt.user(), properties.maxOutputTokens()), key.get().value());
-            AiPrompts.NewsAnswer answer = AiPrompts.splitNews(result.text(), config, AiPrompts.BREAKING_BODY_MAX);
-            String body = answer.body().replaceAll("\\s*\\n+\\s*", " ").strip(); // 한 줄 요약 — 문단 나누기를 되돌린다
+            AiPrompts.NewsAnswer answer = world ? AiPrompts.splitNews(result.text(), config, AiPrompts.WORLD_BODY_MAX, false)
+                    : AiPrompts.splitNews(result.text(), config, AiPrompts.BREAKING_BODY_MAX);
+            String body = world ? AiPrompts.worldLines(answer.body()) // 5줄 — 줄마다 「· 」
+                    : answer.body().replaceAll("\\s*\\n+\\s*", " ").strip(); // 한 줄 요약 — 문단 나누기를 되돌린다
             if (body.isBlank() || answer.title().isBlank()) {
                 finish(AiDraftEntity.failed(id, a.getId(), target, a.getProvider(), a.getModel(), result.inputTokens(), result.outputTokens(), AiLlmException.EMPTY, now()),
                         item.getId(), false);
@@ -193,6 +278,9 @@ public class AiNewsBreakingWriter {
             BoardPrefixInfo prefix = AiNewsSources.resolvePrefix(board, answer.prefix());
             List<String> raw = new ArrayList<>();
             raw.add(BREAKING_TAG);
+            if (world) {
+                raw.add(WORLD_TAG);
+            }
             raw.addAll(answer.tags());
             List<String> tags = AiNewsSources.filterTags(raw, catalog.snapshot().security());
             AiNewsSources.Material m = new AiNewsSources.Material(item.getId(), null, item.getTitle(), item.getSummary(), item.getSourceName(), item.getLink(),

@@ -531,24 +531,28 @@ export default {
         YOUTUBE: '유튜브 채널',
         KEYWORD: '구글 뉴스 검색어',
         BREAKING: '속보 RSS',
+        WORLD: '외신 속보 RSS',
     },
     newsSourceKindHelp: {
         RSS: '언론사·매체의 RSS 주소(http:// 또는 https://)를 넣어요. 주소가 바뀌면 여기서 고쳐요.',
         YOUTUBE: '채널 ID(UC로 시작하는 영문·숫자)를 넣어요. 채널 주소가 아니라 ID예요. 영상은 링크만 쓰고 설명란을 옮기지 않아요.',
         KEYWORD: '구글 뉴스에서 이 검색어로 소재를 찾아요. 글에는 원 언론사를 출처로 적어요. 필요할 때만 켜 두세요.',
         BREAKING: '속보로 올릴 RSS 주소예요. 새 항목마다 속보 계정이 한국어 제목 + 한 줄 요약 + 원문 링크로 글을 써요(5분마다 수집). 상업적 재게시가 허용된 출처만 넣어 주세요 — 건수가 많은 피드는 AI 호출도 많아져요.',
+        WORLD: '외신(미국 경제지 등) RSS 주소예요. 속보 계정이 모인 기사 중 주식·경제·세계 외교에 중요한 것만 골라(시간당 최대 3건) 한국어 제목 + 5줄 요약(번역) + 원문 링크로 써요. 5분마다 수집해요.',
     },
     newsSourceAddressLabel: {
         RSS: 'RSS 주소',
         YOUTUBE: '채널 ID',
         KEYWORD: '검색어',
         BREAKING: 'RSS 주소',
+        WORLD: 'RSS 주소',
     },
     newsSourceAddressPlaceholder: {
         RSS: 'https://example.com/rss.xml',
         YOUTUBE: 'UCxxxxxxxxxxxxxxxxxxxxxx',
         KEYWORD: '예: 테슬라 로보택시',
         BREAKING: 'https://www.federalreserve.gov/feeds/press_all.xml',
+        WORLD: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258',
     },
     newsSourceCol: {
         enabled: '켜짐',
