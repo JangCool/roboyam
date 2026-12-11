@@ -76,4 +76,8 @@
   링크 항목의 표시 값은 그 사람이 보는 공개 메뉴 항목과 같다 — 화면은 `menuNodeId` 로 메뉴 항목(`MenuItemNode.id`)을 찾아 그리고, 이 값은 대신 쓸 값이다.
 - `PUT` 요청은 **`{ items: [{ kind: 'BOARD', boardId } | { kind: 'LINK', menuNodeId }] }`**(응답 항목을 그대로 보내도 된다). 400 `VALIDATION` **`fields.items`** — `boardFavorite.items.required|max|duplicate|unavailable`(20개 초과는 게시판 + 링크 합쳐서, 잘못된 `kind`·ID 와 안 보이는 게시판·링크 항목은 `unavailable`).
   - 예전 모양 `{ boardIds: [...] }` 도 받는다(배포가 겹치는 동안 예전 화면 — 게시판만, 오류는 `fields.boardIds` 그대로). 둘 다 오면 `items` 만 본다.
-- user-web: `BoardFavoriteItem` = `BoardFavoriteBoardItem | BoardFavoriteLinkItem`, `useBoardFavoriteApi().replace(items)` 가 항목 배열을 받아 `{ items }` 로 보낸다(`boardFavoriteKey`). `useBoardFavorites` 는 타입만 맞췄다 — 링크 항목은 줄·☆·편집에 아직 안 보이고 저장할 때 차례 뒤에 그대로 보존된다(화면 작업 몫).
+- user-web: `BoardFavoriteItem` = `BoardFavoriteBoardItem | BoardFavoriteLinkItem`, `useBoardFavoriteApi().replace(items)` 가 항목 배열을 받아 `{ items }` 로 보낸다(`boardFavoriteKey`). 화면은 아래 「화면 (2026-12-12)」.
+
+### 화면 (2026-12-12)
+- `useBoardFavorites` 는 게시판·링크 항목을 한 열쇠로 다룬다(`board:<slug>` · `link:<menuNodeId>`, `keyOf(row)` — 게시판 항목·`PATH` 항목만, 그룹·`URL`·`BUILTIN` 은 null = ☆ 없음). `isFavoriteKey`·`toggleKey`·`remove(key)`·`reorder(keys)`·반짝임 `flashKey`. 게시판 제목 옆 ☆ 는 게시판용 `isFavorite(slug)`·`toggle(slug)` 그대로. 링크 줄은 `menuNodeId` 로 찾은 메뉴 칸, 못 찾으면 응답의 label·path·아이콘·점 색으로 그린다.
+- ☆ 자리: 모바일 그룹 게시판 영역 펼침 3열 격자의 게시판·링크 칸(접힘 바는 그 그룹 안 즐겨찾기(링크 포함) 먼저). 데스크톱 즐겨찾기 줄·편집 목록(데스크톱 작은 창·모바일 「+」 시트)은 링크 항목도 같은 줄 모양(아이콘/색 점 + 이름)·빼기·순서. 데스크톱에는 링크 항목에 ☆ 를 다는 자리가 아직 없다(게시판도 제목 옆뿐 — 미확정).

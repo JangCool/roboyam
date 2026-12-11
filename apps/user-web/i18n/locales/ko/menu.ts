@@ -24,7 +24,7 @@ export default {
     home: '홈',
 
     // 게시판 즐겨찾기(메뉴 둘째 줄 · 모바일 게시판 격자 · 게시판 제목 옆 ☆ — `useBoardFavorites`)
-    favRowLabel: '즐겨찾기 게시판',
+    favRowLabel: '내 즐겨찾기',
     favMark: '즐겨찾기',
     favEdit: '즐겨찾기 편집',
     favEditShort: '편집',

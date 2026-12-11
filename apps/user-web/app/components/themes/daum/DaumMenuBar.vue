@@ -4,7 +4,7 @@
           GNB(높이 70): 최상위 항목(홈·공동구매 …)은 링크 탭. 사이드 그룹 탭(`sideTabs`, 운영자 설정 「사이드 그룹」 `PICK`)을 누르면 그 그룹만 오른쪽 사이드에 보인다(`useSideGroupPick` — 사이드 칸과 같은 상태).
             운영자가 그 폴더에 「누르면 가는 곳」을 골랐으면(`group.path`) 탭은 링크다 — 그곳으로 가고, 간 뒤에도 그 그룹을 연다(`useAfterMenuNavigate`).
             상단 띠 몫 그룹은 첫 줄에 탭을 두지 않는다(지금 배치 규칙 `UtilMenu.split`).
-          즐겨찾기 줄(높이 55, `docs/features/board-favorites-contract.md`): 회원이 담은 게시판(☆, 회원이 정한 차례) — 없으면(비회원·모두 뺀 회원) 기본 즐겨찾기 그룹(사이트 테마 메뉴 설정 `barGroupIds` — 메뉴 위치와 무관, 서버 기본 목록과 같은 규칙)의 게시판.
+          즐겨찾기 줄(높이 55, `docs/features/board-favorites-contract.md`): 회원이 담은 게시판·메뉴 링크 항목(☆, 회원이 정한 차례 — 링크 항목은 메뉴 항목의 이름·아이콘/점 그대로) — 없으면(비회원·모두 뺀 회원) 기본 즐겨찾기 그룹(사이트 테마 메뉴 설정 `barGroupIds` — 메뉴 위치와 무관, 서버 기본 목록과 같은 규칙)의 게시판.
             지금 줄과 같은 글자 칸(알약·「즐겨찾기」 글자 없음), 주제 게시판 색 점, 지금 보는 게시판 강조, 넘치면 옆으로 민다. 방금 담은 칸은 맨 앞에서 약 1초 노랗게 반짝인다.
             내 즐겨찾기를 보일 때만 줄 맨 앞에 작은 채운 별(14px, amber — 기본 즐겨찾기 그룹일 때는 없다. 모바일은 표시 없음).
             줄 오른쪽: 즐겨찾기 없는 회원에게만 안내 「☆ 를 누르면 …」 · 즐겨찾기가 있으면 작은 「≡ 편집」 단추(누르면 줄 아래 작은 창 — PrimeVue `Popover`, `BoardFavoriteEditList`).
@@ -219,7 +219,7 @@ const underlineKey = computed<string | null>(() => (props.sideTabs ? (sidePick.p
 
 /** 방금 담아 반짝이는 칸인가 */
 function flashing(row: MenuItemRow): boolean {
-    return fav.flashSlug.value !== null && row.node.board?.slug === fav.flashSlug.value;
+    return fav.flashKey.value !== null && fav.keyOf(row) === fav.flashKey.value;
 }
 
 /** 즐겨찾기 편집 작은 창 */
@@ -262,8 +262,8 @@ function lnbClass(active: boolean): string {
 // 활성 칸이 화면 밖이면 가운데로 끌어온다(`AppTopMenu` 와 같은 방식) — GNB 는 활성 탭, 둘째 줄은 활성 게시판
 useCenterActive(gnbScroller, [activeTabKey, state], { onMount: true });
 useCenterActive(favScroller, [activeId, () => fav.rowItems.value.length], { onMount: true });
-// 방금 담은 게시판은 줄 맨 앞에 들어가므로 줄을 맨 앞으로 민다(반짝임이 보이게)
-watch(fav.flashSlug, (slug) => {
-    if (slug) favScroller.value?.scrollTo({ left: 0, behavior: 'smooth' });
+// 방금 담은 항목은 줄 맨 앞에 들어가므로 줄을 맨 앞으로 민다(반짝임이 보이게)
+watch(fav.flashKey, (key) => {
+    if (key) favScroller.value?.scrollTo({ left: 0, behavior: 'smooth' });
 });
 </script>
