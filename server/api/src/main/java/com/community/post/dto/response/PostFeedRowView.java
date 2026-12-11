@@ -18,7 +18,7 @@ import java.time.Instant;
  * @param debate  찬반 토론 요약(토론 글만 — {@link PostFeedDebateView}, 그 밖·숨긴 글 null). 줄을 만드는 쪽이 쪽마다 한 번에 센다({@code PostFeedRows#debates})
  * @param purchaseSource        구입 경로(V241 TRIAL·SELF·SPONSORED·BORROWED — 게시판 목록 줄과 같은 칸, 점검 D11), 없거나 숨긴 글 null
  * @param purchaseProofApproved 구매 인증 승인(구입 경로 SELF 일 때만 — 점검 L3)
- * @param excerpt 본문 앞부분 글자(home-news-contract — 글 목록 가젯 {@code lead: THUMB} 의 첫 글만, 가려진 글·19금 글·본문 글자가 없으면 null).
+ * @param excerpt 본문 앞부분 글자(home-news-contract — 글 목록 가젯 {@code lead: THUMB} 의 첫 글 · 카드형({@code cardStyle} EACH·ONE)이면 모든 줄, 가려진 글·19금 글·본문 글자가 없으면 null).
  *                <b>null 이면 응답에서 빠진다</b>(다른 목록·다른 글은 칸 자체가 없다 — 화면은 빠진 칸을 null 로 읽는다)
  */
 public record PostFeedRowView(String id, PostPrefixRefView prefix, String title, int commentCount, boolean hasImage, String thumbnailUrl, PostAuthorView author,

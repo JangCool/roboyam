@@ -17,6 +17,8 @@ export interface GadgetPageHead {
     writeButton: boolean;
     /** 글쓰기에서 골라 둘 게시판 slug — 기준 폴더의 첫 게시판(없으면 null — 글쓰기 화면이 고르게 한다) */
     writeBoard: string | null;
+    /** PC 에서도 모바일 모양 — 가운데 좁은 한 열 · 모바일 노출·순서 · 카드(사용자 2026-12-11 「PC 에서 AI·로봇 페이지를 모바일하고 동일하게」) */
+    mobileLook: boolean;
 }
 
 /** `GET /api/pages/{key}` 응답 — 없는 페이지는 404 `GADGET_PAGE_NOT_FOUND` */

@@ -52,6 +52,7 @@ import com.community.home.repository.master.GadgetRepository;
 import com.community.home.repository.master.HomeLayoutRepository;
 import com.community.post.dto.PostRowData;
 import com.community.post.dto.response.PostFeedRowView;
+import com.community.post.entity.PostEntity;
 import com.community.post.repository.master.PostFeedRepositoryQDSL;
 import com.community.post.repository.master.PostRepository;
 import com.community.tips.service.TipsService;
@@ -65,12 +66,14 @@ import com.community.site.service.SiteThemes;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -232,7 +235,7 @@ public class GadgetService {
         Ctx ctx = new Ctx(snapshot, Instant.now(), viewerId, adultOpen(snapshot, viewerId), activeFolder.isEmpty() ? null : activeFolder, null, true, place,
                 highlightTaken(page.specs(), place));
         String writeBoard = activeFolder.isEmpty() ? null : activeFolder.iterator().next();
-        GadgetPageResponse.Page head = new GadgetPageResponse.Page(page.pageKey(), page.name(), page.nameEn(), page.description(), page.writeButton(), writeBoard);
+        GadgetPageResponse.Page head = new GadgetPageResponse.Page(page.pageKey(), page.name(), page.nameEn(), page.description(), page.writeButton(), writeBoard, page.mobileLook());
         return new GadgetPageResponse(head, theme, page.layout(), page.specs().stream().map(spec -> view(spec, ctx)).toList());
     }
 
@@ -254,7 +257,7 @@ public class GadgetService {
             specs = gadgets.findByPageIdAndThemeOrderByIdAsc(page.getId(), theme).stream().map(GadgetEntity::toSpec).toList();
         }
         List<String> folderSlugs = List.copyOf(folders.of(page.getFolderId()).map(GadgetPageFolders.Folder::activeSlugs).orElse(List.of()));
-        return new PageLayout(page.getPageKey(), page.getName(), page.getNameEn(), page.getDescription(), page.isWriteButton(), layout, specs, folderSlugs);
+        return new PageLayout(page.getPageKey(), page.getName(), page.getNameEn(), page.getDescription(), page.isWriteButton(), page.isMobileLook(), layout, specs, folderSlugs);
     }
 
     /**
@@ -541,6 +544,10 @@ public class GadgetService {
 
     private PostListDataView postList(JsonNode config, Ctx ctx) {
         PostListDataView d = postListRows(config, ctx);
+        // 카드형(cardStyle EACH·ONE) — 글 카드마다 본문 첫 줄을 보인다(사용자 2026-12-11 「목업 문장 — 서버 연결」): 모든 줄에 본문 앞부분 글자를 한 번에 읽어 싣는다
+        if (!GadgetConfigs.CARD_STYLE_BASIC.equals(HomeLayoutJson.text(config, "cardStyle", GadgetConfigs.CARD_STYLE_BASIC))) {
+            return withExcerpts(d);
+        }
         if (!GadgetConfigs.LEAD_THUMB.equals(HomeLayoutJson.text(config, "lead", null))) {
             return d;
         }
@@ -582,6 +589,38 @@ public class GadgetService {
         Map<String, List<PostFeedRowView>> out = new LinkedHashMap<>();
         in.forEach((k, v) -> out.put(k, fn.apply(v)));
         return out;
+    }
+
+    /**
+     * 목록·기간 탭·태그 탭의 모든 줄에 본문 앞부분 글자를 싣는다 — 줄에 나온 글을 한 번에 읽는다(같은 글은 한 번, 가려진 글·19금 글은 읽지 않는다 — {@link #excerptOf} 와 같은 규칙)
+     */
+    private PostListDataView withExcerpts(PostListDataView d) {
+        Map<Long, PostFeedRowView> wanted = new LinkedHashMap<>();
+        Consumer<List<PostFeedRowView>> collect = list -> {
+            if (list != null) {
+                list.stream().filter(r -> r.hiddenReason() == null && !r.adult() && r.excerpt() == null).forEach(r -> wanted.putIfAbsent(Long.parseLong(r.id()), r));
+            }
+        };
+        collect.accept(d.items());
+        if (d.periods() != null) {
+            d.periods().values().forEach(collect);
+        }
+        if (d.tagged() != null) {
+            d.tagged().values().forEach(collect);
+        }
+        if (wanted.isEmpty()) {
+            return d;
+        }
+        Map<String, String> text = new HashMap<>();
+        for (PostEntity p : posts.findAllById(wanted.keySet())) {
+            String excerpt = blockedWords.forPost(p.getBoardId()).text(TipsService.excerpt(p.plainContent()));
+            if (excerpt != null) {
+                text.put(Long.toString(p.getId()), excerpt);
+            }
+        }
+        Function<List<PostFeedRowView>, List<PostFeedRowView>> fill = list -> list == null ? null
+                : list.stream().map(r -> r.excerpt() == null && text.containsKey(r.id()) ? r.withExcerpt(text.get(r.id())) : r).toList();
+        return new PostListDataView(fill.apply(d.items()), mapLists(d.periods(), fill), mapLists(d.tagged(), fill));
     }
 
     /** 글 하나의 본문 앞부분 글자(팁 묶음 요약과 같은 다듬기 — {@link TipsService#excerpt}) — 가려진 글·19금 글은 읽지 않고 null */
@@ -842,7 +881,7 @@ public class GadgetService {
     }
 
     /** 캐시에 담는 가젯 페이지 — 머리 · 배치 · 기준 폴더 게시판(켜짐 판정은 요청마다 게시판 사본으로) */
-    private record PageLayout(String pageKey, String name, String nameEn, String description, boolean writeButton, HomeGridLayout layout,
+    private record PageLayout(String pageKey, String name, String nameEn, String description, boolean writeButton, boolean mobileLook, HomeGridLayout layout,
                               List<GadgetSpec> specs, List<String> folderSlugs) {
     }
 

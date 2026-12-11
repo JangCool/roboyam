@@ -7,6 +7,7 @@ package com.community.home.dto.request;
  * @param nameEn      영문 이름(빈 글자 = 없음)
  * @param folderId    기준 폴더(공개 메뉴 main 의 폴더 ID 글자) — 없으면 null
  * @param writeButton 머리의 글쓰기 단추 — 빠지면 true
+ * @param mobileLook  PC 에서도 모바일 모양 — 빠지면 false
  */
-public record GadgetPageSaveRequest(String key, String name, String nameEn, String description, String folderId, Boolean writeButton) {
+public record GadgetPageSaveRequest(String key, String name, String nameEn, String description, String folderId, Boolean writeButton, Boolean mobileLook) {
 }

@@ -24,8 +24,11 @@ const DEFAULT_LOOK_OPTIONS: Readonly<GadgetLookOptions> = {
 /** 홈 격자 밖(한 열을 모른다) — 늘 false */
 const NOT_STACKED: Readonly<Ref<boolean>> = shallowRef(false);
 
-function createShared(): GadgetShared {
-    const wide = useMediaQuery(UtilGadget.WIDE_QUERY);
+function createShared(narrow?: Readonly<Ref<boolean>>): GadgetShared {
+    const media = useMediaQuery(UtilGadget.WIDE_QUERY);
+    // 「PC 에서도 모바일 모양」 페이지(narrow)는 넓은 화면이어도 좁은 화면처럼 — 모바일 노출·순서·카드(사용자 2026-12-11)
+    const wide = narrow ? computed(() => media.value && !narrow.value) : media;
+    const stackAll = narrow ?? shallowRef(false);
     const now = ref(Date.now());
     if (typeof window !== 'undefined') {
         const timer = window.setInterval(() => {
@@ -33,15 +36,16 @@ function createShared(): GadgetShared {
         }, 60_000);
         onScopeDispose(() => window.clearInterval(timer));
     }
-    return { wide, now };
+    return { wide, now, stackAll };
 }
 
 /**
  * 홈 페이지가 부른다 — 이 방문의 폭·지금 시각을 만들어 아래 템플릿·가젯이 나눠 쓰게 한다.
+ * @param {Readonly<Ref<boolean>>} [narrow] - true 면 넓은 화면이어도 좁은 화면으로 치고 격자를 늘 한 열로 그린다(가젯 페이지 「PC 에서도 모바일 모양」 — 폭은 그대로 다 쓴다).
  * @returns {GadgetShared} 공유 상태.
  */
-export function provideGadgetShared(): GadgetShared {
-    const shared = createShared();
+export function provideGadgetShared(narrow?: Readonly<Ref<boolean>>): GadgetShared {
+    const shared = createShared(narrow);
     provide(SHARED_KEY, shared);
     return shared;
 }

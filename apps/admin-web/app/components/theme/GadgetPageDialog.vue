@@ -81,6 +81,15 @@
                 <p class="m-0 text-xs text-muted-color">{{ t('gadgetPage.writeButtonHelp') }}</p>
             </div>
 
+            <!-- PC 에서도 모바일 모양(사용자 2026-12-11 「PC 데스크톱일 때 AI·로봇 페이지를 모바일하고 동일하게」) -->
+            <div class="flex flex-col gap-1">
+                <div class="flex items-center gap-2">
+                    <ToggleSwitch v-model="form.mobileLook" :input-id="`${formId}-mobile-look`" data-testid="gadget-page-mobile-look" />
+                    <label :for="`${formId}-mobile-look`" class="cursor-pointer text-sm">{{ t('gadgetPage.mobileLook') }}</label>
+                </div>
+                <p class="m-0 text-xs text-muted-color">{{ t('gadgetPage.mobileLookHelp') }}</p>
+            </div>
+
             <!-- 처음 배치 미리(만들 때만) -->
             <div v-if="!page" class="flex flex-col gap-1.5 rounded-lg border border-(--line) px-3 py-2.5" data-testid="gadget-page-initial">
                 <span class="text-sm font-medium">{{ t('gadgetPage.initialTitle') }}</span>
@@ -130,7 +139,7 @@ const form = ref<GadgetPageCreateRequest>(blank());
 const submitted = ref(false);
 
 function blank(): GadgetPageCreateRequest {
-    return { key: '', name: '', nameEn: '', description: '', folderId: null, writeButton: true };
+    return { key: '', name: '', nameEn: '', description: '', folderId: null, writeButton: true, mobileLook: false };
 }
 
 watch(
@@ -138,7 +147,7 @@ watch(
     (open) => {
         if (!open) return;
         const p = props.page;
-        form.value = p ? { key: p.key, name: p.name, nameEn: p.nameEn ?? '', description: p.description, folderId: p.folderId, writeButton: p.writeButton } : blank();
+        form.value = p ? { key: p.key, name: p.name, nameEn: p.nameEn ?? '', description: p.description, folderId: p.folderId, writeButton: p.writeButton, mobileLook: p.mobileLook } : blank();
         submitted.value = false;
         void loadFolders();
     },
@@ -201,6 +210,7 @@ function submit(): void {
         description: form.value.description.trim(),
         folderId: form.value.folderId,
         writeButton: form.value.writeButton,
+        mobileLook: form.value.mobileLook,
     });
 }
 </script>
