@@ -131,6 +131,22 @@ public class StockChatListener implements SmartLifecycle {
         if (payload == null || payload.length() < 3 || payload.charAt(1) != ':') {
             return;
         }
+        if (payload.charAt(0) == 'a' || payload.charAt(0) == 'p') {
+            // 참여 알림 'a:<연결 번호>'(채팅 창이 보임) · 'p:<연결 번호>'(가려짐 — 받기만) — 그 연결을 가진 서버만 상태를 바꾸고 접속 수에 넣거나 뺀다
+            try {
+                hub.setActive(payload.substring(2), payload.charAt(0) == 'a')
+                        .ifPresent(c -> {
+                            if (c.joined()) {
+                                presence.joined(c.key());
+                            } else {
+                                presence.left(c.key());
+                            }
+                        });
+            } catch (RuntimeException e) {
+                log.warn("주식 채팅 참여 알림을 처리하지 못했다 사유={}", e.getClass().getSimpleName());
+            }
+            return;
+        }
         if (payload.charAt(0) == 'l') {
             // 나감 알림 'l:<연결 번호>' — 그 연결을 가진 서버만 닫고, 그 사람의 마지막 연결이었으면 접속 줄을 지운다
             try {

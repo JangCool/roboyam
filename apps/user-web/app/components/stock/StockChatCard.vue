@@ -178,9 +178,9 @@
                         <button v-if="plainOf(m)" type="button" role="menuitem" :class="MENU_ITEM" @click="copy(m)"><i class="pi pi-copy text-xs" aria-hidden="true" />{{ t('stock.chatCopy') }}</button>
                         <button v-if="!m.mine" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-block" @click="blockOf(m)"><i class="pi pi-ban text-xs" aria-hidden="true" />{{ t('stock.chatBlock') }}</button>
                     </div>
-                    <p v-if="m.hidden" class="m-0 mt-0.5 text-[calc(0.8125rem*var(--chat-fs,1))] italic text-muted-color max-md:text-[calc(0.875rem*var(--chat-fs,1))]" data-testid="stock-chat-hidden">{{ t('stock.chatHidden') }}</p>
+                    <p v-if="m.hidden" class="m-0 mt-0.5 text-[calc(0.8125rem*var(--chat-fs,1))] italic text-muted-color" data-testid="stock-chat-hidden">{{ t('stock.chatHidden') }}</p>
                     <template v-else>
-                        <p v-if="m.html" class="m-0 mt-0.5 text-[calc(0.8125rem*var(--chat-fs,1))] leading-[1.45] [overflow-wrap:anywhere] max-md:text-[calc(0.875rem*var(--chat-fs,1))]">
+                        <p v-if="m.html" class="m-0 mt-0.5 text-[calc(0.8125rem*var(--chat-fs,1))] leading-[1.45] [overflow-wrap:anywhere]">
                             <template v-for="(run, i) in runsOf(m.html)" :key="i">
                                 <component :is="run.bold ? 'strong' : 'span'" :style="run.color ? { color: run.color } : undefined">
                                     <!-- 「@닉네임」 부르기 — 굵은 대표색, 누르면 그 회원의 글로 옮겨 가 잠깐 빛난다(사용자 2026-12-09) -->

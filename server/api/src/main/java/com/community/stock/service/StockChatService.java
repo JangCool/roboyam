@@ -179,6 +179,17 @@ public class StockChatService {
         }
     }
 
+    /**
+     * 채팅 창이 보이기 시작했다(참여) · 가려졌다(받기만) — 사용자 2026-12-12 「채팅방 참여할 때만 세야지」. 나감 알림처럼 그 연결을 가진 서버가 받도록
+     * 알림({@code a:<번호>} · {@code p:<번호>})으로 보낸다. 모양이 틀리면 조용히 무시한다.
+     */
+    @Transactional
+    public void setActive(String connection, boolean active) {
+        if (StockChatRules.validConnection(connection)) {
+            store.notify((active ? "a:" : "p:") + connection);
+        }
+    }
+
     /** 지금 접속 수(최근 60초 안에 적힌 사람 수 — V324, 탭·연결 수가 아니다) */
     @Transactional(readOnly = true)
     public int online() {

@@ -90,6 +90,20 @@ public class StockChatPresence {
         }
     }
 
+    /** 사람이 채팅에 들어왔다(받기만 하던 연결이 참여로 — {@link StockChatHub#setActive}) — 줄을 바로 적고 바뀐 접속 수를 곧바로 보낸다 */
+    public synchronized void joined(String viewerKey) {
+        try {
+            store.writePresence(instanceId, List.of(viewerKey), clock.instant());
+            int online = chat.online();
+            if (online != lastOnline) {
+                lastOnline = online;
+                hub.online(online);
+            }
+        } catch (RuntimeException e) {
+            log.warn("주식 채팅 들어온 사람을 적지 못했다(다음 바퀴에 적힌다) 사유={}", e.getClass().getSimpleName());
+        }
+    }
+
     /** 새 연결의 사람을 바로 적고 지금 접속 수를 돌려준다 — 같은 사람이 다시 붙어도(새로고침 · 탭 여러 개) 한 줄이라 수가 늘지 않는다 */
     public int join(String viewerKey) {
         try {

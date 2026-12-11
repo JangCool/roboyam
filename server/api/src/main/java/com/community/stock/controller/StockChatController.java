@@ -42,7 +42,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  *   <li>{@code GET /api/stock/chat[?guestId]} 첫 조회 · {@code ?before=ID} 이전 · {@code ?after=ID} 빠진 새 메시지(둘 다 주면 {@code before} 가 먼저)</li>
  *   <li>{@code POST /api/stock/chat} 보내기 · {@code POST /api/stock/chat/images}(multipart {@code file}) 이미지</li>
  *   <li>{@code GET /api/stock/chat/stocks?q=} 「/」 종목 고르기 후보(최대 12개 — 빈 글자면 시세 항목만)</li>
- *   <li>{@code GET /api/stock/chat/stream[?guestId]} SSE — {@code X-Accel-Buffering: no} · 캐시 금지. {@code guestId} 는 비회원의 {@code mine} 판단에만 쓴다 · 첫 {@code online} 에 연결 번호 · {@code POST /api/stock/chat/leave} 나감 알림(접속 수에서 바로 빼기)</li>
+ *   <li>{@code GET /api/stock/chat/stream[?guestId]} SSE — {@code X-Accel-Buffering: no} · 캐시 금지. {@code guestId} 는 비회원의 {@code mine} 판단에만 쓴다 · 첫 {@code online} 에 연결 번호 · {@code ?active=false} 면 받기만(접속 수에 안 넣음) · {@code POST /api/stock/chat/leave} 나감 알림(접속 수에서 바로 빼기) · {@code POST /api/stock/chat/presence} 참여 · 받기만 바꾸기</li>
  * </ul>
  */
 @RestController
@@ -94,6 +94,19 @@ public class StockChatController {
         return ResponseEntity.noContent().build();
     }
 
+    /** 참여 알림 — 채팅 창이 화면에 보이기 시작함(active=true) · 가려짐(false). 연결은 그대로 두고 접속 수에만 넣고 뺀다. 답은 늘 204 */
+    @PostMapping("/presence")
+    public ResponseEntity<Void> presence(@RequestBody(required = false) PresenceRequest body) {
+        if (body != null && body.active() != null) {
+            chat.setActive(body.connection(), body.active());
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    /** 참여 알림 본문 */
+    public record PresenceRequest(String connection, Boolean active) {
+    }
+
     /** 나감 알림 본문 — {@code connection} = SSE 첫 {@code online} 이벤트의 연결 번호 */
     public record LeaveRequest(String connection) {
     }
@@ -131,12 +144,14 @@ public class StockChatController {
 
     /** SSE — 붙자마자 {@code online} 이벤트 하나, 그 뒤 {@code message} · {@code hidden} · {@code online} 과 10초 하트비트 주석 */
     @GetMapping(path = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public ResponseEntity<SseEmitter> stream(@RequestParam(required = false) String guestId, Authentication authentication) {
+    public ResponseEntity<SseEmitter> stream(@RequestParam(required = false) String guestId, @RequestParam(defaultValue = "true") boolean active,
+                                             Authentication authentication) {
         Long userId = userId(authentication);
         String guest = userId == null && StockChatRules.validGuestId(guestId) ? guestId : null;
         // 접속 수 = 사람 수(사용자 2026-12-12) — 붙자마자 이 사람을 적어, 새로고침·탭 여러 개여도 한 사람으로 센다
         String viewerKey = StockChatHub.viewerKey(userId, guest);
-        SseEmitter emitter = hub.open(userId, guest, viewerKey, presence.join(viewerKey));
+        // active=false = 받기만(가젯 미리 보기 · 채팅을 안 연 모바일) — 접속 수에 넣지 않는다(사용자 2026-12-12 「채팅방 참여할 때만 세야지」)
+        SseEmitter emitter = hub.open(userId, guest, viewerKey, active, active ? presence.join(viewerKey) : chat.online());
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .header("X-Accel-Buffering", "no")

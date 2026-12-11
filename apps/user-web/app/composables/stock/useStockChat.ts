@@ -1,4 +1,4 @@
-import type { StockChat, StockChatEvent, StockChatMessage, StockChatQuote, StockChatSendRequest, StockChatSettings, StockChatStock } from '~/composables/stock/api/useStockApi.types';
+import type { StockChat, StockChatEvent, StockChatMessage, StockChatQuote, StockChatSendRequest, StockChatSettings, StockChatStock, StockChatSubscription } from '~/composables/stock/api/useStockApi.types';
 import type { StockChatAttachment, StockChatConnection, StockChatLine } from '~/composables/stock/useStockChat.types';
 import { ApiError } from '~/composables/common/useApiClient';
 import UtilBoardMessages from '~/utils/util-board-messages';
@@ -120,7 +120,9 @@ export function useStockChat() {
     let attachSeq = 0;
     /** 보내는 중·실패한 줄의 요청(다시 보내기) */
     const pending = new Map<string, StockChatSendRequest>();
-    let unsubscribe: (() => void) | null = null;
+    let subscription: StockChatSubscription | null = null;
+    /** 채팅 창이 화면에 보이는지 — 보이는 동안만 접속 수에 든다(사용자 2026-12-12 「채팅방 참여할 때만 세야지」, 가젯 미리 보기는 받기만) */
+    let active = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let noticeTimer: ReturnType<typeof setTimeout> | null = null;
     let started = false;
@@ -278,30 +280,37 @@ export function useStockChat() {
     function disconnect(): void {
         if (reconnectTimer) clearTimeout(reconnectTimer);
         reconnectTimer = null;
-        unsubscribe?.();
-        unsubscribe = null;
+        subscription?.close();
+        subscription = null;
     }
 
     function connect(): void {
         disconnect();
         if (!started || !alive || document.hidden) return;
         connection.value = 'reconnecting';
-        unsubscribe = api.chatSubscribe({
+        subscription = api.chatSubscribe({
             open: () => {
                 void catchUp().then(() => {
-                    if (alive && unsubscribe) connection.value = 'connected';
+                    if (alive && subscription) connection.value = 'connected';
                 });
             },
             event: onEvent,
             error: () => {
                 if (!alive) return;
                 connection.value = 'reconnecting';
-                unsubscribe?.();
-                unsubscribe = null;
+                subscription?.close();
+                subscription = null;
                 if (reconnectTimer) clearTimeout(reconnectTimer);
                 reconnectTimer = setTimeout(connect, UtilStock.CHAT_RECONNECT_MS);
             },
-        }, guestQuery());
+        }, guestQuery(), active);
+    }
+
+    /** 채팅 창이 보이기 시작함(참여) · 가려짐(받기만) — 연결은 그대로 두고 접속 수에만 넣고 뺀다 */
+    function setActive(value: boolean): void {
+        if (active === value) return;
+        active = value;
+        subscription?.setActive(value);
     }
 
     /** 창이 가려지면 끊고, 돌아오면 다시 붙어 빠진 것을 받는다 */
@@ -561,6 +570,7 @@ export function useStockChat() {
         loadOlder,
         start,
         stop,
+        setActive,
         send,
         resend,
         attachImage,
