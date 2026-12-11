@@ -125,6 +125,11 @@ export function useStockChat() {
     let active = false;
     /** `active` 의 반응형 짝 — 하단 「채팅」 탭 요약에 본 메시지를 알릴 때 본다 */
     const shown = ref(false);
+    /**
+     * 채팅 창에 들어올 때(보이기 시작할 때) 읽은 「마지막으로 본 메시지 ID」 — 목록의 「새 메시지」 빨간 선 기준(사용자 시안 확정 2026-12-12 Slack 느낌).
+     * 들어온 뒤 「본 것」으로 바뀌는 저장 값과 따로 둬 선이 움직이지 않게 한다. 처음 방문(저장 값 없음)이면 null — 선 없음
+     */
+    const seenAtEntry = ref<string | null>(null);
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let noticeTimer: ReturnType<typeof setTimeout> | null = null;
     let started = false;
@@ -312,6 +317,8 @@ export function useStockChat() {
     function setActive(value: boolean): void {
         if (active === value) return;
         active = value;
+        // 「본 것」 저장(아래 watch — 다음 틱)보다 먼저 읽는다 — 들어오기 전의 기준
+        if (value) seenAtEntry.value = chatSummary.seenId();
         shown.value = value;
         subscription?.setActive(value);
     }
@@ -575,6 +582,7 @@ export function useStockChat() {
         connection,
         hasMore,
         loadingOlder,
+        seenAtEntry,
         settings,
         guestWrite,
         guestCode,
