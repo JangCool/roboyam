@@ -6,6 +6,7 @@ import com.community.stock.dto.response.StockChatMessageView;
 import com.community.stock.dto.response.StockChatPageView;
 import com.community.stock.dto.response.StockChatSentView;
 import com.community.stock.dto.response.StockChatStockOptionsView;
+import com.community.stock.dto.response.StockChatSummaryView;
 import com.community.stock.dto.response.StockChatUploadedImageView;
 import com.community.stock.dto.response.StockChatView;
 import com.community.stock.service.StockChatHub;
@@ -14,6 +15,7 @@ import com.community.stock.service.StockChatPresence;
 import com.community.stock.service.StockChatRules;
 import com.community.stock.service.StockChatService;
 import com.community.stock.service.StockChatStockService;
+import com.community.stock.service.StockChatSummary;
 import com.community.zconfiguration.exception.ValidationException;
 import com.community.zconfiguration.message.MessageRef;
 import com.community.zconfiguration.response.ApiResponse;
@@ -41,6 +43,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * <ul>
  *   <li>{@code GET /api/stock/chat[?guestId]} 첫 조회 · {@code ?before=ID} 이전 · {@code ?after=ID} 빠진 새 메시지(둘 다 주면 {@code before} 가 먼저)</li>
  *   <li>{@code POST /api/stock/chat} 보내기 · {@code POST /api/stock/chat/images}(multipart {@code file}) 이미지</li>
+ *   <li>{@code GET /api/stock/chat/summary[?after=ID]} 모바일 하단 「채팅」 탭 요약(참여자 수 · 마지막 ID · 새 메시지 수 — 서버 메모리 5초)</li>
  *   <li>{@code GET /api/stock/chat/stocks?q=} 「/」 종목 고르기 후보(최대 12개 — 빈 글자면 시세 항목만)</li>
  *   <li>{@code GET /api/stock/chat/stream[?guestId]} SSE — {@code X-Accel-Buffering: no} · 캐시 금지. {@code guestId} 는 비회원의 {@code mine} 판단에만 쓴다 · 첫 {@code online} 에 연결 번호 · {@code ?active=false} 면 받기만(접속 수에 안 넣음) · {@code POST /api/stock/chat/leave} 나감 알림(접속 수에서 바로 빼기) · {@code POST /api/stock/chat/presence} 참여 · 받기만 바꾸기</li>
  * </ul>
@@ -54,16 +57,18 @@ public class StockChatController {
     private final StockChatImageService images;
     private final StockChatHub hub;
     private final StockChatPresence presence;
+    private final StockChatSummary summary;
     private final StockChatGuestPass guestPass;
     private final ClientIpResolver ipResolver;
 
     public StockChatController(StockChatService chat, StockChatStockService stocks, StockChatImageService images, StockChatHub hub, StockChatPresence presence,
-                              StockChatGuestPass guestPass, ClientIpResolver ipResolver) {
+                              StockChatSummary summary, StockChatGuestPass guestPass, ClientIpResolver ipResolver) {
         this.chat = chat;
         this.stocks = stocks;
         this.images = images;
         this.hub = hub;
         this.presence = presence;
+        this.summary = summary;
         this.guestPass = guestPass;
         this.ipResolver = ipResolver;
     }
@@ -85,6 +90,12 @@ public class StockChatController {
     @GetMapping(params = {"after", "!before"})
     public ResponseEntity<ApiResponse<StockChatPageView>> after(@RequestParam String after, @RequestParam(required = false) String guestId, Authentication authentication) {
         return noStore(chat.after(after, userId(authentication), guestId));
+    }
+
+    /** 모바일 하단 「채팅」 탭 요약 — 인증 불필요 · {@code after} 꼴이 틀려도 200({@code newCount} null) */
+    @GetMapping("/summary")
+    public ResponseEntity<ApiResponse<StockChatSummaryView>> summary(@RequestParam(required = false) String after) {
+        return noStore(summary.summary(after));
     }
 
     /** 나감 알림 — 화면이 채팅을 떠날 때(창 닫기 · 다른 화면 · 가려짐) 붙을 때 받은 연결 번호를 돌려보낸다(keepalive 요청). 답은 늘 204 */

@@ -160,6 +160,12 @@ export default class UtilStock {
     static readonly CHAT_KEEP = 200;
     /** 비회원 브라우저 ID 를 두는 localStorage 키 — 앞 4자가 「손님-xxxx」 */
     static readonly CHAT_GUEST_ID_KEY = 'irobit:stock-chat:guest-id';
+    /** 이 브라우저가 채팅 화면에서 마지막으로 본 메시지 ID 를 두는 localStorage 키 — 하단 「채팅」 탭 새 메시지 배지의 기준(문자열 그대로) */
+    static readonly CHAT_LAST_SEEN_KEY = 'irobit:stock-chat:last-seen';
+    /** 하단 「채팅」 탭 요약을 다시 부르는 간격(ms) — 30~60초 사이(사용자 시안 2026-12-12) */
+    static readonly CHAT_SUMMARY_POLL_MS = 45_000;
+    /** 하단 「채팅」 탭 새 메시지 배지 상한 — 넘으면 「+99」 */
+    static readonly CHAT_BADGE_MAX = 99;
     /** 채팅 이미지 — 올릴 수 있는 크기(바이트) */
     static readonly CHAT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
     /** 채팅 이미지 — 가로·세로 각각 최대(px) */

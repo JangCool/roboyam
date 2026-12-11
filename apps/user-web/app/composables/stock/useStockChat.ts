@@ -123,6 +123,8 @@ export function useStockChat() {
     let subscription: StockChatSubscription | null = null;
     /** 채팅 창이 화면에 보이는지 — 보이는 동안만 접속 수에 든다(사용자 2026-12-12 「채팅방 참여할 때만 세야지」, 가젯 미리 보기는 받기만) */
     let active = false;
+    /** `active` 의 반응형 짝 — 하단 「채팅」 탭 요약에 본 메시지를 알릴 때 본다 */
+    const shown = ref(false);
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let noticeTimer: ReturnType<typeof setTimeout> | null = null;
     let started = false;
@@ -310,8 +312,23 @@ export function useStockChat() {
     function setActive(value: boolean): void {
         if (active === value) return;
         active = value;
+        shown.value = value;
         subscription?.setActive(value);
     }
+
+    /**
+     * 하단 「채팅」 탭(모바일) 새 메시지 배지의 기준 — 채팅 창이 보이는 동안 목록의 마지막 메시지 ID 를 「본 것」으로 저장하고(이 브라우저 localStorage),
+     * 실시간으로 받은 참여자 수도 탭 숫자에 맞춘다. 가젯 미리 보기(받기만)는 본 것으로 치지 않는다
+     */
+    const chatSummary = useStockChatSummary();
+    watch(
+        [shown, () => lastServerId(), () => (connection.value === 'connected' ? online.value : null)],
+        ([on, last, count]) => {
+            if (!on) return;
+            if (last) chatSummary.markSeen(last);
+            if (count !== null) chatSummary.noteOnline(count);
+        },
+    );
 
     /** 창이 가려지면 끊고, 돌아오면 다시 붙어 빠진 것을 받는다 */
     function onVisibility(): void {

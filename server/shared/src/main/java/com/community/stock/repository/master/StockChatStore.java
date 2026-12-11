@@ -103,6 +103,11 @@ public class StockChatStore extends IrobitRepositoryQDSL {
         return Optional.ofNullable(query.select(M.createdAt).from(M).where(M.id.eq(id)).fetchOne());
     }
 
+    /** 가리지 않은 최근 메시지 ID {@code limit} 개 — 새것부터(목록과 같은 {@code (created_at, id)} 차례 · 모바일 하단 탭 요약의 「새 메시지 수」) */
+    public List<Long> visibleLatestIds(int limit) {
+        return query.select(M.id).from(M).where(M.hidden.isFalse()).orderBy(M.createdAt.desc(), M.id.desc()).limit(limit).fetch();
+    }
+
     /** {@code from} 뒤에 가려진 메시지 ID — 가린 차례 */
     public List<Long> hiddenSince(Instant from, int limit) {
         return query.select(M.id).from(M).where(M.hidden.isTrue(), M.hiddenAt.goe(from)).orderBy(M.hiddenAt.asc(), M.id.asc()).limit(limit).fetch();
