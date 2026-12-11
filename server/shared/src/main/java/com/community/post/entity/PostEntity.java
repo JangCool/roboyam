@@ -102,6 +102,9 @@ public class PostEntity {
     /** 출처 목록(V232 — JSON 배열 {@code [{name,url}]} 문자열, 없으면 null). 게시판 정책 「출처 칸 쓰기」가 켜진 게시판의 글만 — 정리·검사는 {@code PostSources} */
     @JdbcTypeCode(SqlTypes.JSON)
     private String sources;
+    /** 뉴스 글 핵심 포인트(V328 — 문자열 JSON 배열 3개, 없으면 null). AI 기자 뉴스 글만 — 정리·읽기는 {@code PostKeyPoints} */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String keyPoints;
     /** 구입 경로(V241 — trial-group-contract): TRIAL 체험단 · SELF 직접 구매 · SPONSORED 협찬 · BORROWED 대여, 받지 않는 게시판·고르지 않은 글은 null */
     private String purchaseSource;
     /** 연결된 체험단 뽑힌 줄(V241) — 있으면 구입 경로는 TRIAL 고정, 한 줄에 글 하나 */
@@ -137,6 +140,16 @@ public class PostEntity {
     /** 출처 목록 JSON(없으면 null) — 읽기는 {@code PostSources#fromJson} */
     public String getSources() {
         return sources;
+    }
+
+    /** 핵심 포인트를 바꾼다(정리한 JSON 배열 문자열 — {@code PostKeyPoints#toJson}, 없으면 null). 새 글은 {@code persist} 전에 부른다 */
+    public void changeKeyPoints(String keyPointsJson) {
+        this.keyPoints = keyPointsJson == null || keyPointsJson.isBlank() ? null : keyPointsJson;
+    }
+
+    /** 핵심 포인트 JSON(없으면 null) — 읽기는 {@code PostKeyPoints#fromJson} */
+    public String getKeyPoints() {
+        return keyPoints;
     }
 
     /** 새 글의 운영 게시판 값 — 비밀글 여부와 처음 처리 상태(상태를 쓰는 게시판이면 RECEIVED). {@code persist} 전에 부른다 */

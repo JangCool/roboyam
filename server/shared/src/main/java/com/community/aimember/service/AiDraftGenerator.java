@@ -658,7 +658,8 @@ public class AiDraftGenerator {
         String reference = m.collected() ? null : AiPrompts.newsReference(m.title(), memberLink);
         // 본문은 한 줄 요약(사용자 2026-12-09) — 줄바꿈을 합치고 NEWS_LINE_MAX 자에서 자른다. 꼬리(출처·투자 안내)는 그 뒤에 붙는다
         AiPrompts.NewsAnswer split = AiPrompts.splitNews(result.text(), config, AiPrompts.NEWS_LINE_MAX);
-        AiPrompts.NewsAnswer answer = new AiPrompts.NewsAnswer(split.title(), split.prefix(), split.tags(), split.body().replaceAll("\\s*\\R+\\s*", " ").strip());
+        AiPrompts.NewsAnswer answer = new AiPrompts.NewsAnswer(split.title(), split.prefix(), split.tags(), split.body().replaceAll("\\s*\\R+\\s*", " ").strip(),
+                split.keyPoints());
         if (answer.body().isBlank() || answer.title().isBlank()) {
             save(AiDraftEntity.failed(id, a.getId(), task.target(), a.getProvider(), a.getModel(), result.inputTokens(), result.outputTokens(), AiLlmException.EMPTY, now()));
             return;
@@ -676,6 +677,10 @@ public class AiDraftGenerator {
         AiDraftEntity d = AiDraftEntity.generated(id, a.getId(), task.target(), answer.title(), body, a.getProvider(), a.getModel(), result.inputTokens(), result.outputTokens(),
                 instant, now());
         d.news(m.itemId(), prefix == null ? null : prefix.name().strip(), board != null && board.tagsEnabled() ? tags : List.of(), sources);
+        if (!m.video()) {
+            // 핵심 포인트(V328 — 같은 답의 「핵심:」 3줄). 없거나 3개가 안 되면 빈 값 — 글은 그대로 올라간다. 유튜브 영상 글은 제목·설명뿐이라 싣지 않는다
+            d.keyPoints(answer.keyPoints());
+        }
         if (m.video() && AiNewsSources.playerAllowed(board)) {
             d.video(m.youtubeVideoId()); // 등록 때 본문 위에 영상 플레이어(V268). 플레이어를 못 넣는 게시판이면 링크(출처)만
         }

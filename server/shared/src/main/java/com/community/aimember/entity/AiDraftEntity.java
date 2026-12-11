@@ -5,6 +5,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import com.community.post.dto.PostSource;
+import com.community.post.service.PostKeyPoints;
 import com.community.post.service.PostSources;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -72,6 +73,9 @@ public class AiDraftEntity {
     private String sources;
     /** 유튜브 영상 글의 영상 ID(V268 — 11자, 없으면 null). 등록 때 본문 위에 YouTube 표식으로 붙여 HTML 글로 올린다 */
     private String youtubeVideoId;
+    /** 뉴스 글 핵심 포인트(V328 — 문자열 JSON 배열 3개, 없으면 null). 등록 때 글의 핵심 포인트로 싣는다 */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String keyPoints;
 
     protected AiDraftEntity() {
     }
@@ -185,6 +189,11 @@ public class AiDraftEntity {
         this.prefixName = prefixName == null || prefixName.isBlank() ? null : prefixName;
         this.tags = tags == null || tags.isEmpty() ? null : String.join(",", tags);
         this.sources = PostSources.toJson(sources);
+    }
+
+    /** 뉴스 글 핵심 포인트(V328) — 정리한 것({@link PostKeyPoints#normalize}), 비면 없음 */
+    public void keyPoints(List<String> points) {
+        this.keyPoints = PostKeyPoints.toJson(points);
     }
 
     /** 유튜브 영상 글 표시(V268) — 등록 때 본문 위에 붙일 영상 ID(형식이 틀리면 붙이지 않는다) */
@@ -329,6 +338,12 @@ public class AiDraftEntity {
     /** 출처 목록(V232 — 없으면 빈 목록) */
     public List<PostSource> sourceList() {
         return PostSources.fromJson(sources);
+    }
+
+    /** 핵심 포인트(V328 — 없으면 빈 목록) */
+    public List<String> keyPointList() {
+        List<String> points = PostKeyPoints.fromJson(keyPoints);
+        return points == null ? List.of() : points;
     }
 
     /** 뉴스 글인가 — 회원 뉴스 글 소재 또는 수집 항목 소재 */

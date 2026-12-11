@@ -45,6 +45,8 @@ import java.util.List;
  * @param purchase             구입 경로(V241 — trial-group-contract) {@code { source, proof: NONE|PENDING|APPROVED, disclosure }} — 표시 상자 문구는 체험단·협찬이면 채우고 글쓴이가 지울 수 없다.
  *                             구입 경로도 구매 인증도 없으면 null
  * @param sources              글의 출처 목록({@code [{name,url}]} — 적은 차례, 없으면 빈 목록). 게시판 「출처 칸 쓰기」를 나중에 꺼도 이미 단 출처는 싣는다(V232). 이름은 비어 있을 수 있다(화면이 도메인)
+ * @param keyPoints            뉴스 글 핵심 포인트(V328 — 한 문장짜리 3개, AI 기자 뉴스 글만). 사람이 쓴 글·그 밖의 글·V328 전에 올라간 뉴스 글은 null(화면이 「KEY POINTS」 상자를 숨긴다).
+ *                             보는 사람의 차단 단어는 다른 글자처럼 가린다
  */
 public record PostDetailView(String id, PostBoardRefView board, PostPrefixRefView prefix, String title, String contentFormat, String content, PostAuthorView author,
                              Instant createdAt, Instant updatedAt, int viewCount, int likeCount, boolean liked, int commentCount, boolean adult, boolean mine,
@@ -53,5 +55,5 @@ public record PostDetailView(String id, PostBoardRefView board, PostPrefixRefVie
                              PostGroupView group, PostDealView deal, PostDealModerationView dealModeration, List<DealWarningView> warnings,
                              boolean staffProtected, boolean sanctionProtected, boolean secret, String processStatus, Instant processStatusAt,
                              String processStatusNote, PostViewerView viewer, PostThumbnailView thumbnail, List<String> tags,
-                             List<PostSource> sources, TrialPostLinker.PurchaseView purchase) {
+                             List<PostSource> sources, TrialPostLinker.PurchaseView purchase, List<String> keyPoints) {
 }
