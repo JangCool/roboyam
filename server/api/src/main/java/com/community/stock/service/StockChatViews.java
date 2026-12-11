@@ -53,27 +53,22 @@ public class StockChatViews {
             }
         });
         Map<String, StockChatStockView> stocks = stocks(keys);
-        Map<Long, String> avatars = avatars(rows);
+        Map<Long, AvatarLooks.Look> avatars = avatars(rows);
         return rows.stream().map(r -> view(r, stocks, avatars, viewerId, viewerGuestId)).toList();
     }
 
     /**
-     * 회원 ID → 아바타 그림 주소 — 글 · 댓글 작성자와 같은 판정({@link AvatarLooks}, {@code ShopDecorationResolver} 가 쓰는 것). 고른 값은 메시지 줄이 닉네임과 같은 조인으로
+     * 회원 ID → 아바타 그림(주소 · 움직이는 것의 정지 그림) — 글 · 댓글 작성자와 같은 판정({@link AvatarLooks}, {@code ShopDecorationResolver} 가 쓰는 것). 고른 값은 메시지 줄이 닉네임과 같은 조인으로
      * 이미 읽었으니({@link MessageRow#profileImage}) 더 읽지 않고, 내가 올린 아바타를 쓰는 회원이 있을 때만 승인된 신청을 한 번(IN) 읽는다. 가린 줄 · 비회원은 뺀다.
      */
-    private Map<Long, String> avatars(List<MessageRow> rows) {
+    private Map<Long, AvatarLooks.Look> avatars(List<MessageRow> rows) {
         Map<Long, String> images = new HashMap<>();
         for (MessageRow r : rows) {
             if (r.authorId() != null && !r.hidden()) {
                 images.putIfAbsent(r.authorId(), r.profileImage());
             }
         }
-        Map<Long, String> out = new HashMap<>();
-        if (images.isEmpty()) {
-            return out;
-        }
-        avatarLooks.of(images).forEach((id, look) -> out.put(id, look.url()));
-        return out;
+        return images.isEmpty() ? Map.of() : avatarLooks.of(images);
     }
 
     /**
@@ -124,13 +119,14 @@ public class StockChatViews {
         return out;
     }
 
-    /** @param avatars 회원 ID → 아바타 주소({@link #avatars}) — 비회원 · 가린 줄은 null */
-    public StockChatMessageView view(MessageRow r, Map<String, StockChatStockView> stocks, Map<Long, String> avatars, Long viewerId, String viewerGuestId) {
+    /** @param avatars 회원 ID → 아바타 그림({@link #avatars}) — 비회원 · 가린 줄은 없다 */
+    public StockChatMessageView view(MessageRow r, Map<String, StockChatStockView> stocks, Map<Long, AvatarLooks.Look> avatars, Long viewerId, String viewerGuestId) {
         boolean member = r.authorId() != null;
+        AvatarLooks.Look avatar = member && !r.hidden() ? avatars.get(r.authorId()) : null;
         StockChatMessageView.Image image = r.hidden() || r.imageKey() == null ? null
                 : new StockChatMessageView.Image(storage.publicUrl(r.imageKey()), r.imageWidth() == null ? 0 : r.imageWidth(), r.imageHeight() == null ? 0 : r.imageHeight());
         return new StockChatMessageView(Long.toString(r.id()), member ? Objects.requireNonNullElse(r.nickname(), "") : "", member ? Objects.requireNonNullElse(r.level(), 1) : null,
-                member && !r.hidden() ? avatars.get(r.authorId()) : null, member ? null : r.guestCode(), member ? null : r.guestIp(), r.stockKey() == null ? null : stocks.get(r.stockKey()), r.hidden() ? "" : r.html(), r.hidden() ? "" : r.text(), image,
+                avatar == null ? null : avatar.url(), avatar == null ? null : avatar.stillUrl(), member ? null : r.guestCode(), member ? null : r.guestIp(), r.stockKey() == null ? null : stocks.get(r.stockKey()), r.hidden() ? "" : r.html(), r.hidden() ? "" : r.text(), image,
                 r.createdAt(), mine(r.authorId(), r.guestId(), viewerId, viewerGuestId), r.hidden(), quote(r));
     }
 
