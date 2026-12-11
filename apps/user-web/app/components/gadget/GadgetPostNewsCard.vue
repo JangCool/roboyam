@@ -4,6 +4,7 @@
         뉴스 게시판 카드(`BoardPostNews`)와 같은 짜임에서 「원문 보기」를 뺐다:
           [게시판 칩 · 말머리(색 글자)] …… 날짜(오른쪽 끝) → 굵은 제목(두 줄까지, 글 링크) + 오른쪽 위 작은 사진 → 본문 한 줄(말줄임) →
           구분선 → 내용 보기(글 본문 전체 화면 — 링크 복사는 뺐다, 사용자 2026-12-11 「홈·라운지 가젯에 링크 복사 있으면 빼」) …… 추천(누르면 바로 추천·다시 누르면 되돌림) · 댓글(아이콘 + 수, 누르면 카드 아래로 댓글 펼침 + 새 댓글 칸 — 뉴스 게시판과 같다. 댓글 수를 모르는 칸(갤러리)은 단추 없음).
+        게시판 칩 글자는 게시판 표시색(없으면 본문 글자색 — 사용자 2026-12-12).
         사진을 누르면 사진 전체 화면(사진이 없으면 사진 없는 칸을 크게 — 글로 가지 않는다), 제목을 누르면 글 상세로 간다(사용자 2026-12-11).
         사진은 오른쪽 위에 떠 있고(float) 본문 줄이 그것을 비켜 흐른다 — 제목이 두 줄이면 본문 줄은 사진 밑이라 폭 전체, 한 줄이면 사진 옆에서 말줄임.
         그래서 본문 줄은 새 서식 문맥을 만들지 않는 `overflow-clip` 으로 자른다(`truncate` 의 overflow hidden 은 사진 옆에 갇힌다).
@@ -35,7 +36,12 @@
             </button>
             <article class="px-3.5 pt-3">
                 <div class="flex min-w-0 items-center gap-1.5 text-xs text-muted-color">
-                    <span class="inline-flex min-w-0 max-w-[55%] items-center rounded border border-surface px-1.5 py-[3px] text-[0.6875rem] font-semibold leading-none text-color" data-testid="home-post-news-board">
+                    <span
+                        class="inline-flex min-w-0 max-w-[55%] items-center rounded border border-surface px-1.5 py-[3px] text-[0.6875rem] font-semibold leading-none"
+                        :class="boardStyle ? '' : 'text-color'"
+                        :style="boardStyle"
+                        data-testid="home-post-news-board"
+                    >
                         <span class="chip-label truncate">{{ boardName }}</span>
                     </span>
                     <PostPrefixTag v-if="item.prefix" :prefix="item.prefix" mode="TEXT" class="min-w-0 truncate font-bold!" />
@@ -241,6 +247,8 @@ async function toggleComments(): Promise<void> {
 providePrefixStyle(() => 'TEXT');
 
 const boardName = computed(() => localizedName(props.item.board.name, props.item.board.nameEn));
+/** 게시판 칩 글자색 — 게시판 표시색(메뉴 색 점과 같은 출처, 사용자 2026-12-12 「최신글 가젯 게시판 뱃지 글자에 게시판 색」). 없으면 undefined(본문 글자색) */
+const boardStyle = computed(() => UtilBoard.textStyle(props.item.board.color));
 /** 사진 없는 글의 칸 글자 — 게시판 이름 첫 글자(목록형 최신글과 같다) */
 const boardLetter = computed(() => (Array.from(boardName.value.trim())[0] ?? '?').toUpperCase());
 const thumbVariant = computed<'news' | 'default'>(() => (UtilBoard.isNews(props.item.board.slug) ? 'news' : 'default'));
