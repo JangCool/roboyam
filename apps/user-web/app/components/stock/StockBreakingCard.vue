@@ -3,7 +3,8 @@
         라이브 뉴스 — 속보 가젯(stock-page-contract 「속보 가젯」 — 사용자 2026-12-09 「공시 자리에 속보 가젯, 첨부 그림처럼」).
         머리(빨간 점 · 「라이브 뉴스」 · 「더보기 ›」 뉴스 게시판 — 사용자 2026-12-09 「실시간 속보 글자 빼고 한글로」) → 차례 줄(작은 단추 전체 n · 속보 n — 받은 줄 수, 머리와 몸통 사이 — 사용자 2026-12-09 「전체 속보 버튼을 라이브뉴스와 본문 사이에」) → 시간 줄(왼쪽 시각 · n분 전, 가운데 점과 세로 줄, 오른쪽 칩을 앞에 붙인 제목 두 줄 — 굵게 하지 않는다, 사용자 2026-12-09 「스크롤 생기니 높이 줄이고 굵게 끄고」)
         → 푸터(「더보기 (남은 n) ⌄」 둥근 상자 단추 — 모바일 항목 가젯과 같은 모양, 3줄씩). 「속보 알림」 소리는 뺐다(사용자 2026-12-09 「속보알림 왜 있는 거야, 빼」).
-        전체 = 뉴스 게시판 최신 글, 속보 = 그중 「속보」 태그 글(AI 기자 속보 — ai-news-reporter-contract 「속보」). 칩은 속보면 빨강 「속보」, 아니면 말머리 이름.
+        전체 = 뉴스 게시판 최신 글, 속보 = 그중 「속보」 태그 글에서 외신을 뺀 것(공식 발표 속보 — ai-news-reporter-contract 「속보」), 외신 = 「외신」 태그 글(외신 속보 — 같은 계약 「외신 속보」, 사용자 2026-12-11 「외신 탭 다시 넣어줘」).
+        칩은 외신이면 하늘색 「외신」, 속보면 빨강 「속보」, 아니면 말머리 이름.
         시각은 오늘 글이면 `09:48` + 「2시간 전」, 그 전이면 짧은 날짜 + 시각. 맨 위 줄이 한 시간 안이면 점을 빨갛게 채운다(지금 들어온 소식).
         부모가 높이를 고정하면(lg 이상) 줄 목록이 남는 높이를 채우고 안에서 스크롤한다. 불러오는 중 · 오류(다시 시도) · 빈 목록을 다룬다.
     -->
@@ -49,7 +50,7 @@
                 </div>
             </div>
             <ErrorState v-else-if="status === 'error'" class="min-h-0 flex-1" :title="t('stock.breakingLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
-            <EmptyState v-else-if="rows.length === 0" class="min-h-0 flex-1" :title="tab === 'breaking' ? t('stock.breakingEmpty') : t('stock.breakingEmptyAll')" icon="pi pi-bolt" />
+            <EmptyState v-else-if="rows.length === 0" class="min-h-0 flex-1" :title="emptyTitle" icon="pi pi-bolt" />
             <div v-else class="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
                 <ol ref="listRef" class="m-0 list-none p-0 pt-3">
                     <li v-for="(p, i) in visible" :key="p.id" class="grid grid-cols-[3.25rem_1rem_minmax(0,1fr)] gap-x-2" :class="i >= shownMobile ? 'max-md:hidden' : ''" data-testid="stock-breaking-row">
@@ -78,11 +79,11 @@
                             <div v-if="clipped.has(p.id)" class="flex min-w-0 items-end gap-0.5">
                                 <NuxtLink :to="`/posts/${p.id}`" class="group line-clamp-2 min-w-0 text-[0.8125rem] leading-5 focus-visible:outline-2 focus-visible:outline-primary">
                                     <span
-                                        v-if="isBreaking(p) || p.prefix"
+                                        v-if="chipOf(p)"
                                         class="mr-1 inline-flex -translate-y-px items-center rounded px-1.5 py-0.5 align-middle text-[0.6875rem] font-semibold leading-none"
-                                        :class="isBreaking(p) ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'"
+                                        :class="chipOf(p)!.cls"
                                     >
-                                        {{ isBreaking(p) ? t('stock.breakingChip') : p.prefix?.name }}
+                                        {{ chipOf(p)!.label }}
                                     </span>
                                     <span class="group-hover:underline">{{ p.title }}</span>
                                 </NuxtLink>
@@ -91,11 +92,11 @@
                             <div v-else :data-title-id="p.id" class="line-clamp-2 text-[0.8125rem] leading-5">
                                 <NuxtLink :to="`/posts/${p.id}`" class="group focus-visible:outline-2 focus-visible:outline-primary">
                                     <span
-                                        v-if="isBreaking(p) || p.prefix"
+                                        v-if="chipOf(p)"
                                         class="mr-1 inline-flex -translate-y-px items-center rounded px-1.5 py-0.5 align-middle text-[0.6875rem] font-semibold leading-none"
-                                        :class="isBreaking(p) ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'"
+                                        :class="chipOf(p)!.cls"
                                     >
-                                        {{ isBreaking(p) ? t('stock.breakingChip') : p.prefix?.name }}
+                                        {{ chipOf(p)!.label }}
                                     </span>
                                     <span class="group-hover:underline">{{ p.title }}</span>
                                 </NuxtLink>
@@ -127,14 +128,16 @@
 
 <script setup lang="ts">
 import type { PostRow } from '~/composables/board/api/usePostApi.types';
-type Tab = 'all' | 'breaking';
+type Tab = 'all' | 'breaking' | 'world';
 type LoadStatus = 'loading' | 'ready' | 'error';
 
 interface Props {
     /** 뉴스 게시판 최신 글 */
     all: PostRow[];
-    /** 그중 「속보」 태그 글 */
+    /** 그중 「속보」 태그 글(외신 포함 — 속보 탭은 외신을 뺀다) */
     breaking: PostRow[];
+    /** 그중 「외신」 태그 글 */
+    world: PostRow[];
     status: LoadStatus;
     errorMessage?: string;
     /** 「전체 뉴스 ›」 */
@@ -162,6 +165,9 @@ const shownMobile = ref(FIRST_MOBILE);
 const now = ref(Date.now());
 
 const breakingIds = computed(() => new Set(props.breaking.map((p) => p.id)));
+const worldIds = computed(() => new Set(props.world.map((p) => p.id)));
+/** 속보 탭 — 외신을 뺀 속보(공식 발표 등) */
+const domestic = computed(() => props.breaking.filter((p) => !worldIds.value.has(p.id)));
 const tabs = computed(() => [
     {
         key: 'all' as const,
@@ -171,10 +177,18 @@ const tabs = computed(() => [
     {
         key: 'breaking' as const,
         label: t('stock.breakingTabBreaking'),
-        count: props.breaking.length,
+        count: domestic.value.length,
+    },
+    {
+        key: 'world' as const,
+        label: t('stock.breakingTabWorld'),
+        count: props.world.length,
     },
 ]);
-const rows = computed(() => (tab.value === 'breaking' ? props.breaking : props.all));
+const rows = computed(() => (tab.value === 'breaking' ? domestic.value : tab.value === 'world' ? props.world : props.all));
+const emptyTitle = computed(() =>
+    tab.value === 'breaking' ? t('stock.breakingEmpty') : tab.value === 'world' ? t('stock.breakingEmptyWorld') : t('stock.breakingEmptyAll'),
+);
 const visible = computed(() => rows.value.slice(0, shown.value));
 const rest = computed(() => Math.max(0, rows.value.length - shown.value));
 const mobileCount = computed(() => Math.min(visible.value.length, shownMobile.value));
@@ -233,8 +247,12 @@ function pick(key: Tab): void {
     shown.value = FIRST;
     shownMobile.value = FIRST_MOBILE;
 }
-function isBreaking(p: PostRow): boolean {
-    return breakingIds.value.has(p.id);
+/** 제목 앞 칩 — 외신(하늘색) · 속보(빨강) · 말머리(호박색) · 없음 */
+function chipOf(p: PostRow): { label: string; cls: string } | null {
+    if (worldIds.value.has(p.id)) return { label: t('stock.breakingChipWorld'), cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300' };
+    if (breakingIds.value.has(p.id)) return { label: t('stock.breakingChip'), cls: 'bg-red-500/15 text-red-600 dark:text-red-400' };
+    if (p.prefix) return { label: p.prefix.name, cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300' };
+    return null;
 }
 /** 오늘(표시 시간대) 글은 시각 + n분 전, 그 전은 짧은 날짜 + 시각 */
 function today(p: PostRow): boolean {

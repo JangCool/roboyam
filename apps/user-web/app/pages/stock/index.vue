@@ -200,6 +200,7 @@
                     class="max-md:order-6 lg:h-[26.5rem]"
                     :all="news"
                     :breaking="breaking"
+                    :world="world"
                     :status="breakingStatus"
                     :error-message="breakingError"
                     :all-to="newsLink"
@@ -633,6 +634,8 @@ async function loadDisclosures(): Promise<void> {
 // ── 속보(뉴스 게시판의 「속보」 태그 글 — AI 기자 속보 · ai-news-reporter-contract 「속보」) ──
 const news = ref<PostRow[]>([]);
 const breaking = ref<PostRow[]>([]);
+/** 외신 속보(「외신」 태그 글) */
+const world = ref<PostRow[]>([]);
 const breakingStatus = ref<LoadStatus>('loading');
 const breakingError = ref('');
 const breakingMissing = ref(false);
@@ -647,6 +650,7 @@ async function loadBreaking(quiet = false): Promise<void> {
         const res = await api.breaking(UtilStock.BREAKING_SIZE);
         news.value = res.all;
         breaking.value = res.breaking;
+        world.value = res.world;
         breakingStatus.value = 'ready';
     } catch (e) {
         if (quiet) return;
