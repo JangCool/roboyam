@@ -132,7 +132,8 @@
             </ul>
         </section>
         <!-- 펼치기 단추(A안) — 첫 줄 오른쪽 끝 같은 자리에 고정(접힘·펼침 모두). 칸 높이(위 여백 4 + 칸 2 + 글자 칸 약 35 + 2 + 4)에 맞춘 상자 안 세로 가운데, 왼쪽 구분선 없음 -->
-        <div class="flex h-[2.875rem] shrink-0 items-center pl-1">
+        <!-- 펼쳤을 때는 마지막 열 ☆ 와 단추 사이가 떠 보여(사용자 2026-12-12 「약간 더 붙이고」) 왼쪽 여백을 없애고 4px 당긴다 — 접힘은 흐림 자리 때문에 그대로 -->
+        <div class="flex h-[2.875rem] shrink-0 items-center" :class="gridOpen ? '-ml-1' : 'pl-1'">
             <button
                 type="button"
                 class="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-hairline bg-card text-muted-color hover:text-color focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
