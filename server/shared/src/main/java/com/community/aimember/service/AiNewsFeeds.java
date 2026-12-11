@@ -96,7 +96,7 @@ public final class AiNewsFeeds {
             return null;
         }
         return switch (kind) {
-            case RSS, BREAKING -> httpUrl(a) ? a : null;
+            case RSS, BREAKING, WORLD -> httpUrl(a) ? a : null;
             case YOUTUBE -> CHANNEL_ID.matcher(a).matches() ? YOUTUBE_FEED + a : null;
             case KEYWORD -> GOOGLE_NEWS_SEARCH + URLEncoder.encode(a, StandardCharsets.UTF_8) + "&hl=ko&gl=KR&ceid=KR:ko";
         };

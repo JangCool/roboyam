@@ -46,7 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
  *       최대 {@value AiMemberSettingsEntity#NEWS_KEYWORDS_MAX}개(400 {@code fields.keywords}). 빈 목록 = 거르지 않음.</li>
  *   <li>지금 수집: 트랜잭션 밖에서 {@link AiNewsCollector#collectAll}(배치와 같은 서비스 — 돌고 있으면 {@code busy}).</li>
  *   <li>속보 계정(V315 — ai-news-reporter-contract 「속보」): 있는 AI 계정 · 상담사 아님 · 동물 소리 아님(400 {@code fields.aiMemberId}), 빈 값 = 끔. 감사 대상 {@value #AUDIT_TARGET}/BREAKING, {@code op} BREAKING_MEMBER.
- *       속보 출처({@code BREAKING})의 주소 검사는 RSS 와 같다(http·https).</li>
+ *       속보 출처({@code BREAKING} · 외신 {@code WORLD})의 주소 검사는 RSS 와 같다(http·https).</li>
  * </ul>
  */
 @Service
@@ -237,7 +237,7 @@ public class AiNewsSourceAdminService {
             fields.put("address", new MessageRef("aiMember.newsSource.address.required"));
         } else if (address.codePointCount(0, address.length()) > AiNewsSourceEntity.ADDRESS_MAX) {
             fields.put("address", new MessageRef("aiMember.newsSource.address.max", AiNewsSourceEntity.ADDRESS_MAX));
-        } else if ((kind == AiNewsSourceKind.RSS || kind == AiNewsSourceKind.BREAKING) && !AiNewsFeeds.httpUrl(address)) {
+        } else if ((kind == AiNewsSourceKind.RSS || kind.breaking()) && !AiNewsFeeds.httpUrl(address)) {
             fields.put("address", new MessageRef("aiMember.newsSource.address.url"));
         } else if (kind == AiNewsSourceKind.YOUTUBE && !AiNewsFeeds.CHANNEL_ID.matcher(address).matches()) {
             fields.put("address", new MessageRef("aiMember.newsSource.address.channel"));

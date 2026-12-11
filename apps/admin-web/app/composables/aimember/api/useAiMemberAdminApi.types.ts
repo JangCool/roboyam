@@ -513,8 +513,8 @@ export interface AiPromptPreview {
 /* ── 뉴스 출처(V228 — docs/features/ai-news-reporter-contract.md) ── */
 
 /** 출처 종류 — RSS 피드 주소 · 유튜브 채널 ID · 구글 뉴스 검색어(소재 찾기용, 글에는 원 언론사 출처) · 속보 RSS(V315 — 항목이 속보 글이 된다) */
-export type AiNewsSourceKind = 'RSS' | 'YOUTUBE' | 'KEYWORD' | 'BREAKING';
-export const AI_NEWS_SOURCE_KINDS: readonly AiNewsSourceKind[] = ['RSS', 'YOUTUBE', 'KEYWORD', 'BREAKING'];
+export type AiNewsSourceKind = 'RSS' | 'YOUTUBE' | 'KEYWORD' | 'BREAKING' | 'WORLD';
+export const AI_NEWS_SOURCE_KINDS: readonly AiNewsSourceKind[] = ['RSS', 'YOUTUBE', 'KEYWORD', 'BREAKING', 'WORLD'];
 
 /** 뉴스 출처 한 줄 */
 export interface AiNewsSource {

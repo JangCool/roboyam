@@ -114,7 +114,7 @@
                     </Column>
                     <Column :header="t('aiMember.newsSourceCol.kind')" style="width: 8rem">
                         <template #body="{ data }">
-                            <Tag :value="t(`aiMember.newsSourceKind.${data.kind}`)" :severity="data.kind === 'RSS' ? 'info' : data.kind === 'YOUTUBE' ? 'danger' : data.kind === 'BREAKING' ? 'warn' : 'secondary'" class="ai-news-tag text-[11px]!" />
+                            <Tag :value="t(`aiMember.newsSourceKind.${data.kind}`)" :severity="data.kind === 'RSS' ? 'info' : data.kind === 'YOUTUBE' ? 'danger' : data.kind === 'BREAKING' || data.kind === 'WORLD' ? 'warn' : 'secondary'" class="ai-news-tag text-[11px]!" />
                         </template>
                     </Column>
                     <Column :header="t('aiMember.newsSourceCol.name')" style="min-width: 8rem">

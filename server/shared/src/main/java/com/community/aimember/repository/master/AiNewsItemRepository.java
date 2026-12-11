@@ -20,6 +20,9 @@ public interface AiNewsItemRepository extends IrobitRepository<AiNewsItemEntity,
     /** 아직 쓰지 않은 최근 항목(받은 시각 최신부터) — 소재 고르기 */
     List<AiNewsItemEntity> findByUsedAtIsNullAndFetchedAtAfterAndSourceIdInOrderByFetchedAtDescIdDesc(Instant since, Collection<Long> sourceIds, Pageable page);
 
+    /** {@code since} 뒤에 글로 쓴(생성 줄이 있는 — 고르기에서 빠진 것 제외) 항목 수 — 외신 속보 시간당 상한 */
+    long countByUsedAtAfterAndUsedDraftIdIsNotNullAndSourceIdIn(Instant since, Collection<Long> sourceIds);
+
     /** 아직 쓰지 않은 항목 수(관리자 화면) */
     long countByUsedAtIsNull();
 

@@ -255,6 +255,13 @@ public class AiNewsSources {
         items.findById(itemId).ifPresent(i -> i.use(draftId, now));
     }
 
+    /** 외신 속보 고르기에서 빠진 항목들 — 다시 고르지 않게 쓴 것으로(생성 줄 없음) */
+    public void markSkipped(java.util.Collection<Long> itemIds, Instant now) {
+        if (!itemIds.isEmpty()) {
+            items.findAllById(itemIds).forEach(i -> i.skip(now));
+        }
+    }
+
     /** 사이트 이름(없으면 null) — 뉴스 글 지시의 「{사이트}」 */
     public String siteName() {
         try {
