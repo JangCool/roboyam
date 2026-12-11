@@ -58,6 +58,7 @@ import java.util.Set;
  * @param writeTemplates     글 양식 목록(게시판 값 그대로 — V297, write-templates-contract). 맨 앞이 새 글 기본, 없으면 빈 목록. {@code writeTemplate} 은 맨 앞 본문(호환)
  * @param suggestedTags      추천 태그(게시판 값 그대로 — V297), 없으면 빈 목록
  * @param writeGuideInBody   글쓰기 안내문을 본문 빈 자리 안내 글자로(V318), 끄면 글쓰기 화면 맨 위 상자
+ * @param newsCopyLink       뉴스형 목록 카드에 「링크 복사」 단추 보이기(게시판 값 그대로 — V323, news-board-contract)
  */
 public record EffectiveBoard(long id, String slug, String name, String nameEn, String description, String kind, String layout, boolean viewToggle,
                              String color, boolean allowAdult, boolean investmentNotice, boolean active, int sortOrder, String writeLock, String introText,
@@ -73,7 +74,8 @@ public record EffectiveBoard(long id, String slug, String name, String nameEn, S
                              boolean detailFeedTabsMobile, boolean prefixRequired, boolean tagRequired, boolean adultOnly,
                              boolean sourcesEnabled, boolean indexable, boolean searchable, boolean inHome, String purchaseSourceMode,
                              boolean trialReviewsEnabled, String listEmoji, boolean postJjalAllowed, boolean commentJjalAllowed,
-                             List<WriteTemplate> writeTemplates, List<String> suggestedTags, boolean writeGuideInBody) {
+                             List<WriteTemplate> writeTemplates, List<String> suggestedTags, boolean writeGuideInBody,
+                             boolean newsCopyLink) {
 
     public EffectiveBoard {
         writeTemplates = writeTemplates == null ? List.of() : List.copyOf(writeTemplates);

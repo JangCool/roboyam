@@ -2,7 +2,7 @@
     <!--
         뉴스형(NEWS) 게시판 목록 — news-board-contract. 글마다 카드 한 장:
           [칩(말머리·상태·19) · 출처 · 날짜] → 굵은 제목(글 상세 링크) → 한 줄 요약(서버 `news.summary` — 본문 첫 문장, 말줄임) →
-          구분선 → [원문 보기(주 색상 — 새 창, 글의 출처 주소) · 링크 복사(이 글 주소)] …… 태그 · 댓글(아이콘 + 수, 누르면 카드 아래로 댓글 펼침).
+          구분선 → [원문 보기(주 색상 — 새 창, 글의 출처 주소) · 링크 복사(이 글 주소 — 게시판 설정 `newsCopyLink` 를 켰을 때만, 기본 끔)] …… 태그 · 댓글(아이콘 + 수, 누르면 카드 아래로 댓글 펼침).
         원문 주소가 없는 글(회원 글 등)은 「원문 보기」 대신 같은 자리에 「글 보기」(글 상세). 모바일·데스크톱 모두 1열(제목·요약을 길게 읽게) — 좁으면 태그를 숨기고 댓글 단추는 남긴다.
         카드 안에 링크가 여럿이라 카드 전체를 링크로 감싸지 않는다(`<a>` 중첩 금지) — 제목이 글 링크다. 댓글 수는 댓글 단추가 보여 주므로 제목 옆에는 두지 않는다.
         고정 공지는 위에 한 줄씩(다른 모양과 같다).
@@ -47,7 +47,7 @@
                                     data-testid="board-news-original"
                                 />
                                 <Button v-else as="router-link" :to="UtilPost.link(row.id, linkQuery)" :label="t('board.newsRead')" icon="pi pi-file" size="small" class="shrink-0" data-testid="board-news-read" />
-                                <Button :label="t('board.newsCopyLink')" icon="pi pi-link" size="small" severity="secondary" text class="shrink-0" data-testid="board-news-copy" @click="copyLink(row.id)" />
+                                <Button v-if="showCopy" :label="t('board.newsCopyLink')" icon="pi pi-link" size="small" severity="secondary" text class="shrink-0" data-testid="board-news-copy" @click="copyLink(row.id)" />
                                 <span v-if="row.news?.tags.length" class="ml-auto hidden min-w-0 items-center justify-end gap-1 overflow-hidden sm:flex" data-testid="board-news-tags">
                                     <span v-for="tag in row.news.tags" :key="tag" class="shrink-0 truncate rounded border border-surface px-1.5 py-[3px] text-[0.6875rem] font-semibold leading-none text-muted-color">
                                         <span class="opacity-60" aria-hidden="true">#</span>{{ tag }}
@@ -113,6 +113,8 @@ const open = reactive(new Set<string>());
 const counts = reactive<Record<string, number>>({});
 /** 새 댓글 입력에 쓰는 게시판 정보 — 판정(`viewer`)이 있는 게시판 정보일 때만 */
 const commentBoard = computed<BoardDetail | null>(() => (props.board && 'commentMin' in props.board ? (props.board as BoardDetail) : null));
+/** 「링크 복사」 단추 — 게시판 설정(`newsCopyLink`, V323, 기본 끔)을 켰을 때만 */
+const showCopy = computed(() => commentBoard.value?.newsCopyLink === true);
 
 function toggle(id: string): void {
     if (open.has(id)) open.delete(id);

@@ -13,6 +13,7 @@ import java.util.List;
  * @param introText            게시판 안내문(평문), 없으면 null
  * @param writeGuideText       글쓰기 안내문(평문), 없으면 null
  * @param writeGuideInBody     글쓰기 안내문을 본문 빈 자리 안내 글자로(V318 — 새 글 빈 본문일 때만, 본문을 누르면 사라진다), 거짓이면 글쓰기 화면 맨 위 상자
+ * @param newsCopyLink         뉴스형 목록 카드에 「링크 복사」 단추 보이기(V323 — news-board-contract, 기본 끔)
  * @param writeTemplate        글 양식 한 칸(V153 — 호환용, 늘 {@code writeTemplates} 맨 앞 본문), 없으면 null
  * @param writeTemplates       글 양식 목록 {@code [{key,name,content}]}(V297 — write-templates-contract, 순서대로 · 맨 앞 = 새 글 처음 본문), 없으면 빈 목록. 말머리 {@code prefixes[].templateKey} 가 key 를 가리킨다
  * @param suggestedTags        운영자 추천 태그(V297, 적은 차례 · 최대 10), 없으면 빈 목록
@@ -55,5 +56,6 @@ public record BoardDetailView(String id, String slug, String name, String nameEn
                               boolean authorThumbnailEnabled, boolean tagsEnabled, String detailList, boolean detailFeedTabsPc, boolean detailFeedTabsMobile,
                               boolean prefixRequired, boolean tagRequired, boolean adultOnly, boolean sourcesEnabled, boolean indexable,
                               BoardPointTierView pointTier, String purchaseSourceMode, boolean trialReviewsEnabled,
-                              boolean postJjalAllowed, boolean commentJjalAllowed, List<WriteTemplate> writeTemplates, List<String> suggestedTags, boolean writeGuideInBody) {
+                              boolean postJjalAllowed, boolean commentJjalAllowed, List<WriteTemplate> writeTemplates, List<String> suggestedTags, boolean writeGuideInBody,
+                              boolean newsCopyLink) {
 }

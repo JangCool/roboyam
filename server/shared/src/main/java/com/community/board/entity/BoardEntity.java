@@ -67,6 +67,8 @@ public class BoardEntity {
     private String writeGuideText;
     /** 글쓰기 안내문을 본문 빈 자리 안내 글자로(V318 — 새 글 빈 본문일 때만, 본문을 누르면 사라진다). 끄면 글쓰기 화면 맨 위 상자 */
     private boolean writeGuideInBody;
+    /** 뉴스형 목록 카드에 「링크 복사」 단추 보이기(V323 — news-board-contract, 기본 끔) */
+    private boolean newsCopyLink;
     /** 글 양식 한 칸(V153) — 호환용. 늘 {@link #writeTemplates} 의 맨 앞 본문(없으면 NULL)으로 맞춘다({@link #changeWriteTemplates}) */
     private String writeTemplate;
     /** 글 양식 목록(V297) JSON 배열 {@code [{key,name,content}]} — 정본. 순서 = 보이는 순서, 맨 앞 = 새 글 기본 */
@@ -224,6 +226,11 @@ public class BoardEntity {
     /** 글쓰기 안내문 자리(V318)를 바꾼다 */
     public void changeWriteGuideInBody(boolean writeGuideInBody) {
         this.writeGuideInBody = writeGuideInBody;
+    }
+
+    /** 뉴스형 목록 카드의 「링크 복사」 단추 보이기(V323)를 바꾼다 */
+    public void changeNewsCopyLink(boolean newsCopyLink) {
+        this.newsCopyLink = newsCopyLink;
     }
 
     /** 글 양식 목록을 바꾼다(검사를 마친 값, null = 빈 목록) — 호환 칸 {@code write_template} 은 맨 앞 본문(없으면 null)으로 맞춘다 */
@@ -436,6 +443,10 @@ public class BoardEntity {
 
     public boolean isWriteGuideInBody() {
         return writeGuideInBody;
+    }
+
+    public boolean isNewsCopyLink() {
+        return newsCopyLink;
     }
 
     /** 가젯 노출 금지(enum 순서) */

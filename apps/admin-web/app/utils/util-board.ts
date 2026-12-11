@@ -142,6 +142,8 @@ export interface BoardDetailForm {
     color: BoardDisplayColor | null;
     /** 목록 이모지(mobile-home-list-contract) — 빈 글자 = 없음(게시판 이름 첫 글자) */
     listEmoji: string;
+    /** 뉴스형 목록 카드에 「링크 복사」 단추 보이기(V323) */
+    newsCopyLink: boolean;
     allowAdult: boolean;
     /** 성인 전용 게시판(adult-board-contract) — 게시판마다의 값(사이트 기본 없음) */
     adultOnly: boolean;
@@ -785,6 +787,7 @@ export default class UtilBoard {
             color: detail.color,
             // 옛 서버 응답에 칸이 없으면 없음
             listEmoji: detail.listEmoji ?? '',
+            newsCopyLink: detail.newsCopyLink === true,
             allowAdult: detail.allowAdult,
             // 옛 서버 응답에 칸이 없으면 끔
             adultOnly: detail.adultOnly === true,
@@ -840,6 +843,7 @@ export default class UtilBoard {
             color: UtilBoard.normalizeColor(form.color), // 13색 이름 또는 대문자 #RRGGBB(서버도 같은 모양으로 정리)
             // 목록 이모지 — 비우면 빈 글자(서버가 지운다, null 은 「그대로」)
             listEmoji: form.listEmoji.trim(),
+            newsCopyLink: form.newsCopyLink,
             allowAdult: form.allowAdult,
             // 성인 전용은 일반 게시판만 — 그 밖 종류는 null(그대로)
             adultOnly: kind === undefined || UtilBoard.adultOnlyAllowed(kind) ? form.adultOnly : null,
@@ -905,7 +909,7 @@ export default class UtilBoard {
         const diff = (a: unknown, b: unknown) => (JSON.stringify(a) === JSON.stringify(b) ? 0 : 1);
         const policyDiff = (fields: readonly BoardPolicyField[]) => fields.reduce((sum, f) => sum + diff(UtilBoard.policyValueKey(f, form.policy[f]), UtilBoard.policyValueKey(f, base.policy[f])), 0);
         const basic =
-            (['name', 'nameEn', 'description', 'layout', 'viewToggle', 'chipPosition', 'prefixStyle', 'detailList', 'color', 'listEmoji', 'allowAdult', 'adultOnly', 'investmentNotice', 'authorMode'] as const).reduce((sum, k) => sum + diff(form[k], base[k]), 0) +
+            (['name', 'nameEn', 'description', 'layout', 'viewToggle', 'chipPosition', 'prefixStyle', 'detailList', 'color', 'listEmoji', 'allowAdult', 'adultOnly', 'investmentNotice', 'authorMode', 'newsCopyLink'] as const).reduce((sum, k) => sum + diff(form[k], base[k]), 0) +
             // 상세 탭 PC·휴대폰 표시는 정책 칸이지만 기본 정보 구획(글 상세 아래 목록 옆)에 둔다
             policyDiff(['detailFeedTabsPc', 'detailFeedTabsMobile']);
         // 말머리 — 공통 묶음 1칸 + 고유 묶음 1칸 + 기본 양식을 바꾼 말머리마다 1칸

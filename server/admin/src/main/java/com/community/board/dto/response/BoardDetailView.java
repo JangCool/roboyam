@@ -24,6 +24,7 @@ import java.util.List;
  * @param writeTemplate    글 양식 한 칸(V153 — 호환용, 늘 {@code writeTemplates} 맨 앞 본문, 없으면 null)
  * @param writeTemplates   글 양식 목록 {@code [{key,name,content}]}(V297 — write-templates-contract, 순서 = 보이는 순서, 맨 앞 = 새 글 기본), 없으면 빈 목록. {@code diffCount} 에 세지 않는다
  * @param suggestedTags    추천 태그(V297, 적은 차례), 없으면 빈 목록. {@code diffCount} 에 세지 않는다
+ * @param newsCopyLink     뉴스형 목록 카드에 「링크 복사」 단추 보이기(V323 — news-board-contract, 기본 끔)
  */
 public record BoardDetailView(String id, String slug, String name, String nameEn, String description, String kind, String layout, boolean viewToggle,
                               String color, boolean allowAdult, boolean investmentNotice, boolean active, long postCount, String writeLock, String introText,
@@ -31,5 +32,6 @@ public record BoardDetailView(String id, String slug, String name, String nameEn
                               BoardDefaultsValues defaults, int diffCount, List<BoardGadgetView> gadgets, String groupCategoryId,
                               String groupCategoryName, boolean adsHidden, String secretMode, boolean statusEnabled, String chipPosition,
                               String authorMode, String prefixStyle, String detailList, boolean adultOnly, String listEmoji,
-                              List<WriteTemplate> writeTemplates, List<String> suggestedTags, boolean writeGuideInBody) {
+                              List<WriteTemplate> writeTemplates, List<String> suggestedTags, boolean writeGuideInBody,
+                              boolean newsCopyLink) {
 }
