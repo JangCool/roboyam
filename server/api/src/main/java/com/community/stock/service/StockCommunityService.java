@@ -122,6 +122,6 @@ public class StockCommunityService {
         if (slug == null || slug.isBlank()) {
             return null;
         }
-        return snapshot.board(slug.strip()).filter(EffectiveBoard::active).map(b -> new StockBoardsView.Board(b.slug(), b.name(), b.nameEn())).orElse(null);
+        return snapshot.board(slug.strip()).filter(EffectiveBoard::active).map(b -> new StockBoardsView.Board(b.slug(), b.name(), b.nameEn(), b.color(), b.listEmoji())).orElse(null);
     }
 }

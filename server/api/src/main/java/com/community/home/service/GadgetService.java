@@ -783,7 +783,8 @@ public class GadgetService {
                 .filter(r -> r.thumbnailUrl() != null)
                 .limit(count)
                 .map(r -> new GalleryItemView(r.id(), r.title(), r.thumbnailUrl(), null,
-                        new GalleryItemView.BoardRef(r.board().slug(), r.board().name(), r.board().nameEn()), r.likeCount(), r.createdAt()))
+                        new GalleryItemView.BoardRef(r.board().slug(), r.board().name(), r.board().nameEn()), r.likeCount(), r.createdAt(),
+                        r.prefix() == null ? null : r.prefix().name()))
                 .toList();
     }
 

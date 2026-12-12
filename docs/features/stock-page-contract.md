@@ -146,8 +146,17 @@
 - 시험: `StockChatHtmlTest` · `StockChatRulesTest` · `StockChatServiceSendTest`(api) · `StockChatWordsTest`(shared). api 시험의 Mockito 는 하위 클래스 방식(`src/test/resources/mockito-extensions`) — 홈 경로에 한글이 있는 PC 에서 inline 방식이 못 뜬다.
 - 남은 것: 사이트 전체 금지어(게시판 금칙어)는 채팅에 아직 안 건다 · 사업자 회원 채팅 제한 없음.
 
+### 채팅 강퇴·차단 (서버, 2026-12-13 사용자 확정 · 커밋 전)
+- 정책: ① 강퇴(KICK, 10분·1시간·24시간 쓰기 금지, 기간이 지나면 저절로 풀림) = 운영진(힘이 살아 있는 운영자 회원 계정) + 주식 게시판(`stock` · 정보 게시판 설정 · `stock-lecture`, 휴게소는 일반 게시판이라 뺌) 매니저·스텝 · 영구 차단(BAN) = 운영진만 ② 대상 = 메시지 ID 로 — 회원은 회원 ID, 손님은 그 메시지의 IP 해시(손님 코드 아님) ③ 막혀도 읽기는 그대로, 쓰기(메시지·이미지)만 막힘 ④ 대상이 운영자와 이어진 회원·주식 게시판 매니저·스텝이면 거절. 이미 막혀 있으면 더 긴 쪽으로만 고친다(BAN > KICK, KICK 끼리는 늦게 끝나는 쪽).
+- 마이그레이션 shared `V332__stock_chat_restrictions.sql`(`stock_chat_restrictions` — 대상 하나에 유효한 줄 하나, 판단은 늘 DB · 부분 색인).
+- `POST /api/stock/chat/{messageId}/restrict` `{kind:'KICK'|'BAN', minutes:10|60|1440}`(로그인 필요, BAN 은 minutes 무시) → `{id, kind, until, changed}`(`until` 영구면 null · `changed` false = 이미 같거나 더 길게 막혀 있음). 오류: `fields.kind`·`fields.minutes`(400) · 권한 없음 `403 FORBIDDEN` · `404 STOCK_CHAT_NOT_FOUND` · `403 CHAT_RESTRICT_PROTECTED` · 손님 메시지에 IP 해시 없음 `409 CHAT_RESTRICT_NO_IP`. 감사 `STOCK_CHAT_RESTRICT`(행위자 회원, 대상 STOCK/`chat-restriction:<ID>`).
+- 보내기·이미지 올리기: 막혀 있으면 `403 CHAT_RESTRICTED` + 본문 최상위 `chatRestriction: {kind, until}`.
+- `GET /api/stock/chat` 에 `me: {restriction: {kind, until} | null, canKick, canBan}`.
+- SSE(대상 연결에만): `{type:'restricted', restriction:{kind, until}}` · 관리자 해제 때 `{type:'unrestricted'}`(알림 `r:<제한 ID>` — 받은 서버가 대상의 지금 상태를 읽어 보냄, 손님 연결은 붙을 때의 IP 해시로 고름).
+- 관리: `GET /api/admin/stock/chat/restrictions`(`site.read`, 유효한 것만 새것부터 최대 500 — `target` MEMBER|GUEST · `nickname` · `guestCode` · `guestIp`(가린 값) · `kind` · `until` · `createdByNickname` …) · `POST /api/admin/stock/chat/restrictions/{id}/lift`(`site.manage`, 감사 `STOCK_CHAT_UNRESTRICT`, 이미 풀렸으면 그대로 · 없으면 `404 STOCK_CHAT_RESTRICTION_NOT_FOUND`).
+
 ## 미확정
-- 채팅: 회원 채팅 금지(채팅만 막기)는 기존 쓰기 제재로 대신 — 채팅 전용 제재가 필요하면 후속. admin-web 채팅 관리 화면은 서버 뒤에.
+- 채팅: 회원 채팅 금지는 위 「채팅 강퇴·차단」으로 구현(2026-12-13 — 기존 쓰기 제재(정지)도 그대로 막는다). admin-web 채팅 관리 화면은 서버 뒤에. 지난 강퇴·푼 줄 정리(보관 기간)는 아직 없음.
 - ~~경제 일정 데이터 출처(무료 공식 API 가 마땅치 않음 → 운영자 입력 표 후보).~~ → 2026-12-08 정함(아래 「세션 정리 결정 — 경제 일정」).
 - **세션 정리 결정 — 경제 일정(2026-12-08)**:
   - 카드: 이번 주(월)~다음 주(일)만, 「이번 주」「다음 주」 머리줄, 지난 날 흐리게·오늘 강조(「오늘」 칩), 몸통 높이 7줄 고정(넘치면 안에서 스크롤), 머리 「전체 일정 ›」.
@@ -211,3 +220,10 @@
 - 메시지 동작: PC 는 올리면 옅은 바탕 + 오른쪽 위 떠 있는 막대(답글 @부르기 · ⋯), 모바일(터치)은 길게 누르면 ⋯ 메뉴(답글 · 북마크 · 복사 · 차단).
 - 입력: 둥근 네모 하나 — 위 칸 입력(「# 불장연구소에 메시지 보내기」), 아래 도구 줄(B · 글자색 · 이모티콘 | 「/」 종목 · 「@」 부르기 · 사진(회원)) + 오른쪽 보내기. 「/」·「@」 단추는 그 글자를 넣고 고르기 상자를 연다.
 - **작성자 아바타(서버, 2026-12-12)**: `StockChatMessage.avatarUrl` — 첫 조회 · `before`/`after` · 보내기 응답 · SSE `message` 이벤트 모두. 글 작성자 `PostAuthor.avatarUrl` 과 같은 규칙(`AvatarLooks` — 카탈로그 · 올린 · 움직이는 아바타, 없으면 `basic-default`), 읽을 때의 지금 값(메시지 표에 저장 안 함 — 닉네임 · 레벨처럼 `profiles` 조인으로 `profile_image` 를 함께 읽고, 올린 아바타 회원만 한 번 IN). 비회원 · 가린 메시지는 null. 정지 그림 `avatarStillUrl` 도 함께 — 글 작성자와 같게 움직이는 아바타만 값, 정지 아바타 · 비회원 · 가린 메시지는 null(화면은 글 목록처럼 정지 그림으로 그린다).
+
+## 데스크톱 배치 다시 짜기 (사용자 시안 확정 2026-12-13 「그렇게 만들어서 운영에 반영해」)
+- xl: 왼쪽 시세 목록 · 가운데 두 칸(공포·탐욕 | 오늘의 투표 → 코스피200 추정 → 라이브 뉴스+공시 소식 | 최신글 → 화제 종목 | 경제 일정 → 멘탈회복센터 → 고지) · 오른쪽 20rem 채팅(메뉴 밑에 붙고 화면 아래까지 채움).
+- md 이상에서 주식 인기글 · 어제 결과·적중왕 카드는 뺀다(휴대폰은 그대로). 투표 카드는 지난 결과 목록 대신 「지난 결과 전체 보기 ›」.
+- 공시 소식은 늘 보이고, DART 키가 없으면 「공시 수집 준비 중」 빈 상태.
+- 최신글은 홈 최신글 줄 모양(4:3 썸네일 · 사진 없으면 게시판 이모지 · 말머리는 썸네일 왼쪽 위) — 카드 높이에 줄 수를 맞춰 아래 빈틈 없이. `/api/stock/boards` 게시판에 color · emoji 를 더함.
+- 채팅 줄 작성자 아바타는 뺀다. 강퇴 · 영구 차단 화면: 메시지 ⋯ 메뉴(강퇴 10분·1시간·24시간 = 운영진 + 스텝, 영구 차단 = 운영진), 막히면 입력 자리에 안내 한 줄, 관리자 주식 관리 「채팅 제한」 탭에서 풀기.

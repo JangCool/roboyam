@@ -2,19 +2,14 @@
     <!--
         주식 페이지 `/stock`(docs/features/stock-page-contract.md — 시안 Main·Mobile 전체를 목업으로) — 커뮤니티가 보는 참고 시세판. 로그인 없이 본다.
         넓은 본문(`wide` 메타 — 본문 폭 `--content-max` 를 넓힌다) · 사이트 사이드 메뉴(🔥불장연구소 묶음 — 게시판 화면과 같은 메뉴, 사용자 2026-12-08 「메뉴 구조 일치 · 우측 빈 영역에」)가 본문 옆에 선다(넓은 본문 폭이 그 칸만큼 더 넓다 — `main.css`).
-        배치:
-          · xl 이상 3단 — 왼쪽 시세 목록(약 300px, 창 위에 붙음) | 가운데(지금 이슈 → 차트(카드 약 330px 고정)
-            → [오늘의 투표(10rem) · 어제 결과 · 적중왕(23.1rem) · 커뮤니티 화제 종목(17.1rem) 세로 묶음 약 16rem | 실시간 채팅(52.2rem — 묶음 합)] → 정보(21rem 고정) → 휴게소 → 고지)
-            | 오른쪽(약 320px: 공포·탐욕(코인) → 주식 글(인기/최신) → 경제 일정). 오른쪽 열은 붙지 않는다.
+        배치(사용자 2026-12-13 시안 확정):
+          · xl 이상 — 왼쪽 시세 목록(18.5rem, 창 위에 붙음) | 가운데 두 열(반반) | 오른쪽 실시간 채팅(20rem, 창 위에 붙어 창 아래 끝까지 — `chatFitStyle`).
+            가운데: [공포·탐욕 | 오늘의 투표] → 코스피200 추정(19.5rem) → [라이브 뉴스 + 공시 소식 | 최신글(왼쪽 두 카드 높이를 줄로 꼭 채운다)] → [커뮤니티 화제 종목 | 경제 일정] → 멘탈회복센터 → 고지.
+            격자 줄 틀 맨 아래 빈 `1fr` 줄은 남는 높이를 받는다. 주식 인기글 · 어제 결과·적중왕은 md 이상에서 뺐다(인기글은 모바일에만).
             값은 무료이고 상업적으로 다시 보여 줘도 되는 실제 출처 것만(사용자 2026-12-07) — 변동성(VIX·VKOSPI) · 국장 공포·탐욕은 뺐다. 공시 소식(DART)은 무료 키·상업적 활용 허용이라 되살렸다.
-            격자 열은 [시세 목록 | 16rem | 가운데 나머지 | 오른쪽] — 가운데 조각은 두 열에 걸치고, 투표 · 어제 결과 · 화제 종목은 16rem 열, 채팅은 나머지 열에서 그 세 줄에 걸친다.
-            lg 이상 이 줄의 네 카드는 높이를 고정한다(사용자 2026-12-07 — 내용이 적다고 줄거나 넘친다고 늘지 않는다, 목록은 카드 안에서 스크롤). 채팅 = 세 카드 + 사이 간격 둘.
-            xl 격자 줄 틀(`grid-rows-[…]`)은 맨 아래에 빈 `1fr` 줄을 하나 둔다 — 오른쪽 묶음이 가운데보다 길면 남는 높이를 그 줄이 받아, 빈틈이 가운데 줄 사이가 아니라 격자 맨 아래에 생긴다.
-            오른쪽은 [공포·탐욕(1줄 위 14rem) · 나머지 묶음(1줄 ~ 맨 아래 빈 줄, 위를 14rem + 틈만큼 비운다)] 으로 둔다 — 한 칸에 겹쳐 두고 공포·탐욕을 위에 그린다(`z-10`).
-            (오른쪽 열 하나를 묶음 하나로 만들지 않는 것은 모바일의 가로 줄 [공포·탐욕 · 투표] 를 한 상자로 그려야 해서다 — md 이상은 그 상자를 `contents` 로 푼다. 같은 까닭으로 투표 · 어제 결과 · 화제 종목도 묶음 상자 없이 격자 칸으로 쌓는다.)
             위치는 시작·끝을 함께 적는 `col-[a/b]` · `row-[a/b]` 만 쓴다(Tailwind 4 의 `col-span` · `row-span` 은 줄임 속성이라 다른 중단점의 시작 위치를 덮는다).
-          · md ~ xl 2단 — 왼쪽 시세 목록 | 가운데. lg 이상: 야간 추정(또는 차트) → [투표 · 어제 결과 · 화제 종목 | 채팅] → 정보 → 휴게소 → 공포·탐욕 → 주식 글 → 경제 일정 → 고지.
-            md: 같은 차례를 모두 위아래로(투표 → 어제 결과 → 화제 종목 → 채팅 → 정보).
+          · lg ~ xl — 왼쪽 시세 목록 | 가운데 두 열: xl 과 같은 차례에 코스피200 추정 아래 채팅(가운데 폭 전체 36rem).
+          · md ~ lg — 왼쪽 시세 목록 | 가운데 한 열: 코스피200 추정 → 공포·탐욕 → 투표 → 채팅 → 라이브 뉴스 · 최신글 · 공시 → 화제 종목 → 경제 일정 → 휴게소 → 고지.
           · md 미만 — 탭 없이 한 화면(사용자 2026-12-08): 위에 시세 띠(흐름) → 차트 → 시세 목록 → LIVE CHAT 가젯 → 가로 줄(공포·탐욕 · 투표) → 정보 → 인기글 → 경제 일정 → 공시 → 휴게소.
             채팅은 LIVE CHAT 가젯 「채팅 참여하기」 → 주소 `?tab=chat` 이면 채팅 카드가 화면 전체를 덮는다(위 「‹ 불장연구소」 · ✕ → `/stock`). 지금 이슈 띠 · 어제 결과 · 화제 종목은 모바일 시안에 없어 숨긴다.
         조각은 한 번씩만 그린다 — 모바일에서는 열 상자를 `contents` 로 풀고 `order` 로 차례를 바꾼다(모바일에 없는 조각은 `max-md:hidden`).
@@ -33,10 +28,10 @@
         </div>
 
 
-        <div class="flex flex-col gap-[var(--gadget-gap)] md:grid md:grid-cols-[17rem_minmax(0,1fr)] md:items-start md:gap-4 lg:grid-cols-[17rem_16rem_minmax(0,1fr)] xl:grid-cols-[18.5rem_16rem_minmax(0,1fr)_20rem] xl:grid-rows-[auto_auto_auto_auto_auto_auto_auto_1fr]" :style="stickyVars">
+        <div class="flex flex-col gap-[var(--gadget-gap)] md:grid md:grid-cols-[17rem_minmax(0,1fr)] md:items-start md:gap-4 lg:grid-cols-[17rem_minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[18.5rem_minmax(0,1fr)_minmax(0,1fr)_20rem] xl:grid-rows-[auto_auto_auto_auto_auto_auto_1fr]" :style="stickyVars">
             <!-- 왼쪽 시세 목록 — md 이상 창 위에 붙고(셸의 붙는 머리 아래), 창보다 길면 안에서 스크롤 -->
             <aside
-                class="gadget-card max-md:order-3 md:sticky md:col-[1/2] md:row-[1/11] md:top-[var(--stock-sticky-top)] md:max-h-[calc(100dvh-var(--stock-sticky-top)-1rem)] md:overflow-y-auto md:overscroll-contain md:px-2.5 md:[scrollbar-width:thin] lg:row-[1/10] xl:row-[1/9]"
+                class="gadget-card max-md:order-3 md:sticky md:col-[1/2] md:row-[1/10] md:top-[var(--stock-sticky-top)] md:max-h-[calc(100dvh-var(--stock-sticky-top)-1rem)] md:overflow-y-auto md:overscroll-contain md:px-2.5 md:[scrollbar-width:thin] lg:row-[1/8] xl:row-[1/8]"
                 :aria-label="t('stock.quoteListLabel')"
                 data-testid="stock-quote-list"
             >
@@ -89,10 +84,10 @@
             <!-- 가운데 1줄 — 한 칸에 하나만(사용자 2026-12-07 「야선하고 코스피 지수가 왜 같이 있어, 하나만」): 코스피200(기본)을 고르면 야간 추정 카드(주인공 — 「지금 이슈」 띠를 대신한다),
                  다른 항목을 고르면 그 항목의 차트 카드(머리의 「야간 추정」 단추로 돌아온다). xl 은 상자를 풀어(`xl:contents`) 1줄 19.5rem 고정(사용자 2026-12-11 「코스피200 추정 2/3로」 — 29rem 에서),
                  xl 아래는 추정 차트 높이 113px(170 의 2/3). xl 은 카드 높이가 고정이라 차트가 남은 자리만큼 줄어든다(`--session-line-min: 0` — 시가·고가 줄과 겹치지 않게, 사용자 2026-12-12) -->
-            <div class="flex min-w-0 flex-col gap-[var(--gadget-gap)] max-md:contents md:col-[2/3] md:row-[1/2] md:gap-4 lg:col-[2/4] xl:contents">
+            <div class="flex min-w-0 flex-col gap-[var(--gadget-gap)] max-md:contents md:col-[2/3] md:row-[1/2] md:gap-4 lg:col-[2/4] lg:row-[2/3] xl:contents">
                 <StockNightCard
                     v-if="showNight"
-                    class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[19.5rem] xl:[--session-line-min:0px]"
+                    class="max-md:order-1 xl:col-[2/4] xl:row-[2/3] xl:h-[19.5rem] xl:[--session-line-min:0px]"
                     fill
                     :height="113"
                     :night="night"
@@ -108,7 +103,7 @@
 
                 <StockChartCard
                     v-else-if="active"
-                    class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[19.5rem] xl:[--session-line-min:0px]"
+                    class="max-md:order-1 xl:col-[2/4] xl:row-[2/3] xl:h-[19.5rem] xl:[--session-line-min:0px]"
                     fill
                     :quote="active.quote"
                     :group="active.group"
@@ -125,28 +120,16 @@
                     @retry="loadSeries"
                     @quote="quoteToChat"
                 />
-                <div v-else-if="boardStatus === 'loading'" class="gadget-card max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[19.5rem] xl:overflow-hidden" aria-hidden="true">
+                <div v-else-if="boardStatus === 'loading'" class="gadget-card max-md:order-1 xl:col-[2/4] xl:row-[2/3] xl:h-[19.5rem] xl:overflow-hidden" aria-hidden="true">
                     <div class="mt-3 h-7 w-1/2 animate-pulse rounded bg-surface-100 dark:bg-surface-800" />
                     <div class="mt-3 animate-pulse rounded-lg bg-surface-100 dark:bg-surface-800" :style="{ height: `${chartHeight}px` }" />
                 </div>
             </div>
 
-            <!-- 가운데 2줄 왼쪽 가운데 — 어제 결과 · 적중왕. lg 이상은 16rem 열에서 투표 아래, 높이 23.1rem 고정(적중왕이 넘치면 안에서 스크롤).
-                 투표(그 위 칸)는 모바일 가로 줄 상자 안에 있다(md 이상은 그 상자를 풀어 각자 자리에 둔다) -->
-            <StockVoteResultCard
-                class="max-md:hidden md:col-[2/3] md:row-[3/4] lg:h-[23.1rem] xl:row-[3/4]"
-                :result="voteResult"
-                :status="voteResultStatus"
-                :error-message="voteResultError"
-                :member="!!user"
-                :login-to="voteLoginTo"
-                @retry="loadVoteResult"
-            />
 
-            <!-- 가운데 2줄 왼쪽 아래 — 커뮤니티 화제 종목. lg 이상은 16rem 열(좁은 모양 `narrow-lg` — 막대를 빼고 이름 · 횟수 · 등락만), 높이 17.1rem 고정(줄이 넘치면 안에서 스크롤). 모바일은 시안에 없어 숨긴다 -->
+            <!-- 커뮤니티 화제 종목 | 경제 일정 — lg 이상 한 줄에 반반(사용자 2026-12-13), 높이는 경제 일정(7줄 고정)에 맞춘다. 모바일은 시안에 없어 숨긴다 -->
             <StockBuzzCard
-                class="max-md:hidden md:col-[2/3] md:row-[4/5] lg:h-[17.1rem] xl:row-[4/5]"
-                narrow-lg
+                class="max-md:hidden md:col-[2/3] md:row-[6/7] lg:col-[2/3] lg:row-[5/6] lg:self-stretch xl:row-[4/5]"
                 :items="buzz"
                 :status="buzzStatus"
                 :error-message="buzzError"
@@ -155,14 +138,16 @@
                 @retry="loadBuzz"
             />
 
-            <!-- 가운데 2줄 오른쪽 — 실시간 채팅(붙지 않는다). lg 이상은 투표 · 어제 결과 · 화제 종목 세 줄에 걸치고 높이는 그 셋 + 사이 간격 둘(19.75 + 23.1 + 17.1 + 2 = 61.95rem) 고정, md 는 화제 종목 아래 560px, 모바일은 평소 숨기고 `?tab=chat` 이면 화면 전체 -->
+            <!-- 실시간 채팅 — xl 은 오른쪽 열에 붙어(창 위 붙는 머리 아래) 창 아래 끝까지 채운다(사용자 2026-12-13 — 높이는 굴림·창 크기에 다시 잰다 `chatFitStyle`),
+                 lg 는 코스피200 추정 아래 가운데 폭 전체(36rem), md 는 투표 아래 560px, 모바일은 평소 숨기고 `?tab=chat` 이면 화면 전체 -->
             <StockChatCard
                 id="stock-live-chat"
                 v-model:filter="chatFilter"
                 v-model:draft="chatDraft"
                 v-model:stock-key="chatStockKey"
                 v-model:picked="chatPicked"
-                class="md:col-[2/3] md:row-[5/6] md:h-[35rem] lg:col-[3/4] lg:row-[2/5] lg:h-[calc(19.75rem+23.1rem+17.1rem+2rem)] xl:row-[2/5]"
+                class="md:col-[2/3] md:row-[4/5] md:h-[35rem] lg:col-[2/4] lg:row-[3/4] lg:h-[36rem] xl:sticky xl:top-[var(--stock-sticky-top)] xl:col-[4/5] xl:row-[1/8] xl:self-start"
+                :style="chatFitStyle"
                 :class="chatOpen ? CHAT_OVERLAY : 'max-md:hidden'"
                 :close-to="chatOpen ? chatCloseTo : null"
                 :messages="chat.messages.value"
@@ -195,42 +180,45 @@
                 @notice="chat.showNotice"
             />
 
-            <!-- 가운데 3줄 — 속보(뉴스 게시판 「속보」 태그 글 — AI 기자 속보, 사용자 2026-12-09 「공시 자리에 속보」) | 정보 글(정보 게시판 — lg 이상 나란히 · 높이 26.5rem 고정 — 최신글 9줄). 속보는 뉴스 게시판이 없거나 꺼져 있으면, 정보 글은 정보 게시판이 없거나 꺼져 있으면 숨기고 남은 하나가 폭 전체를 쓴다.
-                 모바일은 상자를 풀어 — LIVE CHAT 다음 정보(최신 글) → 인기글 → 경제 일정 → 공시(글 탭은 없앴다 — 사용자 2026-12-08) -->
-            <div class="grid min-w-0 gap-4 max-md:contents md:col-[2/3] md:row-[6/7] lg:col-[2/4] lg:row-[5/6] xl:row-[5/6]" :class="showBreaking && showInfo ? 'lg:grid-cols-2' : ''" data-testid="stock-feed-row">
-                <StockBreakingCard
-                    v-if="showBreaking"
-                    class="max-md:order-6 lg:h-[26.5rem]"
-                    :all="news"
-                    :breaking="breaking"
-                    :world="world"
-                    :status="breakingStatus"
-                    :error-message="breakingError"
-                    :all-to="newsLink"
-                    @retry="loadBreaking"
-                    @quote="quoteToChat"
-                />
-                <StockPostList
+            <!-- 라이브 뉴스 + 그 아래 공시 소식(왼쪽) | 최신글(오른쪽 — 왼쪽 두 카드 높이만큼, 사용자 2026-12-13). 라이브 뉴스는 뉴스 게시판이 없거나 꺼져 있으면, 최신글은 모을 게시판이 없으면 숨긴다(최신글이 없으면 왼쪽이 폭 전체).
+                 공시 소식은 수집이 꺼져 있어도(DART 인증키 없음) 「준비 중」 안내로 늘 보인다.
+                 모바일은 상자를 풀어 — LIVE CHAT 다음 라이브 뉴스 → 최신글 → 인기글 → 경제 일정 → 휴게소 → 공시(차례는 그대로) -->
+            <div class="grid min-w-0 gap-4 max-md:contents md:col-[2/3] md:row-[5/6] lg:col-[2/4] lg:row-[4/5] xl:row-[3/4]" :class="showInfo ? 'lg:grid-cols-2' : ''" data-testid="stock-feed-row">
+                <div class="flex min-w-0 flex-col gap-4 max-md:contents">
+                    <StockBreakingCard
+                        v-if="showBreaking"
+                        class="max-md:order-6 lg:h-[26.5rem]"
+                        :all="news"
+                        :breaking="breaking"
+                        :world="world"
+                        :status="breakingStatus"
+                        :error-message="breakingError"
+                        :all-to="newsLink"
+                        @retry="loadBreaking"
+                        @quote="quoteToChat"
+                    />
+                    <StockDisclosureCard
+                        class="max-md:order-8 lg:h-[21rem]"
+                        :items="disclosures"
+                        :status="disclosuresStatus"
+                        :configured="disclosuresConfigured"
+                        :error-message="disclosuresError"
+                        @retry="loadDisclosures"
+                        @quote="(rcpNo: string) => quoteToChat(`dart:${rcpNo}`)"
+                    />
+                </div>
+                <StockLatestCard
                     v-if="showInfo"
-                    class="max-md:order-6 lg:h-[26.5rem] lg:overflow-hidden"
-                    :title="t('stock.infoTitle')"
-                    icon="pi pi-clock"
+                    class="max-md:order-6 lg:overflow-hidden"
                     :posts="info"
                     :status="infoStatus"
                     :error-message="infoError"
                     :more-to="infoLink"
-                    :more-label="t('stock.infoMore')"
-                    :show-date="false"
-                    :show-prefix="false"
-                    show-board
-                    :empty-title="t('stock.infoEmpty')"
-                    testid="stock-info"
                     @retry="loadInfo"
-                    @quote="quoteToChat"
                 />
             </div>
 
-            <StockRestArea class="max-md:order-7 md:col-[2/3] md:row-[7/8] lg:col-[2/4] lg:row-[6/7] xl:row-[6/7]" :list="rest" :status="restViewStatus" :error-message="restError" :lock="restLock" @retry="loadRest" @verify="verifyAdult" @quote="quoteToChat" />
+            <StockRestArea class="max-md:order-7 md:col-[2/3] md:row-[8/9] lg:col-[2/4] lg:row-[6/7] xl:row-[5/6]" :list="rest" :status="restViewStatus" :error-message="restError" :lock="restLock" @retry="loadRest" @verify="verifyAdult" @quote="quoteToChat" />
 
             <!-- 공포·탐욕 · 투표 — 모바일은 LIVE CHAT 가젯 아래 가로로 미는 줄(이 상자), md 이상은 상자를 풀어 각자 자리에(`md:contents`).
                  공포·탐욕(코스피 자체 산출 · 코인 alternative.me — 탭으로 고름, 코스피 먼저): xl 은 오른쪽 열 맨 위(14rem 고정, 아래로 오른쪽 묶음이 이어진다), md ~ xl 은 휴게소 아래. 변동성(VIX·VKOSPI)은 키 없는 출처가 없어 뺐다.
@@ -241,7 +229,7 @@
             >
                 <StockFearGreedCard
                     :class="STRIP_CARD"
-                    class="max-md:w-60 md:col-[2/3] md:row-[8/9] lg:col-[2/4] lg:row-[7/8] xl:relative xl:z-10 xl:col-[4/5] xl:row-[1/2] xl:h-[14rem] xl:self-start xl:overflow-hidden"
+                    class="max-md:w-60 md:col-[2/3] md:row-[2/3] md:self-stretch lg:col-[2/3] lg:row-[1/2]"
                     :items="fearGreedItems"
                     :status="sentimentStatus"
                     :error-message="sentimentError"
@@ -250,17 +238,13 @@
                 />
                 <StockVoteCard
                     :class="STRIP_CARD"
-                    class="max-md:w-72 md:col-[2/3] md:row-[2/3] lg:row-[2/3] lg:h-[19.75rem] lg:overflow-hidden xl:row-[2/3]"
-                    compact-lg
+                    class="max-md:w-72 md:col-[2/3] md:row-[3/4] md:self-stretch lg:col-[3/4] lg:row-[1/2]"
                     :vote="vote"
                     :status="voteStatus"
                     :error-message="voteError"
                     :busy="voteBusy"
-                    :history="voteHistoryPreview"
-                    :history-status="voteHistoryStatus"
                     @choose="choose"
                     @retry="loadVote"
-                    @retry-history="loadVoteHistory"
                     @history="voteHistoryOpen = true"
                     @quote="quoteToChat"
                 />
@@ -274,43 +258,27 @@
                 :status="chat.status.value"
             />
 
-            <!-- 오른쪽 묶음 — 주식 글(인기/최신) → 경제 일정 → 공시 소식(사용자 2026-12-09 「공시는 경제 일정 밑」 — 수집이 꺼져 있으면 숨김). xl 은 오른쪽 열 1줄부터 맨 아래 빈 줄(9줄)까지 걸치되 위를 공포·탐욕 칸(14rem + 틈)만큼 비운다(좁은 열 모양 `narrow-xl`), md ~ xl 은 가운데 아래 -->
-            <div class="flex min-w-0 flex-col gap-[var(--gadget-gap)] max-md:contents md:col-[2/3] md:row-[9/10] md:gap-4 lg:col-[2/4] lg:row-[8/9] xl:col-[4/5] xl:row-[1/9] xl:pt-[calc(14rem+var(--gadget-gap))]">
-                <StockPostList
-                    class="max-md:order-6"
-                    :title="t('stock.popularTitle')"
-                    icon="pi pi-chart-line"
-                    :posts="popular"
-                    :status="popularStatus"
-                    :error-message="popularError"
-                    :more-to="boardLink"
-                    :more-label="t('stock.toBoard')"
-                    :columns="2"
-                    :rows="UtilStock.POPULAR_SIZE"
-                    :show-prefix="false"
-                    show-board
-                    narrow-xl
-                    testid="stock-posts"
-                    @retry="loadPopular"
-                    @quote="quoteToChat"
-                />
+            <!-- 주식 인기글 — 모바일에만(md 이상은 뺐다, 사용자 2026-12-13) -->
+            <StockPostList
+                class="max-md:order-6 md:hidden"
+                :title="t('stock.popularTitle')"
+                icon="pi pi-chart-line"
+                :posts="popular"
+                :status="popularStatus"
+                :error-message="popularError"
+                :more-to="boardLink"
+                :more-label="t('stock.toBoard')"
+                :show-prefix="false"
+                show-board
+                testid="stock-posts"
+                @retry="loadPopular"
+                @quote="quoteToChat"
+            />
 
-                <StockEventList class="max-md:order-6" narrow-xl :events="events" :status="eventsStatus" :error-message="eventsError" @retry="loadEvents" @quote="quoteToChat" />
-
-                <StockDisclosureCard
-                    v-if="showDisclosures"
-                    class="max-md:order-7 lg:h-[21rem]"
-                    narrow-xl
-                    :items="disclosures"
-                    :status="disclosuresStatus"
-                    :error-message="disclosuresError"
-                    @retry="loadDisclosures"
-                    @quote="(rcpNo: string) => quoteToChat(`dart:${rcpNo}`)"
-                />
-            </div>
+            <StockEventList class="max-md:order-6 md:col-[2/3] md:row-[7/8] lg:col-[3/4] lg:row-[5/6] xl:row-[4/5]" :events="events" :status="eventsStatus" :error-message="eventsError" @retry="loadEvents" @quote="quoteToChat" />
 
             <!-- 고지 — 가운데 열 맨 아래(md ~ xl 은 오른쪽 카드까지 다 쌓은 뒤) -->
-            <p class="m-0 text-xs leading-relaxed text-muted-color max-md:order-last md:col-[2/3] md:row-[10/11] lg:col-[2/4] lg:row-[9/10] xl:row-[7/8]" data-testid="stock-disclaimer">{{ t('stock.disclaimer') }}</p>
+            <p class="m-0 text-xs leading-relaxed text-muted-color max-md:order-last md:col-[2/3] md:row-[9/10] lg:col-[2/4] lg:row-[7/8] xl:row-[6/7]" data-testid="stock-disclaimer">{{ t('stock.disclaimer') }}</p>
         </div>
 
         <StockVoteHistoryDialog v-model:visible="voteHistoryOpen" :member="!!user" />
@@ -338,8 +306,6 @@ import type {
     StockSeries,
     StockVote,
     StockVoteChoice,
-    StockVoteHistoryDay,
-    StockVoteResult,
 } from '~/composables/stock/api/useStockApi.types';
 import { ApiError } from '~/composables/common/useApiClient';
 import UtilBoardMessages from '~/utils/util-board-messages';
@@ -386,6 +352,31 @@ const tab = computed<StockTab>(() => UtilStock.parseTab(route.query));
  * 열린 동안 뒤 화면은 스크롤하지 않는다.
  */
 const chatOpen = computed(() => tab.value === 'CHAT');
+
+/**
+ * xl — 채팅은 오른쪽 열에 붙어(sticky) 창 아래 끝까지 채운다(사용자 2026-12-13): 높이 = 창 높이 − 지금 위쪽 위치(붙는 위치 이상) − 1rem.
+ * 맨 위에서는 메뉴 아래에서 시작해 창 아래 끝까지, 굴려서 붙으면 붙는 위치부터 창 아래 끝까지 — 굴림 · 창 크기 바뀜마다 다시 잰다.
+ */
+const isXl = useMediaQuery('(min-width: 80rem)');
+const chatFitHeight = ref(0);
+function fitChat(): void {
+    const el = document.getElementById('stock-live-chat');
+    if (!isXl.value || !el) return;
+    const stickTop = Number.parseFloat(getComputedStyle(el).top) || 0;
+    const top = Math.max(stickTop, el.getBoundingClientRect().top);
+    chatFitHeight.value = Math.max(320, Math.round(window.innerHeight - top - 16));
+}
+const chatFitStyle = computed(() => (isXl.value && chatFitHeight.value ? { height: `${chatFitHeight.value}px` } : undefined));
+onMounted(() => {
+    window.addEventListener('scroll', fitChat, { passive: true });
+    window.addEventListener('resize', fitChat);
+    void nextTick(fitChat);
+});
+onBeforeUnmount(() => {
+    window.removeEventListener('scroll', fitChat);
+    window.removeEventListener('resize', fitChat);
+});
+watch(isXl, () => nextTick(fitChat));
 const chatCloseTo = { path: UtilStock.PATH };
 const CHAT_OVERLAY = 'max-md:fixed max-md:inset-0 max-md:z-[100] max-md:m-0! max-md:h-dvh max-md:rounded-none max-md:border-0';
 let lockedScroll = false;
@@ -635,8 +626,6 @@ const disclosures = ref<StockDisclosure[]>([]);
 const disclosuresConfigured = ref(false);
 const disclosuresStatus = ref<LoadStatus>('loading');
 const disclosuresError = ref('');
-/** 수집이 꺼져 있으면(DART 인증키 없음) 카드를 숨긴다 — 틀린 「공시 없음」을 보이지 않으려고. 불러오는 동안도 숨겨 나타났다 사라지는 것을 막는다 */
-const showDisclosures = computed(() => disclosuresStatus.value === 'error' || (disclosuresStatus.value === 'ready' && disclosuresConfigured.value));
 async function loadDisclosures(): Promise<void> {
     disclosuresStatus.value = 'loading';
     try {
@@ -741,38 +730,8 @@ async function choose(choice: StockVoteChoice): Promise<void> {
     }
 }
 
-// ── 어제 결과 · 적중왕(내 기록은 사람마다 — 보는 사람이 바뀌면 다시 받는다) ──
-const voteResult = ref<StockVoteResult | null>(null);
-const voteResultStatus = ref<LoadStatus>('loading');
-const voteResultError = ref('');
-/** 로그인 뒤 이 화면으로 돌아온다 */
-const voteLoginTo = UtilRedirect.toLogin(UtilStock.PATH);
-async function loadVoteResult(): Promise<void> {
-    voteResultStatus.value = 'loading';
-    try {
-        voteResult.value = await api.voteResult();
-        voteResultStatus.value = 'ready';
-    } catch (e) {
-        voteResultError.value = messageOf(e);
-        voteResultStatus.value = 'error';
-    }
-}
-
-// ── 지난 투표 결과(투표 카드 안 최근 줄 · 전체 창 — 내 선택은 사람마다라 보는 사람이 바뀌면 다시 받는다) ──
-const voteHistory = ref<StockVoteHistoryDay[]>([]);
-const voteHistoryStatus = ref<LoadStatus>('loading');
+// ── 지난 투표 결과 창(투표 카드의 「지난 결과 전체 보기」 — 창이 직접 받는다) ──
 const voteHistoryOpen = ref(false);
-/** 오늘 투표(위 단추로 하는 것)는 빼고 최근 몇 줄 */
-const voteHistoryPreview = computed(() => voteHistory.value.filter((d) => d.date !== vote.value?.date).slice(0, UtilStock.VOTE_HISTORY_PREVIEW));
-async function loadVoteHistory(): Promise<void> {
-    voteHistoryStatus.value = 'loading';
-    try {
-        voteHistory.value = (await api.voteHistoryDays(null, UtilStock.VOTE_HISTORY_PREVIEW + 1)).items;
-        voteHistoryStatus.value = 'ready';
-    } catch {
-        voteHistoryStatus.value = 'error';
-    }
-}
 
 // ── 실시간 채팅 ──
 const chatFilter = ref('');
@@ -867,7 +826,7 @@ const showInfo = computed(() => infoStatus.value !== 'ready' || latestBoards(sto
 async function loadInfo(): Promise<void> {
     infoStatus.value = 'loading';
     try {
-        info.value = await api.latestOf(latestBoards(await loadStockBoards()), UtilStock.INFO_SIZE);
+        info.value = await api.latestOf(latestBoards(await loadStockBoards()), UtilStock.INFO_FETCH);
         infoStatus.value = 'ready';
     } catch (e) {
         infoError.value = messageOf(e);
@@ -924,8 +883,6 @@ watch(
     () => user.value?.id ?? null,
     () => {
         void loadVote();
-        void loadVoteResult();
-        void loadVoteHistory();
         void loadRest();
         void loadPopular();
         void loadInfo();

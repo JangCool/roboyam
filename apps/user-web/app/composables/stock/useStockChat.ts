@@ -1,4 +1,17 @@
-import type { StockChat, StockChatEvent, StockChatMessage, StockChatQuote, StockChatSendRequest, StockChatSettings, StockChatStock, StockChatSubscription } from '~/composables/stock/api/useStockApi.types';
+import type {
+    StockChat,
+    StockChatEvent,
+    StockChatKickMinutes,
+    StockChatMessage,
+    StockChatQuote,
+    StockChatRestrictResult,
+    StockChatRestriction,
+    StockChatRestrictionKind,
+    StockChatSendRequest,
+    StockChatSettings,
+    StockChatStock,
+    StockChatSubscription,
+} from '~/composables/stock/api/useStockApi.types';
 import type { StockChatAttachment, StockChatConnection, StockChatLine } from '~/composables/stock/useStockChat.types';
 import { ApiError } from '~/composables/common/useApiClient';
 import UtilBoardMessages from '~/utils/util-board-messages';
@@ -52,6 +65,22 @@ async function prepareImage(file: Blob): Promise<PreparedImage> {
     }
 }
 
+/** setTimeout 이 한 번에 기다릴 수 있는 가장 긴 시간(ms, 약 24.8일) — 넘으면 그때 다시 잰다 */
+const TIMER_MAX_MS = 2_147_000_000;
+
+/**
+ * 보내기 · 이미지 403 `CHAT_RESTRICTED` 의 오류 본문 최상위 `chatRestriction`(`{kind, until}`) — 모양이 틀리면 null.
+ * @param {ApiError} e - 서버 오류.
+ * @returns {StockChatRestriction | null} 걸린 제한.
+ */
+function restrictionOf(e: ApiError): StockChatRestriction | null {
+    const raw = e.extras?.chatRestriction;
+    if (!raw || typeof raw !== 'object') return null;
+    const { kind, until } = raw as { kind?: unknown; until?: unknown };
+    if (kind !== 'KICK' && kind !== 'BAN') return null;
+    return { kind, until: typeof until === 'string' ? until : null };
+}
+
 /** 비회원 브라우저 ID — 12자 [a-z0-9] */
 function randomGuestId(): string {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -69,6 +98,8 @@ function randomGuestId(): string {
  *   보낸 줄은 바로 「보내는 중」으로 붙고, 실패하면 그 줄에 「실패 · 다시 보내기」(`resend`). 비회원은 처음 한 번 자동입력 방지 토큰을 싣는다(통과하면 1시간 묻지 않음).
  * - 이미지(회원만): 붙여 넣으면 검사·줄이기 뒤 올리고(`attachImage`) 입력 줄 위 미리 보기로 붙었다가 보낼 때 함께 간다. 한도는 채팅 설정(`imageLimit`).
  * - 운영자가 가린 메시지(`hidden` 이벤트)는 그 줄을 「운영자가 가린 메시지」로 바꾼다.
+ * - 강퇴 · 차단(stock-page-contract 「채팅 강퇴·차단」): 첫 조회 `me` · SSE `restricted`·`unrestricted` · 보내기 · 이미지 403 `CHAT_RESTRICTED` 로 내 제한을 알고,
+ *   강퇴는 끝 시각이 지나면 스스로 푼다(SSE 가 오지 않는다). 막혀 있으면 보내기 · 이미지를 화면이 먼저 막는다. 제한 걸기(`restrict`)와 함께 채팅 카드에 문맥으로 넘긴다.
  * @returns 채팅 상태와 동작.
  */
 export function useStockChat() {
@@ -99,6 +130,12 @@ export function useStockChat() {
     const guestVerifiedUntil = ref(0);
     /** 비회원 브라우저 ID(localStorage) */
     const guestId = ref('');
+    /** 지금 걸린 내 쓰기 제한(강퇴 · 차단) — 없으면 null. 강퇴는 끝 시각에 저절로 null */
+    const restriction = ref<StockChatRestriction | null>(null);
+    /** 강퇴할 수 있다(운영진 · 주식 게시판 스텝) · 영구 차단할 수 있다(운영진만) */
+    const canKick = ref(false);
+    const canBan = ref(false);
+    let restrictionTimer: ReturnType<typeof setTimeout> | null = null;
 
     /** 비회원도 쓸 수 있다(채팅 설정) */
     const guestWrite = computed(() => settings.value?.guestWriteEnabled ?? false);
@@ -210,6 +247,26 @@ export function useStockChat() {
         imageUsedAt = s.imageUsedAt.map((at) => Date.parse(at));
     }
 
+    /**
+     * 내 쓰기 제한을 바꾼다 — 강퇴는 끝 시각이 이미 지났으면 바로 풀고, 아니면 그때 스스로 푼다(기간이 지나 풀릴 때는 SSE 가 오지 않는다).
+     * 영구 차단 · 끝 시각을 못 읽는 값은 다음 알림(SSE · 첫 조회)까지 그대로 둔다.
+     * @param {StockChatRestriction | null} next - 새 제한(없으면 null).
+     */
+    function applyRestriction(next: StockChatRestriction | null): void {
+        if (restrictionTimer) clearTimeout(restrictionTimer);
+        restrictionTimer = null;
+        const until = next?.kind === 'KICK' && next.until ? Date.parse(next.until) : Number.NaN;
+        if (Number.isFinite(until)) {
+            const left = until - Date.now();
+            if (left <= 0) {
+                restriction.value = null;
+                return;
+            }
+            if (import.meta.client) restrictionTimer = setTimeout(() => alive && applyRestriction(restriction.value), Math.min(left + 250, TIMER_MAX_MS));
+        }
+        restriction.value = next;
+    }
+
     function applyFirst(res: StockChat): void {
         messages.value = [...res.items, ...messages.value.filter((m) => m.state)];
         keep = UtilStock.CHAT_KEEP;
@@ -217,6 +274,9 @@ export function useStockChat() {
         online.value = res.online;
         hasMore.value = res.hasMore;
         applySettings(res.settings);
+        canKick.value = res.me?.canKick ?? false;
+        canBan.value = res.me?.canBan ?? false;
+        applyRestriction(res.me?.restriction ?? null);
     }
 
     async function load(): Promise<void> {
@@ -280,9 +340,23 @@ export function useStockChat() {
 
     function onEvent(event: StockChatEvent): void {
         if (!alive) return;
-        if (event.type === 'message') upsert([event.message]);
-        else if (event.type === 'hidden') hide([event.id]);
-        else online.value = event.online;
+        switch (event.type) {
+            case 'message':
+                upsert([event.message]);
+                break;
+            case 'hidden':
+                hide([event.id]);
+                break;
+            case 'online':
+                online.value = event.online;
+                break;
+            case 'restricted':
+                applyRestriction(event.restriction ?? null);
+                break;
+            case 'unrestricted':
+                applyRestriction(null);
+                break;
+        }
     }
 
     function disconnect(): void {
@@ -385,6 +459,10 @@ export function useStockChat() {
         } catch (e) {
             if (!alive) return;
             if (e instanceof ApiError && e.code === 'CAPTCHA_REQUIRED') guestVerifiedUntil.value = 0;
+            if (e instanceof ApiError && e.code === 'CHAT_RESTRICTED') {
+                const r = restrictionOf(e);
+                if (r) applyRestriction(r);
+            }
             setState(localId, 'failed');
             showNotice(e instanceof ApiError && e.code === 'CHAT_TOO_FAST' ? t('stock.chatTooFast', { sec: gapMs() / 1000 }) : UtilBoardMessages.of(t, e));
         } finally {
@@ -401,7 +479,7 @@ export function useStockChat() {
      * @returns {Promise<boolean>} 보내기 시작했는가.
      */
     async function send(html: string, stockKey: string, captchaToken: string, picked: StockChatStock | null = null): Promise<boolean> {
-        if (sending.value || status.value !== 'ready') return false;
+        if (sending.value || status.value !== 'ready' || restriction.value) return false;
         const me = user.value;
         if (!me && !guestWrite.value) return false;
         const runs = UtilStockChat.runs(html);
@@ -475,7 +553,7 @@ export function useStockChat() {
      */
     async function resend(localId: string, captchaToken: string): Promise<void> {
         const request = pending.get(localId);
-        if (!request || sending.value || tooFast()) return;
+        if (!request || sending.value || restriction.value || tooFast()) return;
         if (!user.value && needCaptcha.value) {
             if (!captchaToken) {
                 showNotice(UtilPostMessages.guestCaptcha(t, 'PENDING'));
@@ -504,6 +582,7 @@ export function useStockChat() {
             showNotice(t('stock.chatImageLogin'));
             return;
         }
+        if (restriction.value) return;
         if (attachment.value) {
             showNotice(t('stock.chatImageOne'));
             return;
@@ -533,7 +612,11 @@ export function useStockChat() {
             if (!alive || my !== attachSeq) return;
             URL.revokeObjectURL(previewUrl);
             attachment.value = null;
-            if (e instanceof ApiError && e.code === 'CHAT_IMAGE_LIMIT' && limit) showNotice(UtilStockMessages.chatImageLimit(t, limit.windowMinutes, limit.count, (e.retryAfterSeconds ?? 60) * 1000));
+            const restricted = e instanceof ApiError && e.code === 'CHAT_RESTRICTED' ? restrictionOf(e) : null;
+            if (restricted) {
+                applyRestriction(restricted);
+                showNotice(UtilBoardMessages.of(t, e));
+            } else if (e instanceof ApiError && e.code === 'CHAT_IMAGE_LIMIT' && limit) showNotice(UtilStockMessages.chatImageLimit(t, limit.windowMinutes, limit.count, (e.retryAfterSeconds ?? 60) * 1000));
             else showNotice(t('stock.chatImageFailed'));
         }
     }
@@ -570,10 +653,26 @@ export function useStockChat() {
         attachment.value = null;
     }
 
+    // ── 강퇴 · 차단(운영진 · 주식 게시판 스텝) ──
+
+    /**
+     * 그 메시지를 쓴 사람의 채팅 쓰기를 막는다 — 강퇴(`minutes`) · 영구 차단(`minutes` null, 운영진만). 확인 · 결과 알림은 부르는 카드가 한다.
+     * @param {string} messageId - 근거 메시지 ID.
+     * @param {StockChatRestrictionKind} kind - `KICK` · `BAN`.
+     * @param {StockChatKickMinutes | null} minutes - 강퇴 기간(BAN 이면 null).
+     * @returns {Promise<StockChatRestrictResult>} 지금 걸린 제한 · 이번에 바뀌었나.
+     */
+    function restrict(messageId: string, kind: StockChatRestrictionKind, minutes: StockChatKickMinutes | null): Promise<StockChatRestrictResult> {
+        return api.chatRestrict(messageId, { kind, minutes: kind === 'KICK' ? minutes : null });
+    }
+
+    provideStockChatModeration({ restriction, canKick, canBan, restrict });
+
     onBeforeUnmount(() => {
         alive = false;
         stop();
         if (noticeTimer) clearTimeout(noticeTimer);
+        if (restrictionTimer) clearTimeout(restrictionTimer);
         const att = attachment.value;
         if (att) URL.revokeObjectURL(att.previewUrl);
     });
@@ -596,6 +695,10 @@ export function useStockChat() {
         notice,
         attachment,
         quote,
+        restriction,
+        canKick,
+        canBan,
+        restrict,
         load,
         loadOlder,
         start,

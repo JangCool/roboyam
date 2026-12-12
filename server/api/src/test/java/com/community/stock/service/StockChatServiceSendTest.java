@@ -64,7 +64,7 @@ class StockChatServiceSendTest {
         when(clocks.getIfUnique(any())).thenReturn(Clock.fixed(NOW, ZoneOffset.UTC));
         service = new StockChatService(store, fake(StockChatMessageRepository.class), fake(StockChatImageRepository.class), settingsRepo,
                 fake(StockChatStockService.class), fake(StockChatViews.class), fake(StockChatQuotes.class), actors, fake(BoardCatalog.class), fake(EmoticonGuard.class), captcha, index,
-                fake(SnowflakeIdGenerator.class), clocks, fake(PlatformTransactionManager.class));
+                fake(SnowflakeIdGenerator.class), clocks, fake(PlatformTransactionManager.class), fake(StockChatRestrictionService.class));
         when(settingsRepo.findById(StockSettingsEntity.ID)).thenReturn(Optional.of(settings));
         when(settings.isChatGuestWriteEnabled()).thenReturn(true);
         when(settings.getChatBlockedWords()).thenReturn("리딩방");

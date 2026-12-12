@@ -13,6 +13,8 @@ import type {
     StockChatSent,
     StockChatStockOptions,
     StockChatQuote,
+    StockChatRestrictRequest,
+    StockChatRestrictResult,
     StockChatUploadedImage,
     StockDisclosureKind,
     StockDisclosureList,
@@ -93,6 +95,7 @@ const PATH = {
     chatLeave: '/api/stock/chat/leave',
     chatPresence: '/api/stock/chat/presence',
     chatSummary: '/api/stock/chat/summary',
+    chatRestrict: (messageId: string) => `/api/stock/chat/${encodeURIComponent(messageId)}/restrict`,
     events: '/api/stock/events',
     vote: '/api/stock/vote',
     voteResult: '/api/stock/vote/result',
@@ -223,6 +226,15 @@ export function useStockApi() {
         chatSend: (request: StockChatSendRequest): Promise<StockChatSent> =>
             // REAL:
             client.post<StockChatSent>(PATH.chat, request),
+
+        /**
+         * 강퇴 · 영구 차단(stock-page-contract 「채팅 강퇴·차단」) — 대상 = 그 메시지를 쓴 회원 · 손님 IP. 강퇴는 운영진 · 주식 게시판 스텝, 영구 차단은 운영진만.
+         * 로그인 필요(401) · 권한 없음 `403 FORBIDDEN` · `404 STOCK_CHAT_NOT_FOUND` · 운영진 · 스텝 대상 `403 CHAT_RESTRICT_PROTECTED` · 손님 IP 없음 `409 CHAT_RESTRICT_NO_IP`.
+         * 이미 막혀 있으면 더 긴 쪽으로만 고친다(`changed` false = 이미 같거나 더 길게)
+         */
+        chatRestrict: (messageId: string, request: StockChatRestrictRequest): Promise<StockChatRestrictResult> =>
+            // REAL:
+            client.post<StockChatRestrictResult>(PATH.chatRestrict(messageId), request),
 
         /**
          * 채팅 이미지 올리기(회원만) — 화면이 형식(PNG·JPEG·WebP 서명) · 5MB · 8,000px · 2,500만 화소를 먼저 보고 긴 변 2,048px 로 줄여 올린다.
@@ -368,7 +380,7 @@ export function useStockApi() {
          * 주식 최신글 — 여러 게시판(산업·주식 · 주식 강좌)의 글 목록 첫 쪽을 받아 쓴 시각 순으로 섞는다(실제 데이터). 줄마다 그 게시판을 달아 `PostFeedRow` 로 돌려준다(줄 앞 게시판 이름)
          */
         latestOf: async (refs: StockBoardRef[], size: number, signal?: AbortSignal): Promise<PostFeedRow[]> => {
-            const pages = await Promise.all(refs.map(async (ref) => (await boards.posts(ref.slug, { prefix: '', sort: 'LATEST', q: '', page: 1 }, signal)).items.map((row): PostFeedRow => ({ ...row, board: { slug: ref.slug, name: ref.name, nameEn: ref.nameEn, color: null } }))));
+            const pages = await Promise.all(refs.map(async (ref) => (await boards.posts(ref.slug, { prefix: '', sort: 'LATEST', q: '', page: 1 }, signal)).items.map((row): PostFeedRow => ({ ...row, board: { slug: ref.slug, name: ref.name, nameEn: ref.nameEn, color: ref.color ?? null, emoji: ref.emoji ?? null } }))));
             const seen = new Set<string>();
             return pages
                 .flat()

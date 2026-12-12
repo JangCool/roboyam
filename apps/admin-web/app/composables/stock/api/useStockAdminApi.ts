@@ -1,4 +1,4 @@
-import type { StockEvent, StockEventRequest, StockItem, StockItemRequest, StockSettings, StockSettingsRequest } from '~/composables/stock/api/useStockAdminApi.types';
+import type { StockChatRestriction, StockChatRestrictionList, StockEvent, StockEventRequest, StockItem, StockItemRequest, StockSettings, StockSettingsRequest } from '~/composables/stock/api/useStockAdminApi.types';
 
 /**
  * 주식 페이지 관리 API — 서버 주소 문자열(`/api/admin/stock…`)이 있는 **유일한 곳**이다. 상태는 없다. 보기 `site.read`, 바꾸기 `site.manage`.
@@ -11,6 +11,9 @@ import type { StockEvent, StockEventRequest, StockItem, StockItemRequest, StockS
  *  - `GET  /api/admin/stock/events?from` → `StockEvent[]`(from 부터 400일, 비우면 30일 전부터)
  *  - `POST /api/admin/stock/events` · `PUT /api/admin/stock/events/{id}` → `StockEvent` · `DELETE /api/admin/stock/events/{id}` → 204
  *      · 오류: `400 VALIDATION`(`fields.date`·`at`·`title`·`country`·`importance`) · `404 STOCK_EVENT_NOT_FOUND`
+ *  - `GET  /api/admin/stock/chat/restrictions` → `StockChatRestrictionList`(채팅 강퇴 · 차단 — 유효한 것만 새것부터 최대 500, `site.read`)
+ *  - `POST /api/admin/stock/chat/restrictions/{id}/lift` → `StockChatRestriction`(풀기 — `site.manage`, 이미 풀렸으면 그대로)
+ *      · 오류: `404 STOCK_CHAT_RESTRICTION_NOT_FOUND`
  */
 const PATH = {
     settings: '/api/admin/stock/settings',
@@ -19,6 +22,8 @@ const PATH = {
     item: (key: string) => `/api/admin/stock/items/${encodeURIComponent(key)}`,
     events: '/api/admin/stock/events',
     event: (id: string) => `/api/admin/stock/events/${encodeURIComponent(id)}`,
+    chatRestrictions: '/api/admin/stock/chat/restrictions',
+    chatRestrictionLift: (id: string) => `/api/admin/stock/chat/restrictions/${encodeURIComponent(id)}/lift`,
 };
 
 export function useStockAdminApi() {
@@ -38,5 +43,8 @@ export function useStockAdminApi() {
         createEvent: (body: StockEventRequest): Promise<StockEvent> => client.post<StockEvent>(PATH.events, body),
         updateEvent: (id: string, body: StockEventRequest): Promise<StockEvent> => client.put<StockEvent>(PATH.event(id), body),
         removeEvent: (id: string): Promise<void> => client.del<void>(PATH.event(id)),
+
+        chatRestrictions: (): Promise<StockChatRestrictionList> => client.get<StockChatRestrictionList>(PATH.chatRestrictions),
+        liftChatRestriction: (id: string): Promise<StockChatRestriction> => client.post<StockChatRestriction>(PATH.chatRestrictionLift(id)),
     };
 }

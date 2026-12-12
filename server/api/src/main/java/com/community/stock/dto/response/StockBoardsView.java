@@ -12,6 +12,10 @@ import java.util.List;
  */
 public record StockBoardsView(Board talk, Board info, Board lecture, List<Board> rest) {
 
-    public record Board(String slug, String name, String nameEn) {
+    /**
+     * @param color 게시판 표시색 프리셋 이름(없으면 null — 자동)
+     * @param emoji 게시판 목록 이모지(없으면 null) — 최신글 줄에서 사진 없는 글의 썸네일 자리(홈 최신글과 같다)
+     */
+    public record Board(String slug, String name, String nameEn, String color, String emoji) {
     }
 }

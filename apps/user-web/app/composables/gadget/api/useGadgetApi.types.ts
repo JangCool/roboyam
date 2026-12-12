@@ -313,6 +313,8 @@ export interface GalleryItem {
     board: { slug: string; name: string; nameEn: string | null };
     likeCount: number;
     createdAt: string;
+    /** 말머리 이름(없으면 null) — 모바일 카드형 줄의 썸네일 왼쪽 위 뱃지. 옛 응답에는 칸이 없다 */
+    prefix?: string | null;
 }
 
 export interface GalleryData {

@@ -143,6 +143,8 @@ export default class UtilStock {
     static readonly NEWS_SLUG = 'news';
     /** 최신글 카드 줄 수 — 라이브 뉴스 옆(lg 이상 26.5rem)에 맞춘다 */
     static readonly INFO_SIZE = 9;
+    /** 최신글로 받아 두는 줄 수 — lg 이상은 카드 높이에 들어가는 만큼(라이브 뉴스 + 공시 소식 높이) 그린다 */
+    static readonly INFO_FETCH = 20;
     static readonly BREAKING_TAG = '속보';
     /** 외신 속보 글 태그(ai-news-reporter-contract 「외신 속보」) — 라이브 뉴스 「외신」 탭 */
     static readonly WORLD_TAG = '외신';

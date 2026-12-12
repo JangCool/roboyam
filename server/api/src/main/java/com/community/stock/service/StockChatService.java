@@ -52,8 +52,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p><b>보내기 검사 차례</b>(오류 코드가 화면 계약):
  * <ol>
  *   <li>회원: 탈퇴·없어짐 401 → 정지·탈퇴 진행(기존 쓰기 제재 — 게시판 글쓰기와 같은 {@link BoardActorResolver} 판정) 403 {@code ACCOUNT_RESTRICTED} →
- *       회원 역할에 댓글 쓰기 권한 없음 403 {@code BOARD_RESTRICTED}.
- *       비회원: 쓰기 꺼짐 403 {@code CHAT_GUEST_DISABLED} → 브라우저 ID 꼴 400 {@code fields.guestId} → 이미지 403 {@code CHAT_IMAGE_MEMBER_ONLY} →
+ *       회원 역할에 댓글 쓰기 권한 없음 403 {@code BOARD_RESTRICTED} → 채팅 강퇴 · 영구 차단 403 {@code CHAT_RESTRICTED}({@link StockChatRestrictionService}, 회원 ID).
+ *       비회원: 쓰기 꺼짐 403 {@code CHAT_GUEST_DISABLED} → 채팅 강퇴 · 영구 차단 403 {@code CHAT_RESTRICTED}(IP 해시) → 브라우저 ID 꼴 400 {@code fields.guestId} → 이미지 403 {@code CHAT_IMAGE_MEMBER_ONLY} →
  *       통과 기록이 없는데 토큰 없음 400 {@code CAPTCHA_REQUIRED}.</li>
  *   <li>내용(400 {@code VALIDATION}): 서버 정화({@link StockChatHtml}) 뒤 글자도 이미지도 없음 {@code fields.html} · 보이는 글자 200자 초과 {@code fields.html} ·
  *       로보티콘 21개 이상 {@code fields.html} · 인용 대상이 없거나 볼 수 없음 {@code fields.quote}({@link StockChatQuotes}) · 이미지가 없거나 남의 것·이미 붙음·하루 지남 {@code fields.imageId} · 꺼졌거나 없는 종목(켜진 시세 항목도, 상장 중인 국내 상장사 {@code kr:종목코드} 도 아님 — {@link StockChatStockService#selectable}) {@code fields.stockKey}.</li>
@@ -84,10 +84,13 @@ public class StockChatService {
     private final SnowflakeIdGenerator ids;
     private final Clock clock;
     private final TransactionTemplate tx;
+    private final StockChatRestrictionService restrictions;
 
     public StockChatService(StockChatStore store, StockChatMessageRepository messages, StockChatImageRepository images, StockSettingsRepository settings,
                             StockChatStockService stocks, StockChatViews views, StockChatQuotes quotes, BoardActorResolver actors, BoardCatalog catalog, EmoticonGuard emoticons,
-                            CaptchaVerifier captcha, BlindIndex index, SnowflakeIdGenerator ids, ObjectProvider<Clock> clocks, PlatformTransactionManager transactions) {
+                            CaptchaVerifier captcha, BlindIndex index, SnowflakeIdGenerator ids, ObjectProvider<Clock> clocks, PlatformTransactionManager transactions,
+                            StockChatRestrictionService restrictions) {
+        this.restrictions = restrictions;
         this.store = store;
         this.messages = messages;
         this.images = images;
@@ -118,9 +121,10 @@ public class StockChatService {
      *
      * @param guestId          비회원 브라우저 ID(선택 — {@code mine} 판단에만, 꼴이 틀리면 없는 것으로)
      * @param guestPassUntil   세션의 자동입력 방지 통과 끝 시각(없으면 null)
+     * @param ip               요청 IP — 손님의 강퇴·차단 상태(IP 해시로 본다)
      */
     @Transactional(readOnly = true)
-    public StockChatView first(Long userId, String guestId, Instant guestPassUntil) {
+    public StockChatView first(Long userId, String guestId, Instant guestPassUntil, String ip) {
         Instant now = clock.instant();
         StockSettingsEntity s = row();
         List<MessageRow> rows = store.latest(StockChatRules.PAGE + 1);
@@ -132,7 +136,8 @@ public class StockChatService {
         List<Instant> used = userId == null ? List.of() : store.imageTimes(userId, now.minusSeconds(s.getChatImageWindowMinutes() * 60L));
         Instant pass = userId == null && guestPassUntil != null && guestPassUntil.isAfter(now) ? guestPassUntil : null;
         return new StockChatView(store.onlineTotal(now.minus(StockChatRules.PRESENCE_WINDOW)), List.copyOf(views.stocks(tagged).values()),
-                views.views(page, userId, viewerGuest), hasMore, new StockChatView.Settings(s.isChatGuestWriteEnabled(), pass, limit, used));
+                views.views(page, userId, viewerGuest), hasMore, new StockChatView.Settings(s.isChatGuestWriteEnabled(), pass, limit, used),
+                restrictions.me(userId, userId == null ? restrictions.ipHash(ip) : null));
     }
 
     /** 이전 메시지 — {@code before} 앞의 한 쪽(오래된 차례). 모르는 ID 면 빈 쪽 */
@@ -215,12 +220,15 @@ public class StockChatService {
         }
         StockSettingsEntity s = settings.findById(StockSettingsEntity.ID).orElseThrow(StockChatService::missingSettings);
         String guestId = null;
+        String ipHash = ip == null || ip.isBlank() || !index.isConfigured() ? null : index.hash(IP_PURPOSE, ip);
         if (userId != null) {
             requireMemberWriter(userId);
+            restrictions.requireCanWrite(userId, null); // 강퇴 · 영구 차단(회원 ID 기준) 403 CHAT_RESTRICTED
         } else {
             if (!s.isChatGuestWriteEnabled()) {
                 throw new StockChatForbiddenException(StockChatForbiddenException.GUEST_DISABLED);
             }
+            restrictions.requireCanWrite(null, ipHash); // 강퇴 · 영구 차단(손님 IP 해시 기준) 403 CHAT_RESTRICTED
             if (!StockChatRules.validGuestId(body.guestId())) {
                 throw ValidationException.of("guestId", new MessageRef("stock.chat.guestId.invalid"));
             }
@@ -279,7 +287,6 @@ public class StockChatService {
         if (StockChatWords.find(text, StockChatWords.parse(s.getChatBlockedWords())).isPresent()) {
             throw new StockChatRejectedException(StockChatRejectedException.BLOCKED_WORD);
         }
-        String ipHash = ip == null || ip.isBlank() || !index.isConfigured() ? null : index.hash(IP_PURPOSE, ip);
         int gap = userId != null ? StockChatRules.MEMBER_GAP_SECONDS : StockChatRules.GUEST_GAP_SECONDS;
         requireGap(store.lastAt(userId, guestId, ipHash), now, gap); // 먼저 한 번(자동입력 방지 토큰을 쓰기 전에)
 
@@ -334,6 +341,11 @@ public class StockChatService {
         if (!actor.can(MemberPermission.COMMENT_WRITE.code())) {
             throw new BoardWriteBlockedException(BoardAccessPolicy.BOARD_RESTRICTED);
         }
+    }
+
+    /** 회원의 채팅 강퇴 · 영구 차단 — 막혀 있으면 403 {@code CHAT_RESTRICTED}(이미지 올리기가 쓴다) */
+    void requireMemberNotRestricted(long userId) {
+        restrictions.requireCanWrite(userId, null);
     }
 
     /** 붙일 수 있는 이미지 ID — 이 회원이 하루 안에 올렸고 아직 안 붙은 것. 아니면 null */

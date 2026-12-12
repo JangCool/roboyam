@@ -124,6 +124,10 @@ public class StockChatMessageEntity {
         return guestCode;
     }
 
+    public String getGuestIp() {
+        return guestIp;
+    }
+
     public String getStockKey() {
         return stockKey;
     }

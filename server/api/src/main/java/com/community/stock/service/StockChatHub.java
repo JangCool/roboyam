@@ -1,6 +1,7 @@
 package com.community.stock.service;
 
 import com.community.stock.dto.response.StockChatEventView;
+import com.community.stock.dto.response.StockChatRestrictionView;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
@@ -38,10 +39,10 @@ public class StockChatHub {
     private static final MediaType UTF8_TEXT = new MediaType("text", "plain", StandardCharsets.UTF_8);
 
     /** 연결을 연 사람 — 회원 ID(비회원 null) · 비회원 브라우저 ID(없으면 null) · 접속 수에서 한 사람으로 세는 열쇠({@link #viewerKey}) · 연결 번호(무작위 — 화면이 나갈 때 돌려보낸다) */
-    record Viewer(Long userId, String guestId, String key, String connection, boolean active) {
+    record Viewer(Long userId, String guestId, String key, String connection, boolean active, String ipHash) {
 
         Viewer withActive(boolean value) {
-            return value == active ? this : new Viewer(userId, guestId, key, connection, value);
+            return value == active ? this : new Viewer(userId, guestId, key, connection, value, ipHash);
         }
     }
 
@@ -67,9 +68,16 @@ public class StockChatHub {
 
     /** 새 연결 — 붙자마자 지금 접속 수와 이 연결 번호를 한 번 보낸다(응답 머리가 바로 나가 화면 {@code onopen} 이 늦지 않게) */
     public SseEmitter open(Long userId, String guestId, String viewerKey, boolean active, int online) {
+        return open(userId, guestId, viewerKey, active, online, null);
+    }
+
+    /**
+     * 새 연결 — {@code ipHash} = 요청 IP 의 해시(손님 강퇴 · 차단 알림을 IP 로 고를 때 — 회원 연결은 쓰지 않는다, 없으면 null)
+     */
+    public SseEmitter open(Long userId, String guestId, String viewerKey, boolean active, int online, String ipHash) {
         SseEmitter emitter = new SseEmitter(TIMEOUT_MILLIS);
         String connection = UUID.randomUUID().toString();
-        emitters.put(emitter, new Viewer(userId, userId == null ? guestId : null, viewerKey, connection, active));
+        emitters.put(emitter, new Viewer(userId, userId == null ? guestId : null, viewerKey, connection, active, userId == null ? ipHash : null));
         emitter.onCompletion(() -> emitters.remove(emitter));
         emitter.onTimeout(() -> {
             emitters.remove(emitter);
@@ -171,6 +179,29 @@ public class StockChatHub {
                 mineJson = write(StockChatEventView.message(b.message().withMine(true)));
             }
             send(e.getKey(), mine ? mineJson : others);
+        }
+    }
+
+    /**
+     * 강퇴 · 차단이 바뀌었다(새로 막음 · 늘림 · 관리자 해제) — 대상 연결에만 보낸다. 회원 대상은 그 회원 ID 로 연 연결, 손님 대상은 같은 IP 해시로 연 비회원 연결.
+     *
+     * @param restriction 지금 걸린 제한(풀렸으면 null → {@code unrestricted})
+     */
+    public void restriction(Long userId, String ipHash, StockChatRestrictionView restriction) {
+        if (emitters.isEmpty() || (userId == null && ipHash == null)) {
+            return;
+        }
+        String data = null;
+        for (Map.Entry<SseEmitter, Viewer> e : emitters.entrySet()) {
+            Viewer v = e.getValue();
+            boolean target = userId != null ? userId.equals(v.userId()) : v.userId() == null && ipHash.equals(v.ipHash());
+            if (!target) {
+                continue;
+            }
+            if (data == null) {
+                data = write(restriction == null ? StockChatEventView.unrestricted() : StockChatEventView.restricted(restriction));
+            }
+            send(e.getKey(), data);
         }
     }
 

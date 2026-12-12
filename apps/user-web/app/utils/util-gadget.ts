@@ -600,6 +600,7 @@ export default class UtilGadget {
                 board: { slug: typeof board.slug === 'string' ? board.slug : '', name: typeof board.name === 'string' ? board.name : '', nameEn: typeof board.nameEn === 'string' ? board.nameEn : null },
                 likeCount: typeof g.likeCount === 'number' ? g.likeCount : 0,
                 createdAt: typeof g.createdAt === 'string' ? g.createdAt : '',
+                prefix: typeof g.prefix === 'string' && g.prefix !== '' ? g.prefix : null,
             });
         }
         return out.slice(0, 12);

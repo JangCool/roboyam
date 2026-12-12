@@ -225,6 +225,7 @@ public final class AuditRetention {
             // 주식 페이지 설정·항목·경제 일정(stock-page-contract) — 일반 운영(돈이 움직이지 않는 표시 설정)
             AuditActions.STOCK_SETTINGS_UPDATE, AuditActions.STOCK_ITEM_UPDATE, AuditActions.STOCK_EVENT_CREATE, AuditActions.STOCK_EVENT_UPDATE, AuditActions.STOCK_EVENT_DELETE,
             AuditActions.STOCK_DART_KEY_UPDATE, AuditActions.STOCK_DART_KEY_DELETE, AuditActions.STOCK_CHAT_HIDE,
+            AuditActions.STOCK_CHAT_RESTRICT, AuditActions.STOCK_CHAT_UNRESTRICT,
             // 사업자 신원 심사(business-contract) — 승인·반려·정지·해제·국세청 조회(표에 빠져 있던 것을 더함)
             AuditActions.BUSINESS_APPROVE, AuditActions.BUSINESS_REJECT, AuditActions.BUSINESS_SUSPEND, AuditActions.BUSINESS_UNSUSPEND, AuditActions.BUSINESS_SERVICE_SUSPEND, AuditActions.BUSINESS_SERVICE_RESUME, AuditActions.BUSINESS_NTS_CHECK,
             AuditActions.BUSINESS_NTS_OVERRIDE, AuditActions.BUSINESS_DELETE,

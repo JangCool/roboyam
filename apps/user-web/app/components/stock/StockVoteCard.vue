@@ -7,8 +7,9 @@
         투표한 뒤에는 비율 막대가 생기는 만큼 안내 줄을 화면에서 빼고(화면 읽기 프로그램에는 남긴다) 부르는 쪽 고정 높이 안에 들어가게 한다.
         아래 「지난 결과」(사용자 2026-12-07) — 오늘 것을 뺀 최근 일별 결과 줄(날짜 · 다수 예측 쪽과 비율 · 실제 코스피200 등락 · 판정 칩)과 [전체 보기 ›](창 — 일별 · 주별 · 월별, 부르는 쪽이 연다).
         모바일 가로 줄 카드에서는 줄을 빼고 머리 줄과 [전체 보기 ›]만 둔다(옆 카드와 높이를 맞춘다).
+        md 이상(사용자 2026-12-13): 지난 결과 줄을 빼고 안내 줄 오른쪽에 「지난 결과 전체 보기 ›」만 둔다 · 카드가 옆 카드(공포·탐욕) 높이로 늘어나면 「오른다」·「내린다」 단추가 남는 높이를 채운다(15px 글자).
     -->
-    <section class="gadget-card" :aria-labelledby="headingId" data-testid="stock-vote">
+    <section class="gadget-card md:flex md:flex-col" :aria-labelledby="headingId" data-testid="stock-vote">
         <div class="gadget-head flex h-11 min-w-0 items-center gap-1.5 md:h-12">
             <i class="pi pi-check-square text-sm text-primary" aria-hidden="true" />
             <h2 :id="headingId" class="m-0 truncate text-base font-bold">{{ t('stock.voteTitle') }}</h2>
@@ -29,12 +30,12 @@
                 <span class="h-full flex-1" :style="{ background: 'var(--price-down)' }" />
             </div>
 
-            <div class="mt-2.5 flex gap-1.5" :class="compactLg ? 'lg:mt-2' : ''">
+            <div class="mt-2.5 flex gap-1.5 md:min-h-0 md:flex-1" :class="compactLg ? 'lg:mt-2' : ''">
                 <button
                     v-for="c in CHOICES"
                     :key="c"
                     type="button"
-                    class="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border text-[0.8125rem] font-bold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-default"
+                    class="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border text-[0.8125rem] font-bold md:h-auto md:min-h-9 md:text-[0.9375rem] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-default"
                     :class="[c === 'UP' ? 'price-up' : 'price-down', vote.mine === c ? '' : 'border-hairline-strong', compactLg ? 'lg:h-8' : '']"
                     :style="vote.mine === c ? { borderColor: `var(--price-${c === 'UP' ? 'up' : 'down'})`, background: `var(--price-${c === 'UP' ? 'up' : 'down'}-soft-bg)` } : undefined"
                     :aria-pressed="vote.mine === c"
@@ -50,12 +51,21 @@
             <!-- 안내 한 줄 + 오른쪽 끝 「채팅에 인용」(사용자 2026-12-09 「아래로」 — 오늘 투표 묶음의 아래 오른쪽) -->
             <div class="mt-2 flex min-w-0 items-center gap-2" :class="compactLg ? 'lg:mt-1.5' : ''">
                 <p class="m-0 min-w-0 flex-1 text-[0.6875rem] text-muted-color" :class="compactLg ? (voted ? 'lg:sr-only' : 'lg:truncate') : ''" aria-live="polite">{{ voted ? t('stock.voteDone') : t('stock.voteHint') }}</p>
-                <StockChatQuoteButton small :label="vote.question" class="-my-1 ml-auto" data-testid="stock-vote-quote" @quote="emit('quote', `vote:${vote.id}`)" />
+                <button
+                    type="button"
+                    class="shrink-0 cursor-pointer whitespace-nowrap rounded text-xs text-muted-color hover:text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary max-md:hidden"
+                    aria-haspopup="dialog"
+                    data-testid="stock-vote-history-all-md"
+                    @click="emit('history')"
+                >
+                    {{ t('stock.voteHistoryAllLong') }} ›
+                </button>
+                <StockChatQuoteButton small :label="vote.question" class="-my-1 max-md:ml-auto" data-testid="stock-vote-quote" @quote="emit('quote', `vote:${vote.id}`)" />
             </div>
         </template>
 
         <!-- 지난 결과 — 투표를 못 불러와도 보인다 -->
-        <div class="mt-2.5 border-t border-hairline pt-2" data-testid="stock-vote-history">
+        <div class="mt-2.5 border-t border-hairline pt-2 md:hidden" data-testid="stock-vote-history">
             <div class="flex min-w-0 items-center gap-2">
                 <h3 class="m-0 text-[0.8125rem] font-bold">{{ t('stock.voteHistoryTitle') }}</h3>
                 <span class="flex-1" />

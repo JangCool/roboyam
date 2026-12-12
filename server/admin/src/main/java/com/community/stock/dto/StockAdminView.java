@@ -63,6 +63,25 @@ public final class StockAdminView {
     }
 
     /**
+     * 채팅 강퇴 · 차단 한 줄(shared V332).
+     *
+     * @param target            {@code MEMBER}(회원 ID 로 막음) · {@code GUEST}(손님 IP 로 막음)
+     * @param memberId          회원 대상이면 회원 ID · {@code nickname} 은 그 닉네임(없어진 회원이면 null)
+     * @param guestCode         손님 대상이면 근거 메시지의 손님 코드(앞 4자) · {@code guestIp} 는 가린 IP 앞자리 · {@code ipHash} 는 막는 기준(IP 해시)
+     * @param kind              {@code KICK} · {@code BAN}
+     * @param until             풀리는 시각 — 영구 차단이면 null
+     * @param createdByNickname 누른 회원(운영진 · 주식 게시판 스텝)의 닉네임
+     * @param liftedAt          관리자가 푼 시각(목록에는 풀지 않은 줄만 나온다 — 해제 응답에서만 값)
+     */
+    public record ChatRestriction(String id, String target, String memberId, String nickname, String guestCode, String guestIp, String ipHash, String kind, Instant until,
+                                  String createdBy, String createdByNickname, Instant createdAt, Instant updatedAt, String messageId, Instant liftedAt) {
+    }
+
+    /** 지금 유효한 채팅 강퇴 · 차단 — 새것부터 */
+    public record ChatRestrictionList(List<ChatRestriction> items) {
+    }
+
+    /**
      * 항목 한 줄 — 켜기·기호·배수는 고칠 수 있고 나머지는 보기만. {@code quote} = 지금 표에 있는 최신 값(없으면 null) — 배수가 맞는지 보는 데 쓴다
      */
     public record Item(String key, String group, int sortOrder, String type, String name, String nameEn, String code, String source, boolean estimate, boolean enabled,

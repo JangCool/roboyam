@@ -88,6 +88,43 @@ export interface StockEvent {
     source: 'OPERATOR' | 'AUTO';
 }
 
+/**
+ * 주식 채팅 강퇴 · 차단 한 줄(서버 `StockAdminView.ChatRestriction`, shared V332 — stock-page-contract 「채팅 강퇴·차단」).
+ * 회원은 회원 ID 로, 손님은 그 메시지의 IP 해시로 막는다
+ */
+export interface StockChatRestriction {
+    id: string;
+    /** `MEMBER` 회원 ID 로 막음 · `GUEST` 손님 IP 로 막음 */
+    target: 'MEMBER' | 'GUEST';
+    memberId: string | null;
+    /** 회원 대상의 닉네임 — 없어진 회원이면 null */
+    nickname: string | null;
+    /** 손님 대상이면 근거 메시지의 손님 코드(4자) */
+    guestCode: string | null;
+    /** 손님 대상이면 가린 IP 앞자리(`123.45.*.*`) */
+    guestIp: string | null;
+    /** 막는 기준(IP 해시) — 손님 대상만 */
+    ipHash: string | null;
+    /** `KICK` 강퇴(기간) · `BAN` 영구 차단 */
+    kind: 'KICK' | 'BAN';
+    /** 풀리는 시각 — 영구 차단이면 null */
+    until: string | null;
+    createdBy: string | null;
+    /** 누른 회원(운영진 · 주식 게시판 스텝)의 닉네임 */
+    createdByNickname: string | null;
+    createdAt: string;
+    updatedAt: string;
+    /** 근거 메시지 ID */
+    messageId: string | null;
+    /** 관리자가 푼 시각 — 목록에는 풀지 않은 줄만 나오고, 풀기 응답에서만 값이 있다 */
+    liftedAt: string | null;
+}
+
+/** `GET /api/admin/stock/chat/restrictions` — 지금 유효한 것만, 새것부터(최대 500) */
+export interface StockChatRestrictionList {
+    items: StockChatRestriction[];
+}
+
 /** `POST /api/admin/stock/events` · `PUT /api/admin/stock/events/{id}` 본문 — `at` 은 비우면 시각 미정 */
 export interface StockEventRequest {
     date: string;
