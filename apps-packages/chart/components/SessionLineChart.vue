@@ -211,7 +211,8 @@ function option(): ChartOption {
                     data: props.levels.map((lv) => ({
                         yAxis: lv.value,
                         lineStyle: { color: toneOf(lv), type: lv.tone === 'base' ? [4, 3] : [2, 3], width: 1, opacity: lv.tone === 'base' ? 0.9 : 0.7 },
-                        label: { show: true, position: 'insideEndTop', formatter: lv.label, color: toneOf(lv), fontSize: 10, fontFamily: font },
+                        // 첫 글자 ▲·▼ 는 작게(사용자 2026-12-12 「차트 안의 화살표도 작게」) — 숫자는 그대로 10
+                        label: { show: true, position: 'insideEndTop', formatter: /^[▲▼]/.test(lv.label) ? `{a|${lv.label[0]}}${lv.label.slice(1)}` : lv.label, color: toneOf(lv), fontSize: 10, fontFamily: font, rich: { a: { fontSize: 6, color: toneOf(lv), fontFamily: font, padding: [0, 1, 1, 0] } } },
                     })),
                 },
             },
