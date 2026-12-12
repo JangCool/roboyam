@@ -67,7 +67,7 @@
                     <NuxtLink
                         :to="`/posts/${item.id}`"
                         class="font-bold leading-[1.4] tracking-tight hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                        :class="[featured ? 'text-[1.0625rem]' : 'text-base', oneLine ? 'block truncate' : 'line-clamp-2 break-words']"
+                        :class="[featured ? 'text-[1.0625rem]' : small ? 'text-[0.9375rem]' : 'text-base', oneLine ? 'block truncate' : 'line-clamp-2 break-words']"
                         data-testid="home-post-news-title"
                     >
                         <span>{{ item.title }}</span>
@@ -149,9 +149,11 @@ interface Props {
     featured?: boolean;
     /** 제목 한 줄(넘치면 …) — 글 목록 설정 제목 줄 수 1(뉴스, 사용자 2026-12-10). 아니면 두 줄까지 */
     oneLine?: boolean;
+    /** 제목 한 단계 작게(뉴스 가젯 둘째 줄부터와 같은 크기, 굵기는 그대로) — 글마다 카드인 글 목록 가젯(최신글, 사용자 2026-12-12) */
+    small?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { newHours: 0, flat: false, featured: false, oneLine: false });
+const props = withDefaults(defineProps<Props>(), { newHours: 0, flat: false, featured: false, oneLine: false, small: false });
 /** 대표 글 카드 테두리 — 주 색상을 카드 테두리에 섞는다 */
 const FEATURED_BORDER = { borderColor: 'color-mix(in srgb, var(--p-primary-color) 55%, var(--gadget-card-border))' };
 

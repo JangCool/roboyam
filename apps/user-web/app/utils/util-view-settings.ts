@@ -24,8 +24,8 @@ export default class UtilViewSettings {
         SOFT: { page: '#222e3d', card: '#2b3a4e' },
     });
 
-    /** 기본값 — 야간 모드는 다크(사용자 2026-12-04 「다크모드를 기본으로」 — PC·휴대폰 모두, 서버 `MemberViewSettingEntity.DEFAULT_THEME`·`spa-loading-template.html` 과 같게) · 글자 크기는 PC 100% · 휴대폰 110%(사용자 2026-11-11, 서버 기본값·`main.css` 첫 화면 배율과 같게) */
-    static readonly DEFAULTS: Readonly<ViewSettings> = Object.freeze({ theme: 'DARK', textScale: 100, textScaleMobile: 110, commentOrder: 'OLDEST', menuPosition: UtilMenuPosition.MEMBER_DEFAULT, titleBold: false, darkVariant: 'SOFT' });
+    /** 기본값 — 야간 모드는 다크(사용자 2026-12-04 「다크모드를 기본으로」 — PC·휴대폰 모두, 서버 `MemberViewSettingEntity.DEFAULT_THEME`·`spa-loading-template.html` 과 같게) · 글자 크기는 PC·휴대폰 모두 100%(사용자 2026-12-12 — 그 전 휴대폰 110%, 서버 기본값·`main.css` 첫 화면 배율과 같게) */
+    static readonly DEFAULTS: Readonly<ViewSettings> = Object.freeze({ theme: 'DARK', textScale: 100, textScaleMobile: 100, commentOrder: 'OLDEST', menuPosition: UtilMenuPosition.MEMBER_DEFAULT, titleBold: false, darkVariant: 'SOFT' });
 
     /** 칸 이름들 — 같은지 보기·되돌리기가 함께 쓴다 */
     static readonly KEYS = ['theme', 'textScale', 'textScaleMobile', 'commentOrder', 'menuPosition', 'titleBold', 'darkVariant'] as const;
@@ -54,7 +54,7 @@ export default class UtilViewSettings {
         return {
             theme: UtilViewSettings.THEMES.find((v) => v === root.theme) ?? d.theme,
             textScale: UtilViewSettings.TEXT_SCALES.find((v) => v === root.textScale) ?? d.textScale,
-            // 옛 사본·옛 응답(칸이 없음)이면 휴대폰 기본 110
+            // 옛 사본·옛 응답(칸이 없음)이면 휴대폰 기본값
             textScaleMobile: UtilViewSettings.TEXT_SCALES.find((v) => v === root.textScaleMobile) ?? d.textScaleMobile,
             commentOrder: UtilViewSettings.COMMENT_ORDERS.find((v) => v === root.commentOrder) ?? d.commentOrder,
             menuPosition: UtilMenuPosition.readMember(root.menuPosition),

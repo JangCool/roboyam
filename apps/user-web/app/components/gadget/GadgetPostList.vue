@@ -80,7 +80,7 @@
             class="m-0 flex list-none flex-col gap-2.5 p-0 pt-1"
             data-testid="home-post-news-list"
         >
-            <GadgetPostNewsCard v-for="row in shown" :key="row.id" :item="UtilGadgetNewsCard.fromPost(row)" :new-hours="cfg.newBadgeHours" />
+            <GadgetPostNewsCard v-for="row in shown" :key="row.id" :item="UtilGadgetNewsCard.fromPost(row)" :new-hours="cfg.newBadgeHours" small />
         </ul>
         <!-- 모바일 쪽 넘기기 -->
         <div
