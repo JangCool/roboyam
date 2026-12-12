@@ -37,10 +37,10 @@
                     <div :class="cards ? 'flex items-start gap-3' : 'contents'">
                     <HotdealThumb v-if="thumbnails" :url="ad.deal?.thumbnailUrl ?? null" class="size-12" />
                     <div class="min-w-0 flex-1">
-                        <p class="flex min-w-0 items-center gap-1 text-sm leading-snug">
+                        <p class="flex min-w-0 items-center gap-1 text-[0.9375rem] leading-snug">
                             <PointShopTag v-if="!cards" tone="danger">{{ t('ad.hotdealMark') }}</PointShopTag>
                             <PointShopTag v-if="!cards" tone="neutral">{{ t('ad.mark') }}</PointShopTag>
-                            <span class="min-w-0 flex-1 truncate">{{ ad.deal?.title }}</span>
+                            <span class="min-w-0 flex-1 truncate font-bold">{{ ad.deal?.title }}</span>
                         </p>
                         <p v-if="ad.deal" class="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2">
                             <span class="max-w-[10rem] truncate text-xs text-muted-color" :title="shopShort(ad.deal.shopName) !== ad.deal.shopName ? ad.deal.shopName : undefined">{{ shopShort(ad.deal.shopName) }}</span>

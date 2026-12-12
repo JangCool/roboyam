@@ -95,8 +95,8 @@ const countsId = useId();
 const now = Date.now();
 
 const view = computed(() => props.detail.settings?.view ?? null);
-/** 휴대폰 글자 크기 — 옛 서버 응답(칸 없음)이면 user-web 기본값 110 */
-const MOBILE_TEXT_SCALE_DEFAULT = 110;
+/** 휴대폰 글자 크기 — 옛 서버 응답(칸 없음)이면 user-web 기본값 100 */
+const MOBILE_TEXT_SCALE_DEFAULT = 100;
 const textScaleMobile = computed(() => view.value?.textScaleMobile ?? MOBILE_TEXT_SCALE_DEFAULT);
 
 /** 알림 한 줄의 받기 뱃지(앱 알림·이메일) — 값을 모르면(null) `-` */
