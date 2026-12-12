@@ -56,7 +56,14 @@ public class InstallationEntity {
     /** 설치 구성의 AI 연애상담소 기본값(「AI 상담소」 말머리 · 상담사 3계정 — 꺼진 채)을 넣은(또는 넣을 곳이 없어 건너뛴) 시각 — V274. null 이면 아직 */
     private Instant counselSeededAt;
 
+    /** 설치 구성의 질문·답변 AI 도우미(「AI 도우미」 — 꺼진 채)를 넣은(또는 건너뛴) 시각 — V329. null 이면 아직 */
+    private Instant qaSeededAt;
+
     protected InstallationEntity() {
+    }
+
+    public Instant getQaSeededAt() {
+        return qaSeededAt;
     }
 
     public Integer getId() {

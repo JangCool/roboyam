@@ -187,7 +187,13 @@ public class PostRepositoryQDSL extends IrobitRepositoryQDSL {
     /** 글 목록 한 쪽 — 구입 경로 거르기까지({@code purchase} PROOF · NO_TRIAL, null = 전체 — V241 {@link com.community.trial.service.TrialPostLinker#filter}) */
     public Page page(long boardId, Long prefixId, PostProcessStatus status, String tagKey, String purchase, String q, boolean oldest, boolean excludePinned,
                      boolean adultViewer, long offset, int limit, Instant now) {
-        BooleanExpression where = pageWhere(boardId, prefixId, status, tagKey, purchase, q, excludePinned, adultViewer, now);
+        return page(boardId, prefixId, status, tagKey, purchase, null, q, oldest, excludePinned, adultViewer, offset, limit, now);
+    }
+
+    /** 글 목록 한 쪽 — 덧붙인 거르기까지({@code extra} — 질문·답변 해결 거르기 V329 {@code QaQueries#solvedFilter} 등, null = 없음) */
+    public Page page(long boardId, Long prefixId, PostProcessStatus status, String tagKey, String purchase, BooleanExpression extra, String q, boolean oldest,
+                     boolean excludePinned, boolean adultViewer, long offset, int limit, Instant now) {
+        BooleanExpression where = pageWhere(boardId, prefixId, status, tagKey, purchase, extra, q, excludePinned, adultViewer, now);
         Long total = query.select(POST.id.count()).from(POST).where(where).fetchOne();
         if (total == null || total == 0 || offset >= total) {
             return new Page(List.of(), total == null ? 0 : total);
@@ -211,7 +217,13 @@ public class PostRepositoryQDSL extends IrobitRepositoryQDSL {
     /** {@link #before} — 구입 경로 거르기까지(V241) */
     public OptionalLong before(long boardId, Long prefixId, PostProcessStatus status, String tagKey, String purchase, String q, boolean oldest, boolean excludePinned,
                                boolean adultViewer, long postId, Instant now) {
-        BooleanExpression where = pageWhere(boardId, prefixId, status, tagKey, purchase, q, excludePinned, adultViewer, now);
+        return before(boardId, prefixId, status, tagKey, purchase, null, q, oldest, excludePinned, adultViewer, postId, now);
+    }
+
+    /** {@link #before} — 덧붙인 거르기까지({@code extra}, null = 없음 — {@link #page} 와 같은 값) */
+    public OptionalLong before(long boardId, Long prefixId, PostProcessStatus status, String tagKey, String purchase, BooleanExpression extra, String q, boolean oldest,
+                               boolean excludePinned, boolean adultViewer, long postId, Instant now) {
+        BooleanExpression where = pageWhere(boardId, prefixId, status, tagKey, purchase, extra, q, excludePinned, adultViewer, now);
         if (query.selectOne().from(POST).where(where, POST.id.eq(postId)).fetchFirst() == null) {
             return OptionalLong.empty();
         }
@@ -220,8 +232,8 @@ public class PostRepositoryQDSL extends IrobitRepositoryQDSL {
     }
 
     /** 글 목록 조건 — {@link #page} · {@link #before} 가 같이 쓴다 */
-    private static BooleanExpression pageWhere(long boardId, Long prefixId, PostProcessStatus status, String tagKey, String purchase, String q, boolean excludePinned,
-                                               boolean adultViewer, Instant now) {
+    private static BooleanExpression pageWhere(long boardId, Long prefixId, PostProcessStatus status, String tagKey, String purchase, BooleanExpression extra,
+                                               String q, boolean excludePinned, boolean adultViewer, Instant now) {
         BooleanExpression where = POST.boardId.eq(boardId).and(alive(POST, now)).and(notSellerHidden(POST, now)).and(adultVisible(POST, adultViewer));
         if (prefixId != null) {
             where = where.and(POST.prefixId.eq(prefixId));
@@ -235,6 +247,9 @@ public class PostRepositoryQDSL extends IrobitRepositoryQDSL {
         BooleanExpression purchaseFilter = com.community.trial.service.TrialPostLinker.filter(POST, purchase);
         if (purchaseFilter != null) {
             where = where.and(purchaseFilter);
+        }
+        if (extra != null) {
+            where = where.and(extra);
         }
         if (excludePinned) {
             where = where.and(POST.pinnedAt.isNull());

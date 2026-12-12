@@ -50,6 +50,9 @@ public class AiMemberSettingsEntity {
     /** AI 연애상담소(V274) — 회원 한 명이 하루 올리는 상담 사연 수 · 사이트 하루 상한(0 = 받지 않음) */
     private short counselMemberDaily;
     private int counselSiteDaily;
+    /** 질문·답변 AI 첫 답(V329) — 회원 한 명이 하루 받는 수 · 사이트 하루 상한(0 = 달지 않음). 넘으면 AI 답 없이 글만 올라간다 */
+    private short qaMemberDaily;
+    private int qaSiteDaily;
     /** 속보 글을 쓰는 AI 계정(V315 — {@code ai_member_profiles.id}) — null 이면 속보 글을 쓰지 않는다 */
     private Long breakingMemberId;
     private Instant updatedAt;
@@ -171,6 +174,22 @@ public class AiMemberSettingsEntity {
     public void saveCounselLimits(CounselLimits limits, long operatorId, Instant now) {
         this.counselMemberDaily = (short) limits.memberDaily();
         this.counselSiteDaily = limits.siteDaily();
+        this.updatedAt = now;
+        this.updatedBy = operatorId;
+    }
+
+    /** 질문·답변 AI 첫 답 하루 상한(V329) — 회원 한 명 · 사이트 전체(한국 날짜, 0 = 달지 않음) */
+    public record QaLimits(int memberDaily, int siteDaily) {
+    }
+
+    public QaLimits getQaLimits() {
+        return new QaLimits(qaMemberDaily, qaSiteDaily);
+    }
+
+    /** 질문 첫 답 하루 상한 저장(검사를 마친 것 — 회원 0~20 · 사이트 0~5000) */
+    public void saveQaLimits(QaLimits limits, long operatorId, Instant now) {
+        this.qaMemberDaily = (short) limits.memberDaily();
+        this.qaSiteDaily = limits.siteDaily();
         this.updatedAt = now;
         this.updatedBy = operatorId;
     }

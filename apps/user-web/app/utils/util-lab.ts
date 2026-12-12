@@ -1,15 +1,18 @@
-import type { AiVerifyStatus, LabEvent } from '~/composables/lab/api/useLabApi.types';
+import type { QaStatus } from '~/composables/board/api/usePostApi.types';
+import type { LabEvent } from '~/composables/lab/api/useLabApi.types';
+import type { PostQaView } from '~/composables/lab/api/useQaApi.types';
 
 /** 대회·일정 화면의 묶음 — 이번 주 · 다음 주 · 그 뒤 */
 export type LabEventGroup = 'THIS_WEEK' | 'NEXT_WEEK' | 'LATER';
 
+/** 답 하나에 놓을 채택 단추 — 고르기(「채택하기」) · 바꾸기(「이 답으로 바꾸기」) */
+export type QaPickAction = 'PICK' | 'CHANGE';
+
 /**
- * AI·로봇 연구소(가젯 페이지 `/p/lab`, 사용자 2026-12-12)의 규칙 — 주소, 질문·답변 상태 색·판정, 일정 D-day·날짜·주 묶음. 상태도 요청도 없다.
+ * AI·로봇 연구소(가젯 페이지 `/p/lab`, 사용자 2026-12-12)의 규칙 — 주소, 질문·답변 상태 색·채택 단추 판정, 일정 D-day·날짜·주 묶음. 상태도 요청도 없다.
  */
 export default class UtilLab {
-    /** 질문·답변 게시판 slug(옛 「AI 답 검증소」 — 같은 slug, 게시판 이름·말머리는 운영자가 DB 에서 바꾼다) */
-    static readonly VERIFY_SLUG = 'verify';
-    /** 질문·답변 게시판 목록 */
+    /** 질문·답변 게시판 목록(가젯 「질문·답변」 머리 — 질문 게시판 판정은 slug 가 아니라 게시판 `qaEnabled`) */
     static readonly VERIFY_PATH = '/boards/verify';
     /** 질문·답변에 질문 쓰기 */
     static readonly VERIFY_WRITE_PATH = '/write?board=verify';
@@ -19,24 +22,32 @@ export default class UtilLab {
     static readonly SCHEDULE_COLOR = 'PURPLE';
 
     /** 상태 글자색(가젯 줄·글 보기 머리) — 미해결 빨강 · 해결됨 초록, 라이트·다크 둘 다 읽히는 단계 */
-    static readonly STATUS_TEXT: Readonly<Record<AiVerifyStatus, string>> = {
+    static readonly STATUS_TEXT: Readonly<Record<QaStatus, string>> = {
         UNSOLVED: 'text-red-600 dark:text-red-400',
         SOLVED: 'text-green-600 dark:text-green-400',
     };
 
     /** 상태 칩(글 줄 제목 앞) — 같은 색의 테두리 + 글자 */
-    static readonly STATUS_CHIP: Readonly<Record<AiVerifyStatus, string>> = {
+    static readonly STATUS_CHIP: Readonly<Record<QaStatus, string>> = {
         UNSOLVED: 'border-red-500 text-red-700 dark:border-red-500/80 dark:text-red-400',
         SOLVED: 'border-green-600 text-green-700 dark:border-green-500/80 dark:text-green-400',
     };
 
+    /** 목록 해결 거르기 차례(전체 다음) */
+    static readonly STATUSES: readonly QaStatus[] = ['UNSOLVED', 'SOLVED'];
+
     /**
-     * 질문 상태 — 채택한 답(AI 첫 답 포함)이 있으면 해결됨, 없으면 미해결
-     * @param {string | null} pickedId - 채택한 답의 댓글 ID.
-     * @returns {AiVerifyStatus} 상태.
+     * 답 하나에 놓을 채택 단추 — 서버 채택 규칙(`QaService` — 글쓴이만 · 글에 하나 · 처음 채택 + 24시간 안 한 번 취소·바꾸기)의 화면 쪽 판정. 막는 것은 서버다.
+     * 채택이 없고 `canPick` 이면 「채택하기」, 다른 답이 채택돼 있고 `canChange` 면 「이 답으로 바꾸기」, 그 밖(채택된 그 답 · 고를 수 없는 답)은 없음
+     * @param {Pick<PostQaView, 'canPick' | 'canChange' | 'pickedId'>} qa - 질문 칸의 채택 상태.
+     * @param {string} commentId - 이 답의 댓글 ID.
+     * @param {boolean} eligible - 고를 수 있는 답이다(보이는 답 · 내 답 아님 · 다른 AI 회원 답 아님 — 부르는 쪽이 판정).
+     * @returns {QaPickAction | null} 단추.
      */
-    static questionStatus(pickedId: string | null): AiVerifyStatus {
-        return pickedId ? 'SOLVED' : 'UNSOLVED';
+    static pickAction(qa: Pick<PostQaView, 'canPick' | 'canChange' | 'pickedId'>, commentId: string, eligible: boolean): QaPickAction | null {
+        if (!eligible || qa.pickedId === commentId) return null;
+        if (!qa.pickedId) return qa.canPick ? 'PICK' : null;
+        return qa.canChange ? 'CHANGE' : null;
     }
 
     /**

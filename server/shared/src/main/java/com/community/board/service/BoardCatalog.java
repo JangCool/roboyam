@@ -180,7 +180,9 @@ public class BoardCatalog implements CacheReloader {
                 // 글 양식 목록 · 추천 태그(V297) — 게시판 값 그대로
                 b.getWriteTemplates(), b.getSuggestedTags(), b.isWriteGuideInBody(),
                 // 뉴스형 목록 카드의 링크 복사(V323) — 게시판 값 그대로
-                b.isNewsCopyLink());
+                b.isNewsCopyLink(),
+                // 질문·답변 쓰기(V329) — 일반 게시판만
+                BoardFields.KIND_GENERAL.equals(b.getKind()) && b.isQaEnabled());
     }
 
     private static <T> T or(T value, T fallback) {

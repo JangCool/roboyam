@@ -842,6 +842,8 @@ public final class AuditActions {
     public static final String AI_PROMPT_UPDATE = "AI_PROMPT_UPDATE";
     /** AI 연애상담소 설정 저장(V274 — 상담소 말머리 · 상담사·성향 · 하루 상한) — {@code before}/{@code after} */
     public static final String AI_COUNSEL_SETTINGS_UPDATE = "AI_COUNSEL_SETTINGS_UPDATE";
+    /** 질문·답변 AI 첫 답 설정 저장(V329 — 도우미 계정 · 하루 상한) — {@code before}/{@code after} */
+    public static final String AI_QA_SETTINGS_UPDATE = "AI_QA_SETTINGS_UPDATE";
 
     /** 모든 행위 이름 — 선언한 차례. 감사 로그 조회의 거르기 선택지(작업)가 이 목록을 원천으로 한다(상수를 더하면 자동으로 따라온다) */
     private static final List<String> ALL = collect();

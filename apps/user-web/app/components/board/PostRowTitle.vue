@@ -7,7 +7,7 @@
         <span v-if="row.pinned && pinnedMark" class="sr-only">{{ t('board.pinned') }}</span>
         <!-- 칩(소모임 공개 라벨·말머리·처리 상태·19) — 「제목 앞」(`BEFORE`)일 때만 여기, 제목 위·닉네임 아래면 목록이 칩 줄(`PostRowFrame`)로 따로 그리고 `chips` 를 끈다 -->
         <PostRowChips v-if="chips" :row="row" :show-prefix="showPrefix" inline />
-        <!-- 질문·답변 목록의 상태 — 미해결·해결됨(`provideVerifyRowStatus` 를 건 목록에서만) — 칩 위치 설정과 상관없이 늘 제목 바로 앞 -->
+        <!-- 질문·답변 글의 상태 — 미해결·해결됨(서버 `row.qa` — 질문 게시판 글 목록만 준다, 고정 공지는 빼고) — 칩 위치 설정과 상관없이 늘 제목 바로 앞 -->
         <LabVerifyStatusChip v-if="verifyStatus" :status="verifyStatus" inline />
         <!-- 비밀글 — 제목은 그대로 보이고 앞에 자물쇠(본문은 글쓴이·운영진만) -->
         <i v-if="row.secret" class="pi pi-lock mr-1 text-xs text-muted-color" :title="t('post.secretMark')" aria-hidden="true" data-testid="post-row-secret" />
@@ -74,8 +74,8 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const { t } = useI18n();
-/** 질문·답변 목록의 상태 — 그 밖의 목록은 null */
-const verifyStatus = useVerifyRowStatus(() => props.row);
+/** 질문·답변 글의 상태 — 서버가 질문 게시판 글 목록에만 준다(그 밖의 목록·고정 공지는 null) */
+const verifyStatus = computed(() => (props.row.pinned ? null : (props.row.qa?.status ?? null)));
 const titleParts = computed(() => UtilSearchRules.highlightParts(props.row.title, props.tokens));
 const isNew = computed(() => UtilPost.isNew(props.row.createdAt, props.newPostHours, Date.now()));
 </script>

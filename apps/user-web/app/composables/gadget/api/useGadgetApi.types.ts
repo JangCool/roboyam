@@ -14,12 +14,11 @@
  * ⚠ ID 는 문자열(Snowflake), 시각은 UTC ISO. 화면은 없는 칸·모르는 값에도 깨지지 않게 `UtilGadget.sanitize` 로 한 번 읽는다(모르는 종류는 건너뛴다).
  */
 import type { HomeLayout } from '#layers/home-layout/utils/util-home-layout';
-import type { PostFeedRow } from '~/composables/board/api/usePostApi.types';
+import type { PostFeedRow, QaStatus } from '~/composables/board/api/usePostApi.types';
 import type { GroupRow } from '~/composables/group/api/useGroupApi.types';
 import type { GroupBuyListItem } from '~/composables/groupbuy/api/useGroupBuyApi.types';
 import type { PopularPeriod } from '~/composables/home/api/useHomeApi.types';
 import type { DealSort } from '~/composables/hotdeal/api/useHotdealApi.types';
-import type { AiVerifyStatus } from '~/composables/lab/api/useLabApi.types';
 
 /** 가젯 종류 8종 + 광고 2종 — 서버 레지스트리의 키. 서버가 새 종류를 먼저 보내면 화면은 모르는 키로 받아 건너뛴다 */
 export type GadgetKind =
@@ -398,7 +397,7 @@ export interface NoticeTextData {
 /** `AI_VERIFY` 한 줄(질문·답변) — 목업 모양(서버 계약 아님). 상태는 미해결·해결됨, 오른쪽은 답 수(`answerCount`) */
 export interface AiVerifyRow {
     id: string;
-    status: AiVerifyStatus;
+    status: QaStatus;
     title: string;
     answerCount: number;
 }

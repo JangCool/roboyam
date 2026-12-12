@@ -75,6 +75,8 @@ public class AiMemberProfileEntity {
     private boolean counselor;
     /** 상담 성향 한 마디(V274 — 「직설형」 등, 상담사가 아니면 null) */
     private String counselStyle;
+    /** 질문·답변 AI 도우미(V329) — 질문 첫 답만 쓴다(보통 AI 회원 실행기는 건너뛴다, 사이트에 하나 · 상담사와 겹치지 않는다) */
+    private boolean qaHelper;
     private Instant createdAt;
     private Long createdBy;
     private Instant updatedAt;
@@ -152,6 +154,22 @@ public class AiMemberProfileEntity {
     /** 상담 성향 한 마디(상담사가 아니거나 비었으면 null) */
     public String getCounselStyle() {
         return counselStyle;
+    }
+
+    /** 질문·답변 도우미로 정하거나 푼다(V329) — 사이트에 하나(부르는 쪽이 다른 계정을 먼저 푼다) */
+    public void markQaHelper(boolean on, long operatorId, Instant now) {
+        this.qaHelper = on;
+        touch(operatorId, now);
+    }
+
+    /** 질문·답변 도우미인가(V329) */
+    public boolean isQaHelper() {
+        return qaHelper;
+    }
+
+    /** 한 가지 일만 하는 전용 계정인가 — 상담사(V274) · 질문 도우미(V329). 보통 AI 회원 실행기·속보 글은 이 계정을 쓰지 않는다 */
+    public boolean isDedicated() {
+        return counselor || qaHelper;
     }
 
     private void touch(long operatorId, Instant now) {

@@ -27,6 +27,7 @@ import java.util.List;
  * @param detailFeedTabsMobile 같은 탭을 모바일에서 보이는가 — 유효값(기본 true — V226)
  * @param prefixRequired 말머리 필수 — 유효값(V226, ai-news-reporter-contract). 켜져 있으면 말머리 없이 쓰기·고치기 400 {@code fields.prefix}(켜진 말머리가 없는 게시판은 늘 false)
  * @param tagRequired    태그 필수 — 유효값(V226). 켜져 있으면 태그 0개로 쓰기·고치기 400 {@code fields.tags}(「태그 쓰기」가 꺼진 게시판은 늘 false)
+ * @param qaEnabled      질문·답변 쓰기(V329 — ai-robot-lab-contract 「질문·답변」, 일반 게시판만 · 기본 false). 켜져 있으면 글 줄 {@code qa}·질문 칸 {@code GET /api/posts/{id}/qa}·목록 {@code ?qa=}
  * @param adultOnly      성인 전용 게시판(V226, adult-board-contract) — 성인에게만 응답에 나온다(아니면 목록에서 빠지고 게시판·글은 404). 켜져 있으면 {@code allowAdult} 도 true, 글은 늘 19금
  */
 public record BoardView(String id, String slug, String name, String nameEn, String description, boolean investmentNotice, boolean staffOnlyWrite,
@@ -34,5 +35,6 @@ public record BoardView(String id, String slug, String name, String nameEn, Stri
                         boolean dealEnabled, boolean promo,
                         boolean viewToggle, boolean allowAdult, List<PrefixView> prefixes, String color, boolean debateEnabled, boolean pollEnabled, String kind,
                         String secretMode, boolean statusEnabled, String chipPosition, String authorMode, String prefixStyle, String detailList,
-                        boolean detailFeedTabsPc, boolean detailFeedTabsMobile, boolean prefixRequired, boolean tagRequired, boolean adultOnly) {
+                        boolean detailFeedTabsPc, boolean detailFeedTabsMobile, boolean prefixRequired, boolean tagRequired, boolean adultOnly,
+                        boolean qaEnabled) {
 }

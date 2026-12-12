@@ -60,4 +60,21 @@ export default {
     verifyPick: 'Accept',
     verifyPicked: 'Accepted',
     verifyPickedToast: 'You accepted this answer.',
+    /** Another answer is accepted (once within 24 hours) */
+    verifyChange: 'Accept this instead',
+    verifyUnpick: 'Undo accept',
+    /** Undo/change deadline — {at} = short date and time */
+    verifyChangeUntil: 'Until {at}',
+    verifyPickConfirmTitle: 'Accept this answer?',
+    verifyPickConfirmMessage: 'You can undo or change it only once, within 24 hours.',
+    verifyChangeConfirmTitle: 'Accept this answer instead?',
+    verifyChangeConfirmMessage: "After this change you can't undo or change it again.",
+    verifyUnpickConfirmTitle: 'Undo the accepted answer?',
+    verifyUnpickConfirmMessage: "The answer you accept next can't be changed.",
+    verifyChangedToast: 'You changed the accepted answer.',
+    verifyUnpickedToast: 'You undid the accepted answer.',
+    /** First AI answer — being written */
+    verifyWaiting: 'AI is writing an answer (usually within 10 minutes)',
+    /** First AI answer skipped — daily limit */
+    verifyLimitReached: "Today's AI answer limit has been reached.",
 };

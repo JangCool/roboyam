@@ -22,6 +22,8 @@
           비밀글(`secret`)은 줄 제목 앞 자물쇠(제목은 그대로). 줄 모양은 `PostRowTitle` 이 그린다.
         AI 연애상담소(ai-love-counsel-contract): 「AI 상담소」 말머리(`prefix.counsel`)를 고르면 말머리 줄 아래 「이번 주 상담 순위」(`CounselRankingCard` — `GET /api/boards/{slug}/counsel/ranking`),
           글 줄은 상태 칩(채택 · AI 답변 n · 답변 기다리는 중 — `PostRowChips` 의 `PostCounselChip`, 서버 `PostRow.counsel`).
+        질문·답변(ai-robot-lab-contract — 게시판 `qaEnabled`): 글쓰기 단추 「질문하기」, 말머리 줄 아래 해결 거르기(전체 · 미해결 · 해결됨, 주소 `?qa=` — 서버에 `qa` 로 보낸다),
+          글 줄 제목 앞 상태 칩(`PostRowTitle` — 서버 `PostRow.qa`).
     -->
     <div>
         <!-- 게시판 레이아웃(테마마다 하나 — 켜져 있으면 이 화면 내용이 격자의 「게시판 본문」 칸에 들어가고 둘레에 가젯, 아니면 그대로. 2026-10-30) -->
@@ -124,21 +126,20 @@
                     </AppScrollRow>
                 </nav>
 
-                <!-- 질문·답변(`verify` 게시판) — 상태 거르기(전체 · 미해결 · 해결됨, 말머리 칩과 같은 모양). 목업(가짜 상태)이라 개발 서버에서만, 받은 쪽 안에서만 거른다(주소에 넣지 않는다) -->
+                <!-- 질문·답변(`qaEnabled` 게시판) — 해결 거르기(전체 · 미해결 · 해결됨, 말머리 칩과 같은 모양). 주소 `?qa=`(말머리 거르기와 함께 쓴다), 서버에 `qa` 로 보낸다 -->
                 <nav v-if="verifyOn" class="-mx-4 mt-1" :aria-label="t('lab.verifyStatusLabel')" data-testid="board-verify-chips">
                     <AppScrollRow mode="ARROWS" touch scroller-class="px-4 py-0.5">
                         <ul class="m-0 flex list-none gap-1.5 p-0 py-1">
                             <li v-for="chip in verifyChips" :key="chip.value || '-'">
-                                <button
-                                    type="button"
+                                <NuxtLink
+                                    :to="listLink({ qa: chip.value, page: 1 })"
                                     class="inline-flex h-8 items-center whitespace-nowrap rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary"
-                                    :class="verifyFilter === chip.value ? 'border-surface-900 bg-surface-900 font-semibold text-surface-0 dark:border-surface-300 dark:bg-surface-300 dark:text-surface-900' : 'border-surface text-muted-color hover:text-color'"
-                                    :aria-pressed="verifyFilter === chip.value"
+                                    :class="(query.qa ?? '') === chip.value ? 'border-surface-900 bg-surface-900 font-semibold text-surface-0 dark:border-surface-300 dark:bg-surface-300 dark:text-surface-900' : 'border-surface text-muted-color hover:text-color'"
+                                    :aria-current="(query.qa ?? '') === chip.value ? 'page' : undefined"
                                     :data-verify="chip.value || undefined"
-                                    @click="verifyPick = { slug, status: chip.value }"
                                 >
                                     {{ chip.label }}
-                                </button>
+                                </NuxtLink>
                             </li>
                         </ul>
                     </AppScrollRow>
@@ -300,6 +301,10 @@
                         <EmptyState v-else-if="statusOn && query.status" :title="t('board.statusEmptyTitle', { name: t(UtilPostOps.labelKey(query.status)) })" icon="pi pi-filter" data-testid="board-status-empty">
                             <Button as="router-link" :to="listLink({ status: '', page: 1 })" :label="t('board.statusAll')" severity="secondary" variant="outlined" />
                         </EmptyState>
+                        <!-- 질문·답변 해결 거르기로 비었다 -->
+                        <EmptyState v-else-if="verifyOn && query.qa" :title="t('lab.verifyFilterEmpty')" icon="pi pi-filter" data-testid="board-verify-empty">
+                            <Button as="router-link" :to="listLink({ qa: '', page: 1 })" :label="t('lab.verifyFilterAll')" severity="secondary" variant="outlined" />
+                        </EmptyState>
                         <EmptyState v-else-if="query.prefix" :title="t('board.prefixEmptyTitle', { name: activePrefixName })" :description="t('board.prefixEmptyText')" icon="pi pi-filter">
                             <Button as="router-link" :to="listLink({ prefix: '', page: 1 })" :label="t('board.allPosts')" severity="secondary" variant="outlined" />
                         </EmptyState>
@@ -331,11 +336,7 @@
                         <BoardPager :page="list.page" :total-pages="list.totalPages" :to="pageLink" />
                     </template>
                     <template v-else-if="list">
-                        <component :is="listComponent" v-bind="listExtra" :rows="listRows" :pinned="list.pinned" :global-pinned="list.globalPinned ?? []" :date-display="display.dateDisplay" :new-post-hours="display.newPostHours" :feed-ad="feedAd" :feed-adsense="feedAdsense" :chip-position="chipPosition" :link-query="rowLinkQuery" />
-                        <!-- 검증 상태로 거른 쪽이 비었다 -->
-                        <EmptyState v-if="verifyFilter && listRows.length === 0" :title="t('lab.verifyFilterEmpty')" icon="pi pi-filter" data-testid="board-verify-empty">
-                            <Button type="button" :label="t('lab.verifyFilterAll')" severity="secondary" variant="outlined" @click="verifyPick = null" />
-                        </EmptyState>
+                        <component :is="listComponent" v-bind="listExtra" :rows="list.items" :pinned="list.pinned" :global-pinned="list.globalPinned ?? []" :date-display="display.dateDisplay" :new-post-hours="display.newPostHours" :feed-ad="feedAd" :feed-adsense="feedAdsense" :chip-position="chipPosition" :link-query="rowLinkQuery" />
                         <BoardPager :page="list.page" :total-pages="list.totalPages" :to="pageLink" />
                     </template>
                 </div>
@@ -395,13 +396,9 @@ import UtilBoardStaffBulk from '~/utils/util-board-staff-bulk';
 import UtilHotdeal from '~/utils/util-hotdeal';
 import UtilHotdealMessages from '~/utils/util-hotdeal-messages';
 import UtilPostOps from '~/utils/util-post-ops';
-import type { AiVerifyStatus } from '~/composables/lab/api/useLabApi.types';
-import { mockVerifyRowStatus } from '~/composables/lab/api/mock/lab-mock';
 import UtilLab from '~/utils/util-lab';
 
 const SORTS: readonly PostSort[] = ['LATEST', 'OLDEST'];
-/** 상태 거르기 차례(질문·답변) */
-const VERIFY_STATUSES: readonly AiVerifyStatus[] = ['UNSOLVED', 'SOLVED'];
 const VIEW_MODES: readonly BoardViewMode[] = ['LIST', 'GALLERY'];
 
 const { t } = useI18n();
@@ -616,26 +613,12 @@ const writeBlockedText = computed(() => {
 const prefixChips = computed(() => [{ id: '', name: t('common.all') }, ...(view.value?.prefixes ?? []).map((p) => ({ id: p.id, name: p.name }))]);
 const activePrefixName = computed(() => view.value?.prefixes.find((p) => p.id === query.value.prefix)?.name ?? '');
 
-/*
- * ── 질문·답변(`verify` 게시판, 사용자 2026-12-12) — 상태 거르기 줄(전체 · 미해결 · 해결됨) + 글 줄 제목 앞 상태 칩 + 글쓰기 단추 「질문하기」 ──
- * 상태는 목업이라 **개발 서버에서만**(`import.meta.dev` — 운영 빌드는 거르기 줄·상태 칩 없음, 서버 API 생기면 뗀다): 상태는 글 id 로 정하고(`mockVerifyRowStatus`), 거르기는 받은 쪽 안에서만 한다. 서버가 붙으면 글 줄의 상태 칸(후보 `PostRow.verify`)과 목록 쿼리(후보 `?verify=`)로 바꾼다.
- * 고른 거르기는 게시판마다(다른 게시판으로 가면 풀린다). 글쓰기 단추 글자는 가짜 데이터가 아니라 운영에도 「질문하기」
- */
+/* ── 질문·답변(`qaEnabled` 게시판, ai-robot-lab-contract) — 해결 거르기 줄(전체 · 미해결 · 해결됨, 주소 `?qa=`) + 글쓰기 단추 「질문하기」. 줄 상태 칩은 `PostRowTitle` 이 서버 `PostRow.qa` 로 ── */
+/** 질문·답변 게시판인가 — 메뉴가 받아 둔 요약이든 자세한 정보든 `qaEnabled`(핫딜 게시판은 아님) */
+const verifyOn = computed(() => view.value?.qaEnabled === true && !isDeal.value);
 /** 글쓰기 단추 글자 — 질문·답변 게시판만 「질문하기」 */
-const writeLabel = computed(() => (slug.value === UtilLab.VERIFY_SLUG ? t('lab.verifyAsk') : t('shell.write')));
-const verifyOn = computed(() => import.meta.dev && slug.value === UtilLab.VERIFY_SLUG && !isDeal.value);
-const verifyPick = ref<{ slug: string; status: AiVerifyStatus | '' } | null>(null);
-const verifyFilter = computed<AiVerifyStatus | ''>(() => (verifyOn.value && verifyPick.value?.slug === slug.value ? verifyPick.value.status : ''));
-const verifyChips = computed(() => [{ value: '' as const, label: t('lab.verifyFilterAll') }, ...VERIFY_STATUSES.map((value) => ({ value, label: t(`lab.verifyStatus.${value}`) }))]);
-/** 목록 부품에 넘길 글 줄 — 검증 상태를 골랐으면 그 상태만 */
-const listRows = computed(() => {
-    const items = list.value?.items ?? [];
-    const want = verifyFilter.value;
-    // MOCK: 서버가 붙으면 목록 쿼리로 거른다
-    return want ? items.filter((row) => mockVerifyRowStatus(row.id) === want) : items;
-});
-// MOCK: 글 줄 상태 — 서버가 붙으면 `row.verify`(후보)
-provideVerifyRowStatus((row) => (verifyOn.value && !row.pinned ? mockVerifyRowStatus(row.id) : null));
+const writeLabel = computed(() => (verifyOn.value ? t('lab.verifyAsk') : t('shell.write')));
+const verifyChips = computed(() => [{ value: '' as const, label: t('lab.verifyFilterAll') }, ...UtilLab.STATUSES.map((value) => ({ value, label: t(`lab.verifyStatus.${value}`) }))]);
 
 /* ── AI 연애상담소(ai-love-counsel-contract) — 「AI 상담소」 말머리를 골랐을 때만 이번 주 상담 순위 ── */
 const counselApi = useCounselApi();
@@ -826,7 +809,7 @@ watch(
     { immediate: true },
 );
 watch(
-    () => [slug.value, query.value.prefix, query.value.status, query.value.tag, query.value.purchase, query.value.sort, query.value.q, query.value.page, isDeal.value, dealQuery.value.sort, dealQuery.value.hideEnded, dealQuery.value.store] as const,
+    () => [slug.value, query.value.prefix, query.value.status, query.value.tag, query.value.purchase, query.value.qa, query.value.sort, query.value.q, query.value.page, isDeal.value, dealQuery.value.sort, dealQuery.value.hideEnded, dealQuery.value.store] as const,
     (now, before) => {
         void loadList();
         if (before && now[0] === before[0]) window.scrollTo({ top: 0 });

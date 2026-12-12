@@ -142,10 +142,10 @@
                                 <span v-if="!post.group" class="-ml-1 text-xs text-[var(--prefix-sep)] max-md:hidden" aria-hidden="true">|</span>
                                 <PostPrefixTag :prefix="post.prefix" mode="TEXT" />
                             </span>
-                            <!-- 질문·답변 글 — 「모터 · 미해결」처럼 말머리 다음에 상태 글자(미해결 빨강 · 해결됨 초록, 시안 `design/maker-area-mockup` ③) — 목업이라 개발 서버에서만(운영은 `verify` 칸이 비어 그리지 않는다) -->
-                            <span v-if="verify.status.value" class="inline-flex items-center gap-1.5 text-xs font-semibold" data-testid="post-verify-status">
+                            <!-- 질문·답변 글 — 「모터 · 미해결」처럼 말머리 다음에 상태 글자(미해결 빨강 · 해결됨 초록, 시안 `design/maker-area-mockup` ③) — 서버 질문 칸(`qaEnabled` 게시판 글)의 `status` -->
+                            <span v-if="qaStatus" class="inline-flex items-center gap-1.5 text-xs font-semibold" data-testid="post-verify-status">
                                 <span v-if="post.prefix && headPrefixStyle === 'TEXT'" class="-ml-1 font-normal text-muted-color" aria-hidden="true">·</span>
-                                <span :class="UtilLab.STATUS_TEXT[verify.status.value]" :data-verify="verify.status.value"><span class="sr-only">{{ t('lab.verifyStatusLabel') }}: </span>{{ t(`lab.verifyStatus.${verify.status.value}`) }}</span>
+                                <span :class="UtilLab.STATUS_TEXT[qaStatus]" :data-verify="qaStatus"><span class="sr-only">{{ t('lab.verifyStatusLabel') }}: </span>{{ t(`lab.verifyStatus.${qaStatus}`) }}</span>
                             </span>
                             <!-- 지금 하이라이트로 노출 중인 글 -->
                             <span v-if="post.highlighted" class="inline-flex items-center justify-center gap-1 rounded bg-amber-100 px-1.5 py-1 text-[0.6875rem] font-semibold leading-none text-amber-800 dark:bg-amber-900/50 dark:text-amber-200" data-testid="post-highlighted">
@@ -340,8 +340,8 @@
                             @retry="counsel.load"
                         />
 
-                        <!-- 질문·답변(`verify` 게시판 글) — AI 첫 답 · 「해 봤더니」 됐어요/안 됐어요 · 채택하기. 사람 답은 아래 댓글(글쓴이에게 「채택하기」) — 목업이라 개발 서버에서만 -->
-                        <LabVerifyPanel v-if="isVerify" :verify="verify.data.value" @vote="verify.vote" @pick="onVerifyPickAi" @like="onVerifyLike" />
+                        <!-- 질문·답변(`qaEnabled` 게시판 글) — AI 첫 답(만드는 중 자리 표시 · 하루 상한 안내) · 「해 봤더니」 됐어요/안 됐어요 · 채택. 사람 답은 아래 댓글(글쓴이에게 채택 단추) -->
+                        <LabVerifyPanel v-if="qa.data.value" :qa="qa.data.value" :logged-in="Boolean(user)" :busy="qa.busy.value" @vote="onQaVote" @pick="onQaPickAi" @unpick="onQaUnpick" @like="onQaLike" />
 
                         <!-- 찬반 토론 — 본문 바로 다음, 추천 줄 위 -->
                         <CommentSection
@@ -511,9 +511,10 @@
                         :comment-delete-enabled="commentDeleteEnabled"
                         :ai-post="postAi"
                         :counsel="counselPick"
-                        :answer-pick="verifyAnswerPick"
+                        :answer-pick="qaAnswerPick"
                         @pick="onCounselPick"
-                        @answer-pick="onVerifyPick"
+                        @answer-pick="onQaPick"
+                        @answer-unpick="onQaUnpick"
                         @sort="comments.setSort"
                         @retry="comments.load"
                         @report="(c) => openReport('COMMENT', c.id)"
@@ -625,6 +626,7 @@
 import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
 import type { PostDetail, PostProcessStatus, PostProcessStatusHistoryItem } from '~/composables/board/api/usePostApi.types';
 import type { CommentView } from '~/composables/board/api/useCommentApi.types';
+import type { QaVote } from '~/composables/lab/api/useQaApi.types';
 import type { PollView } from '~/composables/board/api/usePollApi.types';
 import type { DealModeration, DealSameRef, PostDeal } from '~/composables/hotdeal/api/useHotdealApi.types';
 import type { DealCardActions } from '~/components/hotdeal/HotdealDealCard.types';
@@ -864,9 +866,9 @@ async function load(): Promise<void> {
         // AI 연애상담소 글이면 AI 상담 칸을 받는다(그 밖은 비운다)
         if (loaded.prefix?.counsel) void counsel.load();
         else counsel.clear();
-        // 질문·답변 게시판 글이면 AI 첫 답 칸을 채운다(그 밖은 비운다 — 채택 단추는 글쓴이 `mine`) — 칸·상태가 목업(가짜 AI 답)이라 개발 서버에서만. 서버 API 생기면 `import.meta.dev` 를 뗀다
-        if (import.meta.dev && !loaded.group && loaded.board.slug === UtilLab.VERIFY_SLUG) verify.load(loaded.createdAt, loaded.mine);
-        else verify.clear();
+        // 질문·답변 게시판(`qaEnabled`) 글이면 질문 칸(상태 · AI 첫 답 · 채택)을 받는다(그 밖·소모임 글은 비운다)
+        if (!loaded.group && loadedBoard.qaEnabled === true) void qa.load();
+        else qa.clear();
         startOpinions();
         void loadSameDeals(loaded);
     } catch (e) {
@@ -1008,32 +1010,85 @@ async function onCounselLike(c: CommentView): Promise<void> {
     }
 }
 
-/* ── 질문·답변(`verify` 게시판 글, 사용자 2026-12-12) — 목업이라 개발 서버에서만 채운다(`load` 참고 — 운영 빌드는 칸·상태·채택 없음) ── */
-const verify = usePostVerify(id);
-/** 질문·답변 글인가 — 칸이 채워졌을 때(게시판 slug 가 `verify` 인 게시판 글) */
-const isVerify = computed(() => verify.data.value !== null);
-/** 일반 댓글 구획(= 사람 답)에 내려 줄 채택 상태 — 질문·답변 글이 아니면 null */
-const verifyAnswerPick = computed<CommentAnswerPick | null>(() => {
-    const v = verify.data.value;
-    return v ? { canPick: v.canPick, pickedId: v.pickedId } : null;
+/* ── 질문·답변(`qaEnabled` 게시판 글, ai-robot-lab-contract 「질문·답변」) — 질문 칸은 서버 `GET /api/posts/{id}/qa`, 채택·표는 응답 칸 그대로 갈아 끼운다 ── */
+const qa = usePostQa(id);
+/** 제목 위 상태 글자(미해결·해결됨) — 질문 글이 아니면 null */
+const qaStatus = computed(() => qa.data.value?.status ?? null);
+/** 일반 댓글 구획(= 사람 답)에 내려 줄 채택 상태 — 질문 글이 아니면 null */
+const qaAnswerPick = computed<CommentAnswerPick | null>(() => {
+    const v = qa.data.value;
+    return v ? { canPick: v.canPick, canChange: v.canChange, pickedId: v.pickedId, changeUntil: v.changeUntil, busy: qa.busy.value } : null;
 });
 
-/** 「채택하기」 — 글쓴이가 이 답(사람 답 원댓글)을 채택한다. 글에 하나 — 상태는 해결됨 */
-function onVerifyPick(c: CommentView): void {
-    if (verify.pick(c.id)) toast.success(t('lab.verifyPickedToast'));
+/**
+ * 채택 실패 — 서버 문구를 토스트로 알리고 칸을 다시 받아 지금 상태(24시간 지남·이미 바꿈 등)로 맞춘다:
+ * 403 `QA_PICK_FORBIDDEN` · 404 `COMMENT_NOT_FOUND` · 409 `QA_PICK_UNAVAILABLE`·`QA_PICK_OWN`·`QA_PICK_LOCKED`·`QA_NOT_PICKED`. 고른 답이 사라졌을 수 있으면 사람 답 목록도 다시 받는다.
+ */
+function onQaPickFailed(e: unknown): void {
+    if (e instanceof ApiError && e.code === 'UNAUTHENTICATED') return prompt('like');
+    toast.error(UtilBoardMessages.of(t, e), 8000);
+    void qa.load();
+    if (e instanceof ApiError && (e.code === 'COMMENT_NOT_FOUND' || e.code === 'QA_PICK_UNAVAILABLE')) void comments.load();
 }
 
-/** AI 첫 답 「채택하기」 */
-function onVerifyPickAi(): void {
-    const answer = verify.data.value?.answer;
-    if (answer) onVerifyPick(answer);
+/** 「채택하기」·「이 답으로 바꾸기」 — 확인창 뒤 고른다(채택 없음이면 처음 고르기, 있으면 24시간 안 한 번 바꾸기) */
+async function onQaPick(c: CommentView): Promise<void> {
+    const v = qa.data.value;
+    if (!v || qa.busy.value) return;
+    const change = Boolean(v.pickedId);
+    const ok = change
+        ? await confirm({ title: t('lab.verifyChangeConfirmTitle'), message: t('lab.verifyChangeConfirmMessage'), confirmLabel: t('lab.verifyChange') })
+        : await confirm({ title: t('lab.verifyPickConfirmTitle'), message: t('lab.verifyPickConfirmMessage'), confirmLabel: t('lab.verifyPick') });
+    if (!ok) return;
+    try {
+        await qa.pick(c.id);
+        toast.success(change ? t('lab.verifyChangedToast') : t('lab.verifyPickedToast'));
+    } catch (e) {
+        onQaPickFailed(e);
+    }
+}
+
+/** AI 첫 답의 채택 단추 */
+function onQaPickAi(): void {
+    const answer = qa.data.value?.answer;
+    if (answer) void onQaPick(answer);
+}
+
+/** 「채택 취소」 — 확인창 뒤 취소한다(24시간 안 한 번 — 취소한 뒤 다시 고른 답은 바꿀 수 없다) */
+async function onQaUnpick(): Promise<void> {
+    if (!qa.data.value?.pickedId || qa.busy.value) return;
+    const ok = await confirm({ title: t('lab.verifyUnpickConfirmTitle'), message: t('lab.verifyUnpickConfirmMessage'), confirmLabel: t('lab.verifyUnpick') });
+    if (!ok) return;
+    try {
+        await qa.unpick();
+        toast.success(t('lab.verifyUnpickedToast'));
+    } catch (e) {
+        onQaPickFailed(e);
+    }
+}
+
+/** 「해 봤더니」 됐어요·안 됐어요 — 비회원은 로그인 안내. 실패(`QA_VOTE_UNAVAILABLE` — 보이는 AI 답 없음 등)는 서버 문구 뒤 칸을 다시 받는다 */
+async function onQaVote(kind: QaVote): Promise<void> {
+    if (!user.value) return prompt('vote');
+    try {
+        await qa.vote(kind);
+    } catch (e) {
+        if (e instanceof ApiError && e.code === 'UNAUTHENTICATED') return prompt('vote');
+        toast.error(UtilBoardMessages.of(t, e));
+        void qa.load();
+    }
 }
 
 /** AI 답 추천 — 댓글 추천과 같은 규칙(비회원은 로그인 안내, 추천 취소 없음) */
-function onVerifyLike(): void {
+async function onQaLike(): Promise<void> {
     if (board.value?.viewer.guest) return prompt('like');
-    if (verify.data.value?.answer.liked) return toast.show(t('comment.alreadyLiked'));
-    verify.like();
+    if (qa.data.value?.answer?.liked) return toast.show(t('comment.alreadyLiked'));
+    try {
+        await qa.like();
+    } catch (e) {
+        if (e instanceof ApiError && e.code === 'UNAUTHENTICATED') return prompt('like');
+        toast.error(UtilBoardMessages.of(t, e));
+    }
 }
 
 /* ── 핫딜 ── */

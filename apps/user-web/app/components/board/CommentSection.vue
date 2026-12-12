@@ -16,7 +16,7 @@
           매니저·스텝(`sanctionEnabled`)에게는 남의 회원 댓글 ⋯ 에 「작성자 제재」(`sanction` 이벤트 → 페이지 대화창).
         AI 연애상담소(ai-love-counsel-contract — `counsel` 을 받으면): 일반 구획 제목이 「회원 답변 n」, 원댓글마다 작성자 뒤 「가장 도움 된 조언」(고른 답) · 아래 「이 조언 고르기」(사연 쓴 사람이 아직 고르지 않았을 때 — 내 댓글·답글 제외, `pick` 이벤트 → 페이지 확인창),
           새 댓글 입력 위 경고는 상담 문구(`AiCommentWarning counsel` — 전문 상담 아님 · 해외 AI 제공사 · 이름·연락처 금지).
-        질문·답변(ai-robot-lab-contract — `answerPick` 을 받으면): 원댓글 작성자 줄 오른쪽 위 「채택하기」(글쓴이 · 아직 채택 없음 · 보이는 남의 답 — `answer-pick` 이벤트 → 페이지)·「채택됨」, 채택한 답은 초록 테두리 상자.
+        질문·답변(ai-robot-lab-contract — `answerPick` 을 받으면): 원댓글 작성자 줄 오른쪽 위 「채택하기」·「이 답으로 바꾸기」(글쓴이 · 보이는 남의 사람 답 — `answer-pick` 이벤트 → 페이지 확인창)·「채택됨」(+ 글쓴이에게 마감·「채택 취소」 — `answer-unpick`), 채택한 답은 초록 테두리 상자.
         스텝 처리(board-staff-action-contract): `commentDeleteEnabled`(`staffTools.abilities.commentDelete`)면 남의 보이는 댓글 ⋯ 에 「댓글 삭제」(`staff-delete` 이벤트 → 페이지 사유 시트).
     -->
     <section
@@ -162,9 +162,18 @@
                         <template v-if="counselPickable(thread)" #after>
                             <CounselPickButton :busy="counsel?.busyId === thread.id" :disabled="Boolean(counsel?.busyId)" @pick="$emit('pick', thread)" />
                         </template>
-                        <!-- 질문·답변 — 작성자 줄 오른쪽 위 「채택됨」 · 「채택하기」(원댓글만) -->
-                        <template v-if="answerPick?.pickedId === thread.id || answerPickable(thread)" #header-end>
-                            <LabAnswerPick :picked="answerPick?.pickedId === thread.id" :can-pick="answerPickable(thread)" class="ml-auto" @pick="$emit('answer-pick', thread)" />
+                        <!-- 질문·답변 — 작성자 줄 오른쪽 위 「채택됨」(+ 글쓴이에게 마감·「채택 취소」) · 「채택하기」·「이 답으로 바꾸기」(원댓글만) -->
+                        <template v-if="answerPick && (answerPick.pickedId === thread.id || answerAction(thread))" #header-end>
+                            <LabAnswerPick
+                                :picked="answerPick.pickedId === thread.id"
+                                :action="answerAction(thread)"
+                                :cancelable="answerPick.canChange"
+                                :change-until="answerPick.changeUntil"
+                                :busy="answerPick.busy"
+                                class="ml-auto"
+                                @pick="$emit('answer-pick', thread)"
+                                @unpick="$emit('answer-unpick')"
+                            />
                         </template>
                         <template #editor>
                             <CommentForm
@@ -363,6 +372,7 @@ import UtilEmoticonMessages from '~/utils/util-emoticon-messages';
 import UtilJjalMessages from '~/utils/util-jjal-messages';
 import UtilBoardSanction from '~/utils/util-board-sanction';
 import UtilBoardStaffAction from '~/utils/util-board-staff-action';
+import UtilLab from '~/utils/util-lab';
 import UtilDebate from '~/utils/util-debate';
 import UtilPost from '~/utils/util-post';
 
@@ -413,6 +423,7 @@ const emit = defineEmits<{
     'staff-delete': [comment: CommentView];
     pick: [comment: CommentView];
     'answer-pick': [comment: CommentView];
+    'answer-unpick': [];
 }>();
 
 const SORTS: readonly CommentSort[] = ['OLDEST', 'LATEST'];
@@ -482,10 +493,10 @@ function counselPickable(c: CommentView): boolean {
     if (!counsel?.canPick || counsel.pickedId || c.state !== 'VISIBLE' || c.mine) return false;
     return c.author.kind === 'MEMBER' && !c.author.ai;
 }
-/** 「채택하기」를 그 원댓글 작성자 줄에 보일까 — 질문·답변 글쓴이가 아직 채택하지 않았고, 보이는 남의 답일 때 */
-function answerPickable(c: CommentView): boolean {
+/** 그 원댓글 작성자 줄의 채택 단추(「채택하기」·「이 답으로 바꾸기」) — 보이는 남의 사람 답만(다른 AI 회원 답은 서버가 막는다 `QA_PICK_UNAVAILABLE`) */
+function answerAction(c: CommentView) {
     const pick = props.answerPick;
-    return Boolean(pick?.canPick && !pick.pickedId && c.state === 'VISIBLE' && !c.mine);
+    return pick ? UtilLab.pickAction(pick, c.id, c.state === 'VISIBLE' && !c.mine && !c.author.ai) : null;
 }
 const isDebate = computed(() => props.variant === 'debate');
 

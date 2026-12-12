@@ -91,9 +91,9 @@ public class AiNewsSourceAdminService {
                 s == null || s.getBreakingMemberId() == null ? null : Long.toString(s.getBreakingMemberId()), options);
     }
 
-    /** 속보 계정이 될 수 있는 AI 계정 — 상담사·동물 소리 계정 제외 */
+    /** 속보 계정이 될 수 있는 AI 계정 — 상담사·질문 도우미·동물 소리 계정 제외 */
     private static boolean breakingCandidate(AiMemberProfileEntity a) {
-        return !a.isCounselor() && !a.getVoice().animal();
+        return !a.isDedicated() && !a.getVoice().animal();
     }
 
     /** 속보 계정 저장(V315) — 400 {@code VALIDATION}(aiMemberId). 빈 값 = 끔 */

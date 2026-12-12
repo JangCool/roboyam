@@ -3,6 +3,8 @@ package com.community.comment.service;
 import com.community.aimember.repository.master.AiMemberProfileRepository;
 import com.community.block.service.ViewerBlocks;
 import com.community.counsel.service.CounselRules;
+import com.community.qa.entity.QaPostEntity;
+import com.community.qa.repository.master.QaPostRepository;
 import com.community.board.dto.BoardActor;
 import com.community.board.dto.BoardCatalogSnapshot;
 import com.community.board.dto.BoardSecurityValues;
@@ -170,6 +172,8 @@ public class CommentService {
     private final AnonymousAuthors anonymousAuthors;
     /** AI 연애상담소 상담사 계정(V274) — 상담 글의 상담사 답은 일반 댓글 목록에서 뺀다(상담 칸 응답에만 — ai-love-counsel-contract) */
     private final AiMemberProfileRepository aiAccounts;
+    /** 질문·답변 질문 줄(V329) — 질문 글의 AI 도우미 첫 답은 일반 댓글 목록에서 뺀다(질문 칸 응답에만 — ai-robot-lab-contract 「질문·답변」) */
+    private final QaPostRepository qaRows;
     /** 보여 줄 때의 금지어 가림(댓글 본문 — board-contract 「금지어」) */
     private final BlockedWordDisplay blockedWords;
 
@@ -179,7 +183,9 @@ public class CommentService {
                           ViewerBlocks viewerBlocks, DebateReader debate, DebateQueries debateQueries, DebatePinRequestRepository pinRequests,
                           GroupPostGate groupGate, GroupMemberRepository groupMembers, GroupPostQueries groupPosts, Messages messages,
                           PlatformTransactionManager txManager, BoardStaffActionService staffActions, EmoticonGuard emoticons, CommentWriteRules writeRules,
-                          AnonymousAuthors anonymousAuthors, JjalGuard jjals, AiMemberProfileRepository aiAccounts, BlockedWordDisplay blockedWords) {
+                          AnonymousAuthors anonymousAuthors, JjalGuard jjals, AiMemberProfileRepository aiAccounts, BlockedWordDisplay blockedWords,
+                          QaPostRepository qaRows) {
+        this.qaRows = qaRows;
         this.blockedWords = blockedWords;
         this.aiAccounts = aiAccounts;
         this.jjals = jjals;
@@ -280,6 +286,14 @@ public class CommentService {
                 Set<Long> answerIds = counselAnswerThreadIds(all);
                 counselHidden = (int) all.stream().filter(c -> answerIds.contains(c.getId()) && !c.isDeleted() && !c.isHiddenAt(now)).count();
                 all = all.stream().filter(c -> !answerIds.contains(c.getId())).toList();
+            } else if (b.qaEnabled() && !post.isGroupPost() && !all.isEmpty()) {
+                // 질문·답변 글(V329)이면 AI 도우미의 첫 답(그 질문에 정한 도우미의 원댓글과 그 아래 답글)을 뺀다 — 질문 칸 응답(GET /api/posts/{id}/qa)에만. 전체 수도 그만큼 뺀다
+                Long helperUser = qaRows.findById(post.getId()).map(QaPostEntity::getHelperUserId).orElse(null);
+                if (helperUser != null) {
+                    Set<Long> answerIds = answerThreadIds(all, Set.of(helperUser));
+                    counselHidden = (int) all.stream().filter(c -> answerIds.contains(c.getId()) && !c.isDeleted() && !c.isHiddenAt(now)).count();
+                    all = all.stream().filter(c -> !answerIds.contains(c.getId())).toList();
+                }
             }
             int visibleTotal = Math.max(0, post.getCommentCount() - counselHidden);
             List<Long> pinOrder = all.isEmpty() ? List.of() : debateQueries.pinnedInOrder(post.getId());
@@ -342,6 +356,11 @@ public class CommentService {
     private Set<Long> counselAnswerThreadIds(List<CommentEntity> all) {
         Set<Long> counselors = new HashSet<>();
         aiAccounts.findByCounselorTrueOrderByIdAsc().forEach(a -> counselors.add(a.getUserId()));
+        return answerThreadIds(all, counselors);
+    }
+
+    /** 그 회원들(AI 답을 쓰는 전용 계정)이 쓴 원댓글과 그 아래 답글의 ID — 상담사 답(V274) · 질문 도우미 답(V329) */
+    private static Set<Long> answerThreadIds(List<CommentEntity> all, Set<Long> counselors) {
         Set<Long> out = new HashSet<>();
         if (counselors.isEmpty()) {
             return out;

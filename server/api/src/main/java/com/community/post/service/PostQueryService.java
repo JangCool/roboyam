@@ -34,6 +34,10 @@ import com.community.post.dto.response.PostAuthorView;
 import com.community.post.dto.response.PostBoardRefView;
 import com.community.post.dto.response.PostCounselRowView;
 import com.community.counsel.service.CounselRowReader;
+import com.community.post.dto.response.PostQaRowView;
+import com.community.qa.repository.master.QaQueries;
+import com.community.qa.service.QaRowReader;
+import com.community.qa.service.QaRules;
 import java.util.HashMap;
 import com.community.post.dto.response.PostDetailView;
 import com.community.post.dto.response.PostThumbnailView;
@@ -111,6 +115,8 @@ public class PostQueryService {
     private final AdultBoardGate adultBoards;
     /** 글 줄의 AI 연애상담소 표시(V274 — ai-love-counsel-contract) */
     private final CounselRowReader counselRows;
+    /** 글 줄의 질문·답변 표시(V329 — ai-robot-lab-contract 「질문·답변」) */
+    private final QaRowReader qaRows;
     /** 보여 줄 때의 금지어 가림(제목·본문·태그·출처 — board-contract 「금지어」) */
     private final BlockedWordDisplay blockedWords;
 
@@ -120,7 +126,8 @@ public class PostQueryService {
                             BoardStaffActionService staffActions, AdultContentGate adultGate, PostThumbnails thumbnails, SecretPostGate secretGate,
                             PostProcessStatusChanger statusChanger, GlobalNoticeReader globalNotices, PostFeedRows feedRows,
                             PostThumbnailChoices thumbnailChoices, PostTagStore tagStore, TrialPostLinker purchases, AdultBoardGate adultBoards,
-                            CounselRowReader counselRows, BlockedWordDisplay blockedWords) {
+                            CounselRowReader counselRows, BlockedWordDisplay blockedWords, QaRowReader qaRows) {
+        this.qaRows = qaRows;
         this.blockedWords = blockedWords;
         this.counselRows = counselRows;
         this.adultBoards = adultBoards;
@@ -238,6 +245,16 @@ public class PostQueryService {
     @Transactional(readOnly = true)
     public PostListResponse list(String slug, String prefix, String sort, String q, Integer page, Long viewerId, Boolean hideEnded, String store, String status,
                                  String tag, String around, String purchase, boolean staffView) {
+        return list(slug, prefix, sort, q, page, viewerId, hideEnded, store, status, tag, around, purchase, staffView, null);
+    }
+
+    /**
+     * 질문·답변 해결 거르기까지({@code ?qa=UNSOLVED|SOLVED} — V329 ai-robot-lab-contract 「질문·답변」, 대소문자 무시). 「질문·답변 쓰기」 게시판에서만 보고(그 밖은 무시),
+     * 모르는 값은 빈 목록(처리 상태 거르기와 같다). 거르면 고정 공지를 위에 따로 두지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public PostListResponse list(String slug, String prefix, String sort, String q, Integer page, Long viewerId, Boolean hideEnded, String store, String status,
+                                 String tag, String around, String purchase, boolean staffView, String qa) {
         BoardCatalogSnapshot s = catalog.snapshot();
         EffectiveBoard b = PublicBoardService.requireActive(s, slug);
         adultBoards.requireBoard(b, viewerId); // 성인 전용 게시판 — 숨김이면 없는 게시판 404, 핀이 필요하면 403 ADULT_BOARD_PIN_REQUIRED(around 포함 — adult-board-pin-contract)
@@ -268,7 +285,16 @@ public class PostQueryService {
             tagKey = null;
         }
         String purchaseFilter = TrialPostLinker.filter(com.community.post.entity.QPostEntity.postEntity, purchase) == null ? null : purchase.strip().toUpperCase(java.util.Locale.ROOT);
-        boolean plain = prefixId == null && search == null && statusFilter == null && tagKey == null && purchaseFilter == null && !impossible;
+        com.querydsl.core.types.dsl.BooleanExpression qaFilter = null;
+        if (b.qaEnabled() && qa != null && !qa.isBlank()) {
+            String qaValue = qa.strip().toUpperCase(java.util.Locale.ROOT);
+            if (QaRules.SOLVED.equals(qaValue) || QaRules.UNSOLVED.equals(qaValue)) {
+                qaFilter = QaQueries.solvedFilter(com.community.post.entity.QPostEntity.postEntity, QaRules.SOLVED.equals(qaValue));
+            } else {
+                impossible = true; // 모르는 값 — 맞는 글이 없다
+            }
+        }
+        boolean plain = prefixId == null && search == null && statusFilter == null && tagKey == null && purchaseFilter == null && qaFilter == null && !impossible;
         boolean oldest = "OLDEST".equals(sort);
         boolean deal = DealWriter.dealBoard(b);
         boolean hide = !Boolean.FALSE.equals(hideEnded);
@@ -282,7 +308,7 @@ public class PostQueryService {
                     ? dealSort(sort) == PostRepositoryQDSL.DealSort.LATEST
                             ? postQueries.dealLatestBefore(b.id(), prefixId, tagKey, search, hide, storeName, plain, autoExpireDays, aroundId, now)
                             : OptionalLong.empty()
-                    : postQueries.before(b.id(), prefixId, statusFilter, tagKey, purchaseFilter, search, oldest, plain, adultViewer, aroundId, now);
+                    : postQueries.before(b.id(), prefixId, statusFilter, tagKey, purchaseFilter, qaFilter, search, oldest, plain, adultViewer, aroundId, now);
             if (ahead.isPresent()) {
                 current = (int) Math.min(Integer.MAX_VALUE, ahead.getAsLong() / listSize + 1);
             }
@@ -295,8 +321,8 @@ public class PostQueryService {
             result = postQueries.dealPage(b.id(), prefixId, tagKey, search, dealSort(sort), hide, storeName, plain, autoExpireDays, (long) (current - 1) * listSize,
                     listSize, now);
         } else {
-            result = postQueries.page(b.id(), prefixId, statusFilter, tagKey, purchaseFilter, search, oldest, plain, adultViewer, (long) (current - 1) * listSize, listSize,
-                    now);
+            result = postQueries.page(b.id(), prefixId, statusFilter, tagKey, purchaseFilter, qaFilter, search, oldest, plain, adultViewer, (long) (current - 1) * listSize,
+                    listSize, now);
         }
         // 읽을 수 없는 비밀글은 줄만 남긴다 — 비밀글이 있을 때만 보는 사람 판정을 읽는다(운영진이면 모두 읽는다)
         boolean anySecret = Stream.concat(pinned.stream(), result.items().stream()).anyMatch(PostRowData::secretPost);
@@ -330,6 +356,8 @@ public class PostQueryService {
         Map<Long, Long> prefixByPost = new HashMap<>();
         Stream.concat(pinned.stream(), result.items().stream()).filter(r -> !r.hiddenAt(now) && r.prefixId() != null).forEach(r -> prefixByPost.put(r.id(), r.prefixId()));
         Map<Long, PostCounselRowView> counsels = counselRows.rowsOf(b, prefixByPost);
+        // 질문·답변 상태(V329 — 「질문·답변 쓰기」 게시판 글만, 숨긴 글 제외 · 다른 게시판은 질의 없음)
+        Map<Long, PostQaRowView> qas = qaRows.rowsOf(b, Stream.concat(pinned.stream(), result.items().stream()).filter(r -> !r.hiddenAt(now)).map(PostRowData::id).toList());
         // 뉴스형 게시판(layout NEWS — news-board-contract)의 한 줄 요약·원문 주소·태그(숨긴 글·읽을 수 없는 비밀글 제외 · 다른 게시판은 질의 없음)
         Map<Long, PostNewsCardView> news = BoardFields.LAYOUT_NEWS.equals(b.layout()) ? newsCards(Stream.concat(pinned.stream(), result.items().stream())
                 .filter(r -> !r.hiddenAt(now) && !sealed.contains(r.id())).map(PostRowData::id).toList(), b, s) : Map.of();
@@ -338,9 +366,9 @@ public class PostQueryService {
         List<GlobalNoticeView> global = plain && current == 1 ? globalNotices.forBoard(b, now) : List.of();
         return new PostListResponse(global,
                 pinned.stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors)
-                        .withNews(news.get(r.id()))).toList(),
+                        .withNews(news.get(r.id())).withQa(qas.get(r.id()))).toList(),
                 result.items().stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors)
-                        .withNews(news.get(r.id()))).toList(),
+                        .withNews(news.get(r.id())).withQa(qas.get(r.id()))).toList(),
                 current, totalPages, result.total(), stores);
     }
 
