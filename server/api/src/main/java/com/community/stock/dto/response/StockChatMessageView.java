@@ -7,6 +7,7 @@ import java.time.Instant;
  *
  * @param nickname  회원 닉네임 — 비회원이면 빈 글자(화면이 {@code guestCode} 로 「손님-xxxx」)
  * @param level     회원 레벨 — 비회원이면 null
+ * @param grade     회원 등급 키(`SEEDLING` · `GRADE_n` … — 화면이 사이트 등급 목록에서 도트 · 이름을 찾는다, 사용자 2026-12-12 「레벨보다 등급」) — 비회원이면 null
  * @param avatarUrl 회원 프로필 아바타 그림 주소 — 글 · 댓글 작성자({@code PostAuthorView.avatarUrl})와 같은 규칙({@code AvatarLooks}: 카탈로그 · 내가 올린 아바타 · 움직이는 아바타,
  *                  고르지 않았거나 풀 수 없으면 {@code basic-default}). 읽을 때의 지금 값(메시지에 저장하지 않는다). 비회원 · 가린 메시지는 null
  * @param avatarStillUrl 움직이는 아바타(카탈로그 움직이는 것 · 움직이는 GIF 를 올린 것)의 정지 그림 — {@code PostAuthorView.avatarStillUrl} 과 같다. 정지 아바타 · 비회원 · 가린 메시지는 null
@@ -20,7 +21,7 @@ import java.time.Instant;
  * @param hidden    운영자가 가렸다
  * @param quote     인용(글 · 공시 — 「채팅에 인용」) — 없거나 가렸으면 null
  */
-public record StockChatMessageView(String id, String nickname, Integer level, String avatarUrl, String avatarStillUrl, String guestCode, String guestIp, StockChatStockView stock, String html, String text, Image image,
+public record StockChatMessageView(String id, String nickname, Integer level, String grade, String avatarUrl, String avatarStillUrl, String guestCode, String guestIp, StockChatStockView stock, String html, String text, Image image,
                                    Instant createdAt, boolean mine, boolean hidden, Quote quote) {
 
     /** 붙은 이미지 — 서버가 올린 그림 주소와 크기 */
@@ -50,6 +51,6 @@ public record StockChatMessageView(String id, String nickname, Integer level, St
     }
 
     public StockChatMessageView withMine(boolean value) {
-        return value == mine ? this : new StockChatMessageView(id, nickname, level, avatarUrl, avatarStillUrl, guestCode, guestIp, stock, html, text, image, createdAt, value, hidden, quote);
+        return value == mine ? this : new StockChatMessageView(id, nickname, level, grade, avatarUrl, avatarStillUrl, guestCode, guestIp, stock, html, text, image, createdAt, value, hidden, quote);
     }
 }
