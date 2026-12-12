@@ -35,7 +35,9 @@ export default {
     featuredPick: "Today's pick",
     newsViewContent: 'View', // 가젯 카드 「내용 보기」 — 누르면 글 본문 전체 화면(GadgetPostQuickView)
     quickViewLoading: 'Loading the post',
-    quickViewOpenPost: 'Open post',
+    quickViewOpenPost: 'View post',
+    /** Quick view footer, left — go to the post's board */
+    quickViewGoBoard: 'Go to board',
     imageViewerLabel: 'Full-size image', // 썸네일 전체 화면(GadgetImageViewer)
     imageViewerOpen: 'View image full size',
     // Stock strip gadget (STOCK_STRIP)

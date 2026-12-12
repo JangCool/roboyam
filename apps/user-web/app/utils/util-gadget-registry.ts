@@ -34,6 +34,9 @@ const LOADERS: Readonly<Record<string, AsyncComponentLoader<Component>>> = {
     POINT_GAMES: () => import('~/components/gadget/GadgetPointGames.vue'),
     // 주식 띠(불장연구소 — 코스피200 추정 · 공포·탐욕 한 줄) — 데이터 null, 값은 컴포넌트가 `useStockApi` 로
     STOCK_STRIP: () => import('~/components/gadget/GadgetStockStrip.vue'),
+    // AI·로봇 연구소 2종(마감 다가오는 일정 · AI 답 검증소) — 데이터 null, 줄은 컴포넌트가(일정은 정적 목록, 검증소는 개발 서버에서만 목업)
+    LAB_SCHEDULE: () => import('~/components/gadget/GadgetLabSchedule.vue'),
+    AI_VERIFY: () => import('~/components/gadget/GadgetAiVerify.vue'),
 };
 
 // 조각을 받는 동안은 첫 로딩 스플래시가 기다린다(`UtilBootSplash` — 데이터 요청과 가젯 조각 받기 사이에 스플래시가 걷히지 않게)

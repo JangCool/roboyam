@@ -36,7 +36,9 @@ export default {
     featuredPick: '오늘의 픽',
     newsViewContent: '내용 보기', // 가젯 카드 「내용 보기」 — 누르면 글 본문 전체 화면(GadgetPostQuickView)
     quickViewLoading: '글을 불러오는 중이에요',
-    quickViewOpenPost: '글로 가기',
+    quickViewOpenPost: '글 보러 가기',
+    /** 「내용 보기」 창 아래 왼쪽 — 그 글의 게시판으로 */
+    quickViewGoBoard: '게시판 가기',
     imageViewerLabel: '사진 크게 보기', // 썸네일 전체 화면(GadgetImageViewer)
     imageViewerOpen: '사진 크게 보기',
     // 주식 띠 가젯(STOCK_STRIP) — 제목 기본값 · 공포·탐욕 칸 이름

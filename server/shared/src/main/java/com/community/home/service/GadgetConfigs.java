@@ -116,7 +116,8 @@ public final class GadgetConfigs {
     /** 가젯 유형 값 — 기본형 · 카드형(글·항목마다 카드) · 카드형(가젯 하나를 카드 한 장). PC·모바일 모두에 쓴다 */
     public static final List<String> CARD_STYLES = List.of(CARD_STYLE_BASIC, "EACH", "ONE");
     /** 가젯 유형 칸({@code cardStyle})이 있는 종류 */
-    public static final List<String> CARD_STYLE_KINDS = List.of("POST_LIST", "HIGHLIGHT", "GALLERY", GadgetKinds.POINT_GAMES, "GROUPS", GadgetKinds.HOT_DEALS);
+    public static final List<String> CARD_STYLE_KINDS = List.of("POST_LIST", "HIGHLIGHT", "GALLERY", GadgetKinds.POINT_GAMES, "GROUPS", GadgetKinds.HOT_DEALS,
+            GadgetKinds.LAB_SCHEDULE, GadgetKinds.AI_VERIFY);
 
     /** 마우스 올림 효과 칸({@code hover})이 있는 종류 — 누르면 가는 항목(글 줄·카드·바로가기)이 있는 것. admin-web {@code UtilGadgetConfig}·user-web {@code UtilGadget.hoverOn} 과 같은 종류 */
     public static final List<String> HOVER_KINDS = List.of("HIGHLIGHT", "POST_LIST", "BOARD_CARDS", "GALLERY", "GROUPS", "GROUP_BUY", GadgetKinds.HOT_DEALS, "QUICK_LINKS",

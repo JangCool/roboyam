@@ -1,10 +1,13 @@
 <template>
     <!--
         글 내용 전체 화면 보기(가젯 카드 「내용 보기」 — 사용자 2026-12-11 「링크 복사 좌측에 내용 보기, 누르면 전체화면」).
-        열 때 글 하나(`GET /api/posts/{id}` — 글 상세와 같은 응답, 조회수가 오른다)를 받아 제목 · 게시판 · 날짜 · 본문만 보인다(댓글·추천·메뉴는 글 상세에서).
+        열 때 글 하나(`GET /api/posts/{id}` — 글 상세와 같은 응답, 조회수가 오른다)를 받아 제목 · 게시판 · 작성자 줄 · 본문만 보인다(댓글·추천 단추·메뉴는 글 상세에서).
+        제목 아래 작성자 줄은 글 상세 머리와 같은 부품(`PostHeadMeta` — 작성자 아바타·이름·등급 · 시각 · 조회 · 추천, 사용자 2026-12-12).
         본문은 글 상세와 같은 규칙으로 그린다 — 에디터 글은 서버가 정화한 HTML(`v-html`, 글 상세 본문과 같은 값 · 같은 손질 `UtilRichBody.enhance` · 이모티콘 · 내 짤),
-        평문 글은 문단 · 주소 링크 · 이모티콘 글자. 19금 · 비밀글 · 가려진 글처럼 못 읽으면 까닭과 「글로 가기」. 맨 아래 「글로 가기 ›」 가 글 상세로 간다.
-        닫기: 오른쪽 위 X · Esc · 뒤로(대화상자 기본).
+        평문 글은 문단 · 주소 링크 · 이모티콘 글자. 19금 · 비밀글 · 가려진 글처럼 못 읽으면 까닭만(글로 가는 단추는 아래 줄).
+        아래 단추 줄은 창 바닥에 고정(본문만 스크롤 — 대화상자 `footer`, 휴대폰·PC 같음): 왼쪽 「게시판 가기」(그 글의 게시판, 소모임 글이면 소모임 — 글을 받은 뒤, 해산한 소모임은 없음) ·
+          오른쪽 「글 보러 가기」(주 단추, 글 상세) · 「닫기」. 이동 단추는 누르면 창을 닫고 간다.
+        닫기: 아래 「닫기」 · 오른쪽 위 X · Esc · 뒤로(대화상자 기본).
     -->
     <Dialog
         :visible="visible"
@@ -12,21 +15,24 @@
         :draggable="false"
         :header="post?.title ?? title"
         :style="{ width: '100vw', height: '100dvh', maxHeight: '100dvh' }"
-        :pt="{ root: { class: 'm-0! rounded-none! border-0!' }, header: { class: 'gap-3' }, title: { class: 'line-clamp-2 text-base! font-bold' }, content: { class: 'grow' } }"
+        :pt="{
+            root: { class: 'm-0! rounded-none! border-0!' },
+            header: { class: 'gap-3' },
+            title: { class: 'line-clamp-2 text-base! font-bold' },
+            content: { class: 'grow' },
+            footer: { class: 'border-t border-surface pt-3! pb-[calc(0.75rem+env(safe-area-inset-bottom))]!' },
+        }"
         data-testid="gadget-post-quick-view"
         @update:visible="emit('update:visible', $event)"
     >
         <p v-if="state === 'loading'" class="m-0 flex items-center gap-1.5 py-6 text-sm text-muted-color"><i class="pi pi-spin pi-spinner text-xs" aria-hidden="true" />{{ t('home.quickViewLoading') }}</p>
-        <div v-else-if="state === 'error'" class="flex flex-col items-start gap-3 py-6 text-sm text-muted-color">
-            <p class="m-0">{{ errorMessage }}</p>
-            <NuxtLink :to="`/posts/${postId}`" class="font-semibold text-primary underline underline-offset-2">{{ t('home.quickViewOpenPost') }} ›</NuxtLink>
-        </div>
+        <p v-else-if="state === 'error'" class="m-0 py-6 text-sm text-muted-color">{{ errorMessage }}</p>
         <article v-else-if="post" class="pb-4">
-            <p class="m-0 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-color">
-                <span class="font-semibold text-color">{{ localizedName(post.board.name, post.board.nameEn) }}</span>
-                <span aria-hidden="true">·</span>
-                <PostListDate :iso="post.createdAt" :mode="display.dateDisplay" class="tabular-nums" />
-            </p>
+            <!-- 머리 — 게시판 이름 · 작성자 줄(글 상세 머리와 같은 부품) -->
+            <header class="border-b border-surface pb-3">
+                <p class="m-0 text-xs font-semibold text-color">{{ localizedName(post.board.name, post.board.nameEn) }}</p>
+                <PostHeadMeta :post="post" class="mt-1.5" />
+            </header>
             <!-- 서버가 정화한 HTML — 글 상세 본문(`pages/posts/[id]`)과 같은 값을 같은 방식으로 그린다 -->
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-4 text-[0.9375rem]" data-testid="gadget-post-quick-view-body" v-html="post.content" />
@@ -47,15 +53,28 @@
                     </template>
                 </p>
             </div>
-            <NuxtLink
-                :to="`/posts/${post.id}`"
-                class="mt-2 flex items-center justify-center gap-1 rounded-lg border border-surface py-3 text-sm font-semibold hover:bg-emphasis focus-visible:outline-2 focus-visible:outline-primary"
-                data-testid="gadget-post-quick-view-open"
-                @click="emit('update:visible', false)"
-            >
-                {{ t('home.quickViewOpenPost') }} <i class="pi pi-angle-right text-xs" aria-hidden="true" />
-            </NuxtLink>
         </article>
+
+        <!-- 바닥 고정 단추 줄 — 왼쪽 게시판 가기 · 오른쪽 글 보러 가기(주) · 닫기 -->
+        <template #footer>
+            <div class="flex w-full items-center gap-2">
+                <Button
+                    v-if="boardTo"
+                    as="router-link"
+                    :to="boardTo"
+                    :label="t('home.quickViewGoBoard')"
+                    icon="pi pi-list"
+                    severity="secondary"
+                    variant="outlined"
+                    data-testid="gadget-post-quick-view-board"
+                    @click="close"
+                />
+                <div class="ml-auto flex items-center gap-2">
+                    <Button as="router-link" :to="`/posts/${postId}`" :label="t('home.quickViewOpenPost')" data-testid="gadget-post-quick-view-open" @click="close" />
+                    <Button type="button" :label="t('common.close')" severity="secondary" variant="outlined" data-testid="gadget-post-quick-view-close" @click="close" />
+                </div>
+            </div>
+        </template>
     </Dialog>
 </template>
 
@@ -65,6 +84,7 @@ import UtilRichBody from '#layers/rich-editor/utils/util-rich-body';
 import UtilRichEmoticon from '#layers/rich-editor/utils/util-rich-emoticon';
 import UtilRichJjal from '#layers/rich-editor/utils/util-rich-jjal';
 import UtilBoardMessages from '~/utils/util-board-messages';
+import UtilGroup from '~/utils/util-group';
 import UtilPost from '~/utils/util-post';
 
 interface Props {
@@ -80,7 +100,6 @@ const emit = defineEmits<{ 'update:visible': [value: boolean] }>();
 const { t } = useI18n();
 const api = usePostApi();
 const { localizedName } = useLocalizedName();
-const { display } = useBoardDisplay();
 const siteOrigin = typeof window === 'undefined' ? '' : window.location.origin;
 
 const post = ref<PostDetail | null>(null);
@@ -105,6 +124,19 @@ watch(
     },
     { immediate: true },
 );
+
+/** 창을 닫는다(이동 단추도 닫고 간다) */
+function close(): void {
+    emit('update:visible', false);
+}
+
+/** 「게시판 가기」 — 그 글의 게시판, 소모임 글이면 소모임(해산했으면 없음). 글을 받기 전·못 받았으면 없음 */
+const boardTo = computed<string | null>(() => {
+    const p = post.value;
+    if (!p) return null;
+    if (p.group) return p.group.dissolved ? null : UtilGroup.detailPath(p.group.id);
+    return `/boards/${p.board.slug}`;
+});
 
 const paragraphs = computed(() => (post.value ? UtilPost.paragraphs(post.value.content) : []));
 

@@ -124,6 +124,26 @@
                     </AppScrollRow>
                 </nav>
 
+                <!-- AI 답 검증소(`verify` 게시판) — 검증 상태 거르기(전체 · 검증 중 · 맞음 · 틀림, 말머리 칩과 같은 모양). 목업(가짜 상태)이라 개발 서버에서만, 받은 쪽 안에서만 거른다(주소에 넣지 않는다) -->
+                <nav v-if="verifyOn" class="-mx-4 mt-1" :aria-label="t('lab.verifyStatusLabel')" data-testid="board-verify-chips">
+                    <AppScrollRow mode="ARROWS" touch scroller-class="px-4 py-0.5">
+                        <ul class="m-0 flex list-none gap-1.5 p-0 py-1">
+                            <li v-for="chip in verifyChips" :key="chip.value || '-'">
+                                <button
+                                    type="button"
+                                    class="inline-flex h-8 items-center whitespace-nowrap rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary"
+                                    :class="verifyFilter === chip.value ? 'border-surface-900 bg-surface-900 font-semibold text-surface-0 dark:border-surface-300 dark:bg-surface-300 dark:text-surface-900' : 'border-surface text-muted-color hover:text-color'"
+                                    :aria-pressed="verifyFilter === chip.value"
+                                    :data-verify="chip.value || undefined"
+                                    @click="verifyPick = { slug, status: chip.value }"
+                                >
+                                    {{ chip.label }}
+                                </button>
+                            </li>
+                        </ul>
+                    </AppScrollRow>
+                </nav>
+
                 <!-- AI 연애상담소 — 「AI 상담소」 말머리를 고르면 이번 주 상담 순위(사연 쓴 사람이 고른 조언 기준, 사람 회원도 한 줄) -->
                 <CounselRankingCard v-if="counselOn" :ranking="counselRanking" :state="counselRankingState" @retry="loadCounselRanking" />
 
@@ -311,7 +331,11 @@
                         <BoardPager :page="list.page" :total-pages="list.totalPages" :to="pageLink" />
                     </template>
                     <template v-else-if="list">
-                        <component :is="listComponent" v-bind="listExtra" :rows="list.items" :pinned="list.pinned" :global-pinned="list.globalPinned ?? []" :date-display="display.dateDisplay" :new-post-hours="display.newPostHours" :feed-ad="feedAd" :feed-adsense="feedAdsense" :chip-position="chipPosition" :link-query="rowLinkQuery" />
+                        <component :is="listComponent" v-bind="listExtra" :rows="listRows" :pinned="list.pinned" :global-pinned="list.globalPinned ?? []" :date-display="display.dateDisplay" :new-post-hours="display.newPostHours" :feed-ad="feedAd" :feed-adsense="feedAdsense" :chip-position="chipPosition" :link-query="rowLinkQuery" />
+                        <!-- 검증 상태로 거른 쪽이 비었다 -->
+                        <EmptyState v-if="verifyFilter && listRows.length === 0" :title="t('lab.verifyFilterEmpty')" icon="pi pi-filter" data-testid="board-verify-empty">
+                            <Button type="button" :label="t('lab.verifyFilterAll')" severity="secondary" variant="outlined" @click="verifyPick = null" />
+                        </EmptyState>
                         <BoardPager :page="list.page" :total-pages="list.totalPages" :to="pageLink" />
                     </template>
                 </div>
@@ -371,8 +395,13 @@ import UtilBoardStaffBulk from '~/utils/util-board-staff-bulk';
 import UtilHotdeal from '~/utils/util-hotdeal';
 import UtilHotdealMessages from '~/utils/util-hotdeal-messages';
 import UtilPostOps from '~/utils/util-post-ops';
+import type { AiVerifyStatus } from '~/composables/lab/api/useLabApi.types';
+import { mockVerifyRowStatus } from '~/composables/lab/api/mock/lab-mock';
+import UtilLab from '~/utils/util-lab';
 
 const SORTS: readonly PostSort[] = ['LATEST', 'OLDEST'];
+/** 검증 상태 거르기 차례(AI 답 검증소) */
+const VERIFY_STATUSES: readonly AiVerifyStatus[] = ['CHECKING', 'CORRECT', 'WRONG'];
 const VIEW_MODES: readonly BoardViewMode[] = ['LIST', 'GALLERY'];
 
 const { t } = useI18n();
@@ -586,6 +615,25 @@ const writeBlockedText = computed(() => {
 /* ── 말머리·보기 ── */
 const prefixChips = computed(() => [{ id: '', name: t('common.all') }, ...(view.value?.prefixes ?? []).map((p) => ({ id: p.id, name: p.name }))]);
 const activePrefixName = computed(() => view.value?.prefixes.find((p) => p.id === query.value.prefix)?.name ?? '');
+
+/*
+ * ── AI 답 검증소(`verify` 게시판, 사용자 2026-12-12) — 검증 상태 거르기 줄 + 글 줄 제목 앞 상태 칩 ──
+ * 목업이라 **개발 서버에서만**(`import.meta.dev` — 운영 빌드는 거르기 줄·상태 칩 없음, 서버 API 생기면 뗀다): 상태는 글 id 로 정하고(`mockVerifyRowStatus`), 거르기는 받은 쪽 안에서만 한다. 서버가 붙으면 글 줄의 상태 칸(후보 `PostRow.verify`)과 목록 쿼리(후보 `?verify=`)로 바꾼다.
+ * 고른 거르기는 게시판마다(다른 게시판으로 가면 풀린다)
+ */
+const verifyOn = computed(() => import.meta.dev && slug.value === UtilLab.VERIFY_SLUG && !isDeal.value);
+const verifyPick = ref<{ slug: string; status: AiVerifyStatus | '' } | null>(null);
+const verifyFilter = computed<AiVerifyStatus | ''>(() => (verifyOn.value && verifyPick.value?.slug === slug.value ? verifyPick.value.status : ''));
+const verifyChips = computed(() => [{ value: '' as const, label: t('lab.verifyFilterAll') }, ...VERIFY_STATUSES.map((value) => ({ value, label: t(`lab.verifyStatus.${value}`) }))]);
+/** 목록 부품에 넘길 글 줄 — 검증 상태를 골랐으면 그 상태만 */
+const listRows = computed(() => {
+    const items = list.value?.items ?? [];
+    const want = verifyFilter.value;
+    // MOCK: 서버가 붙으면 목록 쿼리로 거른다
+    return want ? items.filter((row) => mockVerifyRowStatus(row.id) === want) : items;
+});
+// MOCK: 글 줄 상태 — 서버가 붙으면 `row.verify`(후보)
+provideVerifyRowStatus((row) => (verifyOn.value && !row.pinned ? mockVerifyRowStatus(row.id) : null));
 
 /* ── AI 연애상담소(ai-love-counsel-contract) — 「AI 상담소」 말머리를 골랐을 때만 이번 주 상담 순위 ── */
 const counselApi = useCounselApi();

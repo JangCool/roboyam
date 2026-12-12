@@ -29,6 +29,10 @@ export default class UtilGadgetMessages {
                 return t('home.emptyGroupBuy');
             case 'HOT_DEALS':
                 return t('hotdeal.gadgetEmpty');
+            case 'LAB_SCHEDULE':
+                return t('lab.scheduleGadgetEmpty');
+            case 'AI_VERIFY':
+                return t('lab.verifyEmpty');
             default:
                 return t('home.emptyDefault');
         }

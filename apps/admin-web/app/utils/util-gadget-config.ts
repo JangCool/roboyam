@@ -96,7 +96,9 @@ const AD_FALLBACK_IMAGE_PURPOSE: FilePurpose = 'GADGET_IMAGE';
 /** 마우스 올림 효과 칸(`hover`, 기본 켬 — 사용자 2026-11-10)이 있는 종류 — 누르면 가는 항목이 있는 것(안내 글·광고 2종은 없다). 서버 `GadgetConfigs.HOVER_KINDS`·user-web `UtilGadget.hoverOn` 과 같다 */
 const HOVER_KINDS: readonly string[] = ['HIGHLIGHT', 'POST_LIST', 'BOARD_CARDS', 'GALLERY', 'GROUPS', 'GROUP_BUY', 'HOT_DEALS', 'QUICK_LINKS', 'ADULT_POSTS'];
 /** 가젯 유형 칸(`cardStyle`)이 있는 종류 — 서버 가젯 유형 종류 목록과 같다(모든 테마 — 카드형 모양은 지금 휴대폰 화면만 그린다) */
-const CARD_STYLE_KINDS: readonly string[] = ['POST_LIST', 'HIGHLIGHT', 'GALLERY', 'POINT_GAMES', 'GROUPS', 'HOT_DEALS'];
+const CARD_STYLE_KINDS: readonly string[] = ['POST_LIST', 'HIGHLIGHT', 'GALLERY', 'POINT_GAMES', 'GROUPS', 'HOT_DEALS', 'LAB_SCHEDULE', 'AI_VERIFY'];
+/** 내용 칸이 가젯 유형(`cardStyle`)뿐인 종류 — ⚙ 「내용」에 종류 안내·저장 전 안내 없이 그 칸만(포인트 게임 · AI·로봇 연구소 2종) */
+const CARD_STYLE_ONLY_KINDS: readonly string[] = ['POINT_GAMES', 'LAB_SCHEDULE', 'AI_VERIFY'];
 /** 가젯 유형 값(보일 차례 — 첫 값이 처음 값) — 기본형 · 카드형(글·항목마다 카드) · 카드형(가젯 하나를 카드 한 장) */
 const CARD_STYLES: readonly GadgetCardStyle[] = ['BASIC', 'EACH', 'ONE'];
 
@@ -119,6 +121,9 @@ const SPECS: Readonly<Record<string, GadgetConfigSpec>> = {
     AD_TEXT_LINE: { boards: false, count: { field: 'count', min: 1, max: 5, initial: 3 }, sorts: [], sort: null },
     // 포인트 게임 — 종류만의 내용 칸은 없고 가젯 유형(`cardStyle`)만 고친다(서버 `GadgetConfigs.view` 가 이 칸을 준다). 주식 띠(`STOCK_STRIP`)는 고칠 것이 없어 ⚙ 가 없다
     POINT_GAMES: { boards: false, count: null, sorts: [], sort: null },
+    // AI·로봇 연구소 2종(마감 다가오는 일정 · AI 답 검증소, 사용자 2026-12-12) — 포인트 게임처럼 가젯 유형(`cardStyle`)만
+    LAB_SCHEDULE: { boards: false, count: null, sorts: [], sort: null },
+    AI_VERIFY: { boards: false, count: null, sorts: [], sort: null },
 };
 
 /** 직접 고를 수 있는 게시판 수 한도 */
@@ -250,6 +255,15 @@ export default class UtilGadgetConfig {
      */
     static hasCardStyle(type: string): boolean {
         return CARD_STYLE_KINDS.includes(type);
+    }
+
+    /**
+     * 내용 칸이 가젯 유형뿐인 종류인가(포인트 게임 · AI·로봇 연구소 2종) — ⚙ 「내용」에 종류 안내·저장 전 안내를 두지 않는다
+     * @param {string} type - 가젯 종류.
+     * @returns {boolean} 가젯 유형만 있으면 true.
+     */
+    static cardStyleOnly(type: string): boolean {
+        return CARD_STYLE_ONLY_KINDS.includes(type);
     }
 
     /**

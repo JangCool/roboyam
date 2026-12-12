@@ -19,6 +19,7 @@ import type { GroupRow } from '~/composables/group/api/useGroupApi.types';
 import type { GroupBuyListItem } from '~/composables/groupbuy/api/useGroupBuyApi.types';
 import type { PopularPeriod } from '~/composables/home/api/useHomeApi.types';
 import type { DealSort } from '~/composables/hotdeal/api/useHotdealApi.types';
+import type { AiVerifyStatus } from '~/composables/lab/api/useLabApi.types';
 
 /** 가젯 종류 8종 + 광고 2종 — 서버 레지스트리의 키. 서버가 새 종류를 먼저 보내면 화면은 모르는 키로 받아 건너뛴다 */
 export type GadgetKind =
@@ -48,7 +49,13 @@ export type GadgetKind =
      */
     | 'POINT_GAMES'
     /** 주식 띠(불장연구소 — 코스피200 추정 · 공포·탐욕 한 줄, 사용자 2026-12-10). 설정 없음, `data` 는 늘 null(값은 화면이 `/api/stock/*` 로 받는다). 머리는 처음부터 숨김 */
-    | 'STOCK_STRIP';
+    | 'STOCK_STRIP'
+    /**
+     * AI·로봇 연구소 가젯 2종(사용자 2026-12-12) — 「마감 다가오는 일정」(`LAB_SCHEDULE`) · 「AI 답 검증소」(`AI_VERIFY`). 설정은 가젯 유형(`cardStyle`)만, `data` 는 늘 null.
+     * 일정은 `/lab/schedule` 와 같은 정적 목록(`LabEvent` — `~/composables/lab/lab-events.ts`, 운영자가 고른 실제 일정), 검증소는 아래 `AiVerifyRow` 목업(`./mock/gadget-lab-mock.ts` — 개발 서버에서만). 데이터 API 는 뒤에 정한다
+     */
+    | 'LAB_SCHEDULE'
+    | 'AI_VERIFY';
 
 /** 머리 모양 — `HIDDEN` 은 머리를 그리지 않는다(제목은 영역 이름으로만 읽힌다) */
 export type GadgetHeaderStyle = 'BAR' | 'UNDERLINE' | 'FILLED' | 'PLAIN' | 'HIDDEN';
@@ -382,4 +389,13 @@ export interface QuickLinksData {
 export interface NoticeTextData {
     text: string;
     format: 'PLAIN' | 'BULLETS';
+}
+
+/** `AI_VERIFY` 한 줄(AI 답 검증소) — 목업 모양(서버 계약 아님). 오른쪽 정보는 틀림이면 고친 답 수(`fixedCount`), 그 밖은 해 본 사람 수(`triedCount`) */
+export interface AiVerifyRow {
+    id: string;
+    status: AiVerifyStatus;
+    title: string;
+    triedCount: number;
+    fixedCount: number;
 }
