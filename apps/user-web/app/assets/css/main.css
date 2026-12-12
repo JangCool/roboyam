@@ -1215,6 +1215,23 @@ html[data-theme='irobit'] .gadget-more {
         --nav-logo-dark: none;
     }
 }
+/*
+ * 모바일 첫 줄 탭(`AppMobileMenuRows`·`AppTopTabs`)의 활성 밑줄 — 칸 전체가 아니라 이름 글자 아래만(이름 앞 그림 글자 ☕·🔥 는 밑줄 밖, PC 막대와 같다 — 사용자 2026-12-12).
+ * 칸은 위아래 여백 10px(py-2.5) + 투명 테두리 2px 이라, 글자 아래 12px 자리에 2px 선을 그리면 예전 칸 테두리와 같은 높이다.
+ */
+.app-top-tabs .app-tab-name {
+    position: relative;
+}
+.app-top-tabs [data-active='true'] .app-tab-name::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -12px;
+    height: 2px;
+    background-color: var(--p-primary-color);
+}
+
 /* 모바일 메뉴 줄(`app-top-tabs`)의 넘침 화살표 그라데이션 바탕 = 줄 바탕(기본 surface-0 · 다크 surface-900, 흰 바는 카드 바탕) */
 .app-top-tabs {
     --scroll-fade-bg: var(--p-surface-0);
@@ -1233,7 +1250,9 @@ html[data-mobile-header='plain'] .app-top-tabs :is(a, button):not(.scroll-row-ar
 }
 html[data-mobile-header='plain'] .app-top-tabs :is(a, button)[data-active='true'] {
     color: var(--tab-fg-active);
-    border-color: var(--tab-fg-active);
+}
+html[data-mobile-header='plain'] .app-top-tabs [data-active='true'] .app-tab-name::after {
+    background-color: var(--tab-fg-active);
 }
 /* 둘째 줄(고른 그룹의 칸, `AppMobileMenuRows`) — 데스크톱 둘째 줄처럼 한 단계 작고 밑줄 없이, 활성은 진하게 */
 html[data-mobile-header='plain'] .app-top-tabs .app-top-tabs-sub a {
