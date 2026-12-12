@@ -5,6 +5,12 @@ import type { PostQaView } from '~/composables/lab/api/useQaApi.types';
 /** 대회·일정 화면의 묶음 — 이번 주 · 다음 주 · 그 뒤 */
 export type LabEventGroup = 'THIS_WEEK' | 'NEXT_WEEK' | 'LATER';
 
+/** 질문 글 양식 칸 하나(본문 맨 앞 표의 한 줄 — 칸 이름 · 값) */
+export interface QaSpecItem {
+    label: string;
+    value: string;
+}
+
 /** 답 하나에 놓을 채택 단추 — 고르기(「채택하기」) · 바꾸기(「이 답으로 바꾸기」) */
 export type QaPickAction = 'PICK' | 'CHANGE';
 
@@ -95,6 +101,46 @@ export default class UtilLab {
      */
     static upcoming(events: readonly LabEvent[], now: number): LabEvent[] {
         return events.filter((e) => (UtilLab.daysLeft(e.deadline, now) ?? -1) >= 0).sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
+    }
+
+    /**
+     * 질문 글 본문 맨 앞의 글 양식 표(`UtilPost.templateContent` 고급 — 줄마다 `<th>칸 이름</th><td>값</td>`)를 떼어 낸다 — 질문·답변형 글 보기가
+     * 그 표를 둥근 상자 「**보드** 아두이노 우노 · **부품** MG996R 1개」(시안 maker-area-mockup ③ `.spec`)로 바꿔 그린다. 본문 다른 곳의 표는 그대로 둔다.
+     * 맨 앞 요소(빈 문단은 건너뛴다)가 표(또는 표 하나만 감싼 상자)이고 모든 줄이 칸 이름(`th`)으로 시작할 때만 뗀다. 값이 빈 칸은 상자에서 뺀다 — 값이 하나도 없으면 떼지 않는다.
+     * 입력은 서버가 정화한 글 본문이고, 남은 본문은 같은 노드를 다시 적은 것이라 새 태그가 생기지 않는다(`DOMParser` 는 스크립트를 돌리지 않는다).
+     * @param {string} html - 글 본문(HTML).
+     * @returns {{ spec: QaSpecItem[]; rest: string } | null} 양식 칸과 표를 뺀 본문 — 양식 표가 없으면 null.
+     */
+    static splitSpec(html: string): { spec: QaSpecItem[]; rest: string } | null {
+        if (!html || !/<table/i.test(html) || typeof DOMParser === 'undefined') return null;
+        const body = new DOMParser().parseFromString(html, 'text/html').body;
+        let first = body.firstElementChild;
+        while (first && first.tagName === 'P' && !first.textContent?.trim() && !first.querySelector('img')) first = first.nextElementSibling;
+        if (!first) return null;
+        const table = first.tagName === 'TABLE' ? first : first.children.length === 1 && first.firstElementChild?.tagName === 'TABLE' ? first.firstElementChild : null;
+        if (!table) return null;
+        const rows = Array.from(table.querySelectorAll('tr'));
+        if (!rows.length || rows.some((tr) => tr.firstElementChild?.tagName !== 'TH')) return null;
+        const spec = rows
+            .map((tr) => {
+                const [head, ...cells] = Array.from(tr.children);
+                return { label: head?.textContent?.trim() ?? '', value: cells.map((c) => c.textContent?.trim() ?? '').filter(Boolean).join(' ') };
+            })
+            .filter((item) => item.label && item.value);
+        if (!spec.length) return null;
+        first.remove();
+        return { spec, rest: body.innerHTML };
+    }
+
+    /**
+     * 양식 칸을 한 줄에 두 칸씩 묶는다(시안 ③ 「보드 · 부품 / 전원 · 증상」)
+     * @param {QaSpecItem[]} spec - 양식 칸.
+     * @returns {QaSpecItem[][]} 줄.
+     */
+    static specLines(spec: readonly QaSpecItem[]): QaSpecItem[][] {
+        const lines: QaSpecItem[][] = [];
+        for (let i = 0; i < spec.length; i += 2) lines.push(spec.slice(i, i + 2));
+        return lines;
     }
 
     /** 그날 0시(이 기기 시간대, 밀리초) */

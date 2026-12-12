@@ -77,4 +77,11 @@ export default {
     verifyWaiting: 'AI is writing an answer (usually within 10 minutes)',
     /** First AI answer skipped — daily limit */
     verifyLimitReached: "Today's AI answer limit has been reached.",
+
+    // ── Q&A post view — answer cards ─
+    answersTitle: 'Answers',
+    answersEmpty: 'No member answers yet. Share what you know.',
+    answerWrite: 'Write an answer',
+    answerPlaceholder: 'Share what you tried or what to check',
+    specLabel: 'Question details',
 };

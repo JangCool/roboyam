@@ -8,7 +8,7 @@ import UtilHotdeal from '~/utils/util-hotdeal';
 import UtilTheme from '~/utils/util-theme';
 
 /** 그릴 목록 유형 — 게시판이 정하고(카드형은 늘 카드), 보기 전환이 켜져 있으면 읽는 사람이 목록형·갤러리형을 고른다 */
-export type BoardListKind = 'LIST' | 'CARD' | 'GALLERY' | 'NEWS';
+export type BoardListKind = 'LIST' | 'CARD' | 'GALLERY' | 'NEWS' | 'QA';
 
 /**
  * 게시판 글 목록을 어떤 부품으로 그릴지 — 게시판 목록 화면(`/boards/{slug}`)과 글 상세 아래 목록(`PostDetailBoardList`, post-detail-board-list-contract)이 같이 쓴다.
@@ -26,7 +26,7 @@ export function useBoardListView(board: MaybeRefOrGetter<BoardView | BoardDetail
     /** 핫딜 게시판 — 판정은 `UtilHotdeal.isDealBoard` 한 곳 */
     const isDeal = computed(() => UtilHotdeal.isDealBoard(current.value));
     /** 보기 전환 단추 — 게시판 설정 `viewToggle` 이 켜져 있고 기본 모양이 목록형·갤러리형일 때만 */
-    const canToggleView = computed(() => Boolean(current.value?.viewToggle) && current.value?.layout !== 'CARD' && current.value?.layout !== 'NEWS');
+    const canToggleView = computed(() => Boolean(current.value?.viewToggle) && current.value?.layout !== 'CARD' && current.value?.layout !== 'NEWS' && current.value?.layout !== 'QA');
     const activeView = computed<BoardViewMode>(() => {
         const slug = current.value?.slug ?? '';
         const chosen = canToggleView.value && slug ? viewMode.chosen(slug) : null;
@@ -37,6 +37,8 @@ export function useBoardListView(board: MaybeRefOrGetter<BoardView | BoardDetail
         if (current.value?.layout === 'CARD') return 'CARD';
         // 뉴스형도 전환 없이 늘 뉴스 카드(news-board-contract). 핫딜 게시판은 뉴스형을 고를 수 있어도 목록형으로 그린다
         if (current.value?.layout === 'NEWS') return isDeal.value ? 'LIST' : 'NEWS';
+        // 질문·답변형도 전환 없이 늘 질문 줄(상태 칩 + 굵은 제목 / 말머리 · 작성자 …… 답 n · 시각 — 시안 maker-area-mockup ②). 핫딜 게시판은 목록형
+        if (current.value?.layout === 'QA') return isDeal.value ? 'LIST' : 'QA';
         return activeView.value === 'GALLERY' ? 'GALLERY' : 'LIST';
     });
     /** 그릴 목록 부품 — 핫딜은 가격 줄을 붙인 핫딜 목록(테마 슬롯 없이 하나), 아니면 현재 테마의 `postList:<유형>`(없으면 기본 테마 것, `UtilTheme.resolve`) */

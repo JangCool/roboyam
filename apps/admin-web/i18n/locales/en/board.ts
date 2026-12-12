@@ -109,6 +109,7 @@ export default {
         CARD: 'Card',
         GALLERY: 'Gallery',
         NEWS: 'News (title · one-line summary · original link)',
+        QA: 'Q&A (unsolved/solved · AI first answer · accepted answer)',
     },
     detailList: {
         OFF: 'Off',
@@ -668,6 +669,7 @@ export default {
     viewToggleHelp: 'When on, readers can switch between list and card views.',
     viewToggleCard: 'For the card layout this can only be turned off.',
     viewToggleNews: 'For the news layout this can only be turned off.',
+    viewToggleQa: 'For the Q&A layout this can only be turned off. Choosing it also turns on asking, the AI first answer and accepted answers.',
     kindLocked: 'The type cannot be changed after creation.',
     allowAdultHelp: 'When on, authors can mark posts as 18+. 18+ posts are shown only to members verified as 19 or older.',
     adultOnlyBoardHelp: 'When on, only members verified as 19 or older see it in menus and can open it. Everyone else sees it as a board that does not exist. Saving with this on also marks every existing post here as 18+.',

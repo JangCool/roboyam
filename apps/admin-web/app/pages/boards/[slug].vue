@@ -94,10 +94,10 @@
                             <span :id="`${idBase}-layout`" class="text-sm font-medium">{{ t('board.field.layout') }}</span>
                             <SelectButton v-model="form.layout" :options="layoutOptions" option-label="label" option-value="value" :allow-empty="false" size="small" :disabled="!canManage || saving" :aria-labelledby="`${idBase}-layout`" class="self-start" />
                             <div class="mt-2 flex items-center gap-2">
-                                <ToggleSwitch v-model="form.viewToggle" :input-id="`${idBase}-view`" :disabled="!canManage || saving || ((form.layout === 'CARD' || form.layout === 'NEWS') && !form.viewToggle)" />
+                                <ToggleSwitch v-model="form.viewToggle" :input-id="`${idBase}-view`" :disabled="!canManage || saving || ((form.layout === 'CARD' || form.layout === 'NEWS' || form.layout === 'QA') && !form.viewToggle)" />
                                 <label :for="`${idBase}-view`" class="text-sm">{{ t('board.field.viewToggle') }}</label>
                             </div>
-                            <p class="m-0 text-xs leading-relaxed" :class="serverFields.viewToggle ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ serverFields.viewToggle || t(form.layout === 'CARD' ? 'board.viewToggleCard' : form.layout === 'NEWS' ? 'board.viewToggleNews' : 'board.viewToggleHelp') }}</p>
+                            <p class="m-0 text-xs leading-relaxed" :class="serverFields.viewToggle ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">{{ serverFields.viewToggle || t(form.layout === 'CARD' ? 'board.viewToggleCard' : form.layout === 'NEWS' ? 'board.viewToggleNews' : form.layout === 'QA' ? 'board.viewToggleQa' : 'board.viewToggleHelp') }}</p>
                             <!-- 뉴스형 목록 카드의 「링크 복사」 단추(`newsCopyLink`, V323 — 기본 끔). 뉴스형일 때만 보인다 -->
                             <template v-if="form.layout === 'NEWS'">
                                 <div class="mt-2 flex items-center gap-2">

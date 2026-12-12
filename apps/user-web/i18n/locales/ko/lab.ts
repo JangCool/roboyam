@@ -86,4 +86,15 @@ export default {
     verifyWaiting: 'AI 가 답을 쓰고 있어요(보통 10분 안)',
     /** AI 첫 답을 하루 상한 때문에 달지 않았다 */
     verifyLimitReached: '오늘 AI 답 한도가 찼어요.',
+
+    // ── 질문·답변형 글 보기 — 답 카드 ─
+    /** 답 카드 구획 제목(「답변 n」) */
+    answersTitle: '답변',
+    /** 사람 답이 아직 없다 */
+    answersEmpty: '아직 회원 답변이 없어요. 아는 만큼 답해 주세요.',
+    /** 새 답 입력 위 */
+    answerWrite: '답변 쓰기',
+    answerPlaceholder: '해 본 방법이나 확인할 점을 적어 주세요',
+    /** 글 양식 상자(본문 맨 앞 표)의 읽기 이름 */
+    specLabel: '질문 양식',
 };

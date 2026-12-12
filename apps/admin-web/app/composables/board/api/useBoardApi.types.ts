@@ -23,8 +23,8 @@ export type BoardWriteMin = typeof BOARD_MIN_GUEST | GradeKey | typeof BOARD_MIN
 /** 댓글 최소 자격 — 등급 키 · `STAFF` · `OFF` */
 export type BoardCommentMin = typeof BOARD_MIN_GUEST | GradeKey | typeof BOARD_MIN_STAFF | typeof BOARD_MIN_OFF;
 
-/** 목록 모양 — 목록형 · 카드형 · 갤러리형 */
-export type BoardLayout = 'LIST' | 'CARD' | 'GALLERY' | 'NEWS';
+/** 목록 모양 — 목록형 · 카드형 · 갤러리형 · 뉴스형 · 질문·답변형(QA — 고르면 서버가 질문 기능 `qa_enabled` 를 켠다) */
+export type BoardLayout = 'LIST' | 'CARD' | 'GALLERY' | 'NEWS' | 'QA';
 /** 게시판 종류(읽기 전용) — 일반 · 핫딜 · 직접홍보 · 소모임. 만든 뒤 바꿀 수 없다. 게시판 만들기는 일반·핫딜·소모임만 고른다(`BoardCreateKind`) */
 export type BoardKind = 'GENERAL' | 'DEAL' | 'PROMO' | 'GROUP';
 /** 게시판 만들기에서 고르는 종류 — 일반(메뉴·게시판 페이지가 있다) · 핫딜(글마다 딜 정보. 19금 끔·쓰기 첫 등급 아님·비회원 글쓰기 끔은 서버가 설치 프리셋과 같게 정한다) · 소모임(메뉴·게시판 페이지가 없고 소모임 글을 담는다) */

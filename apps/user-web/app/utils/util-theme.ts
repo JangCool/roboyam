@@ -66,6 +66,7 @@ const THEMES = {
             'postList:CARD': () => import('~/components/board/BoardPostCards.vue'),
             'postList:GALLERY': () => import('~/components/board/BoardPostGallery.vue'),
             'postList:NEWS': () => import('~/components/board/BoardPostNews.vue'),
+            'postList:QA': () => import('~/components/board/BoardPostQa.vue'),
             // 홈 — 기본형(본문 위 · 본문 좌우 · 오른쪽 사이드, 카드 없는 구역)
             home: () => import('~/components/themes/default/DefaultHome.vue'),
         },

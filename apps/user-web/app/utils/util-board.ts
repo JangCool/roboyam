@@ -221,6 +221,16 @@ export default class UtilBoard {
         return slug === UtilBoard.NEWS_SLUG;
     }
 
+    /**
+     * 질문·답변 게시판인가 — 게시판 설정 `qaEnabled` 이거나 목록 모양이 질문·답변형(`QA` — 이 유형이면 질문 기능을 켠 것으로 본다, 서버도 layout QA 면 qa_enabled 를 켠다).
+     * 핫딜 게시판인지는 부르는 쪽이 따로 본다.
+     * @param {{ qaEnabled?: boolean; layout?: string } | null | undefined} board - 게시판(요약·자세한 정보 어느 쪽이든).
+     * @returns {boolean} 질문·답변 게시판이면 true.
+     */
+    static isQa(board: { qaEnabled?: boolean; layout?: string } | null | undefined): boolean {
+        return board?.qaEnabled === true || board?.layout === 'QA';
+    }
+
     /** 글 줄 추천 수 강조 기준의 기본값 — 운영자 설정(`boardDisplay.likeHighlight`)을 못 받았을 때만 쓴다(사용자 2026-11-08) */
     static readonly LIKES_HIGHLIGHT = 10;
     /** 글 줄 조회 수 강조 기준의 기본값(`boardDisplay.viewHighlight`) */

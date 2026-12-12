@@ -264,7 +264,13 @@
                             그린 뒤 유튜브(누르면 youtube-nocookie iframe)·이미지(실패 자리표시)는 `UtilRichBody.enhance` 가 DOM API 로만 손질한다. 평문 글은 아래처럼 글자로 그린다
                         -->
                         <!-- eslint-disable-next-line vue/no-v-html -->
-                        <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-5 text-[0.9375rem]" data-testid="post-body" v-on="jjalPress" v-html="post.content" />
+                        <!-- 질문·답변형 글 — 본문 맨 앞 양식 표를 둥근 상자로(「보드 아두이노 우노 · 부품 MG996R 1개」 한 줄에 두 칸, 시안 ③ `.spec`) -->
+                        <div v-if="qaSpec" role="group" class="mt-4 rounded-lg border border-surface px-2.5 py-2 text-[0.78125rem] leading-[1.7] text-muted-color" :aria-label="t('lab.specLabel')" data-testid="post-qa-spec">
+                            <p v-for="(line, i) in UtilLab.specLines(qaSpec.spec)" :key="i" class="m-0 break-words">
+                                <template v-for="(item, j) in line" :key="j"><template v-if="j > 0"> · </template><b class="font-semibold text-color">{{ item.label }}</b> {{ item.value }}</template>
+                            </p>
+                        </div>
+                        <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-5 text-[0.9375rem]" data-testid="post-body" v-on="jjalPress" v-html="bodyHtml" />
                         <div v-else class="py-5 text-[0.9375rem] leading-relaxed" data-testid="post-body">
                             <p v-for="(lines, i) in paragraphs" :key="i" class="mb-4 break-words last:mb-0">
                                 <template v-for="(line, j) in lines" :key="j">
@@ -341,7 +347,7 @@
                         />
 
                         <!-- 질문·답변(`qaEnabled` 게시판 글) — AI 첫 답(만드는 중 자리 표시 · 하루 상한 안내) · 「해 봤더니」 됐어요/안 됐어요 · 채택. 사람 답은 아래 댓글(글쓴이에게 채택 단추) -->
-                        <LabVerifyPanel v-if="qa.data.value" :qa="qa.data.value" :logged-in="Boolean(user)" :busy="qa.busy.value" @vote="onQaVote" @pick="onQaPickAi" @unpick="onQaUnpick" @like="onQaLike" />
+                        <LabVerifyPanel v-if="qa.data.value && !qaLayout" :qa="qa.data.value" :logged-in="Boolean(user)" :busy="qa.busy.value" @vote="onQaVote" @pick="onQaPickAi" @unpick="onQaUnpick" @like="onQaLike" />
 
                         <!-- 찬반 토론 — 본문 바로 다음, 추천 줄 위 -->
                         <CommentSection
@@ -512,6 +518,8 @@
                         :ai-post="postAi"
                         :counsel="counselPick"
                         :answer-pick="qaAnswerPick"
+                        :answer-cards="qaLayout"
+                        :answer-extra="qa.data.value?.answer ? 1 : 0"
                         @pick="onCounselPick"
                         @answer-pick="onQaPick"
                         @answer-unpick="onQaUnpick"
@@ -520,7 +528,12 @@
                         @report="(c) => openReport('COMMENT', c.id)"
                         @sanction="openCommentSanction"
                         @staff-delete="(c) => openCommentDelete(c, 'general')"
-                    />
+                    >
+                        <!-- 질문·답변형 글 — 사람 답 카드 위에 AI 첫 답 카드(본문 아래 자리 대신) -->
+                        <template v-if="qaLayout && qa.data.value" #lead>
+                            <LabVerifyPanel :qa="qa.data.value" :logged-in="Boolean(user)" :busy="qa.busy.value" class="mt-3" @vote="onQaVote" @pick="onQaPickAi" @unpick="onQaUnpick" @like="onQaLike" />
+                        </template>
+                    </CommentSection>
                 </div>
 
                 <!-- 그 게시판 글 목록(post-detail-board-list-contract) — 게시판 설정 `detailList` 가 끄기가 아니면. 화면이 근처에 오면 받는다 -->
@@ -701,6 +714,15 @@ const postSources = computed(() => (post.value?.sources ?? []).filter((s) => Uti
 const sourcesHeadingId = useId();
 /** 뉴스형 게시판(layout NEWS) 글의 원문 주소 — 첫 출처(목록 카드의 「원문 보기」와 같은 주소) */
 const newsOriginalUrl = computed(() => (board.value?.layout === 'NEWS' ? (postSources.value[0]?.url ?? null) : null));
+/**
+ * 질문·답변형 게시판(layout QA) 글 — 시안 maker-area-mockup ③ 모양: 제목 위 「말머리 · 미해결」 글자(말머리는 늘 글자), 본문 맨 앞 양식 표를 둥근 상자로,
+ * AI 첫 답과 사람 답을 아래 「답변 n」 구획의 카드로(`CommentSection answerCards`). 소모임 글은 아니다. 질문 기능(AI 첫 답·채택)은 `UtilBoard.isQa` 로 따로 판정한다
+ */
+const qaLayout = computed(() => board.value?.layout === 'QA' && !post.value?.group);
+/** 질문·답변형 글의 양식 상자 — 에디터 글 본문 맨 앞 표(`UtilLab.splitSpec`). 없으면 null(본문 그대로) */
+const qaSpec = computed(() => (qaLayout.value && post.value?.contentFormat === 'HTML' ? UtilLab.splitSpec(post.value.content) : null));
+/** 그릴 에디터 본문 — 양식 상자로 뗀 표를 뺀 나머지, 그 밖은 서버 본문 그대로 */
+const bodyHtml = computed(() => qaSpec.value?.rest ?? post.value?.content ?? '');
 const postAi = computed(() => (post.value?.author.kind === 'MEMBER' ? (post.value.author.ai ?? null) : null));
 /** 읽을 수 없는 비밀글(`403 SECRET_POST` 의 extras `boardSlug` — 서버 후보) — [목록으로]가 갈 게시판. 없으면 뒤로 */
 const secretBoardSlug = ref<string | null>(null);
@@ -755,7 +777,7 @@ const board = ref<BoardDetail | null>(null);
 /** 짤의 글 맥락 — 담기는 이 글(댓글이면 그 댓글)과 함께 보내고, 19금 게시판(성인 전용)의 글·댓글 짤은 「내 짤에 담기」 없음(my-jjal-contract 정책 5). 이 글 화면 아래의 짤 메뉴가 읽는다 */
 const jjalContext = provideJjalContext({ postId: () => post.value?.id ?? null, collectable: () => UtilJjal.collectableIn(board.value) });
 /** 글 보기 머리의 말머리 모양 — 게시판 정보의 `prefixStyle`(서버가 사이트 기본까지 푼 값), 칸이 없으면 글자(mobile-nav-prefix-style-contract 1절) */
-const headPrefixStyle = computed(() => UtilBoard.prefixStyle(board.value?.prefixStyle));
+const headPrefixStyle = computed(() => (qaLayout.value ? ('TEXT' as const) : UtilBoard.prefixStyle(board.value?.prefixStyle)));
 const pageState = ref<PageState>('loading');
 /** 글쓴이 장식(테두리) — 서버 `author.decoration`(후보)에 내가 방금 장착·해제한 것을 겹친다 */
 const authorDecoration = computed(() => (post.value ? decorations.decorationOf(post.value.author.memberId, post.value.author.decoration) : null));
@@ -866,8 +888,8 @@ async function load(): Promise<void> {
         // AI 연애상담소 글이면 AI 상담 칸을 받는다(그 밖은 비운다)
         if (loaded.prefix?.counsel) void counsel.load();
         else counsel.clear();
-        // 질문·답변 게시판(`qaEnabled`) 글이면 질문 칸(상태 · AI 첫 답 · 채택)을 받는다(그 밖·소모임 글은 비운다)
-        if (!loaded.group && loadedBoard.qaEnabled === true) void qa.load();
+        // 질문·답변 게시판(`qaEnabled` 또는 질문·답변형 `QA` — `UtilBoard.isQa`) 글이면 질문 칸(상태 · AI 첫 답 · 채택)을 받는다(그 밖·소모임 글은 비운다)
+        if (!loaded.group && UtilBoard.isQa(loadedBoard)) void qa.load();
         else qa.clear();
         startOpinions();
         void loadSameDeals(loaded);
@@ -1265,7 +1287,7 @@ const folded = computed(() => foldReason.value !== null && !foldRevealed.value);
 /** 에디터 글 본문 — 그린 직후(마운트·본문이 바뀔 때)에 유튜브·이미지를 손질한다(`flush: 'post'` 라 `v-html` 이 DOM 에 들어간 뒤에 돈다) */
 const htmlBody = ref<HTMLElement | null>(null);
 watch(
-    [htmlBody, () => post.value?.content],
+    [htmlBody, bodyHtml],
     () => {
         if (htmlBody.value) UtilRichBody.enhance(t, htmlBody.value);
     },
@@ -1274,7 +1296,7 @@ watch(
 /** 글 본문의 이모티콘 토큰 — 글자 노드만 그림으로(링크·코드 안 제외). 토큰이 있을 때만 카탈로그를 받고, 늦게 오면 다시 바꾼다 */
 const emoticonCatalog = useEmoticonCatalog();
 watch(
-    [htmlBody, () => post.value?.content, emoticonCatalog.version],
+    [htmlBody, bodyHtml, emoticonCatalog.version],
     () => {
         const el = htmlBody.value;
         if (!el || !UtilRichEmoticon.has(post.value?.content)) return;
@@ -1287,7 +1309,7 @@ watch(
 const jjalCatalog = useJjalCatalog();
 const jjalPress = useJjalPress(jjalContext);
 watch(
-    [htmlBody, () => post.value?.content, jjalCatalog.version],
+    [htmlBody, bodyHtml, jjalCatalog.version],
     () => {
         const el = htmlBody.value;
         const content = post.value?.content;
