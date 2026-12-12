@@ -71,6 +71,13 @@ public final class GadgetKinds {
      */
     public static final String STOCK_STRIP = "STOCK_STRIP";
 
+    /**
+     * AI·로봇 연구소 가젯 2종(사용자 2026-12-12 「AI·로봇 연구소 페이지 만들어」 — 화면 확정 전 목업). 포인트 게임·주식 띠처럼 내용 설정이 없고 공개 응답의 {@code data} 는 null 이다
+     * (지금은 화면이 목업으로 채운다 — 화면 확정 뒤 데이터 API 를 정한다). 「마감 다가오는 일정」({@code LAB_SCHEDULE}) · 「AI 답 검증소」({@code AI_VERIFY}). 최소 크기 12칸 기준 3×5.
+     */
+    public static final String LAB_SCHEDULE = "LAB_SCHEDULE";
+    public static final String AI_VERIFY = "AI_VERIFY";
+
     /** 광고 배너 가젯 — {@code config.adType}(배너 넷, 처음 {@code WIDE_BANNER} — 날개 배너는 가젯에 없다) */
     public static final String AD = "AD";
     /** 한 줄 광고 가젯 — {@code config.count} 1~5(처음 3) */
@@ -92,7 +99,7 @@ public final class GadgetKinds {
             Map.entry(HOT_DEALS, "pi-ticket"), Map.entry("QUICK_LINKS", "pi-link"), Map.entry("NOTICE_TEXT", "pi-megaphone"), Map.entry(AD, "pi-image"),
             Map.entry(AD_TEXT_LINE, "pi-bars"), Map.entry(TIPS_HEADLINE, "pi-star"), Map.entry(TIPS_LATEST, "pi-clock"), Map.entry(TIPS_POPULAR, "pi-eye"),
             Map.entry(TIPS_TAGS, "pi-hashtag"), Map.entry(ADULT_POSTS, "pi-eye-slash"), Map.entry(POINT_GAMES, "pi-gift"),
-            Map.entry(STOCK_STRIP, "pi-chart-line"));
+            Map.entry(STOCK_STRIP, "pi-chart-line"), Map.entry(LAB_SCHEDULE, "pi-calendar"), Map.entry(AI_VERIFY, "pi-check-square"));
 
     /** 종류 → {minW, minH}(12칸 기준) */
     private static final Map<String, int[]> MIN = minSizes();
@@ -261,6 +268,8 @@ public final class GadgetKinds {
         min.put("NOTICE_TEXT", new int[]{2, 3});
         min.put(POINT_GAMES, new int[]{3, 5});
         min.put(STOCK_STRIP, new int[]{3, 2});
+        min.put(LAB_SCHEDULE, new int[]{3, 5});
+        min.put(AI_VERIFY, new int[]{3, 5});
         min.put(AD, new int[]{2, 2});
         min.put(AD_TEXT_LINE, new int[]{3, 2});
         return java.util.Collections.unmodifiableMap(min);

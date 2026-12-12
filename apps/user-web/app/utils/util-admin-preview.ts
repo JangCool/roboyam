@@ -132,8 +132,8 @@ export type AdminPreviewLayoutOp =
     | { op: 'remove'; id: string }
     | { op: 'settings'; id: string };
 
-/** 관리자에서 설정(⚙)을 고칠 수 있는 가젯 종류 — 8종 전부(2026-10-30) + 광고 2종 + 포인트 게임(모바일 카드만 — 2026-12-10). admin-web `UtilGadgetConfig` 의 종류와 같다 */
-export const SETTABLE_KINDS: readonly string[] = ['HIGHLIGHT', 'POST_LIST', 'BOARD_CARDS', 'GALLERY', 'GROUPS', 'GROUP_BUY', 'HOT_DEALS', 'QUICK_LINKS', 'NOTICE_TEXT', 'AD', 'AD_TEXT_LINE', 'POINT_GAMES'];
+/** 관리자에서 설정(⚙)을 고칠 수 있는 가젯 종류 — 8종 전부(2026-10-30) + 광고 2종 + 포인트 게임(모바일 카드만 — 2026-12-10) + AI·로봇 연구소 2종(가젯 유형만 — 2026-12-12). admin-web `UtilGadgetConfig` 의 종류와 같다 */
+export const SETTABLE_KINDS: readonly string[] = ['HIGHLIGHT', 'POST_LIST', 'BOARD_CARDS', 'GALLERY', 'GROUPS', 'GROUP_BUY', 'HOT_DEALS', 'QUICK_LINKS', 'NOTICE_TEXT', 'AD', 'AD_TEXT_LINE', 'POINT_GAMES', 'LAB_SCHEDULE', 'AI_VERIFY'];
 /** 팁·강좌·사용기 가젯 — 내용은 /tips 화면이 받아 나눠 주므로 응답에 같은 종류가 없어도 새 가젯을 그린다 */
 export const TIPS_KINDS: readonly string[] = ['TIPS_HEADLINE', 'TIPS_LATEST', 'TIPS_POPULAR', 'TIPS_TAGS'];
 /** 게시판 레이아웃의 고정 칸 「게시판 본문」 — 그 자리에 게시판 목록(·글 보기) 화면이 그려진다(admin-web `UtilBoardLayout.BODY` 와 같은 값). 빼기·⚙ 가 없다 */

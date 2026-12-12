@@ -32,6 +32,15 @@ export default class UtilGadgetNewsCard {
     }
 
     /**
+     * 카드형을 늘 카드 한 장으로 — 글마다 나눌 카드가 없는 한 줄 목록 가젯(AI·로봇 연구소 「마감 다가오는 일정」·「AI 답 검증소」)은 `EACH` 도 `ONE` 과 같게 그린다(가젯 틀 `GadgetFrame` 의 `boxed` 가 `ONE` 만 본다)
+     * @param {Record<string, unknown>} config - 가젯 `config`.
+     * @returns {Record<string, unknown>} 카드형이면 `cardStyle: 'ONE'` 으로 바꾼 사본, 아니면 그대로.
+     */
+    static oneBox(config: Record<string, unknown>): Record<string, unknown> {
+        return UtilGadgetNewsCard.mode(config) === 'EACH' ? { ...config, cardStyle: 'ONE' } : config;
+    }
+
+    /**
      * 글 목록 줄 → 카드 값
      * @param {PostFeedRow} row - 글 목록 줄.
      * @returns {NewsCardItem} 카드 값.

@@ -28,6 +28,8 @@ const META_KEYS: readonly string[] = ['BOARD', 'PREFIX', 'COMMENTS', 'TIME', 'AU
 const POST_VIEW_KEYS = ['rowStyle', 'columns', 'thumbnail', 'titleLines', 'lead', 'meta', 'dividers', 'newBadgeHours', 'hotBadgeLikes', 'likes', 'rowSpacing', 'thumbShape', 'prefixPlace', 'mobilePages', 'mobilePageSize'] as const;
 /** 데이터를 받지 않고 설정으로 바로 그리는 종류 — 같은 종류가 응답에 없어도 새 가젯을 그린다 */
 const DIRECT_KINDS: readonly string[] = ['QUICK_LINKS', 'NOTICE_TEXT'];
+/** 서버 `data` 가 늘 null 이고 화면이 채우는 종류(AI·로봇 연구소 2종 — 일정은 정적 목록, 검증소는 개발 서버에서만 목업) — 같은 종류가 응답에 없어도 새 가젯을 그린다 */
+const SCREEN_FILLED_KINDS: readonly string[] = ['LAB_SCHEDULE', 'AI_VERIFY'];
 
 /** 값이 정해진(undefined 가 아닌) 칸만 */
 function defined(value: AdminPreviewGadgetConfig): AdminPreviewGadgetConfig {
@@ -202,6 +204,9 @@ export default class UtilAdminPreviewApply {
                 });
             // 포인트 게임 — 내용 설정 없음(⚙ 는 노출 탭의 모바일 카드만, `readConfig` 가 덧붙인다)
             case 'POINT_GAMES':
+            // AI·로봇 연구소 2종 — 포인트 게임처럼 가젯 유형(`cardStyle`)만
+            case 'LAB_SCHEDULE':
+            case 'AI_VERIFY':
                 return {};
             default:
                 return defined({ text: typeof value.text === 'string' ? value.text.slice(0, 300) : undefined, format: oneOf(value.format, ['PLAIN', 'BULLETS']) });
@@ -337,7 +342,7 @@ export default class UtilAdminPreviewApply {
      * 받은 홈(·가젯 페이지) 가젯 응답에 관리자의 구성을 덮는다 — 배치는 관리자 것(칸 수·자리·모바일 순서 `mobileOrder` 통째로 — 저장 전 모바일 순서도 한 열 미리보기에 바로 보인다), 가젯은 같은 id 의 가젯(새로 넣은 가젯은 같은 종류 중 설정이 비슷한 것 — `baseOf`, 꾸미기는 빼고)을 관리자 제목·보이는 폭으로.
      * 저장 전 내용 설정(`config`)은 받은 데이터 안에서 따른다(`applyConfig`). 꾸미기(`style`)는 관리자가 고친 것이 있으면 통째로 바꾼다(읽기는 그 뒤 `UtilGadget.sanitize`).
      * `extra` 는 바탕으로만 쓰는 가젯(가젯 페이지 미리보기에서 홈 가젯 — 페이지에 없는 종류를 넣었을 때).
-     * 응답에 같은 종류가 없는 새 가젯은 그릴 내용이 없어 뺀다 — 바로가기·안내 글은 설정으로 바로 그리므로 빈 가젯에서 만든다. 게시판 본문(`BOARD_BODY`)·광고 가젯(`AD`·`AD_TEXT_LINE`)·팁 가젯(`TIPS_*`)도 빈 가젯에서 만든다(내용은 화면이 채운다).
+     * 응답에 같은 종류가 없는 새 가젯은 그릴 내용이 없어 뺀다 — 바로가기·안내 글은 설정으로 바로 그리므로 빈 가젯에서 만든다. 게시판 본문(`BOARD_BODY`)·광고 가젯(`AD`·`AD_TEXT_LINE`)·팁 가젯(`TIPS_*`)·AI·로봇 연구소 2종(`LAB_SCHEDULE`·`AI_VERIFY`)도 빈 가젯에서 만든다(내용은 화면이 채운다).
      * @param {GadgetsResponse} res - 가젯 응답.
      * @param {AdminPreviewHome} home - 관리자 구성.
      * @param {readonly Gadget[]} [extra] - 바탕으로 더 쓸 가젯.
@@ -352,7 +357,7 @@ export default class UtilAdminPreviewApply {
                     byId.get(p.id) ??
                     (p.type === BOARD_BODY ? UtilAdminPreviewApply.blank(p.type) : undefined) ??
                     UtilAdminPreviewApply.baseOf(pool, p) ??
-                    ((DIRECT_KINDS.includes(p.type) && p.config) || AD_KINDS.includes(p.type) || TIPS_KINDS.includes(p.type) ? UtilAdminPreviewApply.blank(p.type) : undefined);
+                    ((DIRECT_KINDS.includes(p.type) && p.config) || AD_KINDS.includes(p.type) || TIPS_KINDS.includes(p.type) || SCREEN_FILLED_KINDS.includes(p.type) ? UtilAdminPreviewApply.blank(p.type) : undefined);
                 if (!base) return null;
                 const gadget: Gadget = { ...(JSON.parse(JSON.stringify(base)) as Gadget), id: p.id, title: p.title, desktop: p.desktop, mobile: p.mobile };
                 // 새 가젯은 바탕 가젯의 꾸미기(예: 비었을 때 숨김)를 물려받지 않고 그 종류의 처음 꾸미기로 그린다 — 저장하면 처음 꾸미기가 되므로

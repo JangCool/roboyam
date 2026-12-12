@@ -1,7 +1,7 @@
 <template>
     <!--
         가젯 설정 창(⚙) — 홈·가젯 페이지 편집기(`GadgetLayoutEditor`)가 연다. 8종 전부(2026-10-30). 구획 셋(탭):
-          · 「내용」 맨 위 가젯 유형(`config.cardStyle` 기본형·카드형 글마다·카드형 한 장 — 글 목록·하이라이트·갤러리·포인트 게임·소모임·핫딜만, 모든 테마. 카드형 모양은 지금 휴대폰 화면만) +
+          · 「내용」 맨 위 가젯 유형(`config.cardStyle` 기본형·카드형 글마다·카드형 한 장 — 글 목록·하이라이트·갤러리·포인트 게임·소모임·핫딜·AI·로봇 연구소 2종만, 모든 테마. 카드형 모양은 지금 휴대폰 화면만) +
             종류별 설정(`config` — 칸·범위·처음 값은 `UtilGadgetConfig`):
               공동구매 — 보일 개수(1~10) · 정렬 / 핫딜(`HOT_DEALS`) — 핫딜 게시판(비우면 전체) · 개수(1~10) · 정렬(최신·인기·마감 임박) / 글 목록 — 대상 게시판 · 개수(1~30) · 정렬 · 인기일 때 기간 탭 · 태그 탭(최대 8개 — ↑↓ 차례 · 추천 `usePopularTags` 눌러 넣기 · 직접 입력, post-tags-contract) + 보기 모양(줄 모양·열·사진·제목 줄·맨 위 글·줄 간격·구분선·줄 정보·추천 표시·NEW·HOT·모바일 쪽 넘기기) /
               갤러리 — 대상 게시판 · 개수(1~24) / 게시판 카드 — 카드로 보일 게시판 · 카드마다 글 수 · 열 수 · 카드 머리 /
@@ -39,7 +39,7 @@
                     <!-- ── 내용 ── -->
                     <TabPanel value="content">
                         <div class="flex flex-col gap-4">
-                            <!-- 가젯 유형 — 글 목록·하이라이트·갤러리·포인트 게임·소모임·핫딜만, 처음 기본형(값은 `config.cardStyle`, 모든 테마 — 카드형 모양은 지금 휴대폰 화면만 그린다) -->
+                            <!-- 가젯 유형 — 글 목록·하이라이트·갤러리·포인트 게임·소모임·핫딜·AI·로봇 연구소 2종만, 처음 기본형(값은 `config.cardStyle`, 모든 테마 — 카드형 모양은 지금 휴대폰 화면만 그린다) -->
                             <div v-if="UtilGadgetConfig.hasCardStyle(gadget.type)" class="flex flex-col gap-1">
                                 <span :id="`${uid}-cstyle`" class="text-sm font-medium">{{ t('homeLayout.cardStyle') }}</span>
                                 <SelectButton
@@ -56,8 +56,8 @@
                                 <small :id="`${uid}-cstyle-hint`" class="text-xs leading-relaxed text-muted-color">{{ t('homeLayout.cardStyleHint') }}</small>
                             </div>
 
-                            <!-- 종류 안내 — 포인트 게임은 내용 칸이 가젯 유형뿐이라 안내 없이 그 칸만 -->
-                            <p v-if="gadget.type !== 'POINT_GAMES'" class="m-0 text-sm leading-relaxed text-muted-color">{{ t(`homeLayout.settingsLead_${gadget.type}`) }}</p>
+                            <!-- 종류 안내 — 포인트 게임·AI·로봇 연구소 2종은 내용 칸이 가젯 유형뿐이라 안내 없이 그 칸만 -->
+                            <p v-if="!UtilGadgetConfig.cardStyleOnly(gadget.type)" class="m-0 text-sm leading-relaxed text-muted-color">{{ t(`homeLayout.settingsLead_${gadget.type}`) }}</p>
 
                             <!-- 하이라이트 — 노출할 글은 하이라이트 관리 몫 -->
                             <p v-if="gadget.type === 'HIGHLIGHT'" class="m-0 text-xs leading-relaxed text-muted-color" data-testid="gadget-highlight-note">
@@ -1528,7 +1528,7 @@ const showInvalid = computed(() => Boolean(showError.value));
 /** 내용 구획 아래 안내 — 저장 전 실제 화면이 어디까지 따르는지(내용 칸이 없는 포인트 게임은 안내 없음) */
 const contentNoteKey = computed<string | null>(() => {
     const type = props.gadget?.type;
-    if (type === 'POINT_GAMES') return null;
+    if (type && UtilGadgetConfig.cardStyleOnly(type)) return null;
     if (type === 'GROUP_BUY') return 'homeLayout.settingsPreviewNote';
     if (type === 'QUICK_LINKS' || type === 'NOTICE_TEXT') return 'homeLayout.settingsPreviewNoteDirect';
     if (type === 'AD' || type === 'AD_TEXT_LINE') return 'homeLayout.settingsPreviewNoteAd';

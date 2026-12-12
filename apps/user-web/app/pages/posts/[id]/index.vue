@@ -142,6 +142,8 @@
                                 <span v-if="!post.group" class="-ml-1 text-xs text-[var(--prefix-sep)] max-md:hidden" aria-hidden="true">|</span>
                                 <PostPrefixTag :prefix="post.prefix" mode="TEXT" />
                             </span>
+                            <!-- AI 답 검증소 글 — 검증 상태(검증 중 · 맞음 · 틀림)를 말머리 다음에(시안 5번) — 목업이라 개발 서버에서만(운영은 `verify` 칸이 비어 그리지 않는다) -->
+                            <LabVerifyStatusChip v-if="isVerify && verify.data.value" :status="verify.data.value.status" />
                             <!-- 지금 하이라이트로 노출 중인 글 -->
                             <span v-if="post.highlighted" class="inline-flex items-center justify-center gap-1 rounded bg-amber-100 px-1.5 py-1 text-[0.6875rem] font-semibold leading-none text-amber-800 dark:bg-amber-900/50 dark:text-amber-200" data-testid="post-highlighted">
                                 <span class="chip-label">{{ t('post.highlighted') }}</span>
@@ -186,20 +188,8 @@
                             </p>
                             <PostStatusHistory v-model:open="historyOpen" :state="history.state" :items="history.items" :error-message="history.errorMessage" @retry="loadHistory" />
                         </div>
-                        <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-color">
-                            <!-- 회원 작성자 앞 작은 이니셜 동그라미 — 장착한 프로필 테두리가 여기 보인다(글 목록·피드·가젯 글 줄도 같은 크기 — `PostAuthorLabel avatar`, 가젯 촘촘 줄은 제외 · 댓글·쪽지는 줄이 좁아 닉네임 색만) -->
-                            <!-- 사업자 핫딜 글(2차)은 회원 닉네임 대신 상호 + 「사업자」(프로필·테두리 없음) -->
-                            <ProfileBorderAvatar v-if="post.author.kind === 'MEMBER' && !bizDeal" :initial="UtilPointShop.initial(post.author.name)" :src="authorAvatar" :still-src="authorAvatarStill" size="xs" :border-style="authorDecoration?.profileBorder ?? null" :ai="!!post.author.ai" />
-                            <!-- 익명 글은 회색 원 안 사람 아이콘 + 「익명」(프로필 링크·호버 없음 — `PostAuthorLabel` 이 가린다) -->
-                            <PostAuthorLabel :author="UtilHotdeal.authorOf(post.author, post.deal)" :avatar="post.author.kind === 'ANONYMOUS'" show-ip strong link menu class="text-sm" />
-                            <span aria-hidden="true">·</span>
-                            <time :datetime="post.createdAt" :title="time.full(post.createdAt)">{{ time.detail(post.createdAt) }}</time>
-                            <span v-if="post.updatedAt" :title="time.full(post.updatedAt)">{{ t('post.edited') }}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{{ t('post.views', { n: post.viewCount.toLocaleString() }) }}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{{ t('post.likes', { n: post.likeCount.toLocaleString() }) }}</span>
-                        </div>
+                        <!-- 작성자 줄(작성자 · 시각 · 조회 · 추천) — 가젯 「내용 보기」 창도 같은 부품 -->
+                        <PostHeadMeta :post="post" class="mt-2" />
                     </header>
 
                     <!-- 비멤버가 보는 비공개 소모임의 개별 공개 글(5단계) — 어느 소모임 멤버가 공개한 글인지 -->
@@ -346,6 +336,9 @@
                             @report="(c) => openReport('COMMENT', c.id)"
                             @retry="counsel.load"
                         />
+
+                        <!-- AI 답 검증소(`verify` 게시판 글) — AI 첫 답 · 「해 봤더니」 됐어요/안 됐어요 · 해결됐어요. 사람 답은 아래 댓글 — 목업이라 개발 서버에서만 -->
+                        <LabVerifyPanel v-if="isVerify" :verify="verify.data.value" @vote="verify.vote" @solve="onVerifySolve" @like="onVerifyLike" />
 
                         <!-- 찬반 토론 — 본문 바로 다음, 추천 줄 위 -->
                         <CommentSection
@@ -651,13 +644,13 @@ import UtilBoardStaffAction from '~/utils/util-board-staff-action';
 import UtilBusiness from '~/utils/util-business';
 import UtilHotdeal from '~/utils/util-hotdeal';
 import UtilHotdealMessages from '~/utils/util-hotdeal-messages';
+import UtilLab from '~/utils/util-lab';
 import UtilDebate from '~/utils/util-debate';
 import UtilPost from '~/utils/util-post';
 import UtilPostMessages from '~/utils/util-post-messages';
 import UtilPostOps from '~/utils/util-post-ops';
 import UtilPostTag from '~/utils/util-post-tag';
 import UtilPostSource from '~/utils/util-post-source';
-import UtilPointShop from '~/utils/util-point-shop';
 import UtilGroup from '~/utils/util-group';
 import UtilGroupMessages from '~/utils/util-group-messages';
 import UtilIdentityMessages from '~/utils/util-identity-messages';
@@ -866,6 +859,9 @@ async function load(): Promise<void> {
         // AI 연애상담소 글이면 AI 상담 칸을 받는다(그 밖은 비운다)
         if (loaded.prefix?.counsel) void counsel.load();
         else counsel.clear();
+        // AI 답 검증소 게시판 글이면 AI 첫 답 칸을 채운다(그 밖은 비운다) — 칸·상태 칩이 목업(가짜 AI 답)이라 개발 서버에서만. 서버 API 생기면 `import.meta.dev` 를 뗀다
+        if (import.meta.dev && !loaded.group && loaded.board.slug === UtilLab.VERIFY_SLUG) verify.load(loaded.createdAt);
+        else verify.clear();
         startOpinions();
         void loadSameDeals(loaded);
     } catch (e) {
@@ -1005,6 +1001,24 @@ async function onCounselLike(c: CommentView): Promise<void> {
         if (e instanceof ApiError && e.code === 'UNAUTHENTICATED') return prompt('like');
         toast.error(UtilBoardMessages.of(t, e));
     }
+}
+
+/* ── AI 답 검증소(`verify` 게시판 글, 사용자 2026-12-12) — 목업이라 개발 서버에서만 채운다(`load` 참고 — 운영 빌드는 칸·상태 칩 없음) ── */
+const verify = usePostVerify(id);
+/** 검증소 글인가 — 칸이 채워졌을 때(게시판 slug 가 `verify` 인 게시판 글) */
+const isVerify = computed(() => verify.data.value !== null);
+
+/** 「해결됐어요」 — 이 답으로 해결됐다고 고른다 */
+function onVerifySolve(): void {
+    verify.solve();
+    toast.success(t('lab.verifySolvedToast'));
+}
+
+/** AI 답 추천 — 댓글 추천과 같은 규칙(비회원은 로그인 안내, 추천 취소 없음) */
+function onVerifyLike(): void {
+    if (board.value?.viewer.guest) return prompt('like');
+    if (verify.data.value?.answer.liked) return toast.show(t('comment.alreadyLiked'));
+    verify.like();
 }
 
 /* ── 핫딜 ── */
