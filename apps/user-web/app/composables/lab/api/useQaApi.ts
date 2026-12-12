@@ -5,7 +5,7 @@ import type { PostQaView, QaPickRequest, QaVote, QaVoteRequest } from '~/composa
  *
  *  - `GET /api/posts/{id}/qa` → `PostQaView`(상태 · AI 첫 답 차례·답 · 됐어요/안 됐어요 · 채택). 글 보기와 같은 열기 판정, 질문 글이 아니면 404 `QA_NOT_FOUND`
  *  - `PUT /api/posts/{id}/qa/pick` `{ commentId }` · `DELETE …/qa/pick` → 바뀐 `PostQaView` — 로그인·CSRF. 403 `QA_PICK_FORBIDDEN` · 404 `COMMENT_NOT_FOUND` ·
- *      409 `QA_PICK_UNAVAILABLE`·`QA_PICK_OWN`·`QA_PICK_LOCKED`(24시간 지남·한 번 씀)·`QA_NOT_PICKED`(취소할 채택 없음)
+ *      409 `QA_PICK_UNAVAILABLE`·`QA_PICK_LOCKED`(24시간 지남·한 번 씀)·`QA_NOT_PICKED`(취소할 채택 없음)
  *  - `PUT /api/posts/{id}/qa/vote` `{ value }` · `DELETE …/qa/vote` → 바뀐 `PostQaView` — 로그인·CSRF. 409 `QA_VOTE_UNAVAILABLE`(보이는 AI 답 없음)
  * 사람 답은 일반 댓글 API(`useCommentApi`) 그대로다. 글 줄 상태·목록 거르기는 게시판 글 목록(`PostRow.qa`·`?qa=`).
  */

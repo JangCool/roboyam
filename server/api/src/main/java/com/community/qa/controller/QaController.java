@@ -41,7 +41,7 @@ public class QaController {
 
     /**
      * 채택(처음 고르기 · 24시간 안 한 번 바꾸기) — 400 {@code VALIDATION}(commentId) · 403 {@code QA_PICK_FORBIDDEN} · 404 {@code COMMENT_NOT_FOUND}·{@code QA_NOT_FOUND} ·
-     * 409 {@code QA_PICK_UNAVAILABLE}·{@code QA_PICK_OWN}·{@code QA_PICK_LOCKED}
+     * 409 {@code QA_PICK_UNAVAILABLE}·{@code QA_PICK_LOCKED}
      */
     @PutMapping("/api/posts/{id}/qa/pick")
     public ResponseEntity<ApiResponse<PostQaView>> pick(@PathVariable String id, @RequestBody(required = false) QaPickRequest body, Authentication authentication,

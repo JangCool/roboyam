@@ -509,10 +509,10 @@ function counselPickable(c: CommentView): boolean {
     if (!counsel?.canPick || counsel.pickedId || c.state !== 'VISIBLE' || c.mine) return false;
     return c.author.kind === 'MEMBER' && !c.author.ai;
 }
-/** 그 원댓글 작성자 줄의 채택 단추(「채택하기」·「이 답으로 바꾸기」) — 보이는 남의 사람 답만(다른 AI 회원 답은 서버가 막는다 `QA_PICK_UNAVAILABLE`) */
+/** 그 원댓글 작성자 줄의 채택 단추(「채택하기」·「이 답으로 바꾸기」) — 보이는 사람 답(자답 포함)(다른 AI 회원 답은 서버가 막는다 `QA_PICK_UNAVAILABLE`) */
 function answerAction(c: CommentView) {
     const pick = props.answerPick;
-    return pick ? UtilLab.pickAction(pick, c.id, c.state === 'VISIBLE' && !c.mine && !c.author.ai) : null;
+    return pick ? UtilLab.pickAction(pick, c.id, c.state === 'VISIBLE' && !c.author.ai) : null;
 }
 const isDebate = computed(() => props.variant === 'debate');
 

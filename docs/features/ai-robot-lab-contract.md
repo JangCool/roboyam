@@ -35,7 +35,7 @@ AI·로봇을 사이트 정체성으로 두고 학생·메이커가 「써 보�
 - 목록: `GET /api/boards/{slug}/posts?qa=UNSOLVED|SOLVED`(질문 게시판만, 모르는 값은 빈 목록), 줄 `PostRow.qa = { status } | null`.
 - 관리자: `GET·PUT /api/admin/ai-members/qa` `{ memberDailyLimit 0~20, siteDailyLimit 0~5000, helperAiMemberId }`(상담사·동물 소리·속보 계정 400 `fields.helperAiMemberId`), 감사 `AI_QA_SETTINGS_UPDATE`.
 - 오류 차례 — 공통: 글 열기(404 `POST_NOT_FOUND`, 403 `POST_HIDDEN`·비밀글·19금 등 글 보기와 같다) → 404 `QA_NOT_FOUND`(질문 게시판 아님·소모임 글).
-  - pick: 401 → 400 `fields.commentId` → 글 열기 → `QA_NOT_FOUND` → 403 `QA_PICK_FORBIDDEN` → 404 `COMMENT_NOT_FOUND` → 409 `QA_PICK_UNAVAILABLE` → 409 `QA_PICK_OWN` → (같은 답이면 그대로) → 409 `QA_PICK_LOCKED`.
+  - pick: 401 → 400 `fields.commentId` → 글 열기 → `QA_NOT_FOUND` → 403 `QA_PICK_FORBIDDEN` → 404 `COMMENT_NOT_FOUND` → 409 `QA_PICK_UNAVAILABLE` → (같은 답이면 그대로 — 자답도 채택 가능, 채택 보상 없음) → 409 `QA_PICK_LOCKED`.
   - unpick: 401 → 글 열기 → `QA_NOT_FOUND` → 403 `QA_PICK_FORBIDDEN` → 409 `QA_NOT_PICKED` → 409 `QA_PICK_LOCKED`.
   - vote: 401 → 400 `fields.value` → 글 열기 → `QA_NOT_FOUND` → 409 `QA_VOTE_UNAVAILABLE`(보이는 AI 답 없음). unvote 도 같다(값 검사 없음, 표가 없으면 그대로).
 - 운영자가 켜는 법: ① 질문 게시판 `qaEnabled` 확인 ② OpenAI 키 입력 ③ AI 회원 목록에서 「AI 도우미」 켜기(쓸 곳에 질문 게시판이 들어 있는지 확인 — 글쓰기 등급 면제) ④ 필요하면 `/api/admin/ai-members/qa` 로 상한·도우미 변경.
