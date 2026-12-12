@@ -45,3 +45,14 @@ export interface CommentCounselPick {
     /** 고르는 중인 댓글 ID(없으면 빈 글자) */
     busyId: string;
 }
+
+/**
+ * 질문·답변 글(`verify` 게시판, ai-robot-lab-contract)의 채택 — 글쓴이가 답 하나(AI 첫 답 포함, 글에 하나)를 채택한다.
+ * 일반 댓글 구획은 원댓글 작성자 줄 오른쪽 위에 「채택하기」(글쓴이 · 아직 채택 없음 · 보이는 남의 답)·「채택됨」, 채택한 답은 초록 테두리 상자(`answer-pick` 이벤트 → 페이지)
+ */
+export interface CommentAnswerPick {
+    /** 보는 사람이 글쓴이이고 아직 채택이 없다 */
+    canPick: boolean;
+    /** 채택한 답의 댓글 ID(AI 첫 답일 수도 있다) — 없으면 null */
+    pickedId: string | null;
+}

@@ -51,8 +51,8 @@ export type GadgetKind =
     /** 주식 띠(불장연구소 — 코스피200 추정 · 공포·탐욕 한 줄, 사용자 2026-12-10). 설정 없음, `data` 는 늘 null(값은 화면이 `/api/stock/*` 로 받는다). 머리는 처음부터 숨김 */
     | 'STOCK_STRIP'
     /**
-     * AI·로봇 연구소 가젯 2종(사용자 2026-12-12) — 「마감 다가오는 일정」(`LAB_SCHEDULE`) · 「AI 답 검증소」(`AI_VERIFY`). 설정은 가젯 유형(`cardStyle`)만, `data` 는 늘 null.
-     * 일정은 `/lab/schedule` 와 같은 정적 목록(`LabEvent` — `~/composables/lab/lab-events.ts`, 운영자가 고른 실제 일정), 검증소는 아래 `AiVerifyRow` 목업(`./mock/gadget-lab-mock.ts` — 개발 서버에서만). 데이터 API 는 뒤에 정한다
+     * AI·로봇 연구소 가젯 2종(사용자 2026-12-12) — 「마감 다가오는 일정」(`LAB_SCHEDULE`) · 「질문·답변」(`AI_VERIFY` — 옛 「AI 답 검증소」). 설정은 가젯 유형(`cardStyle`)만, `data` 는 늘 null.
+     * 일정은 `/lab/schedule` 와 같은 정적 목록(`LabEvent` — `~/composables/lab/lab-events.ts`, 운영자가 고른 실제 일정), 질문·답변은 아래 `AiVerifyRow` 목업(`./mock/gadget-lab-mock.ts` — 개발 서버에서만). 데이터 API 는 뒤에 정한다
      */
     | 'LAB_SCHEDULE'
     | 'AI_VERIFY';
@@ -227,6 +227,8 @@ export interface PostListConfig {
     thumbShape: 'WIDE' | 'SQUARE';
     /** 말머리 자리 — `TITLE` 제목 앞(처음) · `META` 제목 아래 줄 정보 맨 앞(두 줄 줄만 — 한 줄 줄은 제목 앞 그대로) */
     prefixPlace: 'TITLE' | 'META';
+    /** 말머리 모양 — `DEFAULT` 사이트 기본(`boardDisplay.listPrefixStyle`, 뉴스형 한 줄은 색 글자) · `OUTLINE` 테두리 칩(말머리 색 테두리 + 글자 — 줄 모양 모두, 처음 DEFAULT) */
+    prefixShape: 'DEFAULT' | 'OUTLINE';
     /** 모바일(한 열) 쪽 넘기기 쪽 수 1~3 — 1 이면 끔(처음 1) */
     mobilePages: number;
     /** 모바일 한 쪽 글 수 3~10(처음 5) — 쪽 넘기기를 켰을 때만 */
@@ -240,6 +242,8 @@ export interface PostListConfig {
      * 인기글 기간 탭(`periods`)과 함께면 태그 탭은 쓰지 않는다
      */
     tagTabs: string[];
+    /** 말머리만 보기 — 말머리 이름 0~10개(각 1~20자). 비면 거르지 않는다. 글은 서버가 걸러서 준다(화면은 쓰지 않음) */
+    prefixNames: string[];
 }
 
 export interface BoardCardsConfig {
@@ -391,11 +395,10 @@ export interface NoticeTextData {
     format: 'PLAIN' | 'BULLETS';
 }
 
-/** `AI_VERIFY` 한 줄(AI 답 검증소) — 목업 모양(서버 계약 아님). 오른쪽 정보는 틀림이면 고친 답 수(`fixedCount`), 그 밖은 해 본 사람 수(`triedCount`) */
+/** `AI_VERIFY` 한 줄(질문·답변) — 목업 모양(서버 계약 아님). 상태는 미해결·해결됨, 오른쪽은 답 수(`answerCount`) */
 export interface AiVerifyRow {
     id: string;
     status: AiVerifyStatus;
     title: string;
-    triedCount: number;
-    fixedCount: number;
+    answerCount: number;
 }

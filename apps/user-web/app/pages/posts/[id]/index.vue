@@ -142,8 +142,11 @@
                                 <span v-if="!post.group" class="-ml-1 text-xs text-[var(--prefix-sep)] max-md:hidden" aria-hidden="true">|</span>
                                 <PostPrefixTag :prefix="post.prefix" mode="TEXT" />
                             </span>
-                            <!-- AI 답 검증소 글 — 검증 상태(검증 중 · 맞음 · 틀림)를 말머리 다음에(시안 5번) — 목업이라 개발 서버에서만(운영은 `verify` 칸이 비어 그리지 않는다) -->
-                            <LabVerifyStatusChip v-if="isVerify && verify.data.value" :status="verify.data.value.status" />
+                            <!-- 질문·답변 글 — 「모터 · 미해결」처럼 말머리 다음에 상태 글자(미해결 빨강 · 해결됨 초록, 시안 `design/maker-area-mockup` ③) — 목업이라 개발 서버에서만(운영은 `verify` 칸이 비어 그리지 않는다) -->
+                            <span v-if="verify.status.value" class="inline-flex items-center gap-1.5 text-xs font-semibold" data-testid="post-verify-status">
+                                <span v-if="post.prefix && headPrefixStyle === 'TEXT'" class="-ml-1 font-normal text-muted-color" aria-hidden="true">·</span>
+                                <span :class="UtilLab.STATUS_TEXT[verify.status.value]" :data-verify="verify.status.value"><span class="sr-only">{{ t('lab.verifyStatusLabel') }}: </span>{{ t(`lab.verifyStatus.${verify.status.value}`) }}</span>
+                            </span>
                             <!-- 지금 하이라이트로 노출 중인 글 -->
                             <span v-if="post.highlighted" class="inline-flex items-center justify-center gap-1 rounded bg-amber-100 px-1.5 py-1 text-[0.6875rem] font-semibold leading-none text-amber-800 dark:bg-amber-900/50 dark:text-amber-200" data-testid="post-highlighted">
                                 <span class="chip-label">{{ t('post.highlighted') }}</span>
@@ -337,8 +340,8 @@
                             @retry="counsel.load"
                         />
 
-                        <!-- AI 답 검증소(`verify` 게시판 글) — AI 첫 답 · 「해 봤더니」 됐어요/안 됐어요 · 해결됐어요. 사람 답은 아래 댓글 — 목업이라 개발 서버에서만 -->
-                        <LabVerifyPanel v-if="isVerify" :verify="verify.data.value" @vote="verify.vote" @solve="onVerifySolve" @like="onVerifyLike" />
+                        <!-- 질문·답변(`verify` 게시판 글) — AI 첫 답 · 「해 봤더니」 됐어요/안 됐어요 · 채택하기. 사람 답은 아래 댓글(글쓴이에게 「채택하기」) — 목업이라 개발 서버에서만 -->
+                        <LabVerifyPanel v-if="isVerify" :verify="verify.data.value" @vote="verify.vote" @pick="onVerifyPickAi" @like="onVerifyLike" />
 
                         <!-- 찬반 토론 — 본문 바로 다음, 추천 줄 위 -->
                         <CommentSection
@@ -508,7 +511,9 @@
                         :comment-delete-enabled="commentDeleteEnabled"
                         :ai-post="postAi"
                         :counsel="counselPick"
+                        :answer-pick="verifyAnswerPick"
                         @pick="onCounselPick"
+                        @answer-pick="onVerifyPick"
                         @sort="comments.setSort"
                         @retry="comments.load"
                         @report="(c) => openReport('COMMENT', c.id)"
@@ -624,7 +629,7 @@ import type { PollView } from '~/composables/board/api/usePollApi.types';
 import type { DealModeration, DealSameRef, PostDeal } from '~/composables/hotdeal/api/useHotdealApi.types';
 import type { DealCardActions } from '~/components/hotdeal/HotdealDealCard.types';
 import type { ReportReason, ReportTargetType } from '~/composables/report/api/useReportApi.types';
-import type { CommentActions, CommentCounselPick, DebateActions } from '~/components/board/CommentSection.types';
+import type { CommentActions, CommentAnswerPick, CommentCounselPick, DebateActions } from '~/components/board/CommentSection.types';
 import UtilAnonymousMessages from '~/utils/util-anonymous-messages';
 import type { DebateSettingsValues } from '~/components/board/DebateSettingsFields.types';
 import type { PollCardActions } from '~/components/board/PostPollCard.types';
@@ -859,8 +864,8 @@ async function load(): Promise<void> {
         // AI 연애상담소 글이면 AI 상담 칸을 받는다(그 밖은 비운다)
         if (loaded.prefix?.counsel) void counsel.load();
         else counsel.clear();
-        // AI 답 검증소 게시판 글이면 AI 첫 답 칸을 채운다(그 밖은 비운다) — 칸·상태 칩이 목업(가짜 AI 답)이라 개발 서버에서만. 서버 API 생기면 `import.meta.dev` 를 뗀다
-        if (import.meta.dev && !loaded.group && loaded.board.slug === UtilLab.VERIFY_SLUG) verify.load(loaded.createdAt);
+        // 질문·답변 게시판 글이면 AI 첫 답 칸을 채운다(그 밖은 비운다 — 채택 단추는 글쓴이 `mine`) — 칸·상태가 목업(가짜 AI 답)이라 개발 서버에서만. 서버 API 생기면 `import.meta.dev` 를 뗀다
+        if (import.meta.dev && !loaded.group && loaded.board.slug === UtilLab.VERIFY_SLUG) verify.load(loaded.createdAt, loaded.mine);
         else verify.clear();
         startOpinions();
         void loadSameDeals(loaded);
@@ -1003,15 +1008,25 @@ async function onCounselLike(c: CommentView): Promise<void> {
     }
 }
 
-/* ── AI 답 검증소(`verify` 게시판 글, 사용자 2026-12-12) — 목업이라 개발 서버에서만 채운다(`load` 참고 — 운영 빌드는 칸·상태 칩 없음) ── */
+/* ── 질문·답변(`verify` 게시판 글, 사용자 2026-12-12) — 목업이라 개발 서버에서만 채운다(`load` 참고 — 운영 빌드는 칸·상태·채택 없음) ── */
 const verify = usePostVerify(id);
-/** 검증소 글인가 — 칸이 채워졌을 때(게시판 slug 가 `verify` 인 게시판 글) */
+/** 질문·답변 글인가 — 칸이 채워졌을 때(게시판 slug 가 `verify` 인 게시판 글) */
 const isVerify = computed(() => verify.data.value !== null);
+/** 일반 댓글 구획(= 사람 답)에 내려 줄 채택 상태 — 질문·답변 글이 아니면 null */
+const verifyAnswerPick = computed<CommentAnswerPick | null>(() => {
+    const v = verify.data.value;
+    return v ? { canPick: v.canPick, pickedId: v.pickedId } : null;
+});
 
-/** 「해결됐어요」 — 이 답으로 해결됐다고 고른다 */
-function onVerifySolve(): void {
-    verify.solve();
-    toast.success(t('lab.verifySolvedToast'));
+/** 「채택하기」 — 글쓴이가 이 답(사람 답 원댓글)을 채택한다. 글에 하나 — 상태는 해결됨 */
+function onVerifyPick(c: CommentView): void {
+    if (verify.pick(c.id)) toast.success(t('lab.verifyPickedToast'));
+}
+
+/** AI 첫 답 「채택하기」 */
+function onVerifyPickAi(): void {
+    const answer = verify.data.value?.answer;
+    if (answer) onVerifyPick(answer);
 }
 
 /** AI 답 추천 — 댓글 추천과 같은 규칙(비회원은 로그인 안내, 추천 취소 없음) */

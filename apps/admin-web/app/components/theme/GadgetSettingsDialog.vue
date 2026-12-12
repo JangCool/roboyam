@@ -290,6 +290,54 @@
                                 </div>
                             </section>
 
+                            <!-- 말머리만 보기(`prefixNames`) — 말머리 이름 10개까지(각 20자), 대상 게시판들에서 그 이름의 말머리 글만. 비우면 모든 말머리. 차례는 뜻이 없어 옮기기 없음 -->
+                            <section v-if="gadget.type === 'POST_LIST'" class="flex flex-col gap-2 border-t border-(--line) pt-4" :aria-labelledby="`${uid}-prefixes`" data-testid="gadget-prefix-names">
+                                <div class="flex items-baseline justify-between gap-2">
+                                    <h3 :id="`${uid}-prefixes`" class="m-0 text-sm font-semibold">{{ t('homeLayout.prefixNames') }}</h3>
+                                    <span class="text-xs text-muted-color tabular-nums">{{ prefixNames.length }} / {{ UtilGadgetConfig.PREFIX_NAMES.max }}</span>
+                                </div>
+                                <p class="m-0 text-xs leading-relaxed text-muted-color">{{ t('homeLayout.prefixNamesHint') }}</p>
+
+                                <!-- 고른 이름 -->
+                                <ul v-if="prefixNames.length" class="m-0 flex list-none flex-wrap gap-1.5 p-0" :aria-label="t('homeLayout.prefixNamesPicked')" data-testid="gadget-prefix-names-list">
+                                    <li v-for="(name, i) in prefixNames" :key="name" class="inline-flex items-center gap-0.5 rounded-full border border-(--line) py-0.5 pl-3 pr-0.5 text-sm">
+                                        <span class="max-w-48 truncate">{{ name }}</span>
+                                        <Button type="button" icon="pi pi-times" size="small" variant="text" severity="secondary" rounded :aria-label="t('homeLayout.prefixNamesRemove', { name })" data-testid="gadget-prefix-names-remove" @click="removePrefixName(i)" />
+                                    </li>
+                                </ul>
+                                <p v-else class="m-0 text-xs text-muted-color" data-testid="gadget-prefix-names-none">{{ t('homeLayout.prefixNamesNone') }}</p>
+
+                                <!-- 직접 입력 -->
+                                <div class="flex flex-col gap-1">
+                                    <label :for="`${uid}-prefix-input`" class="text-sm font-medium">{{ t('homeLayout.prefixNamesInput') }}</label>
+                                    <div class="flex items-center gap-2">
+                                        <InputText
+                                            :id="`${uid}-prefix-input`"
+                                            v-model="prefixText"
+                                            :placeholder="t('homeLayout.prefixNamesInputPlaceholder')"
+                                            :maxlength="UtilGadgetConfig.PREFIX_NAMES.len + 10"
+                                            :invalid="Boolean(prefixProblemText)"
+                                            :disabled="prefixNames.length >= UtilGadgetConfig.PREFIX_NAMES.max"
+                                            :aria-describedby="prefixProblemText ? `${uid}-prefix-problem` : undefined"
+                                            autocomplete="off"
+                                            class="w-full sm:w-64"
+                                            data-testid="gadget-prefix-names-input"
+                                            @keydown.enter.prevent="onPrefixEnter"
+                                        />
+                                        <Button
+                                            type="button"
+                                            :label="t('homeLayout.prefixNamesAdd')"
+                                            size="small"
+                                            severity="secondary"
+                                            variant="outlined"
+                                            :disabled="!prefixText.trim() || prefixNames.length >= UtilGadgetConfig.PREFIX_NAMES.max"
+                                            @click="addPrefixName"
+                                        />
+                                    </div>
+                                    <p v-if="prefixProblemText" :id="`${uid}-prefix-problem`" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ prefixProblemText }}</p>
+                                </div>
+                            </section>
+
                             <!-- 글 목록 보기 모양 -->
                             <section v-if="gadget.type === 'POST_LIST'" class="flex flex-col gap-4 border-t border-(--line) pt-4" :aria-labelledby="`${uid}-view`">
                                 <h3 :id="`${uid}-view`" class="m-0 text-sm font-semibold">{{ t('homeLayout.postViewTitle') }}</h3>
@@ -358,6 +406,22 @@
                                             data-testid="gadget-post-prefix-place"
                                         />
                                         <small :id="`${uid}-prefix-place-hint`" class="text-xs text-muted-color">{{ t('homeLayout.prefixPlaceHint') }}</small>
+                                    </div>
+                                    <!-- 말머리 모양 — 사이트 기본(뉴스형 한 줄은 색 글자) · 테두리 칩(말머리 색 테두리 + 글자, AI·로봇 연구소 뉴스 2026-12-12) -->
+                                    <div class="flex flex-col gap-1">
+                                        <span :id="`${uid}-prefix-shape`" class="text-sm font-medium">{{ t('homeLayout.prefixShape') }}</span>
+                                        <SelectButton
+                                            v-model="draft.prefixShape"
+                                            :options="optionsOf(UtilGadgetConfig.PREFIX_SHAPES, 'prefixShape')"
+                                            option-label="label"
+                                            option-value="value"
+                                            :allow-empty="false"
+                                            size="small"
+                                            :aria-labelledby="`${uid}-prefix-shape`"
+                                            :aria-describedby="`${uid}-prefix-shape-hint`"
+                                            data-testid="gadget-post-prefix-shape"
+                                        />
+                                        <small :id="`${uid}-prefix-shape-hint`" class="text-xs text-muted-color">{{ t('homeLayout.prefixShapeHint') }}</small>
                                     </div>
                                     <div class="flex items-center gap-2 self-end pb-1">
                                         <ToggleSwitch v-model="dividersModel" :input-id="`${uid}-div`" />
@@ -1338,6 +1402,47 @@ function removeTag(i: number): void {
 }
 function moveTag(i: number, step: -1 | 1): void {
     if (draft.value) draft.value.tagTabs = UtilTag.move(tagTabs.value, i, step);
+}
+
+/* ── 말머리만 보기(POST_LIST `prefixNames`) ── */
+
+const prefixNames = computed<string[]>(() => draft.value?.prefixNames ?? []);
+const prefixText = ref('');
+const prefixProblem = ref<'TOO_MANY' | 'TOO_LONG' | null>(null);
+const prefixProblemText = computed(() => {
+    if (prefixProblem.value === 'TOO_MANY') return t('homeLayout.prefixNamesFull', { max: UtilGadgetConfig.PREFIX_NAMES.max });
+    if (prefixProblem.value === 'TOO_LONG') return t('homeLayout.prefixNamesTooLong', { len: UtilGadgetConfig.PREFIX_NAMES.len });
+    return '';
+});
+watch(prefixText, () => {
+    prefixProblem.value = null;
+});
+// 창을 다시 열면 쓰다 만 글자를 비운다
+watch(
+    () => props.visible,
+    (open) => {
+        if (open) prefixText.value = '';
+    },
+);
+
+/** 말머리 이름 하나 넣기 — 넣으면 칸을 비운다(겹치면 조용히 무시) */
+function addPrefixName(): void {
+    if (!draft.value) return;
+    const r = UtilGadgetConfig.addPrefixName(prefixNames.value, prefixText.value);
+    if (r.problem) {
+        prefixProblem.value = r.problem;
+        return;
+    }
+    draft.value.prefixNames = r.list;
+    prefixText.value = '';
+}
+function onPrefixEnter(event: KeyboardEvent): void {
+    // 한글 조합 중 엔터는 조합을 끝내는 엔터 — 넣지 않는다
+    if (event.isComposing) return;
+    addPrefixName();
+}
+function removePrefixName(i: number): void {
+    if (draft.value) draft.value.prefixNames = prefixNames.value.filter((_, at) => at !== i);
 }
 
 /**

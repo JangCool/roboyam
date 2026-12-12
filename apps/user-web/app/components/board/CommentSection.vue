@@ -16,6 +16,7 @@
           매니저·스텝(`sanctionEnabled`)에게는 남의 회원 댓글 ⋯ 에 「작성자 제재」(`sanction` 이벤트 → 페이지 대화창).
         AI 연애상담소(ai-love-counsel-contract — `counsel` 을 받으면): 일반 구획 제목이 「회원 답변 n」, 원댓글마다 작성자 뒤 「가장 도움 된 조언」(고른 답) · 아래 「이 조언 고르기」(사연 쓴 사람이 아직 고르지 않았을 때 — 내 댓글·답글 제외, `pick` 이벤트 → 페이지 확인창),
           새 댓글 입력 위 경고는 상담 문구(`AiCommentWarning counsel` — 전문 상담 아님 · 해외 AI 제공사 · 이름·연락처 금지).
+        질문·답변(ai-robot-lab-contract — `answerPick` 을 받으면): 원댓글 작성자 줄 오른쪽 위 「채택하기」(글쓴이 · 아직 채택 없음 · 보이는 남의 답 — `answer-pick` 이벤트 → 페이지)·「채택됨」, 채택한 답은 초록 테두리 상자.
         스텝 처리(board-staff-action-contract): `commentDeleteEnabled`(`staffTools.abilities.commentDelete`)면 남의 보이는 댓글 ⋯ 에 「댓글 삭제」(`staff-delete` 이벤트 → 페이지 사유 시트).
     -->
     <section
@@ -122,7 +123,14 @@
                 <div
                     v-for="thread in data.threads"
                     :key="thread.id"
-                    :class="isDebate && thread.pinned ? 'mb-1.5 rounded-lg border border-surface! bg-surface-0 px-3 dark:bg-surface-900' : ''"
+                    :class="
+                        isDebate && thread.pinned
+                            ? 'mb-1.5 rounded-lg border border-surface! bg-surface-0 px-3 dark:bg-surface-900'
+                            : answerPick?.pickedId === thread.id
+                              ? 'my-1.5 rounded-lg border border-green-500! px-3 dark:border-green-600!'
+                              : ''
+                    "
+                    :data-answer-picked="answerPick?.pickedId === thread.id ? 'true' : undefined"
                 >
                     <CommentItem
                         :comment="thread"
@@ -153,6 +161,10 @@
                         </template>
                         <template v-if="counselPickable(thread)" #after>
                             <CounselPickButton :busy="counsel?.busyId === thread.id" :disabled="Boolean(counsel?.busyId)" @pick="$emit('pick', thread)" />
+                        </template>
+                        <!-- 질문·답변 — 작성자 줄 오른쪽 위 「채택됨」 · 「채택하기」(원댓글만) -->
+                        <template v-if="answerPick?.pickedId === thread.id || answerPickable(thread)" #header-end>
+                            <LabAnswerPick :picked="answerPick?.pickedId === thread.id" :can-pick="answerPickable(thread)" class="ml-auto" @pick="$emit('answer-pick', thread)" />
                         </template>
                         <template #editor>
                             <CommentForm
@@ -342,7 +354,7 @@ import type { CommentListResponse, CommentSort, CommentView } from '~/composable
 import type { Commenter, CommentKind, DebateStance, OpinionKind } from '~/composables/board/api/useDebateApi.types';
 import type { AuthorAi, ContentFormat, GuestCredentials } from '~/composables/board/api/usePostApi.types';
 import type { CommentLoadState } from '~/composables/board/usePostComments';
-import type { CommentActions, CommentCounselPick, DebateActions } from '~/components/board/CommentSection.types';
+import type { CommentActions, CommentAnswerPick, CommentCounselPick, DebateActions } from '~/components/board/CommentSection.types';
 import type { BoardWriteRestriction } from '~/composables/board/api/useBoardStaffApi.types';
 import UtilAnonymousMessages from '~/utils/util-anonymous-messages';
 import UtilBoardMessages from '~/utils/util-board-messages';
@@ -375,6 +387,8 @@ interface Props {
     aiPost?: AuthorAi | null;
     /** AI 연애상담소 글이면 고르기 상태(위험 사연·상담 글 아님은 null) — 「회원 답변」 제목·「이 조언 고르기」·상담 경고 */
     counsel?: CommentCounselPick | null;
+    /** 질문·답변 글이면 채택 상태(그 밖은 null) — 「채택하기」·「채택됨」·채택한 답 상자 */
+    answerPick?: CommentAnswerPick | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -386,6 +400,7 @@ const props = withDefaults(defineProps<Props>(), {
     commentDeleteEnabled: false,
     aiPost: null,
     counsel: null,
+    answerPick: null,
 });
 
 const emit = defineEmits<{
@@ -397,6 +412,7 @@ const emit = defineEmits<{
     sanction: [comment: CommentView];
     'staff-delete': [comment: CommentView];
     pick: [comment: CommentView];
+    'answer-pick': [comment: CommentView];
 }>();
 
 const SORTS: readonly CommentSort[] = ['OLDEST', 'LATEST'];
@@ -465,6 +481,11 @@ function counselPickable(c: CommentView): boolean {
     const counsel = props.counsel;
     if (!counsel?.canPick || counsel.pickedId || c.state !== 'VISIBLE' || c.mine) return false;
     return c.author.kind === 'MEMBER' && !c.author.ai;
+}
+/** 「채택하기」를 그 원댓글 작성자 줄에 보일까 — 질문·답변 글쓴이가 아직 채택하지 않았고, 보이는 남의 답일 때 */
+function answerPickable(c: CommentView): boolean {
+    const pick = props.answerPick;
+    return Boolean(pick?.canPick && !pick.pickedId && c.state === 'VISIBLE' && !c.mine);
 }
 const isDebate = computed(() => props.variant === 'debate');
 

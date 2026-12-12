@@ -1,25 +1,27 @@
 <template>
     <!--
-        AI 답 검증소 글 보기의 AI 첫 답 칸(사용자 2026-12-12, 시안 `design/lab-page-mockup/shots/6-verify-ai-answer.png`) — 본문 바로 다음(AI 연애상담소 칸 `CounselPanel` 자리와 같은 방식).
-          파란 테두리 상자 · 맨 위 「AI 첫 답 — 맞는지 해 보고 알려 주세요」 → AI 답 하나(댓글 부품 `CommentItem` 그대로 — 이름 옆 AI 배지 「AI · 모델」 + 「자동 답변」 · 시각)
-          → 「해 봤더니」 [✓ 됐어요 n](초록 테두리 알약) [✗ 안 됐어요 n](빨강) …… 오른쪽 작은 글 「「됐어요」 5명이면 「맞음」」 → 글쓴이에게 「해결됐어요」(`CounselPickButton` 과 같은 모양).
-          고른 답은 초록 「해결된 답」 표시(상담소 「가장 도움 된 조언」과 같은 모양). 사람 답은 아래 일반 댓글이 그린다.
-        됐어요·안 됐어요는 한 사람 하나(다시 누르면 취소, 다른 쪽을 누르면 옮긴다) — 누르기·추천·고르기는 이벤트로 페이지에 올린다(지금은 목업이라 화면 안에서만 바뀐다).
+        질문·답변 글 보기의 AI 첫 답 칸(사용자 2026-12-12, 시안 `design/maker-area-mockup` ③ · `design/lab-page-mockup/shots/6-verify-ai-answer.png`) — 본문 바로 다음(AI 연애상담소 칸 `CounselPanel` 자리와 같은 방식).
+          파란 테두리 상자(채택하면 초록 테두리 — 사람 답의 채택 상자와 같은 색) · 맨 위 「AI 첫 답 — 맞는지 해 보고 알려 주세요」 → AI 답 하나(댓글 부품 `CommentItem` 그대로 — 이름 옆 AI 배지 「AI · 모델」 + 「자동 답변」 · 시각,
+          작성자 줄 오른쪽 위 「채택하기」/「채택됨」 — `LabAnswerPick`) → 「해 봤더니」 [✓ 됐어요 n](초록 테두리 알약) [✗ 안 됐어요 n](빨강). 됐어요·안 됐어요 숫자는 질문 상태(미해결·해결됨)와 상관없다.
+        사람 답은 아래 일반 댓글이 그린다(채택은 글에 하나 — AI 답을 채택하면 사람 답의 「채택하기」도 사라진다).
+        됐어요·안 됐어요는 한 사람 하나(다시 누르면 취소, 다른 쪽을 누르면 옮긴다) — 누르기·추천·채택은 이벤트로 페이지에 올린다(지금은 목업이라 화면 안에서만 바뀐다).
     -->
-    <section v-if="verify" :aria-labelledby="headingId" class="my-2 rounded-xl border border-blue-300 bg-surface-0 px-3.5 pt-3 dark:border-blue-800 dark:bg-surface-900/60" data-testid="lab-verify-panel">
+    <section
+        v-if="verify"
+        :aria-labelledby="headingId"
+        class="my-2 rounded-xl border bg-surface-0 px-3.5 pt-3 dark:bg-surface-900/60"
+        :class="picked ? 'border-green-500 dark:border-green-600' : 'border-blue-300 dark:border-blue-800'"
+        data-testid="lab-verify-panel"
+    >
         <h2 :id="headingId" class="m-0 text-[0.8125rem] font-semibold text-blue-700 dark:text-blue-300">{{ t('lab.verifyPanelTitle') }}</h2>
 
         <CommentItem :comment="verify.answer" @like="$emit('like')">
             <template #badges>
                 <span aria-hidden="true">·</span>
                 <span data-testid="lab-verify-auto">{{ t('lab.verifyAuto') }}</span>
-                <span
-                    v-if="verify.solved"
-                    class="inline-flex shrink-0 items-baseline justify-center gap-1 whitespace-nowrap rounded bg-green-600 px-1.5 py-1 text-[0.6875rem] font-semibold leading-none text-white dark:bg-green-500 dark:text-green-950"
-                    data-testid="lab-verify-solved"
-                >
-                    <i class="pi pi-check text-[0.625rem]" aria-hidden="true" /><span class="chip-label">{{ t('lab.verifySolved') }}</span>
-                </span>
+            </template>
+            <template #header-end>
+                <LabAnswerPick :picked="picked" :can-pick="verify.canPick && !verify.pickedId" class="ml-auto" @pick="$emit('pick')" />
             </template>
             <template #after>
                 <!-- 해 봤더니 — 됐어요 · 안 됐어요 -->
@@ -39,11 +41,6 @@
                         <i :class="v.icon" class="text-[0.6875rem]" aria-hidden="true" />{{ t(v.label) }}
                         <span class="tabular-nums">{{ count(v.kind) }}</span>
                     </button>
-                    <span class="ml-auto text-[0.6875rem] text-muted-color" data-testid="lab-verify-rule">{{ t('lab.verifyRule', { n: UtilLab.VERIFY_CORRECT_MIN }) }}</span>
-                </div>
-                <!-- 해결됐어요 — 글쓴이가 가장 도움 된 답을 고른다(판정은 서버 `canSolve`) -->
-                <div v-if="verify.canSolve" class="mt-1.5">
-                    <Button type="button" icon="pi pi-check-circle" :label="t('lab.verifySolve')" size="small" severity="success" variant="outlined" rounded data-testid="lab-verify-solve" @click="$emit('solve')" />
                 </div>
             </template>
         </CommentItem>
@@ -52,7 +49,6 @@
 
 <script setup lang="ts">
 import type { AiVerifyVote, PostVerifyView } from '~/composables/lab/api/useLabApi.types';
-import UtilLab from '~/utils/util-lab';
 
 interface Props {
     verify: PostVerifyView | null;
@@ -62,7 +58,7 @@ const props = withDefaults(defineProps<Props>(), {});
 
 defineEmits<{
     vote: [kind: AiVerifyVote];
-    solve: [];
+    pick: [];
     like: [];
 }>();
 
@@ -86,6 +82,9 @@ const VOTES = [
 
 const { t } = useI18n();
 const headingId = useId();
+
+/** AI 첫 답이 채택됐다 */
+const picked = computed(() => Boolean(props.verify && props.verify.pickedId === props.verify.answer.id));
 
 function count(kind: AiVerifyVote): number {
     return kind === 'WORKED' ? (props.verify?.workedCount ?? 0) : (props.verify?.failedCount ?? 0);

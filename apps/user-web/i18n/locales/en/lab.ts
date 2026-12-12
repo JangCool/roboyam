@@ -1,5 +1,5 @@
 /**
- * AI & robot lab (gadget page) — the 「Upcoming deadlines」(`LAB_SCHEDULE`) and 「AI answer check」(`AI_VERIFY`) gadgets, the schedule page (`/lab/schedule`), and the answer-check board.
+ * AI & robot lab (gadget page) — the 「Upcoming deadlines」(`LAB_SCHEDULE`) and 「Q&A」(`AI_VERIFY`) gadgets, the schedule page (`/lab/schedule`), and the Q&A board.
  * Same keys, same order as `ko/lab.ts`.
  */
 export default {
@@ -37,18 +37,17 @@ export default {
     scheduleGadgetEmpty: 'No upcoming events.',
     scheduleNote: 'Our team adds these from official notices. Please check dates and eligibility in the official notice before applying.',
 
-    // ── AI answer check ─
+    // ── Q&A (first AI answer + accepted answer) ─
     verifyStatus: {
-        CHECKING: 'Pending',
-        CORRECT: 'Right',
-        WRONG: 'Wrong',
+        UNSOLVED: 'Open',
+        SOLVED: 'Solved',
     },
-    verifyTried: 'Tried {n}',
-    verifyFixed: 'Fixes {n}',
+    /** Answer count (gadget row) */
+    verifyAnswers: 'Answers {n}',
     verifyAsk: 'Ask',
-    /** AI answer check gadget — no rows */
-    verifyEmpty: 'No questions to check yet',
-    verifyStatusLabel: 'Check status',
+    /** Q&A gadget — no rows */
+    verifyEmpty: 'No questions yet',
+    verifyStatusLabel: 'Status',
     verifyFilterAll: 'All',
     verifyFilterEmpty: 'No posts with this status.',
     verifyPanelTitle: 'First AI answer — try it and tell us if it works',
@@ -57,8 +56,8 @@ export default {
     verifyWorked: 'Worked',
     verifyFailed: "Didn't work",
     verifyVoteAria: '{name}: {n}',
-    verifyRule: '{n} 「Worked」 votes mark it 「Right」',
-    verifySolve: 'Solved it',
-    verifySolved: 'Solved',
-    verifySolvedToast: 'Marked as the answer that solved it.',
+    /** Accept answer (asker only) */
+    verifyPick: 'Accept',
+    verifyPicked: 'Accepted',
+    verifyPickedToast: 'You accepted this answer.',
 };

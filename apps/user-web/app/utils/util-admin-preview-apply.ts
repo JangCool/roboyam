@@ -1,6 +1,7 @@
 import type { HomeLayout } from '#layers/home-layout/utils/util-home-layout';
 import type { GroupBuyListItem } from '~/composables/groupbuy/api/useGroupBuyApi.types';
 import type { BoardCardsData, GadgetStyle, GroupBuyData, Gadget, GadgetsResponse } from '~/composables/gadget/api/useGadgetApi.types';
+import UtilGadget from '~/utils/util-gadget';
 import UtilPostTag from '~/utils/util-post-tag';
 import {
     ADMIN_PREVIEW_APPLY,
@@ -25,7 +26,7 @@ const ROW_STYLES: readonly string[] = ['HEADLINE', 'RANK', 'ARTICLE', 'COMPACT',
 const THUMBNAILS: readonly string[] = ['AUTO', 'NONE', 'RIGHT', 'LEFT'];
 const META_KEYS: readonly string[] = ['BOARD', 'PREFIX', 'COMMENTS', 'TIME', 'AUTHOR', 'LIKES'];
 /** 글 목록 보기 모양 칸 — 받은 것만 가젯 `config` 에 덮는다 */
-const POST_VIEW_KEYS = ['rowStyle', 'columns', 'thumbnail', 'titleLines', 'lead', 'meta', 'dividers', 'newBadgeHours', 'hotBadgeLikes', 'likes', 'rowSpacing', 'thumbShape', 'prefixPlace', 'mobilePages', 'mobilePageSize'] as const;
+const POST_VIEW_KEYS = ['rowStyle', 'columns', 'thumbnail', 'titleLines', 'lead', 'meta', 'dividers', 'newBadgeHours', 'hotBadgeLikes', 'likes', 'rowSpacing', 'thumbShape', 'prefixPlace', 'prefixShape', 'mobilePages', 'mobilePageSize'] as const;
 /** 데이터를 받지 않고 설정으로 바로 그리는 종류 — 같은 종류가 응답에 없어도 새 가젯을 그린다 */
 const DIRECT_KINDS: readonly string[] = ['QUICK_LINKS', 'NOTICE_TEXT'];
 /** 서버 `data` 가 늘 null 이고 화면이 채우는 종류(AI·로봇 연구소 2종 — 일정은 정적 목록, 검증소는 개발 서버에서만 목업) — 같은 종류가 응답에 없어도 새 가젯을 그린다 */
@@ -146,6 +147,8 @@ export default class UtilAdminPreviewApply {
                     boardIds,
                     excludeBoardIds: Array.isArray(value.excludeBoardIds) ? value.excludeBoardIds.filter((s): s is string => typeof s === 'string').slice(0, 20) : undefined,
                     tagTabs: Array.isArray(value.tagTabs) ? UtilPostTag.list(value.tagTabs, UtilPostTag.TAB_MAX) : undefined,
+                    // 말머리만 보기 — 글은 서버가 거른다(저장 전 미리보기는 받은 글 그대로, 칸만 가젯 `config` 로 넘긴다)
+                    prefixNames: Array.isArray(value.prefixNames) ? UtilGadget.prefixNames(value.prefixNames) : undefined,
                     rowStyle: oneOf(value.rowStyle, ROW_STYLES),
                     columns: value.columns === 1 || value.columns === 2 ? value.columns : undefined,
                     thumbnail: oneOf(value.thumbnail, THUMBNAILS),
@@ -159,6 +162,7 @@ export default class UtilAdminPreviewApply {
                     rowSpacing: oneOf(value.rowSpacing, ['NORMAL', 'TIGHT']),
                     thumbShape: oneOf(value.thumbShape, ['WIDE', 'SQUARE']),
                     prefixPlace: oneOf(value.prefixPlace, ['TITLE', 'META']),
+                    prefixShape: oneOf(value.prefixShape, ['DEFAULT', 'OUTLINE']),
                     mobilePages: int(value.mobilePages, 1, 3),
                     mobilePageSize: int(value.mobilePageSize, 3, 10),
                 });
@@ -273,6 +277,8 @@ export default class UtilAdminPreviewApply {
             gadget.config = { ...gadget.config, ...view };
             // 태그 탭 — 저장 전 탭도 바로(받은 `tagged` 에 없는 태그는 빈 탭으로 보인다)
             if (config.tagTabs !== undefined) gadget.config = { ...gadget.config, tagTabs: config.tagTabs };
+            // 말머리만 보기 — 칸만 넘긴다(거른 글은 저장 뒤 서버가 준다)
+            if (config.prefixNames !== undefined) gadget.config = { ...gadget.config, prefixNames: config.prefixNames };
         } else if (gadget.type === 'BOARD_CARDS' && config.columns !== undefined) {
             gadget.config = { ...gadget.config, columns: config.columns };
         } else if (gadget.type === 'HIGHLIGHT') {

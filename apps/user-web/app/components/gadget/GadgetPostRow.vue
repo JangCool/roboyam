@@ -26,7 +26,7 @@
                 <NuxtLink v-if="hero" :to="`/posts/${row.id}`" class="gadget-hover-photo block pb-3 pt-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" data-testid="home-post-hero">
                     <GadgetThumb :src="row.thumbnailUrl" :variant="thumbVariant" ratio="16 / 9" class="w-full" />
                     <p class="gadget-hover-title mt-2 line-clamp-2 break-words text-base font-bold leading-snug">
-                        <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" inline :class="prefixClass" />
+                        <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" :mode="prefixMode" inline :class="prefixClass" />
                         <span>{{ row.title }}</span>
                     </p>
                     <p class="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-color">
@@ -54,7 +54,7 @@
                     <!-- 사진 아래 정보 줄(가로 전체) — 왼쪽 말머리(없으면 게시판 이름)·추천·댓글 수 …… 오른쪽 끝 날짜(켠 것만) -->
                     <!-- 추천 수는 줄 정보 옵션과 관계없이 늘 보인다(0 이어도) — 다른 가젯과 같은 엄지 아이콘 + 숫자(2026-11-15 사용자) -->
                     <div class="mt-2 flex items-center gap-2 text-xs text-muted-color" data-testid="home-post-lead-meta">
-                        <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" mode="TEXT" class="min-w-0 truncate font-semibold!" />
+                        <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" :mode="prefixMode ?? 'TEXT'" :class="prefixOutline ? 'shrink-0' : 'min-w-0 truncate font-semibold!'" />
                         <span v-else-if="cfg.meta.includes('BOARD')" class="min-w-0 truncate font-semibold" :class="boardClass" :style="boardStyle">{{ boardName }}</span>
                         <GadgetHighlightMeta tag="span" :post="row" order="author" :board="false" :comments="false" :author="false" :date="false" class="shrink-0" />
                         <span v-if="commentNumber" class="inline-flex shrink-0 items-baseline gap-1 font-semibold text-primary"><i class="pi pi-comment text-[0.6875rem]" aria-hidden="true" /><span class="sr-only">{{ t('home.commentCount', { n: row.commentCount }) }}</span><span aria-hidden="true">{{ row.commentCount }}</span></span>
@@ -67,7 +67,7 @@
                     <GadgetThumb :src="row.thumbnailUrl" :variant="thumbVariant" ratio="16 / 10" class="shrink-0" :class="rowStyle === 'LINE' ? 'w-28 rounded-lg' : 'w-20 rounded-md'" />
                     <div v-if="rowStyle === 'LINE'" class="min-w-0 flex-1">
                         <div class="flex items-center gap-2">
-                            <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" mode="TEXT" class="shrink-0 text-sm! font-bold!" />
+                            <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" :mode="prefixMode ?? 'TEXT'" :class="prefixOutline ? 'shrink-0' : 'shrink-0 text-sm! font-bold!'" />
                             <span v-else-if="cfg.meta.includes('BOARD')" class="shrink-0 text-xs font-semibold" :class="boardClass" :style="boardStyle">{{ boardName }}</span>
                             <span class="min-w-0 truncate text-base font-bold leading-snug tracking-tight">{{ row.title }}</span>
                             <span v-if="commentNumber" class="-ml-1 shrink-0 text-xs font-semibold text-primary"><span class="sr-only">{{ t('home.commentCount', { n: row.commentCount }) }}</span><span aria-hidden="true">{{ row.commentCount }}</span></span>
@@ -83,7 +83,7 @@
                         <!-- 제목만 말줄임 칸(안쪽 span)에서 자르고 댓글 수는 그 밖(`shrink-0`) — 긴 제목에서 댓글 수가 「…」 뒤로 같이 잘리던 문제. 감싸개가 제목 줄 높이를 물려받아 마지막 줄 기준선에 맞는다 -->
                         <p class="flex items-end font-semibold leading-snug" :class="look === 'card' ? 'text-[0.9375rem]' : 'text-sm'">
                             <span class="min-w-0 line-clamp-2 break-words">
-                                <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" inline :class="prefixClass" />
+                                <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" :mode="prefixMode" inline :class="prefixClass" />
                                 <PostPurchaseChip :row="row" inline />
                                 <span>{{ row.title }}</span>
                             </span>
@@ -108,7 +108,13 @@
                 <!-- 뉴스형 한 줄(`LINE`) — [추천 고정 칸(`likes: LEAD`)] [말머리 색 글자(칩 배경 없음) — 글자 3자 고정 폭, 넘치면 …(말머리가 없으면 게시판 이름)] 한 줄 제목 + 댓글 수 …… [추천] [날짜](오른쪽 끝 — 켠 것만) -->
                 <NuxtLink v-else-if="rowStyle === 'LINE'" :to="`/posts/${row.id}`" class="gadget-hover flex items-center gap-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" :class="listRows ? 'py-2' : 'py-1'" data-testid="home-post-line">
                     <GadgetHighlightMeta v-if="likesLead" tag="span" :post="row" order="author" :board="false" :comments="false" :author="false" :date="false" class="w-10 shrink-0" data-testid="home-post-likes-lead" />
-                    <PostPrefixTag v-if="prefixShown" :prefix="row.prefix!" mode="TEXT" class="inline-block w-[3em] shrink-0 truncate font-semibold!" :title="row.prefix!.name" />
+                    <PostPrefixTag
+                        v-if="prefixShown"
+                        :prefix="row.prefix!"
+                        :mode="prefixMode ?? 'TEXT'"
+                        :class="prefixOutline ? 'shrink-0' : 'inline-block w-[3em] shrink-0 truncate font-semibold!'"
+                        :title="row.prefix!.name"
+                    />
                     <span v-else-if="cfg.meta.includes('BOARD')" class="shrink-0 text-xs font-semibold" :class="boardClass" :style="boardStyle">{{ boardName }}</span>
                     <span v-if="isNew" class="inline-flex shrink-0 items-center justify-center rounded bg-primary px-1.5 py-1 text-[0.625rem] font-bold leading-none text-primary-contrast" data-testid="home-post-new">
                         <span class="chip-label" aria-hidden="true">{{ t('home.newMark') }}</span><span class="sr-only">{{ t('home.newLabel') }}</span>
@@ -140,7 +146,7 @@
                         <!-- 제목만 말줄임 칸(안쪽 span)에서 자르고 댓글 수는 그 밖(`shrink-0`) — 긴 제목에서 댓글 수가 「…」 뒤로 같이 잘리던 문제(운영 최신글 가젯, 2026-12-01) -->
                         <p class="flex items-end leading-snug" :class="[titleSize, rowStyle === 'COMPACT' ? ['min-w-0 flex-1', listRows && rank === 1 ? 'font-medium' : ''] : listLook && !thumbSquare ? 'font-medium' : '']">
                             <span class="min-w-0 break-words" :class="lines === 1 ? 'line-clamp-1' : 'line-clamp-2'">
-                                <PostPrefixTag v-if="prefixInTitle" :prefix="row.prefix!" inline :class="prefixClass" />
+                                <PostPrefixTag v-if="prefixInTitle" :prefix="row.prefix!" :mode="prefixMode" inline :class="prefixClass" />
                                 <span v-if="isNew" class="mr-1 inline-flex items-center justify-center rounded bg-primary px-1.5 py-1 align-[1px] text-[0.625rem] font-bold leading-none text-primary-contrast" data-testid="home-post-new">
                                     <span class="chip-label" aria-hidden="true">{{ t('home.newMark') }}</span><span class="sr-only">{{ t('home.newLabel') }}</span>
                                 </span>
@@ -155,7 +161,7 @@
                         </p>
                         <p v-if="metaParts.length || bubble || prefixInMeta" class="flex items-center gap-x-1 gap-y-0.5 text-xs text-muted-color" :class="rowStyle === 'COMPACT' ? 'shrink-0 flex-nowrap' : [listLook ? 'mt-1.5' : 'mt-1', 'flex-wrap']">
                             <!-- 말머리 아래 줄(`prefixPlace: META`) — 줄 정보 맨 앞, 뒤 조각과는 칩이면 간격만 · 글자 모양이면 가운뎃점(알뜰구매 회원장터 2026-12-04) -->
-                            <PostPrefixTag v-if="prefixInMeta" :prefix="row.prefix!" inline class="shrink-0" :class="prefixStyle === 'TEXT' ? '' : 'mr-0.5'" data-testid="home-post-prefix-meta" />
+                            <PostPrefixTag v-if="prefixInMeta" :prefix="row.prefix!" :mode="prefixMode" inline class="shrink-0" :class="prefixStyle === 'TEXT' ? '' : 'mr-0.5'" data-testid="home-post-prefix-meta" />
                             <span v-if="prefixInMeta && prefixStyle === 'TEXT' && inlineParts.length" aria-hidden="true">·</span>
                             <template v-for="(part, i) in inlineParts" :key="part">
                                 <span v-if="i > 0" aria-hidden="true">·</span>
@@ -213,8 +219,14 @@ const { display } = useBoardDisplay();
  * 말머리 모양 — 가젯 글 줄은 섞인 목록과 같이 사이트 기본(`boardDisplay.listPrefixStyle`)을 따른다(mobile-nav-prefix-style-contract 1절, 2026-11-11 사용자 결정).
  * 게시판 화면 옆에 놓인 가젯도 그 게시판 값이 아니라 사이트 기본이 되게 아래 말머리에 건다. 글자 모양은 칩이 아니라 기준선 맞춤 없이 오른쪽 여백만
  */
-const prefixStyle = computed(() => UtilBoard.prefixStyle(display.value.listPrefixStyle));
-providePrefixStyle(() => prefixStyle.value);
+const sitePrefixStyle = computed(() => UtilBoard.prefixStyle(display.value.listPrefixStyle));
+providePrefixStyle(() => sitePrefixStyle.value);
+/** 가젯 설정 「말머리 모양」 테두리 칩(`prefixShape: OUTLINE`, AI·로봇 연구소 뉴스 2026-12-12) — 줄 모양과 상관없이 모든 말머리 자리를 테두리 칩으로(뉴스형 한 줄의 색 글자 칸도) */
+const prefixOutline = computed(() => props.cfg.prefixShape === 'OUTLINE');
+/** 말머리에 직접 줄 모양 — 테두리 칩이면 `OUTLINE`, 아니면 null(위에서 건 사이트 기본) */
+const prefixMode = computed(() => (prefixOutline.value ? ('OUTLINE' as const) : null));
+/** 이 줄의 말머리 모양(글자인지 칩인지 — 여백·가운뎃점 판정) */
+const prefixStyle = computed(() => (prefixOutline.value ? 'OUTLINE' : sitePrefixStyle.value));
 const prefixClass = computed(() => (prefixStyle.value === 'TEXT' ? 'mr-1' : 'mr-1 align-[1px]'));
 const { localizedName } = useLocalizedName();
 const overrides = useBlockOverrides();

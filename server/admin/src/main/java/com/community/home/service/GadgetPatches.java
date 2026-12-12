@@ -4,6 +4,7 @@ import com.community.highlight.service.HighlightPlaces;
 import com.community.post.service.PostTags;
 import com.community.zconfiguration.message.MessageRef;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -256,6 +257,7 @@ final class GadgetPatches {
                 option(raw, out, "rowSpacing", GadgetConfigs.ROW_SPACINGS, at, opt, fields);
                 option(raw, out, "thumbShape", GadgetConfigs.THUMB_SHAPES, at, opt, fields); // 줄 사진 모양(처음 WIDE)
                 option(raw, out, "prefixPlace", GadgetConfigs.PREFIX_PLACES, at, opt, fields); // 말머리 자리(처음 TITLE)
+                option(raw, out, "prefixShape", GadgetConfigs.PREFIX_SHAPES, at, opt, fields); // 말머리 모양(처음 DEFAULT)
                 range(raw, out, "mobilePages", 1, GadgetConfigs.MOBILE_PAGES_MAX, base, fields);
                 range(raw, out, "mobilePageSize", GadgetConfigs.MOBILE_PAGE_SIZE_MIN, GadgetConfigs.MOBILE_PAGE_SIZE_MAX, base, fields);
                 if (present(raw, "excludeBoardIds")) {
@@ -263,6 +265,9 @@ final class GadgetPatches {
                 }
                 if (present(raw, "tagTabs")) {
                     tagTabs(raw.get("tagTabs"), base, out, fields);
+                }
+                if (present(raw, "prefixNames")) {
+                    prefixNames(raw.get("prefixNames"), base, out, fields);
                 }
                 if (present(raw, "meta")) {
                     JsonNode meta = raw.get("meta");
@@ -570,6 +575,41 @@ final class GadgetPatches {
         }
         ArrayNode arr = out.putArray("tagTabs");
         r.tags().forEach(arr::add);
+    }
+
+    /**
+     * 글 목록 가젯의 말머리로 거르기 {@code prefixNames} — 말머리 이름 목록 0~{@value GadgetConfigs#PREFIX_NAMES_MAX}개, 이름마다 앞뒤 공백을 떼고 1~{@value GadgetConfigs#PREFIX_NAME_MAX}자.
+     * 빈 칸은 버리고 같은 이름(대소문자 무시 — {@link GadgetConfigs#prefixKey})은 하나로(적은 차례). 배열이 아니거나 글자가 아닌 값·글자 수를 넘는 이름이 있거나 개수를 넘으면
+     * {@code fields.<base>prefixNames}. 있는 말머리인지는 보지 않는다(게시판마다 말머리가 달라 이름으로 맞춘다 — 맞는 말머리가 없으면 글이 없다). 빈 목록 = 거르지 않음.
+     */
+    static void prefixNames(JsonNode raw, String base, ObjectNode out, Map<String, MessageRef> fields) {
+        MessageRef bad = new MessageRef("homeLayout.gadget.config.prefixNames", String.valueOf(GadgetConfigs.PREFIX_NAMES_MAX), String.valueOf(GadgetConfigs.PREFIX_NAME_MAX));
+        if (!raw.isArray()) {
+            fields.put(base + "prefixNames", bad);
+            return;
+        }
+        Map<String, String> picked = new LinkedHashMap<>();
+        for (JsonNode v : raw) {
+            if (!v.isString()) {
+                fields.put(base + "prefixNames", bad);
+                return;
+            }
+            String name = v.asString().strip();
+            if (name.isEmpty()) {
+                continue;
+            }
+            if (name.length() > GadgetConfigs.PREFIX_NAME_MAX) {
+                fields.put(base + "prefixNames", bad);
+                return;
+            }
+            picked.putIfAbsent(GadgetConfigs.prefixKey(name), name);
+        }
+        if (picked.size() > GadgetConfigs.PREFIX_NAMES_MAX) {
+            fields.put(base + "prefixNames", bad);
+            return;
+        }
+        ArrayNode arr = out.putArray("prefixNames");
+        picked.values().forEach(arr::add);
     }
 
     /** 핫딜 가젯의 핫딜 게시판 slug 0~20개(비면 모든 핫딜 게시판) — 있는 핫딜 게시판(kind DEAL)만, 겹치면 하나로(고른 차례) */
