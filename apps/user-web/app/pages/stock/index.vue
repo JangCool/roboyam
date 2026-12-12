@@ -88,11 +88,11 @@
 
             <!-- 가운데 1줄 — 한 칸에 하나만(사용자 2026-12-07 「야선하고 코스피 지수가 왜 같이 있어, 하나만」): 코스피200(기본)을 고르면 야간 추정 카드(주인공 — 「지금 이슈」 띠를 대신한다),
                  다른 항목을 고르면 그 항목의 차트 카드(머리의 「야간 추정」 단추로 돌아온다). xl 은 상자를 풀어(`xl:contents`) 1줄 19.5rem 고정(사용자 2026-12-11 「코스피200 추정 2/3로」 — 29rem 에서),
-                 xl 아래는 추정 차트 높이 113px(170 의 2/3) -->
+                 xl 아래는 추정 차트 높이 113px(170 의 2/3). xl 은 카드 높이가 고정이라 차트가 남은 자리만큼 줄어든다(`--session-line-min: 0` — 시가·고가 줄과 겹치지 않게, 사용자 2026-12-12) -->
             <div class="flex min-w-0 flex-col gap-[var(--gadget-gap)] max-md:contents md:col-[2/3] md:row-[1/2] md:gap-4 lg:col-[2/4] xl:contents">
                 <StockNightCard
                     v-if="showNight"
-                    class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[19.5rem]"
+                    class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[19.5rem] xl:[--session-line-min:0px]"
                     fill
                     :height="113"
                     :night="night"
@@ -108,7 +108,7 @@
 
                 <StockChartCard
                     v-else-if="active"
-                    class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[19.5rem]"
+                    class="max-md:order-1 xl:col-[2/4] xl:row-[1/2] xl:h-[19.5rem] xl:[--session-line-min:0px]"
                     fill
                     :quote="active.quote"
                     :group="active.group"

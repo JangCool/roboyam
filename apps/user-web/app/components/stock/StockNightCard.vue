@@ -73,7 +73,7 @@
                         <p class="m-0 text-sm font-semibold">{{ t('stock.nightWaitingTitle', { from: time.clock(cur.from) }) }}</p>
                         <p class="m-0 text-xs text-muted-color">{{ t('stock.nightWaitingHint') }}</p>
                     </div>
-                    <SessionLineChart v-else :key="tab" :class="fill ? 'flex-1' : ''" :points="cur.points" :levels="levels" :labels="labels" :format="format" :height="height" :fill="fill" />
+                    <SessionLineChart v-else :key="tab" :class="fill ? 'min-h-0 flex-1' : ''" :points="cur.points" :levels="levels" :labels="labels" :format="format" :height="height" :fill="fill" />
                 </div>
 
                 <dl class="m-0 mt-2 grid grid-cols-3 gap-x-4 gap-y-1 text-xs sm:grid-cols-6" data-testid="stock-night-stats">
