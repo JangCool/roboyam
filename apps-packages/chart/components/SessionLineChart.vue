@@ -4,14 +4,14 @@
         - 선: 마지막 값이 기준값(`tone: 'base'` 기준선, 없으면 첫 값) 이상이면 오름 색, 아래면 내림 색. 선 아래는 같은 색을 아주 옅게 채운다.
         - 기준선(`levels`): 가로 점선 + 오른쪽 끝 짧은 이름. 값 축 범위는 흐름과 기준선을 모두 담는다(멀리 떨어진 선은 부르는 쪽이 빼서 넘긴다).
         - 툴팁: 시각 · 값. 확대·이동 없음(한 시간대만 보인다).
-        - 높이: `height`(px). `fill` 이면 부모가 준 높이를 채우고 `height` 는 최소 높이.
+        - 높이: `height`(px). `fill` 이면 부모가 준 높이를 채우고 `height` 는 최소 높이. 부모가 CSS 변수 `--session-line-min` 을 주면 그 값이 최소 높이다(높이가 고정된 카드에서 남은 자리만큼 줄어들게 — 주식 데스크톱 코스피200 추정, 사용자 2026-12-12).
         스크린 리더: 요약 `aria-label` + 숨긴 표. 색은 테마 CSS 변수를 읽어 넣고 `<html>` 속성·테마 `<style>` 이 바뀌면 다시 칠한다(`PriceCandleChart` 와 같은 방식). 서버를 부르지 않는다.
     -->
     <div class="session-line" :class="{ 'session-line--fill': fill }">
         <div
             ref="box"
             class="session-line__box"
-            :style="fill ? { flex: '1 1 auto', minHeight: `${height}px` } : { height: `${height}px` }"
+            :style="fill ? { flex: '1 1 auto', minHeight: `var(--session-line-min, ${height}px)` } : { height: `${height}px` }"
             role="img"
             :aria-label="labels.summary"
             data-testid="session-line-chart"
@@ -211,7 +211,8 @@ function option(): ChartOption {
                     data: props.levels.map((lv) => ({
                         yAxis: lv.value,
                         lineStyle: { color: toneOf(lv), type: lv.tone === 'base' ? [4, 3] : [2, 3], width: 1, opacity: lv.tone === 'base' ? 0.9 : 0.7 },
-                        label: { show: true, position: 'insideEndTop', formatter: lv.label, color: toneOf(lv), fontSize: 10, fontFamily: font },
+                        // 첫 글자 ▲·▼ 는 작게(사용자 2026-12-12 「차트 안의 화살표도 작게」) — 숫자는 그대로 10
+                        label: { show: true, position: 'insideEndTop', formatter: /^[▲▼]/.test(lv.label) ? `{a|${lv.label[0]}}${lv.label.slice(1)}` : lv.label, color: toneOf(lv), fontSize: 10, fontFamily: font, rich: { a: { fontSize: 6, color: toneOf(lv), fontFamily: font, padding: [0, 1, 1, 0] } } },
                     })),
                 },
             },
@@ -279,6 +280,7 @@ watch(
     min-width: 0;
 }
 .session-line--fill {
+    min-height: 0;
     display: flex;
     flex-direction: column;
 }

@@ -61,7 +61,10 @@
                     </div>
                 </div>
 
-                <div class="mt-2" :class="fill ? 'flex min-h-0 flex-1 flex-col' : ''">
+                <!-- md 이상: 왼쪽(차트 + 시가·고가 줄) | 오른쪽 변동 범위 세로 사다리(▲3…▲1 · 현재 · ▼1…▼3 — 사용자 2026-12-12 시안). 휴대폰은 아래 한 줄 그대로 -->
+                <div class="mt-2 md:flex md:gap-4" :class="fill ? 'flex min-h-0 flex-1 flex-col md:flex-row' : ''">
+                <div class="min-w-0 md:flex-1" :class="fill ? 'flex min-h-0 flex-1 flex-col' : ''">
+                <div :class="fill ? 'flex min-h-0 flex-1 flex-col' : ''">
                     <div
                         v-if="cur.state === 'WAITING'"
                         class="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-(--line) px-4 text-center"
@@ -73,7 +76,7 @@
                         <p class="m-0 text-sm font-semibold">{{ t('stock.nightWaitingTitle', { from: time.clock(cur.from) }) }}</p>
                         <p class="m-0 text-xs text-muted-color">{{ t('stock.nightWaitingHint') }}</p>
                     </div>
-                    <SessionLineChart v-else :key="tab" :class="fill ? 'flex-1' : ''" :points="cur.points" :levels="levels" :labels="labels" :format="format" :height="height" :fill="fill" />
+                    <SessionLineChart v-else :key="tab" :class="fill ? 'min-h-0 flex-1' : ''" :points="cur.points" :levels="levels" :labels="labels" :format="format" :height="height" :fill="fill" />
                 </div>
 
                 <dl class="m-0 mt-2 grid grid-cols-3 gap-x-4 gap-y-1 text-xs sm:grid-cols-6" data-testid="stock-night-stats">
@@ -82,8 +85,27 @@
                         <dd class="m-0 truncate font-bold tabular-nums" :class="s.tone">{{ s.value }}</dd>
                     </div>
                 </dl>
+                </div>
 
-                <div v-if="cur.ranges.length" class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline pt-2 text-xs" data-testid="stock-night-ranges">
+                <div
+                    v-if="cur.ranges.length"
+                    class="hidden w-[7.75rem] shrink-0 flex-col justify-between border-l border-hairline pl-3.5 text-[0.6875rem] leading-snug tabular-nums md:flex"
+                    data-testid="stock-night-ranges-ladder"
+                >
+                    <p class="m-0 whitespace-nowrap font-semibold text-muted-color">{{ t('stock.nightRangeShort') }} <span class="font-normal">{{ t('stock.nightRangeBasis') }}</span></p>
+                    <p v-for="r in rangesDesc" :key="`u${r.step}`" class="m-0 flex items-baseline justify-between price-up">
+                        <span><span class="mr-0.5 align-[1.5px] text-[0.375rem]" aria-hidden="true">▲</span>{{ r.step }}</span><b class="font-semibold">{{ UtilStock.value(r.up, 2) }}</b>
+                    </p>
+                    <p class="m-0 flex items-baseline justify-between border-y border-dashed border-surface-300 text-color dark:border-surface-600">
+                        <span>{{ t('stock.nightRangeNow') }}</span><b class="font-semibold">{{ UtilStock.value(cur.value, 2) }}</b>
+                    </p>
+                    <p v-for="r in cur.ranges" :key="`d${r.step}`" class="m-0 flex items-baseline justify-between price-down">
+                        <span><span class="mr-0.5 align-[1.5px] text-[0.375rem]" aria-hidden="true">▼</span>{{ r.step }}</span><b class="font-semibold">{{ UtilStock.value(r.down, 2) }}</b>
+                    </p>
+                </div>
+                </div>
+
+                <div v-if="cur.ranges.length" class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline pt-2 text-xs md:hidden" data-testid="stock-night-ranges">
                     <span class="font-semibold text-muted-color">{{ t('stock.nightRange') }}</span>
                     <span class="inline-flex flex-wrap gap-x-3 tabular-nums price-up">
                         <span v-for="r in cur.ranges" :key="`u${r.step}`">▲{{ r.step }} <b class="font-bold">{{ UtilStock.value(r.up, 2) }}</b></span>
@@ -168,6 +190,9 @@ const baseLabel = computed(() => t(isDay.value ? 'stock.dayCloseLine' : 'stock.n
 const noBase = computed(() => t(isDay.value ? 'stock.dayNoBase' : 'stock.nightNoBase'));
 
 /** 차트 기준선 — 기준(야간 = 주간 종가 · 주간 = 전일 종가, 점선) + 변동 범위 1단계 위아래(그보다 먼 단계는 아래 줄에만) */
+/** 변동 범위 사다리 위쪽 — 큰 단계부터(▲3 · ▲2 · ▲1) */
+const rangesDesc = computed(() => [...(cur.value?.ranges ?? [])].sort((a, b) => b.step - a.step));
+
 const levels = computed<SessionLineLevel[]>(() => {
     const n = cur.value;
     if (!n) return [];
