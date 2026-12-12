@@ -22,6 +22,9 @@ public interface AiMemberProfileRepository extends IrobitRepository<AiMemberProf
     /** AI 연애상담소 상담사(V274) — 만든 차례(화면의 상담사 차례) */
     List<AiMemberProfileEntity> findByCounselorTrueOrderByIdAsc();
 
+    /** 질문·답변 도우미(V329 — 사이트에 하나) */
+    Optional<AiMemberProfileEntity> findFirstByQaHelperTrue();
+
     /** 이 모델을 쓰는 계정 수(모델 목록에서 지우기 전 확인) */
     long countByProviderAndModel(AiProvider provider, String model);
 }

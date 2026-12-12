@@ -285,6 +285,8 @@ export interface PostRow {
     purchaseProofApproved?: boolean;
     /** AI 연애상담소 상태(「AI 상담소」 말머리 글만 — 칩 채택 · AI 답변 n · 답변 기다리는 중, ai-love-counsel-contract). 게시판 글 목록만 준다(섞인 목록·프로필·숨긴 글·그 밖·옛 응답은 null·없음) */
     counsel?: PostCounselRow | null;
+    /** 질문·답변 상태(`qaEnabled` 게시판 글만 — ai-robot-lab-contract 「질문·답변」, 서버 `PostQaRowView`). 게시판 글 목록만 준다(섞인 목록·프로필·숨긴 글·그 밖·옛 응답은 null·없음) */
+    qa?: PostQaRow | null;
     /**
      * 같은 게시판 매니저·스텝(운영자 회원 계정 포함)의 글 — **보는 사람이 그 게시판 운영진일 때만** true(그 밖·옛 응답은 false·없음, 누가 운영진인지 새지 않게).
      * 글 상세의 `staffProtected` 와 같은 판정이고, 목록 「선택」 모드가 「운영진 글」 딱지를 붙이고 고르지 못하게 한다(스텝 처리·제재가 `409 BOARD_STAFF_TARGET_PROTECTED` 로 막히는 글).
@@ -306,6 +308,14 @@ export interface PostCounselRow {
     aiAnswerCount: number;
 }
 
+/** 질문·답변 글의 상태(ai-robot-lab-contract) — 미해결 · 해결됨(글쓴이가 답 하나를 채택했다 — AI 첫 답이어도). 질문 칸의 나머지 모양은 `~/composables/lab/api/useQaApi.types.ts` */
+export type QaStatus = 'UNSOLVED' | 'SOLVED';
+
+/** 글 줄의 질문·답변 표시(`PostRow.qa` — 서버 `PostQaRowView`) */
+export interface PostQaRow {
+    status: QaStatus;
+}
+
 /** 목록 정렬 — 최신순 · 오래된순 */
 export type PostSort = 'LATEST' | 'OLDEST';
 
@@ -324,6 +334,8 @@ export interface PostListQuery {
     tag?: string;
     /** 구입 경로 거르기(`purchase=PROOF|NO_TRIAL` — trial-group-contract, 구입 경로 받는 게시판에서만) — 없거나 빈 글자면 전체(보내지 않는다) */
     purchase?: PurchaseFilter | '';
+    /** 질문·답변 해결 거르기(`qa=UNSOLVED|SOLVED` — `qaEnabled` 게시판에서만) — 없거나 빈 글자면 전체(보내지 않는다) */
+    qa?: QaStatus | '';
     /**
      * 이 글이 들어 있는 쪽을 서버가 정한다(`around={postId}` — post-detail-board-list-contract, 글 상세 아래 목록). 있으면 `page` 를 보내지 않는다(서버는 `page` 가 없을 때만 쓴다).
      * 응답 `page` 가 계산된 쪽. 주소(`UtilBoardQuery`)에는 쓰지 않는다

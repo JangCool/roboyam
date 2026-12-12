@@ -69,4 +69,21 @@ export default {
     verifyPick: '채택하기',
     verifyPicked: '채택됨',
     verifyPickedToast: '이 답을 채택했어요.',
+    /** 다른 답이 채택돼 있을 때(24시간 안 한 번) */
+    verifyChange: '이 답으로 바꾸기',
+    verifyUnpick: '채택 취소',
+    /** 채택 취소·바꾸기 마감 — {at} = 짧은 날짜·시각 */
+    verifyChangeUntil: '{at}까지',
+    verifyPickConfirmTitle: '이 답을 채택할까요?',
+    verifyPickConfirmMessage: '채택하면 24시간 안에 한 번만 취소하거나 바꿀 수 있어요.',
+    verifyChangeConfirmTitle: '이 답으로 바꿀까요?',
+    verifyChangeConfirmMessage: '바꾸면 더는 취소하거나 바꿀 수 없어요.',
+    verifyUnpickConfirmTitle: '채택을 취소할까요?',
+    verifyUnpickConfirmMessage: '취소한 뒤 다시 채택한 답은 바꿀 수 없어요.',
+    verifyChangedToast: '채택한 답을 바꿨어요.',
+    verifyUnpickedToast: '채택을 취소했어요.',
+    /** AI 첫 답 칸 — 만드는 중 */
+    verifyWaiting: 'AI 가 답을 쓰고 있어요(보통 10분 안)',
+    /** AI 첫 답을 하루 상한 때문에 달지 않았다 */
+    verifyLimitReached: '오늘 AI 답 한도가 찼어요.',
 };

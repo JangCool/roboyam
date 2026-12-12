@@ -84,6 +84,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>운영 게시판 설정(V166 — 비밀글 방식 {@code secretMode} OFF·OPTIONAL·ALWAYS, 처리 상태 {@code statusEnabled}): null 이면 그대로, 정책 묶음({@code board.settings}),
  *       감사 {@code BOARD_UPDATE} before/after, {@code diffCount} 에 세지 않는다. 일반·소모임 게시판만 켤 수 있다(핫딜·직접홍보 400 {@code board.ops.generalOnly}).
  *       바꿔도 이미 쓴 글의 비밀 여부·상태 값은 그대로다.</li>
+ *   <li>질문·답변 쓰기({@code qaEnabled}, V329 — ai-robot-lab-contract 「질문·답변」): null 이면 그대로, 정책 묶음({@code board.settings}), 감사 {@code BOARD_UPDATE} before/after,
+ *       {@code diffCount} 에 세지 않는다. 일반 게시판만 켤 수 있다(그 밖 400 {@code board.qa.generalOnly}). 끄면 질문 칸·AI 첫 답·채택이 멈추고 이미 쓴 답·채택 기록은 그대로 남는다.</li>
  *   <li>글 목록 칩 위치({@code chipPosition}, V169 — ABOVE·BEFORE·BELOW): 목록 모양이라 기본 정보 묶음({@code board.manage}). null 이면 그대로, 빈 글자면 사이트 기본 따름(null 저장),
  *       모르는 값 400 {@code chipPosition}. 감사 {@code BOARD_UPDATE} before/after(사이트 기본은 빈 글자로 남는다), {@code diffCount} 에 세지 않는다.</li>
  *   <li>글 목록 말머리 모양({@code prefixStyle}, V195 — TEXT·MUTED·COLOR): 칩 위치와 같은 규칙(null 그대로 · 빈 글자 = 사이트 기본 · 모르는 값 400 {@code prefixStyle}).</li>
@@ -315,6 +317,7 @@ public class BoardService {
                 | diff(before, after, "adsHidden", board.isAdsHidden(), in.adsHidden)
                 | diff(before, after, "secretMode", board.getSecretMode(), in.secretMode)
                 | diff(before, after, "statusEnabled", board.isStatusEnabled(), in.statusEnabled)
+                | diff(before, after, "qaEnabled", board.isQaEnabled(), in.qaEnabled)
                 | diff(before, after, "authorMode", board.getAuthorMode(), in.authorMode);
         boolean limitChanged = false;
         Map<String, Object> oldPolicy = board.policy().toMap();
@@ -415,6 +418,10 @@ public class BoardService {
         if (!BoardFields.opsAllowed(board.getKind()) && in.statusEnabled) {
             invalid.put("statusEnabled", new MessageRef("board.ops.generalOnly"));
         }
+        // 질문·답변 쓰기(V329) — 일반 게시판만(소모임·핫딜·직접홍보 거절 — ai-robot-lab-contract 「질문·답변」)
+        if (!BoardFields.KIND_GENERAL.equals(board.getKind()) && in.qaEnabled) {
+            invalid.put("qaEnabled", new MessageRef("board.qa.generalOnly"));
+        }
         // 작성자 표시(V184) — 값 목록, 익명은 일반 게시판만(핫딜·소모임·직접홍보 거절 — anonymous-board-contract 정책 1)
         if (!BoardFields.AUTHOR_MODES.contains(in.authorMode)) {
             invalid.put("authorMode", new MessageRef("board.field.choice"));
@@ -488,6 +495,7 @@ public class BoardService {
         board.changeGadgetExclusions(in.gadgetExclusions);
         board.changeAdsHidden(in.adsHidden);
         board.changeOps(in.secretMode, in.statusEnabled);
+        board.changeQaEnabled(in.qaEnabled);
         board.changeAuthorMode(in.authorMode);
         board.changeChipPosition(in.chipPosition);
         board.changePrefixStyle(in.prefixStyle);
@@ -660,6 +668,8 @@ public class BoardService {
         /** 비밀글 방식(V166) — 요청에 없으면 지금 값. 앞뒤 공백을 떼고 대문자로 맞춘 값(모르는 값은 검사에서 400) */
         String secretMode;
         boolean statusEnabled;
+        /** 질문·답변 쓰기(V329) — 요청에 없으면 지금 값 */
+        boolean qaEnabled;
         /** 글 목록 칩 위치(V169) — 요청에 없으면 지금 값, 빈 글자면 null(사이트 기본 따름). 앞뒤 공백을 떼고 대문자로 맞춘 값 */
         String chipPosition;
         /** 글 목록 말머리 모양(V195) — 요청에 없으면 지금 값, 빈 글자면 null(사이트 기본 따름). 앞뒤 공백을 떼고 대문자로 맞춘 값 */
@@ -694,6 +704,7 @@ public class BoardService {
         in.adsHidden = request.adsHidden() == null ? board.isAdsHidden() : request.adsHidden();
         in.secretMode = request.secretMode() == null ? board.getSecretMode() : request.secretMode().strip().toUpperCase(Locale.ROOT);
         in.statusEnabled = request.statusEnabled() == null ? board.isStatusEnabled() : request.statusEnabled();
+        in.qaEnabled = request.qaEnabled() == null ? board.isQaEnabled() : request.qaEnabled();
         in.authorMode = request.authorMode() == null ? board.getAuthorMode() : request.authorMode().strip().toUpperCase(Locale.ROOT);
         in.chipPosition = request.chipPosition() == null ? board.getChipPosition()
                 : request.chipPosition().isBlank() ? null : request.chipPosition().strip().toUpperCase(Locale.ROOT);

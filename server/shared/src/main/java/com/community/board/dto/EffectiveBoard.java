@@ -59,6 +59,7 @@ import java.util.Set;
  * @param suggestedTags      추천 태그(게시판 값 그대로 — V297), 없으면 빈 목록
  * @param writeGuideInBody   글쓰기 안내문을 본문 빈 자리 안내 글자로(V318), 끄면 글쓰기 화면 맨 위 상자
  * @param newsCopyLink       뉴스형 목록 카드에 「링크 복사」 단추 보이기(게시판 값 그대로 — V323, news-board-contract)
+ * @param qaEnabled          질문·답변 쓰기(게시판 값 그대로 — V329, ai-robot-lab-contract 「질문·답변」 — AI 첫 답 + 채택). 일반 게시판이 아니면 늘 false
  */
 public record EffectiveBoard(long id, String slug, String name, String nameEn, String description, String kind, String layout, boolean viewToggle,
                              String color, boolean allowAdult, boolean investmentNotice, boolean active, int sortOrder, String writeLock, String introText,
@@ -75,7 +76,7 @@ public record EffectiveBoard(long id, String slug, String name, String nameEn, S
                              boolean sourcesEnabled, boolean indexable, boolean searchable, boolean inHome, String purchaseSourceMode,
                              boolean trialReviewsEnabled, String listEmoji, boolean postJjalAllowed, boolean commentJjalAllowed,
                              List<WriteTemplate> writeTemplates, List<String> suggestedTags, boolean writeGuideInBody,
-                             boolean newsCopyLink) {
+                             boolean newsCopyLink, boolean qaEnabled) {
 
     public EffectiveBoard {
         writeTemplates = writeTemplates == null ? List.of() : List.copyOf(writeTemplates);

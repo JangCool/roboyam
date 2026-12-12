@@ -96,6 +96,11 @@ export interface BoardView {
     /** 처리 상태 쓰기(게시판마다의 값, 기본 꺼짐) — 켜면 목록 줄·글 보기에 처리 상태 딱지, 목록 위 상태 거르기, 운영진의 상태 바꾸기 */
     statusEnabled?: boolean;
     /**
+     * 질문·답변 쓰기(V329 — ai-robot-lab-contract 「질문·답변」, 일반 게시판만 · 기본 꺼짐) — 켜면 글쓰기 단추 「질문하기」, 목록 위 해결 거르기(`?qa=`)·줄 상태 칩(`PostRow.qa`),
+     * 글 보기의 AI 첫 답 칸·채택(`GET /api/posts/{id}/qa`). `GET /api/boards`·`/api/boards/{slug}` 둘 다 준다. 옛 응답은 `undefined` = false
+     */
+    qaEnabled?: boolean;
+    /**
      * 글 목록 줄의 말머리·상태 칩 위치(post-chip-position-contract) — 서버가 게시판 값 ?? 사이트 기본을 푼 **실제 값**.
      * 서버가 아직 안 주면(옛 응답) `undefined` — 제목 위(`ABOVE`)로 본다(`UtilBoard.chipPosition`)
      */

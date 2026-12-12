@@ -62,6 +62,7 @@ export function useBoardApi() {
                     status: query.status || undefined,
                     tag: query.tag || undefined,
                     purchase: query.purchase || undefined,
+                    qa: query.qa || undefined,
                     sort: query.sort,
                     q: query.q || undefined,
                     page: query.around ? undefined : query.page,

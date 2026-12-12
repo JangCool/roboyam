@@ -112,7 +112,8 @@ public class AiCounselAdminService {
         for (int i = 0; i < picked.size(); i++) {
             AiCounselAdminDtos.CounselorSave c = picked.get(i);
             Long id = c == null ? null : AiMemberAdminService.parseLong(c.aiMemberId());
-            if (id == null || !byId.containsKey(id) || wantedCounselors.containsKey(id)) {
+            // 질문·답변 도우미(V329)는 상담사를 겸할 수 없다(DB CHECK 도 막는다)
+            if (id == null || !byId.containsKey(id) || wantedCounselors.containsKey(id) || byId.get(id).isQaHelper()) {
                 fields.put("counselors[" + i + "].aiMemberId", new MessageRef("aiCounsel.counselor.invalid"));
                 continue;
             }

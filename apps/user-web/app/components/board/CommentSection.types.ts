@@ -47,12 +47,19 @@ export interface CommentCounselPick {
 }
 
 /**
- * 질문·답변 글(`verify` 게시판, ai-robot-lab-contract)의 채택 — 글쓴이가 답 하나(AI 첫 답 포함, 글에 하나)를 채택한다.
- * 일반 댓글 구획은 원댓글 작성자 줄 오른쪽 위에 「채택하기」(글쓴이 · 아직 채택 없음 · 보이는 남의 답)·「채택됨」, 채택한 답은 초록 테두리 상자(`answer-pick` 이벤트 → 페이지)
+ * 질문·답변 글(`qaEnabled` 게시판, ai-robot-lab-contract)의 채택 — 글쓴이가 답 하나(AI 첫 답 포함, 글에 하나)를 채택하고, 처음 채택 + 24시간 안에 한 번 취소하거나 바꿀 수 있다.
+ * 일반 댓글 구획은 원댓글 작성자 줄 오른쪽 위에 「채택하기」·「이 답으로 바꾸기」(`UtilLab.pickAction` — 보이는 남의 사람 답)·「채택됨」(+ 글쓴이에게 마감·「채택 취소」),
+ * 채택한 답은 초록 테두리 상자(`answer-pick`·`answer-unpick` 이벤트 → 페이지 확인창). 값은 서버 질문 칸(`PostQaView`) 그대로
  */
 export interface CommentAnswerPick {
-    /** 보는 사람이 글쓴이이고 아직 채택이 없다 */
+    /** 보는 사람이 글쓴이이고 지금 채택이 없다(처음이거나 취소한 뒤) */
     canPick: boolean;
+    /** 보는 사람이 글쓴이이고 지금 채택을 취소하거나 바꿀 수 있다(24시간 안 한 번) */
+    canChange: boolean;
     /** 채택한 답의 댓글 ID(AI 첫 답일 수도 있다) — 없으면 null */
     pickedId: string | null;
+    /** 바꾸기·취소 마감 — `canChange` 일 때만 */
+    changeUntil: string | null;
+    /** 채택을 보내는 중 */
+    busy: boolean;
 }

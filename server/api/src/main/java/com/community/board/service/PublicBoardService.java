@@ -158,7 +158,8 @@ public class PublicBoardService {
                 deal == null ? null : new DealRulesView(deal.priceMaxWon(), deal.discountWarnPercent(), deal.autoExpireDays(), deal.hotLikeThreshold()),
                 v.secretMode(), v.statusEnabled(), v.chipPosition(), v.authorMode(), v.prefixStyle(), b.authorThumbnailEnabled(), b.tagsEnabled(),
                 v.detailList(), v.detailFeedTabsPc(), v.detailFeedTabsMobile(), v.prefixRequired(), v.tagRequired(), v.adultOnly(), b.sourcesEnabled(), b.indexable(), pointTier, b.purchaseSourceMode(),
-                b.trialReviewsEnabled(), b.postJjalAllowed(), b.commentJjalAllowed(), b.writeTemplates(), b.suggestedTags(), b.writeGuideInBody(), b.newsCopyLink());
+                b.trialReviewsEnabled(), b.postJjalAllowed(), b.commentJjalAllowed(), b.writeTemplates(), b.suggestedTags(), b.writeGuideInBody(), b.newsCopyLink(),
+                b.qaEnabled());
     }
 
     /**
@@ -197,6 +198,6 @@ public class PublicBoardService {
                 BoardFields.STAFF.equals(b.writeMin()), b.writeMin(), b.commentMin(), b.writeLock(), b.imageUploadAllowed(), b.postEditor(), b.commentEditor(), b.layout(),
                 BoardFields.KIND_DEAL.equals(b.kind()), BoardFields.KIND_PROMO.equals(b.kind()), b.viewToggle(), b.allowAdult(), prefixes, b.color(),
                 b.debateEnabled(), b.pollEnabled(), b.kind(), b.secretMode(), b.statusEnabled(), b.chipPosition(), b.authorMode(), b.prefixStyle(),
-                b.detailList(), b.detailFeedTabsPc(), b.detailFeedTabsMobile(), b.prefixRequired(), b.tagRequired(), b.adultOnly());
+                b.detailList(), b.detailFeedTabsPc(), b.detailFeedTabsMobile(), b.prefixRequired(), b.tagRequired(), b.adultOnly(), b.qaEnabled());
     }
 }

@@ -74,10 +74,14 @@ LANGUAGE sql STABLE AS $fn$
       JOIN board_defaults d ON d.id = 1
       JOIN popular_settings s ON s.id = 1
       -- 점수의 댓글 수 — AI 연애상담소 사연(「AI 상담소」 말머리, V274)이면 상담사 AI 답(상담사 계정의 지우지 않은 원댓글)을 뺀다(ai-love-counsel-contract 「결정」).
+      -- 질문·답변 게시판(boards.qa_enabled, V329) 글이면 AI 도우미의 첫 답(그 질문에 정한 도우미의 지우지 않은 원댓글)을 뺀다(ai-robot-lab-contract 「질문·답변」).
       -- 그 밖의 글은 글의 댓글 수 그대로(하위 질의를 돌리지 않는다)
       CROSS JOIN LATERAL (
           SELECT CASE WHEN p.prefix_id IS NOT NULL AND EXISTS (SELECT 1 FROM board_prefixes bp WHERE bp.id = p.prefix_id AND bp.counsel)
                       THEN greatest(0, p.comment_count - (SELECT count(*) FROM comments c JOIN ai_member_profiles am ON am.user_id = c.author_id AND am.counselor
+                                                           WHERE c.post_id = p.id AND c.parent_id IS NULL AND c.deleted_at IS NULL))
+                      WHEN b.qa_enabled AND p.group_id IS NULL
+                      THEN greatest(0, p.comment_count - (SELECT count(*) FROM comments c JOIN qa_posts q ON q.post_id = p.id AND q.helper_user_id = c.author_id
                                                            WHERE c.post_id = p.id AND c.parent_id IS NULL AND c.deleted_at IS NULL))
                       ELSE p.comment_count END AS comments) cc
      WHERE p.id >= board_snowflake_floor(p_from) AND p.id < board_snowflake_floor(p_to)

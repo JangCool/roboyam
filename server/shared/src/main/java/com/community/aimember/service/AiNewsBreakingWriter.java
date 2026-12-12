@@ -198,7 +198,7 @@ public class AiNewsBreakingWriter {
             return null;
         }
         AiMemberProfileEntity a = accounts.findById(s.getBreakingMemberId()).orElse(null);
-        if (a == null || a.isCounselor() || a.getVoice().animal()) {
+        if (a == null || a.isDedicated() || a.getVoice().animal()) {
             return null;
         }
         boolean restricted = queries.restricted(List.of(a.getUserId())).getOrDefault(a.getUserId(), true);
