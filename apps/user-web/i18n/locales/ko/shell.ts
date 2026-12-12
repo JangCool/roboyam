@@ -41,7 +41,6 @@ export default {
     tabCommunity: '커뮤니티', // 메뉴의 「커뮤니티」 묶음을 못 찾을 때의 자리 — 보통은 그 묶음의 이름이 보인다
     tabAchu: '아추!', // 메뉴의 아추! 항목(/achu)을 못 찾을 때의 자리 — 보통은 그 항목의 이름이 보인다
     tabChat: '채팅', // 불장연구소 실시간 채팅(/stock?tab=chat)
-    tabChatOnline: '{n}명', // 채팅 탭 이름 아래 작은 참여자 수(앞에 초록 점)
     tabChatOnlineLabel: '지금 {n}명 참여 중',
     tabChatNewLabel: '새 메시지 {n}개',
 
