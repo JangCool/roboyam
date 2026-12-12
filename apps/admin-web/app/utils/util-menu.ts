@@ -111,7 +111,7 @@ export interface MenuEditItem extends MenuEditCommon, MenuEditLink {
  * 메뉴 항목 아이콘으로 고를 수 있는 Tabler 선 아이콘 — 서버 `MenuItemIcons`·user-web `MENU_ICONS` 와 같은 목록·차례.
  * 그림은 `@tabler/icons` 3.49.0 선 그대로(`MENU_ICON_PATHS` — 고르기 칸이 쓴다).
  */
-export const MENU_ICONS = ['cloud-rain', 'droplet', 'umbrella', 'flame', 'star', 'heart', 'heartbeat', 'bolt', 'sparkles', 'gift', 'crown', 'trophy', 'leaf', 'trending-up', 'presentation-analytics', 'speakerphone', 'movie', 'messages', 'mood-xd', 'home', 'device-tv', 'car', 'paw', 'layout-board-split', 'cpu', 'plug', 'device-gamepad-2', 'ball-football', 'hearts', 'briefcase', 'news', 'barbell', 'mask', 'brain', 'robot', 'help-circle', 'users-group', 'bulb', 'school', 'rosette-discount', 'building-store'] as const;
+export const MENU_ICONS = ['cloud-rain', 'droplet', 'umbrella', 'flame', 'star', 'heart', 'heartbeat', 'bolt', 'sparkles', 'gift', 'crown', 'trophy', 'leaf', 'trending-up', 'presentation-analytics', 'speakerphone', 'video', 'messages', 'mood-xd', 'home', 'device-tv', 'car', 'paw', 'layout-board-split', 'cpu', 'plug', 'device-gamepad-2', 'ball-football', 'hearts', 'briefcase', 'news', 'barbell', 'mask', 'brain', 'robot', 'help-circle', 'users-group', 'bulb', 'school', 'rosette-discount', 'building-store'] as const;
 export type MenuIconName = (typeof MENU_ICONS)[number];
 /** 아이콘별 선(`d`) — `@tabler/icons` 3.49.0 `tabler-nodes-outline.json` */
 export const MENU_ICON_PATHS: Readonly<Record<MenuIconName, readonly string[]>> = {
@@ -131,7 +131,7 @@ export const MENU_ICON_PATHS: Readonly<Record<MenuIconName, readonly string[]>> 
     'trending-up': ['M3 17l6 -6l4 4l8 -8', 'M14 7l7 0l0 7'],
     'presentation-analytics': ['M9 12v-4', 'M15 12v-2', 'M12 12v-1', 'M3 4h18', 'M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-10', 'M12 16v4', 'M9 20h6'],
     'speakerphone': ['M18 8a3 3 0 0 1 0 6', 'M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5', 'M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8'],
-    'movie': ['M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12', 'M8 4l0 16', 'M16 4l0 16', 'M4 8l4 0', 'M4 16l4 0', 'M4 12l16 0', 'M16 8l4 0', 'M16 16l4 0'],
+    'video': ['M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4', 'M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8'],
     'messages': ['M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10', 'M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2'],
     'mood-xd': ['M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0', 'M9 14h6a3 3 0 0 1 -6 0', 'M9 8l6 3', 'M9 11l6 -3'],
     'home': ['M5 12l-2 0l9 -9l9 9l-2 0', 'M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7', 'M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6'],
