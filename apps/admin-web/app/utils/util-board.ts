@@ -393,7 +393,7 @@ export default class UtilBoard {
     static readonly BLOCKED_WORDS_MAX = 500;
     static readonly BLOCKED_WORD_LENGTH_MAX = 30;
 
-    static readonly LAYOUTS: readonly BoardLayout[] = ['LIST', 'CARD', 'GALLERY', 'NEWS'];
+    static readonly LAYOUTS: readonly BoardLayout[] = ['LIST', 'CARD', 'GALLERY', 'NEWS', 'QA'];
     static readonly KINDS: readonly BoardKind[] = ['GENERAL', 'DEAL', 'PROMO', 'GROUP'];
     static readonly COLORS: readonly BoardColor[] = ['BLUE', 'TEAL', 'AMBER', 'PURPLE', 'GREEN', 'ORANGE', 'SLATE', 'RED', 'PINK', 'INDIGO', 'SKY', 'BROWN', 'EMERALD'];
     static readonly WRITE_LOCKS: readonly (BoardWriteLock | null)[] = [null, 'POST', 'POST_COMMENT'];
@@ -1182,7 +1182,7 @@ export default class UtilBoard {
 
     /** 목록 모양 아이콘 */
     static layoutIcon(layout: BoardLayout): string {
-        return layout === 'CARD' ? 'pi pi-clone' : layout === 'GALLERY' ? 'pi pi-images' : layout === 'NEWS' ? 'pi pi-megaphone' : 'pi pi-list';
+        return layout === 'CARD' ? 'pi pi-clone' : layout === 'GALLERY' ? 'pi pi-images' : layout === 'NEWS' ? 'pi pi-megaphone' : layout === 'QA' ? 'pi pi-question-circle' : 'pi pi-list';
     }
 
     /**

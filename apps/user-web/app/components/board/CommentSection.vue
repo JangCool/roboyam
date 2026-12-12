@@ -17,6 +17,8 @@
         AI 연애상담소(ai-love-counsel-contract — `counsel` 을 받으면): 일반 구획 제목이 「회원 답변 n」, 원댓글마다 작성자 뒤 「가장 도움 된 조언」(고른 답) · 아래 「이 조언 고르기」(사연 쓴 사람이 아직 고르지 않았을 때 — 내 댓글·답글 제외, `pick` 이벤트 → 페이지 확인창),
           새 댓글 입력 위 경고는 상담 문구(`AiCommentWarning counsel` — 전문 상담 아님 · 해외 AI 제공사 · 이름·연락처 금지).
         질문·답변(ai-robot-lab-contract — `answerPick` 을 받으면): 원댓글 작성자 줄 오른쪽 위 「채택하기」·「이 답으로 바꾸기」(글쓴이 · 보이는 남의 사람 답 — `answer-pick` 이벤트 → 페이지 확인창)·「채택됨」(+ 글쓴이에게 마감·「채택 취소」 — `answer-unpick`), 채택한 답은 초록 테두리 상자.
+          답 카드(`answerCards` — 질문·답변형 게시판 글, 시안 maker-area-mockup ③): 제목 「답변 n」(n = 사람 원댓글 + `answerExtra` — AI 첫 답), 머리 아래 `lead` 슬롯(AI 첫 답 칸 — 페이지가 넣는다),
+            원댓글 묶음마다 둥근 테두리 카드(채택한 답은 초록 테두리), 답글·추천·신고 등은 카드 안 그대로. 새 댓글 입력 위 「답변 쓰기」.
         스텝 처리(board-staff-action-contract): `commentDeleteEnabled`(`staffTools.abilities.commentDelete`)면 남의 보이는 댓글 ⋯ 에 「댓글 삭제」(`staff-delete` 이벤트 → 페이지 사유 시트).
     -->
     <section
@@ -90,12 +92,15 @@
         <!-- ── 일반 댓글 머리: 제목 · 정렬 — 위 여백은 다른 카드 머리(카드 첫 줄 `header` 의 14px)와 맞춘다 ── -->
         <div v-else class="flex items-center justify-between gap-2 border-b border-surface pt-3.5 pb-3">
             <h2 :id="headingId" class="text-base font-semibold">
-                {{ counsel ? t('counsel.memberTitle') : t('comment.title') }} <span class="text-primary tabular-nums">{{ generalCount }}</span>
+                {{ answerCards ? t('lab.answersTitle') : counsel ? t('counsel.memberTitle') : t('comment.title') }} <span class="text-primary tabular-nums">{{ answerCards ? generalCount + answerExtra : generalCount }}</span>
             </h2>
             <div class="flex gap-1 text-xs" role="group" :aria-label="t('comment.sortLabel')">
                 <button v-for="s in SORTS" :key="s" type="button" :class="sortClass(s)" :aria-pressed="sort === s" @click="$emit('sort', s)">{{ t(s === 'OLDEST' ? 'comment.sortOldest' : 'comment.sortLatest') }}</button>
             </div>
         </div>
+
+        <!-- 답 카드 — 사람 답 위에 AI 첫 답 칸(페이지가 넣는다) -->
+        <slot v-if="answerCards" name="lead" />
 
         <div v-if="state === 'loading'" class="py-4" role="status" :aria-label="t('comment.loading')">
             <div v-for="n in 3" :key="n" class="py-3">
@@ -116,15 +121,18 @@
 
             <template v-if="data.threads.length === 0">
                 <p v-if="isDebate" class="m-0 py-3 text-center text-sm text-muted-color">{{ kind === 'OPINION' ? t('comment.opinionEmpty') : t('comment.kindEmpty') }}</p>
+                <p v-else-if="answerCards" class="m-0 py-4 text-center text-sm text-muted-color" data-testid="qa-answers-empty">{{ t('lab.answersEmpty') }}</p>
                 <EmptyState v-else :title="t('comment.emptyTitle')" :description="board.viewer.canComment ? t('comment.emptyText') : ''" icon="pi pi-comments" />
             </template>
 
-            <div v-else class="divide-y divide-surface">
+            <div v-else :class="answerCards ? 'mt-2.5 flex flex-col gap-2.5' : 'divide-y divide-surface'">
                 <div
                     v-for="thread in data.threads"
                     :key="thread.id"
                     :class="
-                        isDebate && thread.pinned
+                        answerCards
+                            ? ['rounded-[10px] border px-3', answerPick?.pickedId === thread.id ? 'border-green-500 dark:border-green-600' : 'border-surface']
+                            : isDebate && thread.pinned
                             ? 'mb-1.5 rounded-lg border border-surface! bg-surface-0 px-3 dark:bg-surface-900'
                             : answerPick?.pickedId === thread.id
                               ? 'my-1.5 rounded-lg border border-green-500! px-3 dark:border-green-600!'
@@ -324,13 +332,15 @@
             <AiCommentWarning v-else-if="counsel" counsel />
             <!-- 익명 게시판 — 댓글도 「익명」으로 올라간다는 안내(anonymous-board-contract, 글쓰기 화면과 같은 문구) -->
             <AnonymousBoardNotice v-if="!restriction && board.viewer.canComment && anonymousBoard" compact />
+            <!-- 답 카드 — 입력 위 「답변 쓰기」 -->
+            <h3 v-if="answerCards && !restriction && board.viewer.canComment" class="m-0 mb-2 text-sm font-semibold" data-testid="qa-answer-write">{{ t('lab.answerWrite') }}</h3>
             <!-- 이 게시판에서 쓰기 제한 중(게시판 제재) — 다른 까닭보다 먼저, 끝 시각·사유와 함께 -->
             <BoardWriteRestrictionNotice v-if="restriction" :restriction="restriction" compact />
             <CommentForm
                 v-else-if="board.viewer.canComment"
                 :key="`new-${formSeq}`"
                 :board="board"
-                :placeholder="anonymousPlaceholder"
+                :placeholder="anonymousPlaceholder || (answerCards ? t('lab.answerPlaceholder') : '')"
                 :guest-mode="board.viewer.guest"
                 :guest-rules="board.viewer.guest"
                 :submitting="busy === 'new'"
@@ -399,6 +409,10 @@ interface Props {
     counsel?: CommentCounselPick | null;
     /** 질문·답변 글이면 채택 상태(그 밖은 null) — 「채택하기」·「채택됨」·채택한 답 상자 */
     answerPick?: CommentAnswerPick | null;
+    /** 질문·답변형 게시판 글 — 원댓글을 답 카드로(제목 「답변 n」 · 머리 아래 `lead` 슬롯 · 「답변 쓰기」). 일반 구획만 */
+    answerCards?: boolean;
+    /** 「답변 n」 에 더할 수 — AI 첫 답(사람 답 목록 밖)이 있으면 1 */
+    answerExtra?: number;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -411,6 +425,8 @@ const props = withDefaults(defineProps<Props>(), {
     aiPost: null,
     counsel: null,
     answerPick: null,
+    answerCards: false,
+    answerExtra: 0,
 });
 
 const emit = defineEmits<{

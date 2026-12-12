@@ -704,7 +704,7 @@ public class BoardService {
         in.adsHidden = request.adsHidden() == null ? board.isAdsHidden() : request.adsHidden();
         in.secretMode = request.secretMode() == null ? board.getSecretMode() : request.secretMode().strip().toUpperCase(Locale.ROOT);
         in.statusEnabled = request.statusEnabled() == null ? board.isStatusEnabled() : request.statusEnabled();
-        in.qaEnabled = request.qaEnabled() == null ? board.isQaEnabled() : request.qaEnabled();
+        in.qaEnabled = BoardFields.LAYOUT_QA.equals(in.layout); // 질문·답변 쓰기는 질문·답변형(QA) 모양을 따른다(V330 — 요청 qaEnabled 는 쓰지 않음)
         in.authorMode = request.authorMode() == null ? board.getAuthorMode() : request.authorMode().strip().toUpperCase(Locale.ROOT);
         in.chipPosition = request.chipPosition() == null ? board.getChipPosition()
                 : request.chipPosition().isBlank() ? null : request.chipPosition().strip().toUpperCase(Locale.ROOT);
@@ -1208,8 +1208,8 @@ public class BoardService {
         return specs;
     }
 
-    /** 보기 전환 없이 늘 그 모양인 목록 — 카드형 · 뉴스형(news-board-contract) */
+    /** 보기 전환 없이 늘 그 모양인 목록 — 카드형 · 뉴스형(news-board-contract) · 질문·답변형(V330) */
     static boolean fixedLayout(String layout) {
-        return "CARD".equals(layout) || BoardFields.LAYOUT_NEWS.equals(layout);
+        return "CARD".equals(layout) || BoardFields.LAYOUT_NEWS.equals(layout) || BoardFields.LAYOUT_QA.equals(layout);
     }
 }

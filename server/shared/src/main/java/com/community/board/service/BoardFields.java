@@ -84,7 +84,9 @@ public final class BoardFields {
     public static final String VIDEO_SLUG = "video";
     /** 뉴스형 목록 — [말머리·시각] → 제목 → 한 줄 요약 → [원문 보기 · 링크 복사 · 댓글] 카드(news-board-contract, shared V316) */
     public static final String LAYOUT_NEWS = "NEWS";
-    public static final List<String> LAYOUTS = List.of("LIST", "CARD", "GALLERY", LAYOUT_NEWS);
+    /** 질문·답변형(V330, ai-robot-lab-contract) — 이 모양이면 질문·답변 쓰기(qa_enabled)가 켜진다 */
+    public static final String LAYOUT_QA = "QA";
+    public static final List<String> LAYOUTS = List.of("LIST", "CARD", "GALLERY", LAYOUT_NEWS, LAYOUT_QA);
     public static final List<String> COLORS = List.of("BLUE", "TEAL", "AMBER", "PURPLE", "GREEN", "ORANGE", "SLATE", "RED", "PINK", "INDIGO", "SKY", "BROWN", "EMERALD"); // EMERALD — shared V186(사용자 2026-11-11)
     public static final List<String> WRITE_LOCKS = List.of("POST", "POST_COMMENT");
     /** 공통 말머리 4개(표시 순서) */
