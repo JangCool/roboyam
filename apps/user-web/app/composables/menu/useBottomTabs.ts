@@ -45,10 +45,6 @@ function findItem(list: readonly MenuNode[], path: string): MenuNode | null {
     return null;
 }
 
-/** 메뉴 트리에 이 주소로 가는 항목이 있는가 — 어느 단계든, 바로가기 포함 */
-function hasItem(list: readonly MenuNode[], path: string): boolean {
-    return list.some((node) => (node.kind === 'GROUP' ? hasItem(node.children, path) : Boolean(node.path) && trim(node.path as string) === path));
-}
 
 /** 메뉴 트리에서 조건에 맞는 그룹 — 어느 단계든 처음 맞는 것 */
 function findGroup(list: readonly MenuNode[], hit: (group: MenuGroupNode) => boolean): MenuGroupNode | null {
@@ -91,11 +87,6 @@ export function useBottomTabs() {
     );
     /** 아추! 메뉴 항목 — 탭 이름(운영자가 바꾼 이름·영문명)을 여기서 읽는다. 없으면 기본 이름 */
     const achu = computed(() => findItem(nodes.value, ACHU_PATH));
-    /**
-     * 채팅 탭을 둘까 — 메뉴에 불장연구소(`/stock`) 항목이 있을 때만(stock-page-contract 「모바일 하단 채팅 탭 요약」 — 탭을 숨길지는 화면이 메뉴로 정한다).
-     * 메뉴를 아직 못 받았으면(빈 트리) 둔다 — 받은 뒤 탭이 늦게 끼어들어 다른 탭이 밀리지 않게
-     */
-    const chatOn = computed(() => nodes.value.length === 0 || hasItem(nodes.value, UtilStock.PATH));
     /** 채팅 탭이 밝은가 — 불장연구소의 채팅 전체 화면(`?tab=chat`)일 때 */
     const chatActive = computed(() => trim(route.path) === UtilStock.PATH && UtilStock.parseTab(route.query) === 'CHAT');
 
@@ -126,7 +117,8 @@ export function useBottomTabs() {
         },
         // 소모임 자리를 채팅으로 바꿨다(사용자 시안 2026-12-12 「시안대로 모두 개발해」) — 소모임은 이제 하단에 없어 `covers` 에서 빠지고 모바일 상단 메뉴 줄에 다시 나온다.
         // 참여자 수 · 새 메시지 배지는 하단 탭이 `useStockChatSummary` 로 그린다
-        ...(chatOn.value ? [{ key: 'chat', to: CHAT_TO, label: t('shell.tabChat'), icon: 'pi pi-comment', active: chatActive.value }] : []),
+        // 채팅 — 메뉴 구성과 상관없이 늘 둔다(사용자 2026-12-12 「기본으로 보이게 해」 — 예전엔 메뉴에 /stock 항목이 있을 때만이라, 그룹인 운영 불장연구소에서 탭이 사라졌다)
+        { key: 'chat', to: CHAT_TO, label: t('shell.tabChat'), icon: 'pi pi-comment', active: chatActive.value },
         // 메뉴 — 햄버거 서랍 대신 게시판 페이지 모양의 전체 화면(`/menu`)
         { key: 'menu', to: '/menu', label: t('shell.menu'), icon: 'pi pi-bars', active: under('/menu') },
     ]);

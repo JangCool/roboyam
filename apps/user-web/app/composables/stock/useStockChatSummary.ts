@@ -102,7 +102,7 @@ export function useStockChatSummary() {
 
     /**
      * 주기 조회를 시작한다 — 하단 탭이 뜰 때 한 번 부른다(이미 시작돼 있으면 아무 일도 하지 않는다). 부른 쪽이 사라지면 스스로 멈춘다.
-     * @param {() => boolean} enabled - 채팅 탭이 있는가(메뉴에 불장연구소가 없으면 탭이 없어 부르지 않는다).
+     * @param {() => boolean} enabled - 채팅 탭이 있는가(지금은 늘 있음 — 사용자 2026-12-12 「기본으로 보이게」).
      */
     function start(enabled: () => boolean): void {
         if (started || typeof document === 'undefined') return;
