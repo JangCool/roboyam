@@ -3,6 +3,7 @@ package com.community.stock.repository.master;
 import com.community.stock.entity.QStockChatImageEntity;
 import com.community.stock.entity.QStockChatMessageEntity;
 import com.community.stock.entity.QStockChatPresenceEntity;
+import com.community.stock.entity.StockChatMessageEntity;
 import com.community.user.entity.QProfileEntity;
 import com.community.zconfiguration.jpa.IrobitRepositoryQDSL;
 import com.querydsl.core.Tuple;
@@ -62,9 +63,14 @@ public class StockChatStore extends IrobitRepositoryQDSL {
      * @param profileImage 회원이 고른 아바타 값({@code profiles.profile_image} — 닉네임과 같은 조인으로 읽는다, 그림 주소는 {@code AvatarLooks} 가 푼다) — 비회원 · 프로필 없음이면 null
      * @param imageKey 붙은 이미지의 저장소 키(없으면 null)
      * @param quote    인용(shared V317 — 글 · 공시) — 없으면 null
+     * @param hiddenBy 가린 쪽의 공개 구분(V337 — {@code AUTHOR} 본인 삭제 · {@code STAFF} 운영자가 가림/운영진 삭제, {@link StockChatMessageEntity#publicHiddenBy}) — 가리지 않았으면 null
      */
     public record MessageRow(long id, Long authorId, String guestId, String guestCode, String guestIp, String nickname, Integer level, String gradeKey, String profileImage, String stockKey, String html, String text,
-                             String imageKey, Integer imageWidth, Integer imageHeight, boolean hidden, Instant createdAt, Quote quote) {
+                             String imageKey, Integer imageWidth, Integer imageHeight, boolean hidden, Instant createdAt, Quote quote, String hiddenBy) {
+    }
+
+    /** 가려진 메시지 ID 와 공개 구분({@code AUTHOR} · {@code STAFF}) */
+    public record HiddenRow(long id, String hiddenBy) {
     }
 
     /** 인용 — {@code kind} POST · DISCLOSURE, 보낼 때 적어 둔 제목 · 출처(게시판 이름 · 회사 이름) · 주소 */
@@ -113,6 +119,18 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     /** {@code from} 뒤에 가려진 메시지 ID — 가린 차례 */
     public List<Long> hiddenSince(Instant from, int limit) {
         return query.select(M.id).from(M).where(M.hidden.isTrue(), M.hiddenAt.goe(from)).orderBy(M.hiddenAt.asc(), M.id.asc()).limit(limit).fetch();
+    }
+
+    /** {@link #hiddenSince} 와 같은 줄 — 공개 구분(본인 삭제 · 운영자)까지 */
+    public List<HiddenRow> hiddenRowsSince(Instant from, int limit) {
+        return query.select(M.id, M.hiddenKind).from(M).where(M.hidden.isTrue(), M.hiddenAt.goe(from)).orderBy(M.hiddenAt.asc(), M.id.asc()).limit(limit).fetch().stream()
+                .map(t -> new HiddenRow(t.get(M.id), StockChatMessageEntity.publicHiddenBy(true, t.get(M.hiddenKind)))).toList();
+    }
+
+    /** 가린 줄의 공개 구분(SSE {@code hidden} 이벤트) — 없거나 가리지 않았으면 빈 값 */
+    public Optional<String> publicHiddenBy(long id) {
+        Tuple t = query.select(M.hidden, M.hiddenKind).from(M).where(M.id.eq(id)).fetchOne();
+        return t == null ? Optional.empty() : Optional.ofNullable(StockChatMessageEntity.publicHiddenBy(Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.hiddenKind)));
     }
 
     /** {@code from} 뒤에 태그된 종목 키 — 마지막으로 태그된 차례 */
@@ -280,7 +298,7 @@ public class StockChatStore extends IrobitRepositoryQDSL {
 
     private static Expression<?>[] columns(Expression<?>... extra) {
         Expression<?>[] base = {M.id, M.authorId, M.guestId, M.guestCode, M.guestIp, P.nickname, P.level, P.gradeKey, P.profileImage, M.stockKey, M.html, M.text,
-                IMG.storageKey, IMG.width, IMG.height, M.hidden, M.createdAt, M.quoteKind, M.quoteRef, M.quoteTitle, M.quoteSource, M.quoteUrl, M.quoteTone, M.quoteChart};
+                IMG.storageKey, IMG.width, IMG.height, M.hidden, M.createdAt, M.quoteKind, M.quoteRef, M.quoteTitle, M.quoteSource, M.quoteUrl, M.quoteTone, M.quoteChart, M.hiddenKind};
         Expression<?>[] out = Arrays.copyOf(base, base.length + extra.length);
         System.arraycopy(extra, 0, out, base.length, extra.length);
         return out;
@@ -294,7 +312,7 @@ public class StockChatStore extends IrobitRepositoryQDSL {
         Long authorId = t.get(M.authorId);
         return new MessageRow(t.get(M.id), authorId, t.get(M.guestId), t.get(M.guestCode), authorId == null ? t.get(M.guestIp) : null, authorId == null ? null : t.get(P.nickname),
                 authorId == null ? null : t.get(P.level), authorId == null ? null : t.get(P.gradeKey), authorId == null ? null : t.get(P.profileImage), t.get(M.stockKey), t.get(M.html), t.get(M.text), t.get(IMG.storageKey), t.get(IMG.width), t.get(IMG.height),
-                Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.createdAt), quote(t));
+                Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.createdAt), quote(t), StockChatMessageEntity.publicHiddenBy(Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.hiddenKind)));
     }
 
     private static Quote quote(Tuple t) {

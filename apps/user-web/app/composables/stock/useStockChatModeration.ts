@@ -2,7 +2,7 @@ import type { InjectionKey } from 'vue';
 import type { StockChatModeration } from '~/composables/stock/useStockChat.types';
 
 /**
- * 채팅 강퇴 · 차단 문맥을 채팅 상태(`useStockChat` — 페이지가 부른다)에서 채팅 카드(`StockChatCard` — 그 아래)로 넘긴다.
+ * 채팅 강퇴 · 차단 · 삭제 문맥을 채팅 상태(`useStockChat` — 페이지가 부른다)에서 채팅 카드(`StockChatCard` — 그 아래)로 넘긴다.
  * 카드 속성을 늘리지 않고 페이지와 카드 사이에 문맥으로 둔다(서버 호출은 `useStockChat` 이 한다).
  * ⚠ setup 에서 부른다(`await` 뒤에는 provide/inject 문맥이 없다).
  */
@@ -13,7 +13,9 @@ const NONE: StockChatModeration = {
     restriction: shallowRef(null),
     canKick: shallowRef(false),
     canBan: shallowRef(false),
+    canDeleteAny: shallowRef(false),
     restrict: () => Promise.reject(new Error('stock chat moderation is not provided')),
+    remove: () => Promise.reject(new Error('stock chat moderation is not provided')),
 };
 
 /**

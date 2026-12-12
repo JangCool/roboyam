@@ -122,10 +122,18 @@ public class StockChatRestrictionService {
     public StockChatView.Me me(Long userId, String ipHash) {
         StockChatRestrictionView restriction = current(userId, ipHash).orElse(null);
         if (userId == null) {
-            return new StockChatView.Me(restriction, false, false);
+            return new StockChatView.Me(restriction, false, false, false);
         }
         Powers p = powers(userId);
-        return new StockChatView.Me(restriction, p.canKick(), p.canBan());
+        return new StockChatView.Me(restriction, p.canKick(), p.canBan(), p.canBan());
+    }
+
+    /**
+     * 남의 채팅 메시지를 지울 수 있다(stock-page-contract 「채팅 메시지 삭제」) — 영구 차단과 같은 기준: 힘이 살아 있는 운영자 회원 계정, 정지 · 탈퇴 진행이면 아니다.
+     * 주식 게시판 스텝은 지울 수 없다.
+     */
+    public boolean canDeleteAny(Long userId) {
+        return userId != null && powers(userId).canBan();
     }
 
     /**

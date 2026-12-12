@@ -8,9 +8,10 @@
         같은 사람이 5분 안에(`UtilStock.CHAT_GROUP_MS`) 이어 쓴 메시지는 이름 줄 없이 글만 같은 왼쪽선에 묶는다(날짜 구분선 · 새 메시지 선을 넘으면 새 묶음). 묶인 줄의 시:분은 올렸을 때 뜨는 도구 막대 왼쪽 끝에 옅게.
         날짜가 바뀌는 곳에 「오늘」·「어제」·「12월 11일 (목)」 구분선. 들어올 때 읽은 「마지막으로 본 메시지」(`seenId`) 뒤 첫 남의 메시지 위에 빨간 「새 메시지」 선 — 내가 보내면 없앤다.
         메시지 동작: PC 는 올리면 줄이 옅게 칠해지고 오른쪽 위에 떠 있는 막대(답글 @부르기 · ⋯ 메뉴), 모바일(터치)은 길게 누르면 ⋯ 메뉴. 메뉴 = 답글 · 북마크 · 복사 · 차단
-        (+ 남의 메시지에 운영진 · 주식 게시판 스텝이면 「강퇴」(10분 · 1시간 · 24시간), 운영진이면 「영구 차단」 — 확인 뒤 서버, 결과는 토스트. 문맥 `useStockChatModeration`).
+        (+ 남의 메시지에 운영진 · 주식 게시판 스텝이면 「강퇴」(10분 · 1시간 · 24시간), 운영진이면 「영구 차단」 — 확인 뒤 서버, 결과는 토스트. 문맥 `useStockChatModeration`)
+        (+ 「삭제」(빨간 글자) — 운영진은 누구 것이든, 아니면 내 메시지를 보낸 지 1시간 안. 확인 뒤 서버, 성공하면 그 줄을 바로 가린다 · 오류는 토스트).
         내 쓰기가 강퇴 · 차단으로 막혀 있으면 입력 상자 자리에 「채팅이 제한되었어요 · 15:40까지」(영구면 「채팅이 영구 제한되었어요」) 한 줄 — 읽기 · 메시지 메뉴는 그대로.
-        내용은 받은 HTML 을 같은 허용 목록으로 한 번 더 정리해(`UtilStockChat.runs`) Vue 로 그린다(v-html 없음). 운영자가 가린 줄은 「운영자가 가린 메시지」. 보내는 중 · 실패(다시 보내기) 표시.
+        내용은 받은 HTML 을 같은 허용 목록으로 한 번 더 정리해(`UtilStockChat.runs`) Vue 로 그린다(v-html 없음). 가린 줄은 쓴 사람이 지웠으면(`hiddenBy` AUTHOR) 「삭제된 메시지」, 그 밖은 「운영자가 가린 메시지」. 보내는 중 · 실패(다시 보내기) 표시.
         타임라인: 위로 끝까지 올리면 이전 메시지를 더 불러오고 보던 위치를 지킨다. 맨 아래를 보고 있을 때만 새 메시지를 따라 내려가고, 과거를 보는 중이면 아래에 「새 메시지 N개」 단추. 메시지 목록은 `role="log"`.
         입력 상자(둥근 네모 하나): [붙인 이미지 · 인용 · 고른 종목 · 비회원 자동입력 방지는 상자 위] → 위 칸 한 줄 서식 입력(「# 불장연구소에 메시지 보내기」) → 아래 도구 줄(B · 글자색 · 이모지/로보티콘 · 「/」 종목 · 「@」 부르기 · 사진(회원)) + 오른쪽 보내기 → 비회원만 로그인 권유 한 줄.
         비회원 쓰기가 꺼져 있으면(채팅 설정) 입력 대신 로그인 안내. 안내(`notice` — 너무 빠름 · 링크 등)는 입력 영역 위에 잠깐 떠서 보인다.
@@ -171,7 +172,7 @@
                             </div>
                             <!-- 묶인 줄 — 화면 읽기용 이름만 -->
                             <span v-else class="sr-only">{{ nameOf(row.m) }}{{ row.m.mine ? ` (${t('stock.chatMine')})` : mentionsMe(row.m) ? ` (${t('stock.chatMentionedMe')})` : '' }}:</span>
-                            <p v-if="row.m.hidden" class="m-0 text-[calc(0.8125rem*var(--chat-fs,1))] italic leading-[1.45] text-muted-color" data-testid="stock-chat-hidden">{{ t('stock.chatHidden') }}</p>
+                            <p v-if="row.m.hidden" class="m-0 text-[calc(0.8125rem*var(--chat-fs,1))] italic leading-[1.45] text-muted-color" data-testid="stock-chat-hidden">{{ UtilStockMessages.chatHidden(t, row.m) }}</p>
                             <template v-else>
                                 <p v-if="row.m.html || row.m.stock" class="m-0 text-[calc(0.8125rem*var(--chat-fs,1))] leading-[1.45] [overflow-wrap:anywhere]" :class="row.m.state === 'sending' ? 'opacity-60' : ''">
                                     <!-- 종목 칩 — 시세 항목은 누르면 그 차트(사용자 2026-12-08 · 채팅 설정에서 끄면 글자만), 국내 상장사(시세 없음)는 이름과 「—」만 -->
@@ -248,7 +249,7 @@
                         </div>
                         <!--
                             메시지 도구 막대(Slack 처럼 오른쪽 위에 떠 있다) — PC 는 줄에 올리거나 키보드 초점이 오면 보인다. 터치는 길게 눌러 ⋯ 메뉴를 열면 같이 보인다.
-                            지금 있는 동작만: 답글(@부르기 — 남의 회원 글 · 쓸 수 있을 때) · ⋯ 메뉴(답글 · 북마크 · 복사 · 차단)
+                            지금 있는 동작만: 답글(@부르기 — 남의 회원 글 · 쓸 수 있을 때) · ⋯ 메뉴(답글 · 북마크 · 복사 · 차단 · 삭제)
                         -->
                         <div
                             v-if="!row.m.hidden && !row.m.state"
@@ -310,6 +311,8 @@
                             </button>
                             <button v-if="plainOf(row.m)" type="button" role="menuitem" :class="MENU_ITEM" @click="copy(row.m)"><i class="pi pi-copy text-xs" aria-hidden="true" />{{ t('stock.chatCopy') }}</button>
                             <button v-if="!row.m.mine" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-block" @click="blockOf(row.m)"><i class="pi pi-ban text-xs" aria-hidden="true" />{{ t('stock.chatBlock') }}</button>
+                            <!-- 삭제(stock-page-contract 「채팅 메시지 삭제」) — 운영진은 누구 것이든 · 아니면 내 메시지를 보낸 지 1시간 안 -->
+                            <button v-if="canDelete(row.m)" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-delete" @click="deleteOf(row.m)"><i class="pi pi-trash text-xs" aria-hidden="true" />{{ t('stock.chatDelete') }}</button>
                             <!-- 강퇴 · 영구 차단(운영진 · 주식 게시판 스텝) — 남의 메시지에만. 강퇴는 눌러 기간을 펼친다 -->
                             <template v-if="canModerate(row.m)">
                                 <div class="my-1 h-px bg-hairline" role="separator" />
@@ -889,7 +892,7 @@ const inputRef = ref<{
 } | null>(null);
 const pickerRef = ref<{ show: (tab: 'emoticon' | 'jjal', anchor?: HTMLElement | null) => void } | null>(null);
 // ── 강퇴 · 차단(문맥 — 채팅 상태가 놓는다) ──
-const { restriction, canKick, canBan, restrict } = useStockChatModeration();
+const { restriction, canKick, canBan, canDeleteAny, restrict, remove } = useStockChatModeration();
 const toast = useAppToast();
 const { confirm } = useConfirmDialog();
 /** 내 쓰기가 막혀 있다 — 입력 상자 대신 안내 한 줄 */
@@ -1261,6 +1264,46 @@ async function restrictOf(m: StockChatLine, kind: StockChatRestrictionKind, minu
         toast.error(e instanceof ApiError && e.code === 'CHAT_RESTRICT_PROTECTED' ? t('stock.chatRestrictProtected') : UtilBoardMessages.of(t, e));
     } finally {
         restricting = false;
+    }
+}
+
+// ── 메시지 삭제(stock-page-contract 「채팅 메시지 삭제」 — 본인은 보낸 지 1시간 안 · 운영진은 언제든 누구 것이든. 막는 것은 서버다) ──
+/**
+ * 「삭제」 메뉴를 보일 줄 — 가린 · 보내는 중 · 실패한 줄은 빼고, 운영진이거나 내 메시지를 보낸 지 1시간 안일 때.
+ * 시각은 메뉴를 열 때 잰다(열어 둔 채 1시간이 지나면 서버가 `CHAT_DELETE_EXPIRED` 로 막는다).
+ * @param {StockChatLine} m - 메시지.
+ * @returns {boolean} 보인다.
+ */
+function canDelete(m: StockChatLine): boolean {
+    if (m.hidden || m.state) return false;
+    if (canDeleteAny.value) return true;
+    if (!m.mine) return false;
+    const at = Date.parse(m.createdAt);
+    return Number.isFinite(at) && Date.now() - at < UtilStock.CHAT_DELETE_MS;
+}
+let deleting = false;
+/**
+ * 메시지 삭제 — 확인 창(본인 글 · 운영진이 남의 글 문구가 다르다) 뒤 서버에 지우고, 성공하면 그 줄은 채팅 상태가 바로 가린다. 오류는 토스트.
+ * @param {StockChatLine} m - 지울 메시지.
+ */
+async function deleteOf(m: StockChatLine): Promise<void> {
+    actionFor.value = null;
+    if (deleting) return;
+    const own = m.mine;
+    const ok = await confirm({
+        title: own ? t('stock.chatDeleteConfirmTitle') : t('stock.chatDeleteStaffConfirmTitle'),
+        message: own ? t('stock.chatDeleteConfirmMessage') : t('stock.chatDeleteStaffConfirmMessage'),
+        confirmLabel: t('stock.chatDelete'),
+        tone: 'danger',
+    });
+    if (!ok || deleting) return;
+    deleting = true;
+    try {
+        await remove(m.id);
+    } catch (e) {
+        toast.error(e instanceof ApiError && e.code === 'CHAT_DELETE_EXPIRED' ? t('stock.chatDeleteExpired') : UtilBoardMessages.of(t, e));
+    } finally {
+        deleting = false;
     }
 }
 

@@ -15,6 +15,7 @@ import type {
     StockChatQuote,
     StockChatRestrictRequest,
     StockChatRestrictResult,
+    StockChatDeleted,
     StockChatUploadedImage,
     StockDisclosureKind,
     StockDisclosureList,
@@ -96,6 +97,7 @@ const PATH = {
     chatPresence: '/api/stock/chat/presence',
     chatSummary: '/api/stock/chat/summary',
     chatRestrict: (messageId: string) => `/api/stock/chat/${encodeURIComponent(messageId)}/restrict`,
+    chatMessage: (messageId: string) => `/api/stock/chat/${encodeURIComponent(messageId)}`,
     events: '/api/stock/events',
     vote: '/api/stock/vote',
     voteResult: '/api/stock/vote/result',
@@ -235,6 +237,14 @@ export function useStockApi() {
         chatRestrict: (messageId: string, request: StockChatRestrictRequest): Promise<StockChatRestrictResult> =>
             // REAL:
             client.post<StockChatRestrictResult>(PATH.chatRestrict(messageId), request),
+
+        /**
+         * 메시지 삭제(stock-page-contract 「채팅 메시지 삭제」) — 본인(비회원은 `guestId` 가 보낸 때의 값과 같아야)은 보낸 지 1시간 안, 운영진은 시간과 상관없이 누구 것이든.
+         * 본인도 운영진도 아님 `403 FORBIDDEN` · 본인인데 1시간 지남 `403 CHAT_DELETE_EXPIRED` · 없음 `404 STOCK_CHAT_NOT_FOUND`. 이미 가려졌으면 그대로 200(그때의 `hiddenBy`)
+         */
+        chatDelete: (messageId: string, guestId: string | null): Promise<StockChatDeleted> =>
+            // REAL:
+            client.del<StockChatDeleted>(PATH.chatMessage(messageId), { query: { guestId: guestId ?? undefined } }),
 
         /**
          * 채팅 이미지 올리기(회원만) — 화면이 형식(PNG·JPEG·WebP 서명) · 5MB · 8,000px · 2,500만 화소를 먼저 보고 긴 변 2,048px 로 줄여 올린다.

@@ -1,8 +1,10 @@
 <template>
     <!-- Tabler 선 아이콘 한 개 — PrimeIcons 에 없는 모양(불꽃·확성기·할인 배지)을 가젯 제목 아이콘과 같은 Tabler 세트(`@tabler/icons` 3.49.0, MIT)의 선 그대로 그린다.
          공개 화면은 쓰는 것만 싣는다(아래 표). 크기는 부모가 클래스로 준다(PrimeIcons 글자 크기에 맞출 때 `size-[1.125rem]` 등). 장식이라 읽지 않는다 -->
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-        <path v-for="(p, i) in PATHS[name]" :key="i" :d="p.d" :fill="p.fill" />
+    <!-- 아이로빗 AI 로봇(`ai-robot`)은 선 아이콘이 아닌 색 그림 — 같은 크기 클래스를 받는다 -->
+    <AiRobotIcon v-if="name === 'ai-robot'" />
+    <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path v-for="(p, i) in PATHS[name as Exclude<TablerIconName, 'ai-robot'>]" :key="i" :d="p.d" :fill="p.fill" />
     </svg>
 </template>
 
@@ -19,7 +21,7 @@ interface Props {
 defineProps<Props>();
 
 /** `@tabler/icons` 3.49.0 `tabler-nodes-outline.json` 의 선 그대로(인기글 불꽃은 서버 `GadgetTablerIcons.FLAME` 과 같다) */
-const PATHS: Readonly<Record<TablerIconName, ReadonlyArray<{ d: string; fill?: string }>>> = {
+const PATHS: Readonly<Record<Exclude<TablerIconName, 'ai-robot'>, ReadonlyArray<{ d: string; fill?: string }>>> = {
     /** 「채팅에 인용」(주식 화면 — 말풍선 + 오른쪽 화살표) */
     'message-forward': [{ d: 'M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12' }, { d: 'M13 8l3 3l-3 3' }, { d: 'M16 11h-8' }],
     flame: [

@@ -123,6 +123,8 @@ export interface MenuGroupNode {
     bold?: boolean;
     /** 그룹 이름 뒤 배지 글자(1~4자) — 항목의 `badge` 와 같다. 없으면 null */
     badge?: string | null;
+    /** 그룹 이름 앞 아이콘(서버 V339 — 항목의 `icon` 과 같은 목록, 예: 상단 그룹 「AI·로봇」의 `ai-robot`). 있으면 이름 앞 그림 글자 대신 그린다. 없으면 null */
+    icon?: MenuIconName | null;
     children: MenuNode[];
 }
 

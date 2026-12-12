@@ -77,7 +77,7 @@ public class MenuViewComposer {
                 List<MenuNodeView> children = filter(node.children(), side, context, tabs);
                 if (!children.isEmpty()) {
                     MenuGroupNodeView group = MenuGroupNodeView.of(idOf(node), node.label() == null ? "" : node.label(), node.nameEn(), node.collapsible(),
-                            node.collapsible() && node.collapsed(), node.divider(), children, node.textColor(), node.bold(), node.badge());
+                            node.collapsible() && node.collapsed(), node.divider(), children, node.textColor(), node.bold(), node.badge(), node.icon());
                     ResolvedTarget link = folderLink(node, context);
                     out.add(link == null ? group : group.withLink(link.path(), link.newTab(), link.extra(),
                             node.linkClick() == null ? MenuNode.LINK_CLICK_NAVIGATE_OPEN : node.linkClick()));

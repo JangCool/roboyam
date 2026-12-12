@@ -205,9 +205,9 @@ public class StockChatHub {
         }
     }
 
-    /** 운영자가 가림 */
-    public void hidden(long id) {
-        broadcast(write(StockChatEventView.hidden(id)));
+    /** 가려짐 — 운영자가 가림 · 운영진이 지움({@code STAFF}) · 쓴 사람이 지움({@code AUTHOR}) */
+    public void hidden(long id, String hiddenBy) {
+        broadcast(write(StockChatEventView.hidden(id, hiddenBy)));
     }
 
     /** 접속 수가 바뀜 */

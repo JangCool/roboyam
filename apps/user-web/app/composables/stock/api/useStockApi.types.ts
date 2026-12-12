@@ -373,10 +373,21 @@ export interface StockChatMessage {
     createdAt: string;
     /** 내가 보낸 것 */
     mine: boolean;
-    /** 운영자가 가렸다 — 내용·이미지는 비어 온다 */
+    /** 가렸다(운영자 가림 · 운영진 삭제 · 본인 삭제) — 내용·이미지는 비어 온다 */
     hidden: boolean;
+    /** 가린 쪽(stock-page-contract 「채팅 메시지 삭제」) — 안 가렸으면 null. 예전 서버라 칸이 없거나 null 인데 가렸으면 `STAFF` 로 본다 */
+    hiddenBy?: StockChatHiddenBy | null;
     /** 인용 카드(글 · 공시) — 없거나 가렸으면 null(목업 줄은 칸이 없을 수 있다) */
     quote?: StockChatQuote | null;
+}
+
+/** 가린 쪽 — `AUTHOR` 쓴 사람이 지움(「삭제된 메시지」) · `STAFF` 운영자가 가림 · 운영진이 지움(「운영자가 가린 메시지」) */
+export type StockChatHiddenBy = 'AUTHOR' | 'STAFF';
+
+/** `DELETE /api/stock/chat/{messageId}` 응답(서버 `StockChatDeletedView`) — 이미 가려져 있었으면 그때의 `hiddenBy` */
+export interface StockChatDeleted {
+    id: string;
+    hiddenBy: StockChatHiddenBy;
 }
 
 /** 채팅 이미지 한도(관리자 설정 — 회원당 `windowMinutes` 분에 `count` 번) */
@@ -433,6 +444,8 @@ export interface StockChatMe {
     canKick: boolean;
     /** 영구 차단할 수 있다(운영진만) */
     canBan: boolean;
+    /** 남의 메시지도 시간과 상관없이 지울 수 있다(운영진 — `canBan` 과 같은 기준, stock-page-contract 「채팅 메시지 삭제」). 옛 응답에는 칸이 없다 */
+    canDeleteAny?: boolean;
 }
 
 /** 강퇴 기간(분) — 10분 · 1시간 · 24시간 */
@@ -465,6 +478,8 @@ export interface StockChatPage {
     hasMore: boolean;
     /** `after` 일 때만 — 그사이 운영자가 가린 메시지 ID(이미 받은 줄을 가린다). `before` 는 빈 목록 */
     hiddenIds: string[];
+    /** `hiddenIds` 의 ID → 가린 쪽(`after` 일 때만). 옛 응답에는 칸이 없다 — 없는 ID 는 `STAFF` 로 본다 */
+    hiddenBy?: Record<string, StockChatHiddenBy>;
 }
 
 /**
@@ -511,7 +526,7 @@ export interface StockChatSent {
 
 /**
  * 실시간 이벤트(서버 SSE `GET /api/stock/chat/stream` 후보 — PostgreSQL LISTEN/NOTIFY 로 서버 여러 대에 흘린다)
- * - `message` 새 메시지 · `hidden` 운영자가 가림(그 줄을 「운영자가 가린 메시지」로) · `online` 접속 수
+ * - `message` 새 메시지 · `hidden` 가림(`hiddenBy` AUTHOR 「삭제된 메시지」 · STAFF 또는 없음 「운영자가 가린 메시지」) · `online` 접속 수
  */
 /** 실시간 구독 — 닫기(나감 알림도 보낸다) · 참여 바꾸기(채팅 창이 보임 · 가려짐 — 접속 수에만 넣고 뺀다, 사용자 2026-12-12) */
 export interface StockChatSubscription {
@@ -522,7 +537,7 @@ export interface StockChatSubscription {
 /** - `restricted` 내 쓰기가 막혔다(강퇴 · 차단 — 새로 막음 · 늘림) · `unrestricted` 관리자가 풀었다 — 둘 다 그 대상의 연결에만 온다 */
 export type StockChatEvent =
     | { type: 'message'; message: StockChatMessage }
-    | { type: 'hidden'; id: string }
+    | { type: 'hidden'; id: string; hiddenBy?: StockChatHiddenBy | null }
     | { type: 'online'; online: number; connection?: string }
     | { type: 'restricted'; restriction: StockChatRestriction }
     | { type: 'unrestricted' };

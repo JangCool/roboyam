@@ -169,8 +169,17 @@ public class StockChatService {
         List<MessageRow> rows = store.since(from, StockChatRules.AFTER_MAX + 1);
         boolean hasMore = rows.size() > StockChatRules.AFTER_MAX;
         List<MessageRow> page = rows.subList(0, Math.min(rows.size(), StockChatRules.AFTER_MAX));
-        List<String> hidden = store.hiddenSince(from, StockChatRules.HIDDEN_MAX).stream().map(String::valueOf).toList();
-        return new StockChatPageView(views.views(page, userId, viewer(userId, guestId)), hasMore, hidden);
+        List<StockChatStore.HiddenRow> hiddenRows = store.hiddenRowsSince(from, StockChatRules.HIDDEN_MAX);
+        List<String> hidden = hiddenRows.stream().map(h -> Long.toString(h.id())).toList();
+        Map<String, String> hiddenBy = new LinkedHashMap<>();
+        hiddenRows.forEach(h -> hiddenBy.put(Long.toString(h.id()), h.hiddenBy()));
+        return new StockChatPageView(views.views(page, userId, viewer(userId, guestId)), hasMore, hidden, hiddenBy);
+    }
+
+    /** SSE {@code hidden} 이벤트의 가린 쪽({@code AUTHOR} · {@code STAFF}) — 줄이 없으면(그사이 정리됨) {@code STAFF} */
+    @Transactional(readOnly = true)
+    public String hiddenBy(long id) {
+        return store.publicHiddenBy(id).orElse(StockChatMessageEntity.HIDDEN_STAFF);
     }
 
     /**

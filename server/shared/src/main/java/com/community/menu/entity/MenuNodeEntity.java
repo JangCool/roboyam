@@ -114,7 +114,7 @@ public class MenuNodeEntity {
         // 로고 옆은 최상위 항목만(DB CHECK ck_menu_nodes_logo_order)
         entity.logoOrder = node.isItem() && parentId == null ? node.logoOrder() : null;
         entity.dotColor = node.isItem() ? node.dotColor() : null;
-        entity.icon = node.isItem() ? node.icon() : null;
+        entity.icon = node.icon(); // 항목 · 폴더(V339 — 그룹 이름 앞 아이콘) 모두
         return entity;
     }
 

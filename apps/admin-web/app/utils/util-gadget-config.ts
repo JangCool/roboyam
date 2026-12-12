@@ -126,7 +126,8 @@ const SPECS: Readonly<Record<string, GadgetConfigSpec>> = {
     // 포인트 게임 — 종류만의 내용 칸은 없고 가젯 유형(`cardStyle`)만 고친다(서버 `GadgetConfigs.view` 가 이 칸을 준다). 주식 띠(`STOCK_STRIP`)는 고칠 것이 없어 ⚙ 가 없다
     POINT_GAMES: { boards: false, count: null, sorts: [], sort: null },
     // AI·로봇 연구소 2종(마감 다가오는 일정 · AI 답 검증소, 사용자 2026-12-12) — 포인트 게임처럼 가젯 유형(`cardStyle`)만
-    LAB_SCHEDULE: { boards: false, count: null, sorts: [], sort: null },
+    // 마감 다가오는 일정은 줄 수(`count` 1~5, 처음 5 — 홈에는 3, 사용자 2026-12-13)도 고친다
+    LAB_SCHEDULE: { boards: false, count: { field: 'count', min: 1, max: 5, initial: 5 }, sorts: [], sort: null },
     AI_VERIFY: { boards: false, count: null, sorts: [], sort: null },
 };
 

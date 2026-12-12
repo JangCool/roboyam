@@ -35,6 +35,8 @@
                 :badge-error="errorOf('badge') || (serverErrors.badge ?? '')"
                 :dot-note="false"
             />
+            <!-- 그룹 이름 앞 아이콘(V339 — 상단 그룹 「AI·로봇」의 아이로빗 AI 로봇 등). 고르면 이름 앞 그림 글자 대신 그린다 -->
+            <MenuIconField v-model="form.icon" :error="serverErrors.icon ?? ''" />
 
             <div class="flex items-center gap-2">
                 <ToggleSwitch v-model="form.visible" :input-id="`${formId}-visible`" />

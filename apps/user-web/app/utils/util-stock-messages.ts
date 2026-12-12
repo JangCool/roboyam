@@ -1,5 +1,5 @@
 import type { Translate } from '#layers/i18n/utils/util-i18n';
-import type { StockBoardGroup, StockChatStock, StockPeriod, StockQuote, StockSeriesPoint } from '~/composables/stock/api/useStockApi.types';
+import type { StockBoardGroup, StockChatHiddenBy, StockChatStock, StockPeriod, StockQuote, StockSeriesPoint } from '~/composables/stock/api/useStockApi.types';
 import UtilStock from '~/utils/util-stock';
 
 /** 주식 페이지의 계산이 낀 문구(묶음 머리 · 줄 보조 글 · 차트 출처 · 차트 요약 · 공포·탐욕 단계 · 채팅 종목 칩) — 규칙은 `UtilStock`(stock-page-contract) */
@@ -121,6 +121,16 @@ export default class UtilStockMessages {
      */
     static chatName(t: Translate, m: { nickname: string; guestCode: string | null }): string {
         return m.guestCode ? t('stock.chatGuestName', { code: m.guestCode }) : m.nickname;
+    }
+
+    /**
+     * 가린 채팅 줄 문구 — 쓴 사람이 지웠으면(`AUTHOR`) 「삭제된 메시지」, 그 밖(`STAFF` · 칸 없음)은 「운영자가 가린 메시지」(stock-page-contract 「채팅 메시지 삭제」)
+     * @param {Translate} t - 번역 함수.
+     * @param {{ hiddenBy?: StockChatHiddenBy | null }} m - 가린 메시지.
+     * @returns {string} 글자.
+     */
+    static chatHidden(t: Translate, m: { hiddenBy?: StockChatHiddenBy | null }): string {
+        return m.hiddenBy === 'AUTHOR' ? t('stock.chatDeleted') : t('stock.chatHidden');
     }
 
     /**

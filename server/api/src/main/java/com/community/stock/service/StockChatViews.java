@@ -127,7 +127,7 @@ public class StockChatViews {
                 : new StockChatMessageView.Image(storage.publicUrl(r.imageKey()), r.imageWidth() == null ? 0 : r.imageWidth(), r.imageHeight() == null ? 0 : r.imageHeight());
         return new StockChatMessageView(Long.toString(r.id()), member ? Objects.requireNonNullElse(r.nickname(), "") : "", member ? Objects.requireNonNullElse(r.level(), 1) : null, member ? r.gradeKey() : null,
                 avatar == null ? null : avatar.url(), avatar == null ? null : avatar.stillUrl(), member ? null : r.guestCode(), member ? null : r.guestIp(), r.stockKey() == null ? null : stocks.get(r.stockKey()), r.hidden() ? "" : r.html(), r.hidden() ? "" : r.text(), image,
-                r.createdAt(), mine(r.authorId(), r.guestId(), viewerId, viewerGuestId), r.hidden(), quote(r));
+                r.createdAt(), mine(r.authorId(), r.guestId(), viewerId, viewerGuestId), r.hidden(), quote(r), r.hiddenBy());
     }
 
     /** 인용 — 가린 줄은 없다 */

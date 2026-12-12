@@ -20,7 +20,9 @@
         </span>
         <!-- 이름 앞 그림 글자(🔥불장연구소 의 🔥) — 이름 글자와 떼어 `nameClass`(활성 밑줄 등)를 받지 않는다(사용자 2026-12-08 「글자까지만 선택 선」) -->
         <template v-else>
-            <span v-if="name.lead" class="mr-0.5 shrink-0" data-testid="menu-name-lead">{{ name.lead }}</span>
+            <!-- 그룹 아이콘(V339, 예: AI·로봇 그룹의 아이로빗 AI 로봇) — 이름 앞 그림 글자 자리에 같은 크기로. 항목 아이콘은 부르는 쪽이 점 자리에 따로 그린다 -->
+            <TablerIcon v-if="groupIcon" :name="groupIcon" class="mr-1 inline-block size-[1.1em] shrink-0" data-testid="menu-group-icon" />
+            <span v-else-if="name.lead" class="mr-0.5 shrink-0" data-testid="menu-name-lead">{{ name.lead }}</span>
             <span class="[text-decoration:inherit]" :class="[truncate ? 'truncate' : '', keepWeight ? '' : UtilMenu.labelClass(node), nameClass]" :style="UtilMenu.textStyle(node)">{{ name.text }}</span>
         </template>
         <span v-if="node.badge" :class="compact ? UtilMenu.BADGE_COMPACT_CLASS : UtilMenu.BADGE_CLASS" :style="UtilMenu.badgeStyle(node)" data-testid="menu-badge">
@@ -31,11 +33,11 @@
 
 <script setup lang="ts">
 import type { MenuItemNode } from '~/composables/menu/api/useMenuApi.types';
-import UtilMenu from '~/utils/util-menu';
+import UtilMenu, { type MenuIconName } from '~/utils/util-menu';
 
 interface Props {
     /** 메뉴 항목 또는 그룹(`MenuGroupNode` 도 같은 칸을 갖는다) */
-    node: Pick<MenuItemNode, 'label' | 'nameEn' | 'textColor' | 'bold' | 'badge'> & Partial<Pick<MenuItemNode, 'nameArt'>>;
+    node: Pick<MenuItemNode, 'label' | 'nameEn' | 'textColor' | 'bold' | 'badge'> & Partial<Pick<MenuItemNode, 'nameArt'>> & { kind?: string; icon?: string | null };
     /** 이름이 넘치면 말줄임(세로 메뉴·드롭다운). 가로 줄은 false */
     truncate?: boolean;
     /** 이름 글자에만 더할 클래스 — 배지는 받지 않는다(예: 다음 테마 활성 탭의 글자 폭 밑줄) */
@@ -58,6 +60,9 @@ const { localizedName } = useLocalizedName();
 
 /** 이름 앞 그림 글자(이모지 — 피부색·ZWJ 이음 포함)와 나머지 글자. 그림 글자만 있는 이름이면 떼지 않는다 */
 const LEAD_EMOJI = /^(\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier}|‍\p{Extended_Pictographic})*)\s*(.+)$/u;
+/** 그룹 아이콘(V339) — 그룹(폴더)일 때만. 항목 아이콘은 부르는 쪽이 점 자리에 그린다 */
+const groupIcon = computed(() => (props.node.kind === 'GROUP' && props.node.icon ? (props.node.icon as MenuIconName) : null));
+
 const name = computed(() => {
     const label = localizedName(props.node.label, props.node.nameEn);
     const m = LEAD_EMOJI.exec(label);

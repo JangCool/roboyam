@@ -69,6 +69,8 @@ export interface MenuEditLink {
 
 export interface MenuEditFolder extends MenuEditCommon {
     kind: 'FOLDER';
+    /** 그룹 이름 앞 아이콘(서버 V339 — 항목과 같은 목록 `MENU_ICONS`) — null 이면 없음(이름 앞 그림 글자는 그대로 보인다) */
+    icon: MenuIconName | null;
     collapse: MenuCollapseMode;
     autoAdd: boolean;
     /** 폴더 이름을 누르면 가는 곳(선택) — null 이면 이름은 펼치기·접기만 한다. 유형은 게시판·사이트 화면·외부 링크 */
@@ -111,7 +113,7 @@ export interface MenuEditItem extends MenuEditCommon, MenuEditLink {
  * 메뉴 항목 아이콘으로 고를 수 있는 Tabler 선 아이콘 — 서버 `MenuItemIcons`·user-web `MENU_ICONS` 와 같은 목록·차례.
  * 그림은 `@tabler/icons` 3.49.0 선 그대로(`MENU_ICON_PATHS` — 고르기 칸이 쓴다).
  */
-export const MENU_ICONS = ['cloud-rain', 'droplet', 'umbrella', 'flame', 'star', 'heart', 'heartbeat', 'bolt', 'sparkles', 'gift', 'crown', 'trophy', 'leaf', 'trending-up', 'presentation-analytics', 'speakerphone', 'video', 'messages', 'mood-xd', 'home', 'device-tv', 'car', 'paw', 'layout-board-split', 'cpu', 'plug', 'device-gamepad-2', 'ball-football', 'hearts', 'briefcase', 'news', 'barbell', 'mask', 'brain', 'robot', 'help-circle', 'users-group', 'bulb', 'school', 'rosette-discount', 'building-store'] as const;
+export const MENU_ICONS = ['cloud-rain', 'droplet', 'umbrella', 'flame', 'star', 'heart', 'heartbeat', 'bolt', 'sparkles', 'gift', 'crown', 'trophy', 'leaf', 'trending-up', 'presentation-analytics', 'speakerphone', 'video', 'messages', 'mood-xd', 'home', 'device-tv', 'car', 'paw', 'layout-board-split', 'cpu', 'plug', 'device-gamepad-2', 'ball-football', 'hearts', 'briefcase', 'news', 'barbell', 'mask', 'brain', 'robot', 'help-circle', 'users-group', 'bulb', 'school', 'rosette-discount', 'building-store', 'ai-robot'] as const;
 export type MenuIconName = (typeof MENU_ICONS)[number];
 /** 아이콘별 선(`d`) — `@tabler/icons` 3.49.0 `tabler-nodes-outline.json` */
 export const MENU_ICON_PATHS: Readonly<Record<MenuIconName, readonly string[]>> = {
@@ -156,6 +158,8 @@ export const MENU_ICON_PATHS: Readonly<Record<MenuIconName, readonly string[]>> 
     'school': ['M22 9l-10 -4l-10 4l10 4l10 -4v6', 'M6 10.6v5.4a6 3 0 0 0 12 0v-5.4'],
     'rosette-discount': ['M9 15l6 -6', 'M9 9.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0', 'M14 14.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0', 'M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -.64l.7 -.7a2.2 2.2 0 0 1 3.12 0l.7 .7a2.2 2.2 0 0 0 1.55 .64h1a2.2 2.2 0 0 1 2.2 2.2v1a2.2 2.2 0 0 0 .64 1.55l.7 .7a2.2 2.2 0 0 1 0 3.12l-.7 .7a2.2 2.2 0 0 0 -.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 .64l-.7 .7a2.2 2.2 0 0 1 -3.12 0l-.7 -.7a2.2 2.2 0 0 0 -1.55 -.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -.64 -1.55l-.7 -.7a2.2 2.2 0 0 1 0 -3.12l.7 -.7a2.2 2.2 0 0 0 .64 -1.55v-1'],
     'building-store': ['M3 21l18 0', 'M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4', 'M5 21l0 -10.15', 'M19 21l0 -10.15', 'M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4'],
+    // 아이로빗 AI 로봇(사용자 2026-12-13 D2 — 공개 사이트는 색 그림 `AiRobotIcon`, 고르기 칸은 같은 모양의 선으로)
+    'ai-robot': ['M4 10a4 4 0 0 1 4 -4h8a4 4 0 0 1 4 4v7a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4z', 'M12 6v-2', 'M2 12v3', 'M22 12v3', 'M8.5 17l1.5 -5l1.5 5', 'M9 15.5h2', 'M15 12v5'],
 };
 
 export type MenuEditNode = MenuEditFolder | MenuEditItem;
@@ -555,7 +559,7 @@ export default class UtilMenu {
             if (node.kind === 'FOLDER') {
                 // 이 화면이 모르는 유형의 폴더 연결은 연결 없음으로 읽는다(폴더 연결은 화면이 아는 유형만 저장된다)
                 const link = node.targetType && UtilMenu.typeOf(node.targetType) ? UtilMenu.linkOf(node.targetType, node.targetId ?? null, node.targetKey ?? null, node.settings ?? null) : null;
-                return { ...common, kind: 'FOLDER', collapse: !node.collapsible ? 'NONE' : node.collapsed ? 'CLOSED' : 'OPEN', autoAdd: node.autoAdd, link, linkClick: node.linkClick ?? 'NAVIGATE_OPEN', children: UtilMenu.toEdit(node.children) };
+                return { ...common, icon: UtilMenu.menuIcon(node.icon), kind: 'FOLDER', collapse: !node.collapsible ? 'NONE' : node.collapsed ? 'CLOSED' : 'OPEN', autoAdd: node.autoAdd, link, linkClick: node.linkClick ?? 'NAVIGATE_OPEN', children: UtilMenu.toEdit(node.children) };
             }
             const known = UtilMenu.typeOf(node.targetType);
             return {
@@ -642,6 +646,7 @@ export default class UtilMenu {
                     autoAdd: side && node.autoAdd,
                     ...link,
                     linkClick: node.link ? node.linkClick : null,
+                    icon: node.icon,
                     children: UtilMenu.toDto(node.children, placement, false),
                 };
                 return folder;
@@ -672,7 +677,7 @@ export default class UtilMenu {
      * @returns {MenuEditFolder} 이름이 빈 폴더(보임 · 모두 · 접기 안 함).
      */
     static newFolder(): MenuEditFolder {
-        return { key: UtilMenuTree.newKey(), id: null, kind: 'FOLDER', label: '', nameEn: '', visible: true, audience: 'ALL', minGrade: null, divider: 'NONE', textColor: null, bold: false, badge: '', collapse: 'NONE', autoAdd: false, link: null, linkClick: 'NAVIGATE_OPEN', children: [] };
+        return { key: UtilMenuTree.newKey(), id: null, kind: 'FOLDER', icon: null, label: '', nameEn: '', visible: true, audience: 'ALL', minGrade: null, divider: 'NONE', textColor: null, bold: false, badge: '', collapse: 'NONE', autoAdd: false, link: null, linkClick: 'NAVIGATE_OPEN', children: [] };
     }
 
     /**

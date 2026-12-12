@@ -155,6 +155,12 @@
 - SSE(대상 연결에만): `{type:'restricted', restriction:{kind, until}}` · 관리자 해제 때 `{type:'unrestricted'}`(알림 `r:<제한 ID>` — 받은 서버가 대상의 지금 상태를 읽어 보냄, 손님 연결은 붙을 때의 IP 해시로 고름).
 - 관리: `GET /api/admin/stock/chat/restrictions`(`site.read`, 유효한 것만 새것부터 최대 500 — `target` MEMBER|GUEST · `nickname` · `guestCode` · `guestIp`(가린 값) · `kind` · `until` · `createdByNickname` …) · `POST /api/admin/stock/chat/restrictions/{id}/lift`(`site.manage`, 감사 `STOCK_CHAT_UNRESTRICT`, 이미 풀렸으면 그대로 · 없으면 `404 STOCK_CHAT_RESTRICTION_NOT_FOUND`).
 
+### 채팅 메시지 삭제 (서버, 2026-12-13 사용자 확정 · 커밋 전)
+- 정책: ① 본인 메시지는 보낸 지 1시간 안에만 지운다 — 회원은 `author_id` 가 같으면, 손님은 메시지의 `guest_id` 가 요청의 손님 브라우저 ID(보내기 때의 `guestId`)와 같으면 본인 ② 운영진(= `canBan` 과 같은 기준, 힘이 살아 있는 운영자 회원 계정)은 시간과 상관없이 누구 것이든. 주식 게시판 스텝은 남의 것을 못 지운다. 운영진이 자기 것을 지우면 본인 삭제로 적는다 ③ 삭제 = 관리자 가리기와 같은 흐름(내용·이미지·인용 비움 · 이미지 줄·파일 정리 · `pg_notify(h:<ID>)`, 되돌리기 없음).
+- 마이그레이션 shared `V337__stock_chat_delete.sql` — `stock_chat_messages.hidden_kind`(`ADMIN` 관리자 가리기 · `AUTHOR` 본인 삭제 · `STAFF` 공개 사이트 운영진 삭제, 예전 가린 줄은 `ADMIN`) · `hidden_by_user`(지운 회원 ID — 손님 본인 삭제 · 관리자 가리기는 NULL). `hidden_by` 는 운영자 ID 전용 그대로. `hidden_reason` 에는 `AUTHOR_DELETE` · `STAFF_DELETE` 를 적는다(관리자 목록 「사유」에 보임).
+- `DELETE /api/stock/chat/{messageId}[?guestId=]`(비회원도, CSRF) → `{id, hiddenBy:'AUTHOR'|'STAFF'}`. 이미 지워진(가려진) 메시지는 권한이 있으면 그대로 200(그때의 `hiddenBy`, 감사·알림 없음). 오류: 없음(틀린 ID 포함) `404 STOCK_CHAT_NOT_FOUND` · 본인도 운영진도 아님 `403 FORBIDDEN` · 본인인데 1시간 지남 `403 CHAT_DELETE_EXPIRED`. 감사 `STOCK_CHAT_DELETE`(운영진이 남의 것을 지울 때만, 행위자 회원, 대상 STOCK/`chat:<ID>`).
+- 화면 구분 칸(칸만 더함): 메시지 `hiddenBy`(`AUTHOR` = 「삭제된 메시지」 · `STAFF` = 「운영자가 가린 메시지」 — 관리자 가리기 · 운영진 삭제 · 예전 줄, 안 가렸으면 null) · SSE `{type:'hidden', id, hiddenBy}` · `?after=` 답 `hiddenBy: {ID: 'AUTHOR'|'STAFF'}`(`hiddenIds` 와 같은 ID) · `me.canDeleteAny`(운영진). 화면은 `me.canDeleteAny` 또는 (`mine` 이고 `createdAt` 1시간 안)일 때 「삭제」 메뉴를 보인다.
+
 ## 미확정
 - 채팅: 회원 채팅 금지는 위 「채팅 강퇴·차단」으로 구현(2026-12-13 — 기존 쓰기 제재(정지)도 그대로 막는다). admin-web 채팅 관리 화면은 서버 뒤에. 지난 강퇴·푼 줄 정리(보관 기간)는 아직 없음.
 - ~~경제 일정 데이터 출처(무료 공식 API 가 마땅치 않음 → 운영자 입력 표 후보).~~ → 2026-12-08 정함(아래 「세션 정리 결정 — 경제 일정」).
