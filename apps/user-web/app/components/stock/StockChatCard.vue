@@ -4,10 +4,12 @@
         사용자 시안 확정 2026-12-12 — Slack 느낌, 화면만(반응 이모지 · 답글 스레드는 서버 작업이라 넣지 않았다). 데스크톱 카드와 모바일 전체 화면이 같은 모양.
         `closeTo` 를 주면(모바일 전체 화면) 머리 왼쪽에 「‹ 불장연구소」, 오른쪽 끝에 ✕ — 둘 다 그 주소로 돌아간다(md 이상에는 없다).
         채널 머리: 「# 불장연구소」(# 는 옅게 · 모바일 전체 화면에서는 화면 읽기용으로만) · 연결 상태(초록 점 + 접속 수 / 「다시 연결 중」) · 설정 톱니 → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 목록 → 입력 상자.
-        메시지(모두 왼쪽 끝부터 — 내 것도 말풍선 아님, 왼쪽 아바타 칸 없음 · 사용자 2026-12-12): 이름 줄 = 작은 동그라미 아바타(글 목록 작성자 줄과 같은 `ProfileBorderAvatar` `3xs`(18px), 움직이는 아바타는 정지 그림 · 비회원 · 가린 메시지는 회색 기본 동그라미 `AnonymousAuthorIcon` — 이름 시작 위치를 맞춘다) · 굵은 이름 · 손님 IP · 등급 도트 · 옅은 시:분 / 종목 칩 + 내용(굵게 · 팔레트 글자색 · 로보티콘) · 인용 카드(왼쪽 세로선) · 이미지.
+        메시지(모두 왼쪽 끝부터 — 내 것도 말풍선 아님, 아바타 그림 없음 · 사용자 2026-12-13 작성자 아바타 뺌): 이름 줄 = 굵은 이름 · 손님 IP · 등급 도트 · 옅은 시:분 / 종목 칩 + 내용(굵게 · 팔레트 글자색 · 로보티콘) · 인용 카드(왼쪽 세로선) · 이미지.
         같은 사람이 5분 안에(`UtilStock.CHAT_GROUP_MS`) 이어 쓴 메시지는 이름 줄 없이 글만 같은 왼쪽선에 묶는다(날짜 구분선 · 새 메시지 선을 넘으면 새 묶음). 묶인 줄의 시:분은 올렸을 때 뜨는 도구 막대 왼쪽 끝에 옅게.
         날짜가 바뀌는 곳에 「오늘」·「어제」·「12월 11일 (목)」 구분선. 들어올 때 읽은 「마지막으로 본 메시지」(`seenId`) 뒤 첫 남의 메시지 위에 빨간 「새 메시지」 선 — 내가 보내면 없앤다.
-        메시지 동작: PC 는 올리면 줄이 옅게 칠해지고 오른쪽 위에 떠 있는 막대(답글 @부르기 · ⋯ 메뉴), 모바일(터치)은 길게 누르면 ⋯ 메뉴. 메뉴 = 답글 · 북마크 · 복사 · 차단.
+        메시지 동작: PC 는 올리면 줄이 옅게 칠해지고 오른쪽 위에 떠 있는 막대(답글 @부르기 · ⋯ 메뉴), 모바일(터치)은 길게 누르면 ⋯ 메뉴. 메뉴 = 답글 · 북마크 · 복사 · 차단
+        (+ 남의 메시지에 운영진 · 주식 게시판 스텝이면 「강퇴」(10분 · 1시간 · 24시간), 운영진이면 「영구 차단」 — 확인 뒤 서버, 결과는 토스트. 문맥 `useStockChatModeration`).
+        내 쓰기가 강퇴 · 차단으로 막혀 있으면 입력 상자 자리에 「채팅이 제한되었어요 · 15:40까지」(영구면 「채팅이 영구 제한되었어요」) 한 줄 — 읽기 · 메시지 메뉴는 그대로.
         내용은 받은 HTML 을 같은 허용 목록으로 한 번 더 정리해(`UtilStockChat.runs`) Vue 로 그린다(v-html 없음). 운영자가 가린 줄은 「운영자가 가린 메시지」. 보내는 중 · 실패(다시 보내기) 표시.
         타임라인: 위로 끝까지 올리면 이전 메시지를 더 불러오고 보던 위치를 지킨다. 맨 아래를 보고 있을 때만 새 메시지를 따라 내려가고, 과거를 보는 중이면 아래에 「새 메시지 N개」 단추. 메시지 목록은 `role="log"`.
         입력 상자(둥근 네모 하나): [붙인 이미지 · 인용 · 고른 종목 · 비회원 자동입력 방지는 상자 위] → 위 칸 한 줄 서식 입력(「# 불장연구소에 메시지 보내기」) → 아래 도구 줄(B · 글자색 · 이모지/로보티콘 · 「/」 종목 · 「@」 부르기 · 사진(회원)) + 오른쪽 보내기 → 비회원만 로그인 권유 한 줄.
@@ -156,20 +158,8 @@
                         @click.capture="onRowClick"
                     >
                         <div class="min-w-0 flex-1">
-                            <!-- 이름 줄 — 작은 동그라미 아바타(닉네임과 세로 가운데) · 굵은 이름 · 손님 IP · 등급 도트 · 옅은 시:분 -->
+                            <!-- 이름 줄 — 굵은 이름 · 손님 IP · 등급 도트 · 옅은 시:분. 작성자 아바타 그림은 뺐다(사용자 2026-12-13 — 이름 · 등급 글자만) -->
                             <div v-if="!row.grouped" class="flex min-w-0 items-baseline gap-1.5">
-                                <ProfileBorderAvatar
-                                    v-if="avatarOf(row.m)"
-                                    :initial="UtilPointShop.initial(nameOf(row.m))"
-                                    :src="avatarOf(row.m)"
-                                    size="3xs"
-                                    surface="card"
-                                    lazy
-                                    class="self-center"
-                                    data-testid="stock-chat-avatar"
-                                />
-                                <!-- 아바타가 없는 줄(비회원 · 가린 메시지)도 같은 자리에 회색 기본 동그라미 — 이름 시작 위치를 회원 줄과 맞춘다(사용자 2026-12-12, 글 목록 익명 작성자와 같은 부품) -->
-                                <AnonymousAuthorIcon v-else circle size="3xs" class="self-center" data-testid="stock-chat-avatar-blank" />
                                 <span class="min-w-0 truncate text-[calc(0.8125rem*var(--chat-fs,1))] font-bold" :class="row.m.guestCode ? 'text-color' : UtilStock.nickClass(row.m.nickname)">{{ nameOf(row.m) }}</span>
                                 <!-- 손님 IP 앞자리(사용자 2026-12-12 「손님은 아이피도 보여줘 이름 옆에」) — 게시판 비회원 글과 같은 모양 -->
                                 <span v-if="row.m.guestCode && row.m.guestIp" class="shrink-0 whitespace-nowrap text-[0.6875rem] tabular-nums text-muted-color" :aria-label="t('stock.chatGuestIp', { ip: row.m.guestIp })" data-testid="stock-chat-guest-ip">({{ row.m.guestIp }})</span>
@@ -320,6 +310,32 @@
                             </button>
                             <button v-if="plainOf(row.m)" type="button" role="menuitem" :class="MENU_ITEM" @click="copy(row.m)"><i class="pi pi-copy text-xs" aria-hidden="true" />{{ t('stock.chatCopy') }}</button>
                             <button v-if="!row.m.mine" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-block" @click="blockOf(row.m)"><i class="pi pi-ban text-xs" aria-hidden="true" />{{ t('stock.chatBlock') }}</button>
+                            <!-- 강퇴 · 영구 차단(운영진 · 주식 게시판 스텝) — 남의 메시지에만. 강퇴는 눌러 기간을 펼친다 -->
+                            <template v-if="canModerate(row.m)">
+                                <div class="my-1 h-px bg-hairline" role="separator" />
+                                <template v-if="canKick">
+                                    <button type="button" role="menuitem" :aria-expanded="kickOpen" :class="MENU_ITEM" data-testid="stock-chat-kick" @click="kickOpen = !kickOpen">
+                                        <i class="pi pi-sign-out text-xs" aria-hidden="true" />{{ t('stock.chatKick') }}
+                                        <i class="pi ml-auto text-[0.625rem] text-muted-color" :class="kickOpen ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true" />
+                                    </button>
+                                    <template v-if="kickOpen">
+                                        <button
+                                            v-for="k in KICK_CHOICES"
+                                            :key="k.minutes"
+                                            type="button"
+                                            role="menuitem"
+                                            :class="[MENU_ITEM, 'pl-8!']"
+                                            :data-testid="`stock-chat-kick-${k.minutes}`"
+                                            @click="restrictOf(row.m, 'KICK', k.minutes)"
+                                        >
+                                            {{ t(k.label) }}
+                                        </button>
+                                    </template>
+                                </template>
+                                <button v-if="canBan" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-ban" @click="restrictOf(row.m, 'BAN', null)">
+                                    <i class="pi pi-lock text-xs" aria-hidden="true" />{{ t('stock.chatBan') }}
+                                </button>
+                            </template>
                         </div>
                     </div>
                 </template>
@@ -339,7 +355,12 @@
         </div>
 
         <div class="relative shrink-0 px-3 pb-3 pt-1.5">
-            <template v-if="canWrite">
+            <!-- 강퇴 · 차단으로 쓰기가 막혔다 — 입력 상자 자리에 안내 한 줄(읽기 · 메시지 메뉴는 그대로). 강퇴는 끝 시각이 지나면 저절로 입력 상자가 돌아온다 -->
+            <div v-if="restricted" class="flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-surface-50 px-3 py-2 dark:bg-surface-800/60" role="status" data-testid="stock-chat-restricted">
+                <i class="pi pi-lock shrink-0 text-xs text-muted-color" aria-hidden="true" />
+                <span class="min-w-0 flex-1 text-[0.8125rem] font-semibold text-muted-color">{{ restrictedText }}</span>
+            </div>
+            <template v-else-if="canWrite">
                 <!-- 붙인 이미지 — 올리는 중 · 올라감(지우기) -->
                 <div v-if="attachment" class="mb-1.5 flex items-center gap-2" data-testid="stock-chat-attachment">
                     <div class="relative size-12 shrink-0 overflow-hidden rounded-md border border-hairline">
@@ -627,12 +648,13 @@
 
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
-import type { StockChatImage, StockChatQuote, StockChatStock, StockChatStockOption } from '~/composables/stock/api/useStockApi.types';
+import type { StockChatImage, StockChatKickMinutes, StockChatQuote, StockChatRestrictionKind, StockChatStock, StockChatStockOption } from '~/composables/stock/api/useStockApi.types';
 import type { StockChatAttachment, StockChatConnection, StockChatLine, StockChatSettingsTab } from '~/composables/stock/useStockChat.types';
 import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 import type { StockChatMentionPart, StockChatRun } from '~/utils/util-stock-chat';
 import type { TimeParts } from '#layers/display-time/utils/util-time';
-import UtilPointShop from '~/utils/util-point-shop';
+import { ApiError } from '~/composables/common/useApiClient';
+import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilPostMessages from '~/utils/util-post-messages';
 import UtilStock from '~/utils/util-stock';
 import UtilStockChat from '~/utils/util-stock-chat';
@@ -866,7 +888,24 @@ const inputRef = ref<{
     focus: () => void;
 } | null>(null);
 const pickerRef = ref<{ show: (tab: 'emoticon' | 'jjal', anchor?: HTMLElement | null) => void } | null>(null);
-const canWrite = computed(() => props.member || props.guestWrite);
+// ── 강퇴 · 차단(문맥 — 채팅 상태가 놓는다) ──
+const { restriction, canKick, canBan, restrict } = useStockChatModeration();
+const toast = useAppToast();
+const { confirm } = useConfirmDialog();
+/** 내 쓰기가 막혀 있다 — 입력 상자 대신 안내 한 줄 */
+const restricted = computed(() => !!restriction.value);
+/** 「채팅이 제한되었어요 · 15:40까지」(오늘이 아니면 날짜도) · 영구면 「채팅이 영구 제한되었어요」 */
+const restrictedText = computed(() => {
+    const r = restriction.value;
+    if (!r) return '';
+    if (r.kind === 'BAN' || !r.until) return t('stock.chatRestrictedBan');
+    const tm = time.value;
+    const end = tm.parts(r.until);
+    const today = tm.parts(new Date(props.now).toISOString());
+    const sameDay = !!end && !!today && end.y === today.y && end.mo === today.mo && end.d === today.d;
+    return t('stock.chatRestrictedUntil', { at: sameDay ? tm.clock(r.until) : tm.shortDateTime(r.until) });
+});
+const canWrite = computed(() => (props.member || props.guestWrite) && !restricted.value);
 const plainText = computed(() => UtilStockChat.plain(UtilStockChat.runs(draft.value)));
 const length = computed(() => UtilStockChat.length(plainText.value));
 const over = computed(() => length.value > UtilStock.CHAT_MAX);
@@ -1108,6 +1147,7 @@ function closeActions(): void {
     actionFor.value = null;
 }
 watch(actionFor, (id) => {
+    kickOpen.value = false;
     if (id) document.addEventListener('pointerdown', closeActions);
     else document.removeEventListener('pointerdown', closeActions);
 });
@@ -1117,11 +1157,6 @@ function plainOf(m: StockChatLine): string {
 }
 function nameOf(m: StockChatLine): string {
     return UtilStockMessages.chatName(t, m);
-}
-/** 이름 줄의 작은 동그라미 아바타 — 글 목록 작성자 줄과 같은 규칙(움직이는 아바타는 정지 그림). 비회원 · 가린 메시지(실시간 `hidden` 포함)는 없음 */
-function avatarOf(m: StockChatLine): string | null {
-    if (m.guestCode || m.hidden) return null;
-    return m.avatarStillUrl ?? m.avatarUrl ?? null;
 }
 // ── 「@닉네임」 부르기 — 굵은 대표색 · 누르면 그 회원의 글로 ──
 /** 대화에 보이는 회원 닉네임(나 포함) — 부르기 맞추기에 쓴다 */
@@ -1181,6 +1216,52 @@ function blockOf(m: StockChatLine): void {
     const name = nameOf(m);
     block(m, name);
     emit('notice', t('stock.chatBlockedDone', { name }));
+}
+
+// ── 강퇴 · 영구 차단(stock-page-contract 「채팅 강퇴·차단」 — 강퇴 = 운영진 · 주식 게시판 스텝, 영구 차단 = 운영진만. 막는 것은 서버다) ──
+/** 강퇴 기간 — 메뉴에서 고른다 */
+const KICK_CHOICES: readonly { minutes: StockChatKickMinutes; label: string }[] = [
+    { minutes: 10, label: 'stock.chatKick10' },
+    { minutes: 60, label: 'stock.chatKick60' },
+    { minutes: 1440, label: 'stock.chatKick1440' },
+];
+/** 메뉴에서 강퇴 기간을 펼쳤다(메뉴를 닫거나 다른 줄을 열면 접는다) */
+const kickOpen = ref(false);
+/** 강퇴 · 차단을 걸 수 있는 줄 — 남의 메시지(가린 · 보내는 중 줄은 메뉴가 없다)이고 권한이 있을 때 */
+function canModerate(m: StockChatLine): boolean {
+    return !m.mine && !m.hidden && !m.state && (canKick.value || canBan.value);
+}
+let restricting = false;
+/**
+ * 그 메시지를 쓴 사람을 강퇴 · 영구 차단 — 확인 창 뒤 서버에 걸고 결과를 토스트로 알린다.
+ * @param {StockChatLine} m - 근거 메시지.
+ * @param {StockChatRestrictionKind} kind - `KICK` · `BAN`.
+ * @param {StockChatKickMinutes | null} minutes - 강퇴 기간(BAN 이면 null).
+ */
+async function restrictOf(m: StockChatLine, kind: StockChatRestrictionKind, minutes: StockChatKickMinutes | null): Promise<void> {
+    actionFor.value = null;
+    if (restricting) return;
+    const name = nameOf(m);
+    const choice = KICK_CHOICES.find((k) => k.minutes === minutes);
+    const duration = choice ? t(choice.label) : '';
+    const ban = kind === 'BAN';
+    const ok = await confirm({
+        title: ban ? t('stock.chatBanConfirmTitle', { name }) : t('stock.chatKickConfirmTitle', { name, duration }),
+        message: ban ? t('stock.chatBanConfirmMessage') : t('stock.chatKickConfirmMessage'),
+        confirmLabel: ban ? t('stock.chatBan') : t('stock.chatKick'),
+        tone: 'danger',
+    });
+    if (!ok || restricting) return;
+    restricting = true;
+    try {
+        const res = await restrict(m.id, kind, ban ? null : minutes);
+        if (!res.changed) toast.show(t('stock.chatRestrictAlready'));
+        else toast.success(ban ? t('stock.chatBanDone', { name }) : t('stock.chatKickDone', { name, duration }));
+    } catch (e) {
+        toast.error(e instanceof ApiError && e.code === 'CHAT_RESTRICT_PROTECTED' ? t('stock.chatRestrictProtected') : UtilBoardMessages.of(t, e));
+    } finally {
+        restricting = false;
+    }
 }
 
 // ── @멘션 알림 소리(설정 켬) — 실시간으로 새로 온, 나를 부른 줄에만 짧은 벨 두 번 ──

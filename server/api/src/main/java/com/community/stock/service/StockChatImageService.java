@@ -85,6 +85,7 @@ public class StockChatImageService {
         }
         long me = userId;
         chat.requireMemberWriter(me);
+        chat.requireMemberNotRestricted(me); // 강퇴 · 영구 차단 403 CHAT_RESTRICTED
         if (file == null || file.isEmpty()) {
             throw ValidationException.of("file", new MessageRef(file == null ? "file.required" : "site.image.empty"));
         }

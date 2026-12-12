@@ -408,6 +408,52 @@ export interface StockChat {
     /** 더 이전 메시지가 있다(`before` 로 이어 받기) */
     hasMore: boolean;
     settings: StockChatSettings;
+    /** 보는 사람 기준 — 내 쓰기 제한 · 내가 할 수 있는 관리 동작(강퇴 · 차단, stock-page-contract 「채팅 강퇴·차단」). 옛 응답에는 칸이 없다 */
+    me?: StockChatMe | null;
+}
+
+/** 채팅 쓰기 제한 종류 — `KICK` 강퇴(기간 · 지나면 저절로 풀림) · `BAN` 영구 차단 */
+export type StockChatRestrictionKind = 'KICK' | 'BAN';
+
+/**
+ * 채팅 쓰기 제한 한 건(서버 `StockChatRestrictionView`) — 첫 조회 `me.restriction` · SSE `restricted` · 보내기 403 `CHAT_RESTRICTED` 의 `chatRestriction` 이 같은 모양.
+ * 막혀도 읽기는 그대로, 쓰기(메시지 · 이미지)만 막힌다
+ */
+export interface StockChatRestriction {
+    kind: StockChatRestrictionKind;
+    /** 풀리는 시각(ISO) — 영구 차단이면 null. 강퇴가 기간이 지나 풀릴 때는 SSE 가 오지 않아 화면이 이 값으로 직접 푼다 */
+    until: string | null;
+}
+
+/** 첫 조회의 보는 사람 기준 값(서버 `StockChatView.Me`) */
+export interface StockChatMe {
+    /** 지금 걸린 쓰기 제한 — 없으면 null */
+    restriction: StockChatRestriction | null;
+    /** 강퇴할 수 있다(운영진 · 주식 게시판 매니저 · 스텝) */
+    canKick: boolean;
+    /** 영구 차단할 수 있다(운영진만) */
+    canBan: boolean;
+}
+
+/** 강퇴 기간(분) — 10분 · 1시간 · 24시간 */
+export type StockChatKickMinutes = 10 | 60 | 1440;
+
+/** `POST /api/stock/chat/{messageId}/restrict` 본문 — `BAN` 이면 `minutes` 는 보지 않는다 */
+export interface StockChatRestrictRequest {
+    kind: StockChatRestrictionKind;
+    minutes: StockChatKickMinutes | null;
+}
+
+/** `POST /api/stock/chat/{messageId}/restrict` 응답(서버 `StockChatRestrictResultView`) */
+export interface StockChatRestrictResult {
+    /** 제한 ID(관리자 해제에 쓰는 값) */
+    id: string;
+    /** 지금 걸린 종류 — 이미 더 긴 제한이 있었으면 그 값 */
+    kind: StockChatRestrictionKind;
+    /** 풀리는 시각 — 영구 차단이면 null */
+    until: string | null;
+    /** 이번 요청으로 바뀌었나(새로 막음 · 더 길게 고침). false = 이미 같거나 더 길게 막혀 있었다 */
+    changed: boolean;
 }
 
 /**
@@ -473,7 +519,13 @@ export interface StockChatSubscription {
     setActive: (active: boolean) => void;
 }
 
-export type StockChatEvent = { type: 'message'; message: StockChatMessage } | { type: 'hidden'; id: string } | { type: 'online'; online: number; connection?: string };
+/** - `restricted` 내 쓰기가 막혔다(강퇴 · 차단 — 새로 막음 · 늘림) · `unrestricted` 관리자가 풀었다 — 둘 다 그 대상의 연결에만 온다 */
+export type StockChatEvent =
+    | { type: 'message'; message: StockChatMessage }
+    | { type: 'hidden'; id: string }
+    | { type: 'online'; online: number; connection?: string }
+    | { type: 'restricted'; restriction: StockChatRestriction }
+    | { type: 'unrestricted' };
 
 /** 경제 일정 중요도 — `HIGH` 높음 · `NORMAL` 보통 · `HOLIDAY` 휴장 */
 export type StockEventImportance = 'HIGH' | 'NORMAL' | 'HOLIDAY';
@@ -650,6 +702,10 @@ export interface StockBoardRef {
     slug: string;
     name: string;
     nameEn: string | null;
+    /** 게시판 표시색 프리셋 이름(없으면 null) — 옛 응답에는 칸이 없다 */
+    color?: string | null;
+    /** 게시판 목록 이모지(없으면 null) — 최신글 줄에서 사진 없는 글의 썸네일 자리 */
+    emoji?: string | null;
 }
 
 /** `GET /api/stock/boards` — 이야기(산업·주식) · 정보(관리자 설정 — 기본 산업·주식) · 주식 강좌(stock-lecture 고정) · 휴게소 게시판. 꺼졌거나 없는 게시판은 null 이거나 목록에서 빠진다 */

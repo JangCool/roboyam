@@ -27,6 +27,8 @@
             </div>
         </div>
         <ErrorState v-else-if="status === 'error'" class="min-h-0 flex-1" :title="t('stock.disclosuresLoadFailed')" :description="errorMessage" retry @retry="emit('retry')" />
+        <!-- 수집이 꺼져 있으면(DART 인증키 없음) 숨기지 않고 「준비 중」 안내(사용자 2026-12-13 「키 없어도 숨기지 말고 보여」) -->
+        <EmptyState v-else-if="!configured" class="min-h-0 flex-1" :title="t('stock.disclosuresPreparing')" :description="t('stock.disclosuresPreparingHint')" icon="pi pi-megaphone" data-testid="stock-disclosures-preparing" />
         <EmptyState v-else-if="items.length === 0" class="min-h-0 flex-1" :title="t('stock.disclosuresEmpty')" icon="pi pi-megaphone" />
         <ul v-else class="m-0 min-h-0 flex-1 list-none overflow-hidden p-0">
             <li v-for="d in items" :key="d.rcpNo" class="flex items-center gap-0.5 border-t border-hairline first:border-t-0">
@@ -74,11 +76,13 @@ interface Props {
     errorMessage?: string;
     /** 불러오는 중 자리 줄 수 */
     rows?: number;
+    /** 수집이 켜져 있는가(DART 인증키 있음) — 꺼져 있으면 「준비 중」 안내 */
+    configured?: boolean;
     /** xl 오른쪽 좁은 열 — 공시 이름을 아랫줄로 */
     narrowXl?: boolean;
 }
 
-withDefaults(defineProps<Props>(), { errorMessage: '', rows: 6, narrowXl: false });
+withDefaults(defineProps<Props>(), { errorMessage: '', rows: 6, configured: true, narrowXl: false });
 
 const emit = defineEmits<{
     retry: [];

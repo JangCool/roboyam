@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>{@code GET /items} · {@code PUT /items/{key}} {@code {enabled, hlSymbol, multiplier}}</li>
  *   <li>{@code GET /events?from} · {@code POST /events} · {@code PUT/DELETE /events/{id}} — 경제 일정</li>
  *   <li>{@code GET /chat?before&size} · {@code POST /chat/{id}/hide} — 실시간 채팅 최근 메시지 · 가리기(3차)</li>
+ *   <li>{@code GET /chat/restrictions} · {@code POST /chat/restrictions/{id}/lift} — 채팅 강퇴 · 차단 목록 · 풀기</li>
  * </ul>
  */
 @RestController
@@ -121,6 +122,20 @@ public class StockAdminController {
     public ResponseEntity<ApiResponse<StockAdminView.ChatMessage>> hideChat(@PathVariable long id, @RequestBody(required = false) StockAdminView.ChatHideRequest body,
                                                                            AdminActor actor) {
         return noStore(chats.hide(id, body, actor.operatorId(), actor.ip()));
+    }
+
+    /** 채팅 강퇴 · 차단 — 지금 유효한 것만, 새것부터(최대 500) */
+    @RequirePermission(Permission.SITE_READ)
+    @GetMapping("/chat/restrictions")
+    public ResponseEntity<ApiResponse<StockAdminView.ChatRestrictionList>> chatRestrictions() {
+        return noStore(chats.restrictions());
+    }
+
+    /** 채팅 강퇴 · 차단 풀기 — 없는 ID 404 {@code STOCK_CHAT_RESTRICTION_NOT_FOUND}, 이미 풀렸으면 그대로 */
+    @RequirePermission(Permission.SITE_MANAGE)
+    @PostMapping("/chat/restrictions/{id}/lift")
+    public ResponseEntity<ApiResponse<StockAdminView.ChatRestriction>> liftChatRestriction(@PathVariable long id, AdminActor actor) {
+        return noStore(chats.lift(id, actor.operatorId(), actor.ip()));
     }
 
     private static <T> ResponseEntity<ApiResponse<T>> noStore(T data) {

@@ -267,7 +267,7 @@ public class StockChatStore extends IrobitRepositoryQDSL {
         entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(" + LOCK_CLASS + ", hashtext(?1))::text").setParameter(1, key).getSingleResult();
     }
 
-    /** 실시간 알림 — 커밋될 때만 나간다. 페이로드는 {@code m:<ID>}(새 메시지) · {@code h:<ID>}(가림) · {@code l:<연결 번호>}(화면이 나감) · {@code a:} · {@code p:<연결 번호>}(채팅 창이 보임 · 가려짐) */
+    /** 실시간 알림 — 커밋될 때만 나간다. 페이로드는 {@code m:<ID>}(새 메시지) · {@code h:<ID>}(가림) · {@code l:<연결 번호>}(화면이 나감) · {@code a:} · {@code p:<연결 번호>}(채팅 창이 보임 · 가려짐) · {@code r:<제한 ID>}(강퇴 · 차단 바뀜) */
     public void notify(String payload) {
         entityManager.createNativeQuery("SELECT pg_notify(?1, ?2)::text").setParameter(1, CHANNEL).setParameter(2, payload).getSingleResult();
     }

@@ -1,9 +1,11 @@
 package com.community.stock.controller;
 
 import com.community.auth.dto.AuthUser;
+import com.community.stock.dto.request.StockChatRestrictRequest;
 import com.community.stock.dto.request.StockChatSendRequest;
 import com.community.stock.dto.response.StockChatMessageView;
 import com.community.stock.dto.response.StockChatPageView;
+import com.community.stock.dto.response.StockChatRestrictResultView;
 import com.community.stock.dto.response.StockChatSentView;
 import com.community.stock.dto.response.StockChatStockOptionsView;
 import com.community.stock.dto.response.StockChatSummaryView;
@@ -12,6 +14,7 @@ import com.community.stock.dto.response.StockChatView;
 import com.community.stock.service.StockChatHub;
 import com.community.stock.service.StockChatImageService;
 import com.community.stock.service.StockChatPresence;
+import com.community.stock.service.StockChatRestrictionService;
 import com.community.stock.service.StockChatRules;
 import com.community.stock.service.StockChatService;
 import com.community.stock.service.StockChatStockService;
@@ -27,6 +30,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,7 +46,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  *
  * <ul>
  *   <li>{@code GET /api/stock/chat[?guestId]} 첫 조회 · {@code ?before=ID} 이전 · {@code ?after=ID} 빠진 새 메시지(둘 다 주면 {@code before} 가 먼저)</li>
- *   <li>{@code POST /api/stock/chat} 보내기 · {@code POST /api/stock/chat/images}(multipart {@code file}) 이미지</li>
+ *   <li>{@code POST /api/stock/chat} 보내기 · {@code POST /api/stock/chat/images}(multipart {@code file}) 이미지 — 강퇴 · 차단 중이면 403 {@code CHAT_RESTRICTED}</li>
+ *   <li>{@code POST /api/stock/chat/{messageId}/restrict} 강퇴 · 영구 차단(회원 — 운영진 · 주식 게시판 스텝)</li>
  *   <li>{@code GET /api/stock/chat/summary[?after=ID]} 모바일 하단 「채팅」 탭 요약(참여자 수 · 마지막 ID · 새 메시지 수 — 서버 메모리 5초)</li>
  *   <li>{@code GET /api/stock/chat/stocks?q=} 「/」 종목 고르기 후보(최대 12개 — 빈 글자면 시세 항목만)</li>
  *   <li>{@code GET /api/stock/chat/stream[?guestId]} SSE — {@code X-Accel-Buffering: no} · 캐시 금지. {@code guestId} 는 비회원의 {@code mine} 판단에만 쓴다 · 첫 {@code online} 에 연결 번호 · {@code ?active=false} 면 받기만(접속 수에 안 넣음) · {@code POST /api/stock/chat/leave} 나감 알림(접속 수에서 바로 빼기) · {@code POST /api/stock/chat/presence} 참여 · 받기만 바꾸기</li>
@@ -60,9 +65,11 @@ public class StockChatController {
     private final StockChatSummary summary;
     private final StockChatGuestPass guestPass;
     private final ClientIpResolver ipResolver;
+    private final StockChatRestrictionService restrictions;
 
     public StockChatController(StockChatService chat, StockChatStockService stocks, StockChatImageService images, StockChatHub hub, StockChatPresence presence,
-                              StockChatSummary summary, StockChatGuestPass guestPass, ClientIpResolver ipResolver) {
+                              StockChatSummary summary, StockChatGuestPass guestPass, ClientIpResolver ipResolver, StockChatRestrictionService restrictions) {
+        this.restrictions = restrictions;
         this.chat = chat;
         this.stocks = stocks;
         this.images = images;
@@ -77,7 +84,7 @@ public class StockChatController {
     public ResponseEntity<ApiResponse<StockChatView>> first(@RequestParam(required = false) String guestId, Authentication authentication, HttpServletRequest request) {
         Long userId = userId(authentication);
         Instant pass = userId == null ? guestPass.until(request, Instant.now()) : null;
-        return noStore(chat.first(userId, guestId, pass));
+        return noStore(chat.first(userId, guestId, pass, ipResolver.resolve(request)));
     }
 
     /** 이전 한 쪽 — 틀린 ID 400 {@code fields.before}, 모르는 ID 는 빈 쪽 */
@@ -136,6 +143,17 @@ public class StockChatController {
         return ResponseEntity.status(201).cacheControl(CacheControl.noStore()).body(ApiResponse.success(new StockChatSentView(sent.message(), until)));
     }
 
+    /**
+     * 강퇴 · 영구 차단 — 본문 {@code {kind: KICK|BAN, minutes: 10|60|1440}}(BAN 이면 minutes 는 보지 않는다). 대상 = 그 메시지를 쓴 회원 · 손님 IP.
+     * 로그인 필요(401) · 권한 없음 403 {@code FORBIDDEN} · 메시지 없음 404 {@code STOCK_CHAT_NOT_FOUND} · 운영진 · 주식 게시판 스텝 403 {@code CHAT_RESTRICT_PROTECTED} ·
+     * 손님 IP 해시 없음 409 {@code CHAT_RESTRICT_NO_IP}. 이미 막혀 있으면 더 긴 쪽으로만 고친다({@code changed}).
+     */
+    @PostMapping("/{messageId}/restrict")
+    public ResponseEntity<ApiResponse<StockChatRestrictResultView>> restrict(@PathVariable String messageId, @RequestBody(required = false) StockChatRestrictRequest body,
+                                                                              Authentication authentication, HttpServletRequest request) {
+        return noStore(restrictions.restrict(userId(authentication), messageId, body, ipResolver.resolve(request)));
+    }
+
     /** 「/」 종목 고르기 후보 — 시세 항목 먼저, 그다음 국내 상장사(키 {@code kr:종목코드}). 글자는 20자까지 */
     @GetMapping("/stocks")
     public ResponseEntity<ApiResponse<StockChatStockOptionsView>> stocks(@RequestParam(required = false) String q) {
@@ -156,13 +174,15 @@ public class StockChatController {
     /** SSE — 붙자마자 {@code online} 이벤트 하나, 그 뒤 {@code message} · {@code hidden} · {@code online} 과 10초 하트비트 주석 */
     @GetMapping(path = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public ResponseEntity<SseEmitter> stream(@RequestParam(required = false) String guestId, @RequestParam(defaultValue = "true") boolean active,
-                                             Authentication authentication) {
+                                             Authentication authentication, HttpServletRequest request) {
         Long userId = userId(authentication);
         String guest = userId == null && StockChatRules.validGuestId(guestId) ? guestId : null;
         // 접속 수 = 사람 수(사용자 2026-12-12) — 붙자마자 이 사람을 적어, 새로고침·탭 여러 개여도 한 사람으로 센다
         String viewerKey = StockChatHub.viewerKey(userId, guest);
         // active=false = 받기만(가젯 미리 보기 · 채팅을 안 연 모바일) — 접속 수에 넣지 않는다(사용자 2026-12-12 「채팅방 참여할 때만 세야지」)
-        SseEmitter emitter = hub.open(userId, guest, viewerKey, active, active ? presence.join(viewerKey) : chat.online());
+        // 손님 연결은 IP 해시도 적어 둔다 — 강퇴 · 차단 알림(restricted · unrestricted)을 IP 로 고른다
+        String ipHash = userId == null ? restrictions.ipHash(ipResolver.resolve(request)) : null;
+        SseEmitter emitter = hub.open(userId, guest, viewerKey, active, active ? presence.join(viewerKey) : chat.online(), ipHash);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .header("X-Accel-Buffering", "no")

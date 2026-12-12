@@ -31,13 +31,16 @@
                 </NuxtLink>
             </li>
         </ul>
-        <ul v-else :class="scroll ? 'gadget-scroll-row' : deskFour ? 'm-0 grid list-none grid-cols-8 gap-2 p-0 pt-1' : ['m-0 grid list-none grid-cols-2 gap-x-3 gap-y-3.5 p-0 pt-1', columnsClass]" :style="scroll ? ROW : undefined" :aria-label="label" data-testid="home-gallery">
+        <ul v-else :class="scroll ? 'gadget-scroll-row' : deskFour ? 'm-0 grid list-none grid-cols-8 gap-2 p-0 pt-1' : ['m-0 grid list-none grid-cols-2 gap-x-3 gap-y-3.5 p-0 pt-1', columnsClass]" :style="scroll ? (newsCards ? CARD_ROW : ROW) : undefined" :aria-label="label" data-testid="home-gallery">
             <li v-for="item in items" :key="item.postId" v-bind="UtilGadgetGhost.attrs(fill.ghosts.has(item))" class="min-w-0" data-testid="home-gallery-item">
                 <NuxtLink :to="`/posts/${item.postId}`" class="gadget-hover-photo block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                     <GadgetThumb :src="fill.ghosts.has(item) ? null : item.thumbnailUrl" ratio="4 / 3" class="w-full">
-                        <!-- 사진 위 표시 — 반투명 어두운 바탕 + 밝은 글자(사진 색과 무관하게 읽히게) -->
-                        <span v-if="item.kind" class="pointer-events-none absolute left-1.5 top-1.5 inline-flex items-center rounded bg-surface-950/75 px-1.5 py-1 text-[0.6875rem] font-bold leading-none text-surface-0">
-                            <span class="chip-label">{{ item.kind === 'GIF' ? t('home.badgeGif') : t('home.badgeVideo') }}</span>
+                        <!-- 사진 위 표시 — 반투명 어두운 바탕 + 밝은 글자(사진 색과 무관하게 읽히게). 모바일 카드형 줄은 왼쪽 위에 말머리 뱃지를 먼저(사용자 2026-12-13) -->
+                        <span v-if="(newsCards && item.prefix) || item.kind" class="pointer-events-none absolute left-1 top-1 flex max-w-[calc(100%-0.5rem)] items-center gap-0.5">
+                            <span v-if="newsCards && item.prefix" class="min-w-0 truncate rounded-[3px] bg-surface-950/70 px-1 text-[0.5625rem] font-bold leading-[1.35] text-surface-0" data-testid="home-gallery-prefix">{{ item.prefix }}</span>
+                            <span v-if="item.kind" class="inline-flex shrink-0 items-center rounded bg-surface-950/75 px-1.5 py-1 text-[0.6875rem] font-bold leading-none text-surface-0">
+                                <span class="chip-label">{{ item.kind === 'GIF' ? t('home.badgeGif') : t('home.badgeVideo') }}</span>
+                            </span>
                         </span>
                         <span v-if="item.kind === 'VIDEO'" class="pointer-events-none absolute bottom-1.5 right-1.5 grid size-[1.375rem] place-items-center rounded-full bg-surface-950/70 text-surface-0" aria-hidden="true">
                             <i class="pi pi-play text-[0.625rem]" />
@@ -93,6 +96,8 @@ const columnsClass = options.galleryColumns === 4 ? '@min-[36rem]:grid-cols-4' :
 const stacked = useGadgetStacked();
 const scroll = computed(() => stacked.value && !deskFour.value && (options.mobile.galleryScroll || newsCards.value));
 const ROW = { '--row-item': '42%' };
+/** 모바일 카드형(영상·짤) 줄은 한 칸을 더 작게 — 3장 반쯤 보여 더 있다는 걸 알 수 있다(사용자 2026-12-13 「영상·짤 썸네일 좀 더 줄여」) */
+const CARD_ROW = { '--row-item': '26%' };
 /** 모바일 카드형(유형 `cardStyle` + 한 열) — 카드 한 장 안의 가로로 미는 줄(목록형 줄보다 먼저) */
 const newsCards = computed(() => stacked.value && UtilGadgetNewsCard.on(props.gadget.config));
 /**

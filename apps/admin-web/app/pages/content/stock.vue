@@ -7,7 +7,8 @@
           ② 시세 항목(`items`) — 묶음별 항목 표 + 지금 수집된 값(확인 중 여부·기준값). 줄마다 「고치기」 창: 켜기 · 하이퍼리퀴드 기호(필수) · 배수(1계약 = 몇 주).
              거래소가 상품을 닫거나 값이 계속 「확인 중」이면 여기서 끄거나 배수를 맞춘다.
           ③ 경제 일정(`events`) — 30일 전부터 목록, 더하기·고치기·지우기(날짜 · 시각(선택) · 제목 · 나라 · 중요도).
-        권한: 조회 `site.read`(메뉴가 거른다), 바꾸기 `site.manage` — 없으면 저장 줄·고치기·더하기가 사라지고 읽기 전용 안내. 감추는 것은 편의이고 막는 것은 서버다.
+          ④ 채팅 제한(`chat`) — 공개 채팅 「불장연구소」에서 운영진 · 주식 게시판 스텝이 건 강퇴 · 영구 차단 중 지금 유효한 것(대상 · 종류 · 끝 시각 · 누른 사람 · 시각), 줄마다 「풀기」(확인 뒤).
+        권한: 조회 `site.read`(메뉴가 거른다), 바꾸기 `site.manage` — 없으면 저장 줄·고치기·더하기·풀기가 사라지고 읽기 전용 안내. 감추는 것은 편의이고 막는 것은 서버다.
         서버 API: `useStockAdminApi`.
     -->
     <div class="flex min-w-0 flex-col gap-4">
@@ -20,6 +21,7 @@
                 <Tab value="settings">{{ t('stock.tabSettings') }}</Tab>
                 <Tab value="items">{{ t('stock.tabItems') }}</Tab>
                 <Tab value="events">{{ t('stock.tabEvents') }}</Tab>
+                <Tab value="chat">{{ t('stock.tabChat') }}</Tab>
             </TabList>
             <TabPanels class="px-0!">
                 <!-- ① 설정 -->
@@ -277,6 +279,64 @@
                         </DataTable>
                     </AppGadget>
                 </TabPanel>
+
+                <!-- ④ 채팅 제한(강퇴 · 영구 차단) -->
+                <TabPanel value="chat">
+                    <AppGadget :title="t('stock.chatRestrictSection')" anchor="stock-chat-restrictions">
+                        <template #actions>
+                            <Button type="button" :label="t('stock.refresh')" icon="pi pi-refresh" size="small" severity="secondary" variant="text" :loading="restrictionsLoading" @click="loadRestrictions" />
+                        </template>
+                        <p class="m-0 mb-3 text-xs leading-relaxed text-muted-color">{{ t('stock.chatRestrictLead') }}</p>
+                        <ErrorState v-if="restrictionsError" :title="t('stock.loadFailed')" :description="restrictionsError" retry :retrying="restrictionsLoading" @retry="loadRestrictions" />
+                        <DataTable v-else :value="restrictions" data-key="id" :loading="restrictionsLoading" :size="prefs.density === 'compact' ? 'small' : undefined" scrollable class="min-w-0" data-testid="stock-chat-restrictions">
+                            <template #empty>
+                                <EmptyState icon="pi pi-lock-open" :title="t('stock.chatRestrictEmpty')" />
+                            </template>
+                            <Column :header="t('stock.colTarget')" style="min-width: 12rem">
+                                <template #body="{ data }">
+                                    <span class="flex flex-col">
+                                        <span class="font-medium">{{ targetName(data) }}</span>
+                                        <span class="text-xs text-muted-color tabular-nums">
+                                            {{ data.target === 'GUEST' ? (data.guestIp ? t('stock.chatRestrictGuestIp', { ip: data.guestIp }) : t('stock.chatRestrictGuestNoIp')) : t('stock.chatRestrictMember') }}
+                                        </span>
+                                    </span>
+                                </template>
+                            </Column>
+                            <Column :header="t('stock.colKind')" style="width: 8rem">
+                                <template #body="{ data }">
+                                    <Tag class="stock-tag" :value="t(`stock.restrictKind.${data.kind}`)" :severity="data.kind === 'BAN' ? 'danger' : 'warn'" />
+                                </template>
+                            </Column>
+                            <Column :header="t('stock.colUntil')" style="width: 11rem" body-class="tabular-nums">
+                                <template #body="{ data }">{{ data.until ? time.full(data.until) : t('stock.restrictForever') }}</template>
+                            </Column>
+                            <Column :header="t('stock.colRestrictedBy')" style="min-width: 9rem">
+                                <template #body="{ data }">
+                                    <span class="flex flex-col">
+                                        <span>{{ data.createdByNickname ?? '—' }}</span>
+                                        <span class="text-xs text-muted-color tabular-nums">{{ time.full(data.createdAt) }}</span>
+                                    </span>
+                                </template>
+                            </Column>
+                            <Column v-if="canManage" style="width: 6rem" body-class="text-right">
+                                <template #body="{ data }">
+                                    <Button
+                                        type="button"
+                                        :label="t('stock.restrictLift')"
+                                        icon="pi pi-lock-open"
+                                        size="small"
+                                        severity="secondary"
+                                        variant="text"
+                                        :aria-label="t('stock.restrictLiftAria', { name: targetName(data) })"
+                                        :loading="working === `lift:${data.id}`"
+                                        :disabled="working !== null"
+                                        @click="liftRestriction(data)"
+                                    />
+                                </template>
+                            </Column>
+                        </DataTable>
+                    </AppGadget>
+                </TabPanel>
             </TabPanels>
         </Tabs>
 
@@ -348,10 +408,10 @@
 </template>
 
 <script setup lang="ts">
-import type { StockEvent, StockEventImportance, StockEventRequest, StockItem, StockItemRequest, StockRestAccess, StockSettings, StockSettingsRequest } from '~/composables/stock/api/useStockAdminApi.types';
+import type { StockChatRestriction, StockEvent, StockEventImportance, StockEventRequest, StockItem, StockItemRequest, StockRestAccess, StockSettings, StockSettingsRequest } from '~/composables/stock/api/useStockAdminApi.types';
 
 type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
-type Tab = 'settings' | 'items' | 'events';
+type Tab = 'settings' | 'items' | 'events' | 'chat';
 
 const { t, locale } = useI18n();
 useSeoMeta({ title: () => t('stock.title') });
@@ -382,13 +442,13 @@ const COUNTRIES = ['KR', 'US', 'CN', 'JP', 'EU', 'GB'] as const;
 const IMPORTANCE_SEVERITY: Record<StockEventImportance, Severity> = { HIGH: 'danger', NORMAL: 'secondary', HOLIDAY: 'info' };
 
 // ── 탭(주소 ?tab=) ──
-const TABS: readonly Tab[] = ['settings', 'items', 'events'];
+const TABS: readonly Tab[] = ['settings', 'items', 'events', 'chat'];
 const tab = computed<Tab>(() => (TABS.includes(route.query.tab as Tab) ? (route.query.tab as Tab) : 'settings'));
 function setTab(next: string): void {
     void router.replace({ query: { ...route.query, tab: next === 'settings' ? undefined : next } });
 }
 
-const working = ref<'item' | 'event' | `remove:${string}` | null>(null);
+const working = ref<'item' | 'event' | `remove:${string}` | `lift:${string}` | null>(null);
 
 function formatNumber(value: number, maxDigits: number): string {
     return new Intl.NumberFormat(locale.value, { maximumFractionDigits: maxDigits }).format(value);
@@ -702,12 +762,57 @@ async function removeEvent(event: StockEvent): Promise<void> {
     }
 }
 
+// ── ④ 채팅 제한(강퇴 · 영구 차단) ──
+const restrictions = ref<StockChatRestriction[]>([]);
+const restrictionsLoading = ref(false);
+const restrictionsError = ref('');
+let restrictionsLoaded = false;
+
+async function loadRestrictions(): Promise<void> {
+    restrictionsLoading.value = true;
+    restrictionsError.value = '';
+    try {
+        restrictions.value = (await api.chatRestrictions()).items;
+        restrictionsLoaded = true;
+    } catch (e) {
+        restrictionsError.value = toApiError(e).message;
+    } finally {
+        restrictionsLoading.value = false;
+    }
+}
+
+/** 대상 이름 — 회원 닉네임(없어진 회원이면 「탈퇴한 회원」) · 손님 「손님-xxxx」 */
+function targetName(r: StockChatRestriction): string {
+    if (r.target === 'GUEST') return r.guestCode ? t('stock.chatRestrictGuest', { code: r.guestCode }) : t('stock.chatRestrictGuestUnknown');
+    return r.nickname ?? t('stock.chatRestrictMemberGone');
+}
+
+async function liftRestriction(r: StockChatRestriction): Promise<void> {
+    if (!canManage.value || working.value) return;
+    const name = targetName(r);
+    const ok = await confirm({ title: t('stock.restrictLiftTitle', { name }), message: t('stock.restrictLiftMessage'), confirmLabel: t('stock.restrictLift') });
+    if (!ok || working.value) return;
+    working.value = `lift:${r.id}`;
+    try {
+        await api.liftChatRestriction(r.id);
+        restrictions.value = restrictions.value.filter((x) => x.id !== r.id);
+        toast.success(t('stock.restrictLifted', { name }));
+    } catch (e) {
+        const error = toApiError(e);
+        toast.error(error.message);
+        if (error.code === 'STOCK_CHAT_RESTRICTION_NOT_FOUND') await loadRestrictions();
+    } finally {
+        working.value = null;
+    }
+}
+
 // 탭을 처음 열 때 그 탭 것만 받는다(설정은 첫 탭이라 바로)
 watch(
     tab,
     (next) => {
         if (next === 'items' && !itemsLoaded) void loadItems();
         if (next === 'events' && !eventsLoaded) void loadEvents();
+        if (next === 'chat' && !restrictionsLoaded) void loadRestrictions();
     },
     { immediate: true },
 );

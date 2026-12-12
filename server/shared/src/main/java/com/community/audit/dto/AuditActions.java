@@ -450,6 +450,10 @@ public final class AuditActions {
     public static final String STOCK_DART_KEY_DELETE = "STOCK_DART_KEY_DELETE";
     /** 주식 채팅 메시지 가리기(내용·이미지 비움, 되돌리기 없음) — 대상 STOCK/{@code chat:<ID>}, {@code image}(이미지가 붙어 있었나)·{@code reason}(있으면). 일반 */
     public static final String STOCK_CHAT_HIDE = "STOCK_CHAT_HIDE";
+    /** 주식 채팅 강퇴 · 영구 차단(공개 사이트 — 운영진 · 주식 게시판 스텝, 행위자 회원) — 대상 STOCK/{@code chat-restriction:<ID>}, {@code kind}·{@code minutes}·{@code until}·{@code messageId}·{@code target}·{@code role}·{@code extended}. 일반 */
+    public static final String STOCK_CHAT_RESTRICT = "STOCK_CHAT_RESTRICT";
+    /** 주식 채팅 강퇴 · 차단 해제(관리자) — 대상 STOCK/{@code chat-restriction:<ID>}, {@code kind}·{@code until}·{@code target}. 일반 */
+    public static final String STOCK_CHAT_UNRESTRICT = "STOCK_CHAT_UNRESTRICT";
 
     // ── 커머스 1-2 포인트 상점(commerce-stage1-contract 「B」) — 대상 POINT_SHOP_ITEM·POINT_SHOP_AVATARS·POINT_SHOP_SETTINGS·POINT_SHOP_PURCHASE ──
     /** 품목 만들기 — 대상 POINT_SHOP_ITEM + 품목 ID, {@code code}·{@code kind}·{@code after}(칸 값) */
