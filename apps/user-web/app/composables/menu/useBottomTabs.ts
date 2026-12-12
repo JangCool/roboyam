@@ -112,7 +112,8 @@ export function useBottomTabs() {
             key: 'community',
             to: communityTo.value,
             label: community.value ? localizedName(community.value.label, community.value.nameEn) : t('shell.tabCommunity'),
-            icon: 'pi pi-comments',
+            // AI 칩 — 운영에서 이 탭은 「AI·로봇 라운지」(/p/community)이고, 바로 옆 채팅 탭이 말풍선이라 말풍선 둘이 겹쳐 보였다(사용자 2026-12-12 「라운지 아이콘이 안 어울려 — 추천으로」)
+            icon: 'pi pi-microchip-ai',
             active: communityActive.value,
         },
         // 소모임 자리를 채팅으로 바꿨다(사용자 시안 2026-12-12 「시안대로 모두 개발해」) — 소모임은 이제 하단에 없어 `covers` 에서 빠지고 모바일 상단 메뉴 줄에 다시 나온다.
