@@ -35,7 +35,7 @@
                         :class="tabClass(tab.key === underlineKey)"
                         :aria-current="tab.row.active ? 'page' : undefined"
                     >
-                        <AppMenuItemLabel :node="tab.row.node" compact />
+                        <AppMenuItemLabel :node="tab.row.node" compact name-class="app-tab-name" />
                     </AppMenuLink>
                     <!-- 그룹에 「누르면 가는 곳」이 있으면 링크 — 간 뒤에도 그 그룹을 격자에 연다 -->
                     <AppMenuLink
@@ -45,7 +45,7 @@
                         :class="tabClass(tab.key === underlineKey)"
                         @click="afterNavigate(tab.group, () => openGroup(tab.key))"
                     >
-                        <AppMenuItemLabel :node="tab.group" compact />
+                        <AppMenuItemLabel :node="tab.group" compact name-class="app-tab-name" />
                     </AppMenuLink>
                     <!-- 없으면 고르기 단추 — 격자가 그 그룹으로 바뀌고 펼쳐진다(다시 누르면 닫는다, 데스크톱 사이드 탭과 같다) -->
                     <button
@@ -57,8 +57,8 @@
                         :aria-expanded="tab.key === sidePick.picked.value"
                         @click="pickGroup(tab.key)"
                     >
-                        <AppMenuItemLabel v-if="tab.group" :node="tab.group" compact />
-                        <template v-else>{{ localizedName(tab.title, tab.titleEn) }}</template>
+                        <AppMenuItemLabel v-if="tab.group" :node="tab.group" compact name-class="app-tab-name" />
+                        <span v-else class="app-tab-name">{{ localizedName(tab.title, tab.titleEn) }}</span>
                     </button>
                     <span v-if="tab.divider === 'AFTER'" class="mx-1 my-auto h-4 w-px shrink-0 bg-hairline-strong" aria-hidden="true" />
                 </template>
@@ -333,7 +333,8 @@ function openGroup(key: string): void {
 function tabClass(active: boolean): string {
     return [
         'min-w-8 shrink-0 cursor-pointer border-b-2 px-2 py-2.5 text-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
-        active ? 'border-primary font-semibold text-color' : 'border-transparent text-muted-color',
+        // 활성 밑줄은 칸 테두리가 아니라 이름 글자 아래(`app-tab-name`, main.css) — 이름 앞 그림 글자(☕·🔥)는 밑줄 밖(사용자 2026-12-12 「PC 처럼 글자까지만」)
+        active ? 'border-transparent font-semibold text-color' : 'border-transparent text-muted-color',
     ].join(' ');
 }
 

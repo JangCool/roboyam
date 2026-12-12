@@ -17,7 +17,7 @@
                 :class="tabClass(item.id === activeId)"
                 :aria-current="item.id === activeId ? 'page' : undefined"
             >
-                <AppMenuItemLabel :node="item" compact />
+                <AppMenuItemLabel :node="item" compact name-class="app-tab-name" />
             </AppMenuLink>
             <!-- 서버 메뉴도 게시판 목록도 못 받았다 -->
             <button v-if="state === 'error'" type="button" class="shrink-0 px-2 py-2.5 text-xs text-muted-color underline focus-visible:outline-2 focus-visible:outline-primary" @click="reload">
@@ -44,7 +44,8 @@ function tabClass(active: boolean): string {
     return [
         // 눌리는 면을 가로 최소 32px 로(한 글자 탭 "홈" 은 글자 너비가 13px) — 탭 사이 간격은 가로 여백(px-2)이 맡아 글자 사이 거리는 그대로 16px 이다(D-14)
         'min-w-8 shrink-0 border-b-2 px-2 py-2.5 text-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
-        active ? 'border-primary font-semibold text-color' : 'border-transparent text-muted-color',
+        // 활성 밑줄은 칸 테두리가 아니라 이름 글자 아래(`app-tab-name`, main.css) — 이름 앞 그림 글자(☕·🔥)는 밑줄 밖(사용자 2026-12-12 「PC 처럼 글자까지만」)
+        active ? 'border-transparent font-semibold text-color' : 'border-transparent text-muted-color',
     ].join(' ');
 }
 
