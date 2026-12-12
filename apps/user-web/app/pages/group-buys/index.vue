@@ -2,7 +2,11 @@
     <!-- 제목 · 거르기 줄(구분 탭 · 카테고리 · 개수 · 정렬) · 상품 격자를 한 카드에 — 기본 테마는 카드가 보이지 않고, 카드 테마는 흰 카드다(`main.css` `content-card`) -->
     <div class="content-card flex flex-col gap-4" data-testid="group-buys">
         <header class="flex flex-wrap items-center justify-between gap-2">
-            <h1 class="m-0 text-lg font-bold">{{ term('GROUP_BUY') }}</h1>
+            <!-- 제목 + 즐겨찾기 ☆(이 주소를 가리키는 공개 메뉴 링크 항목(PATH)이 있을 때만 — 게시판 제목 옆과 같은 ☆, board-favorites-contract) -->
+            <div class="flex min-w-0 items-center gap-1">
+                <h1 class="m-0 text-lg font-bold">{{ term('GROUP_BUY') }}</h1>
+                <PageLinkFavoriteStar />
+            </div>
             <Button v-if="user" as="router-link" :to="UtilCommerce.ORDERS_PATH" :label="t('commerce.ordersTitle')" icon="pi pi-receipt" size="small" severity="secondary" variant="outlined" data-testid="group-buys-my-orders" />
         </header>
 

@@ -666,6 +666,17 @@ export default class UtilMenu {
     }
 
     /**
+     * 항목의 주소가 지금 주소와 **정확히** 같은가 — 사이트 안 경로(`/…`)만 보고 끝의 `/` 는 무시한다(`matchPrefix` 는 보지 않는다 — 아래 화면은 그 항목의 화면이 아니다).
+     * 화면 제목 옆 링크 즐겨찾기 ☆(`useBoardFavorites().linkRowAt`)가 쓴다. 물음표(`?…`)가 붙은 항목 주소는 경로만인 `route.path` 와 같아지지 않는다.
+     * @param {string | null | undefined} itemPath - 메뉴 항목의 `path`.
+     * @param {string} path - 지금 주소의 경로(`route.path`).
+     * @returns {boolean} 같으면 true.
+     */
+    static isSamePath(itemPath: string | null | undefined, path: string): boolean {
+        return Boolean(itemPath?.startsWith('/')) && normalizePath(itemPath as string) === normalizePath(path);
+    }
+
+    /**
      * 지금 있는 곳으로 밝힐 항목 **하나** — 모든 항목 중 주소가 가장 길게 맞는 것이다(그래서 `/groups/me` 는 내 소모임만, `/groups/12` 는 전체 소모임만 밝다).
      * - `matchPrefix` 가 false 면 주소가 정확히 같을 때만, true 면 `path === p || path.startsWith(p + '/')` 일 때 맞는다(홈은 `/` 에서만).
      * - 게시판 항목은 지금 보는 게시판(`currentSlug`)이 그 게시판이면 주소와 상관없이 밝다 — 글 상세·글쓰기 화면에서도 그 게시판 줄이 켜지게 하려는 것이다.

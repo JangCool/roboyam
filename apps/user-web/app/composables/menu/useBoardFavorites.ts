@@ -79,7 +79,7 @@ let flashTimer: ReturnType<typeof setTimeout> | null = null;
  *
  * @returns `rowItems` 줄에 놓을 칸 · `showingDefault` 기본 즐겨찾기 그룹을 보이는 중 · `favorites` 담은 칸(게시판·링크 항목, 차례대로) · `hasFavorites` ·
  *   `showGuide` 즐겨찾기 없는 회원 안내를 보일지 · `gridGroups` 모바일 격자 그룹 · `flashKey` 지금 반짝이는 항목의 열쇠 ·
- *   `keyOf(row)` 메뉴 칸의 열쇠(담을 수 없으면 null) · `isFavoriteKey(key)` · `toggleKey(key)` ☆ · `remove(key)` 편집의 × · `reorder(keys)` 편집의 순서 ·
+ *   `keyOf(row)` 메뉴 칸의 열쇠(담을 수 없으면 null) · `linkRowAt(path)` 그 주소를 가리키는 링크 칸(화면 제목 옆 ☆) · `isFavoriteKey(key)` · `toggleKey(key)` ☆ · `remove(key)` 편집의 × · `reorder(keys)` 편집의 순서 ·
  *   게시판용 `isFavorite(slug)` · `favoritable(slug)` 공개 메뉴에 보이는 게시판인가 · `toggle(slug)` · `ensureLoaded()`.
  */
 export function useBoardFavorites() {
@@ -190,6 +190,19 @@ export function useBoardFavorites() {
     /** 메뉴 칸의 열쇠 — 게시판 항목·`PATH` 링크 항목만, 그 밖(그룹·외부 링크·앱 화면)은 null(☆ 를 그리지 않는다) */
     function keyOf(row: MenuItemRow): BoardFavoriteKeyText | null {
         return rowKey(row);
+    }
+
+    /**
+     * 그 주소를 가리키는 담을 수 있는 링크 칸 — 공개 메뉴에 보이는 `PATH` 항목 가운데 주소가 정확히 같은 **첫 항목**(메뉴 트리 차례). 화면 제목 옆 ☆(`PageLinkFavoriteStar`)가 쓴다.
+     * 앱 화면(`BUILTIN`)·가젯 페이지·그룹은 주소가 같아도 담을 수 없어 고르지 않는다. 메뉴를 받기 전이면 null.
+     * @param {string} path - 지금 주소의 경로(`route.path`).
+     * @returns {MenuItemRow | null} 링크 칸. 없으면 null.
+     */
+    function linkRowAt(path: string): MenuItemRow | null {
+        for (const row of linkRows.value.values()) {
+            if (UtilMenu.isSamePath(row.node.path, path)) return row;
+        }
+        return null;
     }
 
     function isFavoriteKey(key: BoardFavoriteKeyText): boolean {
@@ -339,6 +352,7 @@ export function useBoardFavorites() {
         gridGroups,
         flashKey,
         keyOf,
+        linkRowAt,
         isFavoriteKey,
         toggleKey,
         remove,
