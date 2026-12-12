@@ -11,7 +11,10 @@ public final class MenuItemIcons {
 
     /** 고를 수 있는 아이콘(화면에 보일 차례) */
     public static final List<String> ALL = List.of("cloud-rain", "droplet", "umbrella", "flame", "star", "heart", "heartbeat", "bolt", "sparkles", "gift", "crown",
-            "trophy", "leaf", "trending-up", "presentation-analytics", "speakerphone");
+            "trophy", "leaf", "trending-up", "presentation-analytics", "speakerphone",
+            // 게시판 메뉴 아이콘(사용자 2026-12-13 「게시판 점 대신 게시판 색 아이콘」 — shared V333)
+            "movie", "messages", "mood-xd", "home", "device-tv", "car", "paw", "layout-board-split", "cpu", "plug", "device-gamepad-2", "ball-football", "hearts",
+            "briefcase", "news", "barbell", "mask", "brain", "robot", "help-circle", "users-group", "bulb", "school", "rosette-discount", "building-store");
 
     private static final Set<String> SET = Set.copyOf(ALL);
 
