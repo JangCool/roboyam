@@ -57,18 +57,48 @@ public class PostFeedRepositoryQDSL extends IrobitRepositoryQDSL {
     }
 
     /**
+     * 말머리를 고른 최신글({@link #latest} 와 같은 거름 · 처음부터) — 글 목록 가젯의 말머리로 거르기({@code prefixNames}). 말머리 id 는 부르는 쪽이 대상 게시판의 말머리 중
+     * 이름이 맞는 것으로 푼다(게시판마다 말머리 id 가 다르다).
+     *
+     * @param prefixIds 이 말머리를 고른 글만 — null 이면 거르지 않음({@link #latest} 와 같다), 비었으면 빈 목록
+     */
+    public List<PostRowData> latestWithPrefixes(Collection<Long> boardIds, Collection<Long> prefixIds, int limit, boolean adultViewer, Instant now) {
+        if (prefixIds == null) {
+            return latest(boardIds, null, limit, adultViewer, now);
+        }
+        if (boardIds.isEmpty() || prefixIds.isEmpty()) {
+            return List.of();
+        }
+        BooleanExpression where = POST.boardId.in(boardIds).and(POST.prefixId.in(prefixIds)).and(PostRepositoryQDSL.alive(POST, now))
+                .and(PostRepositoryQDSL.notHidden(POST, now)).and(PostRepositoryQDSL.feedVisible(POST)).and(PostRepositoryQDSL.adultVisible(POST, adultViewer));
+        return query.select(row()).from(POST).where(where).orderBy(POST.id.desc()).limit(limit).fetch();
+    }
+
+    /**
      * 태그가 달린 최신글({@link #latest} 와 같은 거름) — 글 목록 가젯 태그 탭(post-tags-contract). 태그 행에서 출발한다: 색인 (tag_key, post_id) 를 글 ID 내림차순으로 읽으며
      * 글 행을 붙이고 거름을 건 뒤 개수를 채우면 멈춘다(드문 태그도 글 표 전체를 훑지 않는다).
      *
      * @param tagKey 태그 비교 열쇠({@code PostTags#key})
      */
     public List<PostRowData> latestTagged(Collection<Long> boardIds, String tagKey, int limit, boolean adultViewer, Instant now) {
-        if (boardIds.isEmpty() || tagKey == null || tagKey.isEmpty()) {
+        return latestTagged(boardIds, tagKey, null, limit, adultViewer, now);
+    }
+
+    /**
+     * 태그가 달린 최신글 중 말머리를 고른 것만 — 말머리로 거르는 글 목록 가젯의 태그 탭({@link #latestWithPrefixes} 와 같은 말머리 거름).
+     *
+     * @param prefixIds 이 말머리를 고른 글만 — null 이면 거르지 않음, 비었으면 빈 목록
+     */
+    public List<PostRowData> latestTagged(Collection<Long> boardIds, String tagKey, Collection<Long> prefixIds, int limit, boolean adultViewer, Instant now) {
+        if (boardIds.isEmpty() || tagKey == null || tagKey.isEmpty() || prefixIds != null && prefixIds.isEmpty()) {
             return List.of();
         }
         QPostTagEntity tag = QPostTagEntity.postTagEntity;
         BooleanExpression where = tag.tagKey.eq(tagKey).and(POST.boardId.in(boardIds)).and(PostRepositoryQDSL.alive(POST, now)).and(PostRepositoryQDSL.notHidden(POST, now))
                 .and(PostRepositoryQDSL.feedVisible(POST)).and(PostRepositoryQDSL.adultVisible(POST, adultViewer));
+        if (prefixIds != null) {
+            where = where.and(POST.prefixId.in(prefixIds));
+        }
         return query.select(row()).from(tag).join(POST).on(POST.id.eq(tag.postId)).where(where).orderBy(tag.postId.desc()).limit(limit).fetch();
     }
 

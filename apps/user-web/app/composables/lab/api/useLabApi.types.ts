@@ -1,8 +1,8 @@
 import type { CommentView } from '~/composables/board/api/useCommentApi.types';
 
 /*
- * AI·로봇 연구소(가젯 페이지 `/p/lab`, 사용자 2026-12-12)의 모양 — 대회·일정 · AI 답 검증소.
- * 서버 계약이 아니다 — 데이터 API 는 뒤에 정한다. 일정은 운영자가 고른 정적 목록(`../lab-events.ts`), 검증소는 개발 서버에서만 보이는 목업(`./mock/lab-mock.ts`).
+ * AI·로봇 연구소(가젯 페이지 `/p/lab`, 사용자 2026-12-12)의 모양 — 대회·일정 · 질문·답변(AI 첫 답 + 채택).
+ * 서버 계약이 아니다 — 데이터 API 는 뒤에 정한다. 일정은 운영자가 고른 정적 목록(`../lab-events.ts`), 질문·답변은 개발 서버에서만 보이는 목업(`./mock/lab-mock.ts`).
  */
 
 /** 일정 분류 — 대회 · 해커톤 · 지원사업 · 행사·세미나(분류 탭과 줄 아래 글자는 화면이 번역한다) */
@@ -26,25 +26,23 @@ export interface LabEvent {
     url: string;
 }
 
-/** AI 답 검증 상태 — 검증 중 · 맞음(「됐어요」가 기준 수 이상) · 틀림(「안 됐어요」가 많고 고친 답이 있다) */
-export type AiVerifyStatus = 'CHECKING' | 'CORRECT' | 'WRONG';
+/** 질문·답변(`verify` 게시판) 글의 상태 — 미해결 · 해결됨(글쓴이가 답 하나를 채택했다 — AI 첫 답이어도) */
+export type AiVerifyStatus = 'UNSOLVED' | 'SOLVED';
 
-/** 「해 봤더니」 한 표 — 됐어요 · 안 됐어요(한 사람 하나, 같은 쪽을 다시 누르면 취소) */
+/** 「해 봤더니」 한 표 — 됐어요 · 안 됐어요(한 사람 하나, 같은 쪽을 다시 누르면 취소). 상태와는 상관없는 숫자 */
 export type AiVerifyVote = 'WORKED' | 'FAILED';
 
 /**
- * 검증소 글 상세의 AI 첫 답 칸 — `answer` 는 댓글 모양 그대로(작성자 = AI 회원, `author.ai` 로 AI 배지).
- * `status` 는 서버가 정하는 판정(화면은 그대로 보인다), `fixedAnswerCount` 는 사람이 단 고친 답 수(틀림 판정에 쓴다)
+ * 질문·답변 글 상세의 AI 첫 답 칸 — `answer` 는 댓글 모양 그대로(작성자 = AI 회원, `author.ai` 로 AI 배지).
+ * 채택은 글에 하나(AI 첫 답 또는 사람 답 — `pickedId`), 있으면 해결됨(`UtilLab.questionStatus`)
  */
 export interface PostVerifyView {
     answer: CommentView;
-    status: AiVerifyStatus;
     workedCount: number;
     failedCount: number;
     myVote: AiVerifyVote | null;
-    fixedAnswerCount: number;
-    /** 글쓴이가 「해결됐어요」로 이 답을 골랐다 */
-    solved: boolean;
-    /** 보는 사람이 「해결됐어요」를 누를 수 있다(글쓴이 · 아직 고르지 않음) */
-    canSolve: boolean;
+    /** 채택한 답의 댓글 ID(AI 첫 답 `answer.id` 일 수도) — 없으면 null(미해결) */
+    pickedId: string | null;
+    /** 보는 사람이 채택할 수 있다(글쓴이 · 아직 채택 없음) */
+    canPick: boolean;
 }

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -22,9 +23,11 @@ import tools.jackson.databind.node.ObjectNode;
  * <ul>
  *   <li>{@code GROUP_BUY} {@code count} 1~10(5) · {@code sort} · {@code shape} CAROUSEL(한 장씩 넘기기 — 기본)·SPREAD(여러 장 나란히 — 넓은 칸은 1개 가로 카드·2개 가로 두 장·3개 3등분·4개 이상 앞 4장, 알뜰구매 페이지 2026-12-04) · {@code dates} 줄 날짜 보이기(기본 켬 — 가격 줄 오른쪽 끝, 2026-12-04) · {@code POST_LIST} 대상 게시판 · {@code count} 1~30(10) · {@code sort} · {@code periodTabs} · 보기 모양
  *       {@code rowStyle}(+ {@code LINE} 뉴스형 한 줄)·{@code columns} 1·2·{@code thumbnail}·{@code titleLines} 0·1·2·{@code lead} NONE·HERO·THUMB(첫 글 작은 사진 줄)·{@code meta}·{@code dividers}·
- *       {@code newBadgeHours} 0~72·{@code hotBadgeLikes} 0~1000 · {@code likes} TEXT·ICON·LEAD(TEXT) · {@code rowSpacing} NORMAL·TIGHT(NORMAL) · {@code thumbShape} WIDE·SQUARE(WIDE) · {@code prefixPlace} TITLE·META(TITLE) · {@code mobilePages} 1~3(1) ·
+ *       {@code newBadgeHours} 0~72·{@code hotBadgeLikes} 0~1000 · {@code likes} TEXT·ICON·LEAD(TEXT) · {@code rowSpacing} NORMAL·TIGHT(NORMAL) · {@code thumbShape} WIDE·SQUARE(WIDE) · {@code prefixPlace} TITLE·META(TITLE) · {@code prefixShape} DEFAULT·OUTLINE(DEFAULT) · {@code mobilePages} 1~3(1) ·
  *       {@code mobilePageSize} 3~10(5) · {@code excludeBoardIds} 뺄 게시판 slug 0~20(대상 {@code ALL} 일 때만 쓴다) — home-news-contract 「가젯 레이아웃 유형 옵션」 ·
  *       {@code tagTabs} 태그 탭 0~8(태그 글자 규칙 {@link PostTags}, 차례대로 — 공개 데이터가 탭마다 글 줄 {@code tagged} 를 싣는다, post-tags-contract) ·
+ *       {@code prefixNames} 말머리로 거르기 — 말머리 이름 0~10개(각 1~20자, 앞뒤 공백 정리, 같은 이름(대소문자 무시)은 하나 — 비면 거르지 않음). 게시판마다 말머리 id 가 달라
+ *       이름으로 맞춘다(대상 게시판의 말머리 중 이름이 같은 것 — 꺼진 말머리도, AI·로봇 연구소 2026-12-12) ·
  *       {@code GALLERY} 대상 게시판 · {@code count} 1~24(6) · {@code BOARD_CARDS} 대상 게시판 · {@code perBoard} 1~10(4) · {@code cardHead} · {@code columns} AUTO·2·3 · {@code outline}·{@code dividers}(카드 외곽선·줄 구분선, 기본 끔 — 2026-11-06) · {@code leadPlaceholder}(사진 없는 대표 글에 「이미지 없음」 자리, 기본 켬) ·
  *       {@code HIGHLIGHT} {@code count} 1~6(5) · {@code lead} NONE·HERO · {@code thumbs} · {@code place} 놓일 곳 키(home — tips-contract) · {@code showAuthor} 작성자 보이기(기본 켬) ·
  *       {@code narrow} DEFAULT·LIST(좁은 칸 모양 — home-news-contract) · {@code GROUPS} {@code count} 1~6(3) · {@code QUICK_LINKS} {@code shape} · {@code items} 0~12 ·
@@ -51,6 +54,9 @@ public final class GadgetConfigs {
     public static final int EXCLUDE_BOARDS_MAX = 20;
     /** 글 목록 가젯의 태그 탭 수({@code tagTabs} — post-tags-contract) */
     public static final int TAG_TABS_MAX = 8;
+    /** 글 목록 가젯의 말머리로 거르기 이름 수({@code prefixNames}) · 이름 하나의 글자 수 한도 */
+    public static final int PREFIX_NAMES_MAX = 10;
+    public static final int PREFIX_NAME_MAX = 20;
     public static final List<String> POST_LIST_SORTS = List.of("LATEST", "POPULAR", "VIEWS", "LIKES", "COMMENTS");
     public static final List<String> ROW_STYLES = List.of("HEADLINE", "RANK", "ARTICLE", "COMPACT", "LINE");
     public static final List<String> THUMBNAILS = List.of("AUTO", "NONE", "RIGHT", "LEFT");
@@ -70,6 +76,8 @@ public final class GadgetConfigs {
     public static final List<String> THUMB_SHAPES = List.of("WIDE", "SQUARE");
     /** 글 목록 말머리 자리 — 처음 TITLE(제목 앞) · META(제목 아래 줄 정보 맨 앞 — 알뜰구매 회원장터 2026-12-04) */
     public static final List<String> PREFIX_PLACES = List.of("TITLE", "META");
+    /** 글 목록 가젯의 말머리 모양 — DEFAULT 게시판 말머리 모양 그대로 · OUTLINE 말머리 색 테두리 칩(연구소 뉴스 가젯, 2026-12-12) */
+    public static final List<String> PREFIX_SHAPES = List.of("DEFAULT", "OUTLINE");
     /** 글 목록 모바일 쪽 넘기기 쪽 수(1 이면 끔) · 한 쪽 글 수 */
     public static final int MOBILE_PAGES_MAX = 3;
     public static final int MOBILE_PAGE_SIZE_MIN = 3;
@@ -277,12 +285,15 @@ public final class GadgetConfigs {
                 out.put("rowSpacing", oneOf(config, "rowSpacing", ROW_SPACINGS, "NORMAL"));
                 out.put("thumbShape", oneOf(config, "thumbShape", THUMB_SHAPES, "WIDE"));
                 out.put("prefixPlace", oneOf(config, "prefixPlace", PREFIX_PLACES, "TITLE"));
+                out.put("prefixShape", oneOf(config, "prefixShape", PREFIX_SHAPES, "DEFAULT"));
                 out.put("mobilePages", HomeLayoutJson.number(config, "mobilePages", 1, 1, MOBILE_PAGES_MAX));
                 out.put("mobilePageSize", HomeLayoutJson.number(config, "mobilePageSize", MOBILE_PAGE_SIZE_DEFAULT, MOBILE_PAGE_SIZE_MIN, MOBILE_PAGE_SIZE_MAX));
                 ArrayNode exclude = out.putArray("excludeBoardIds"); // 대상이 ALL 이 아니어도 저장 값은 그대로 보인다(다른 범위면 공개 읽기가 무시)
                 excludeBoards(config).forEach(exclude::add);
                 ArrayNode tabs = out.putArray("tagTabs"); // 태그 탭(post-tags-contract) — 비면 탭 없음
                 tagTabs(config).forEach(tabs::add);
+                ArrayNode prefixes = out.putArray("prefixNames"); // 말머리로 거르기 — 비면 거르지 않음
+                prefixNames(config).forEach(prefixes::add);
             }
             case "BOARD_CARDS" -> {
                 out.put("cardHead", cardHead(config));
@@ -392,6 +403,30 @@ public final class GadgetConfigs {
             }
         }
         return new ArrayList<>(out.values());
+    }
+
+    /**
+     * 글 목록 가젯의 말머리로 거르기({@code prefixNames}) — 글자 값만, 앞뒤 공백을 떼고 빈 것·{@value #PREFIX_NAME_MAX}자를 넘는 것은 버리며, 같은 이름({@link #prefixKey})은 처음 것 하나(적은 차례),
+     * 최대 {@value #PREFIX_NAMES_MAX}개. 칸이 없거나 배열이 아니면 빈 목록(거르지 않음).
+     */
+    public static List<String> prefixNames(JsonNode config) {
+        JsonNode raw = config == null ? null : config.get("prefixNames");
+        if (raw == null || !raw.isArray()) {
+            return List.of();
+        }
+        Map<String, String> out = new LinkedHashMap<>();
+        for (JsonNode v : raw) {
+            String name = v.isString() ? v.asString().strip() : "";
+            if (!name.isEmpty() && name.length() <= PREFIX_NAME_MAX && out.size() < PREFIX_NAMES_MAX) {
+                out.putIfAbsent(prefixKey(name), name);
+            }
+        }
+        return new ArrayList<>(out.values());
+    }
+
+    /** 말머리 이름 비교 열쇠 — 앞뒤 공백을 떼고 소문자(「AI」·「ai」 를 같게). null 이면 빈 글자 */
+    public static String prefixKey(String name) {
+        return name == null ? "" : name.strip().toLowerCase(Locale.ROOT);
     }
 
     /** 광고 가젯의 「광고가 없을 때」 — 칸이 없거나 모르는 값이면 {@value #WHEN_EMPTY_HIDE} */

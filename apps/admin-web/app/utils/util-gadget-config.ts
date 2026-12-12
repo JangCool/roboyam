@@ -72,6 +72,10 @@ const PREFIX_PLACES: readonly ('TITLE' | 'META')[] = ['TITLE', 'META'];
 /** 모바일 쪽 넘기기 쪽 수(1 = 끔) · 한 쪽 글 수 — 서버 `GadgetConfigs.MOBILE_PAGES_MAX`·`MOBILE_PAGE_SIZE_*` */
 const MOBILE_PAGES = { min: 1, max: 3, initial: 1 } as const;
 const MOBILE_PAGE_SIZE = { min: 3, max: 10, initial: 5 } as const;
+/** 글 목록 말머리 모양 — 기본(사이트 말머리 모양) · 테두리 칩(서버 POST_LIST `prefixShape` 후보, 처음 DEFAULT) */
+const PREFIX_SHAPES: readonly ('DEFAULT' | 'OUTLINE')[] = ['DEFAULT', 'OUTLINE'];
+/** 글 목록 「말머리만 보기」 — 말머리 이름 0~10개, 각 1~20자(서버 POST_LIST `prefixNames` 와 같은 범위) */
+const PREFIX_NAMES = { max: 10, len: 20 } as const;
 /** 하이라이트 좁은 칸 모양 — 서버 `GadgetConfigs.HIGHLIGHT_NARROWS` */
 const HIGHLIGHT_NARROWS: readonly ('DEFAULT' | 'LIST')[] = ['DEFAULT', 'LIST'];
 const THUMBNAILS: readonly HomePostThumbnail[] = ['AUTO', 'NONE', 'RIGHT', 'LEFT'];
@@ -215,11 +219,45 @@ export default class UtilGadgetConfig {
     static readonly ROW_SPACINGS = ROW_SPACINGS;
     static readonly THUMB_SHAPES = THUMB_SHAPES;
     static readonly PREFIX_PLACES = PREFIX_PLACES;
+    static readonly PREFIX_SHAPES = PREFIX_SHAPES;
     static readonly MOBILE_PAGES = MOBILE_PAGES;
     static readonly MOBILE_PAGE_SIZE = MOBILE_PAGE_SIZE;
     /** NEW 배지(최근 N시간, 0 끔) · HOT 배지(추천 N 이상, 0 끔) 범위 */
     static readonly NEW_BADGE = { min: 0, max: 72 } as const;
     static readonly HOT_BADGE = { min: 0, max: 1000 } as const;
+    /** 글 목록 「말머리만 보기」 — 이름 최대 수 · 이름 최대 글자 수 */
+    static readonly PREFIX_NAMES = PREFIX_NAMES;
+
+    /**
+     * 「말머리만 보기」 이름 목록 읽기 — 글자가 아니거나 비었거나 20자를 넘는 것은 빼고, 앞뒤 공백을 떼고, 같은 이름(대소문자 무시)은 처음 것 하나, 10개까지(서버 `GadgetConfigs.prefixNames` 와 같은 규칙)
+     * @param {unknown} value - 설정의 값.
+     * @returns {string[]} 말머리 이름(비면 거르지 않는다).
+     */
+    static prefixNames(value: unknown): string[] {
+        if (!Array.isArray(value)) return [];
+        let out: string[] = [];
+        for (const raw of value) {
+            if (typeof raw !== 'string') continue;
+            out = UtilGadgetConfig.addPrefixName(out, raw).list;
+            if (out.length >= PREFIX_NAMES.max) break;
+        }
+        return out;
+    }
+
+    /**
+     * 「말머리만 보기」에 이름 하나 넣기 — 빈 글자·겹침(대소문자 무시)은 그대로(문제 아님), 다 찼거나 너무 길면 까닭. 글자 수는 서버(`String.length`)와 같게 센다
+     * @param {readonly string[]} list - 지금 이름.
+     * @param {string} raw - 넣을 글자.
+     * @returns {{ list: string[]; problem: 'TOO_MANY' | 'TOO_LONG' | null }} 새 목록과 까닭.
+     */
+    static addPrefixName(list: readonly string[], raw: string): { list: string[]; problem: 'TOO_MANY' | 'TOO_LONG' | null } {
+        const name = raw.trim();
+        const key = name.toLowerCase();
+        if (!name || list.some((x) => x.toLowerCase() === key)) return { list: [...list], problem: null };
+        if (name.length > PREFIX_NAMES.len) return { list: [...list], problem: 'TOO_LONG' };
+        if (list.length >= PREFIX_NAMES.max) return { list: [...list], problem: 'TOO_MANY' };
+        return { list: [...list, name], problem: null };
+    }
     /** 게시판 카드 열 수 */
     static readonly CARD_COLUMNS: readonly (number | 'AUTO')[] = ['AUTO', 2, 3];
     /** 하이라이트 큰 글 · 사진 */
@@ -337,6 +375,7 @@ export default class UtilGadgetConfig {
                     excludeBoardIds: [],
                     periodTabs: false,
                     tagTabs: [],
+                    prefixNames: [],
                     rowStyle: 'HEADLINE',
                     columns: 1,
                     thumbnail: 'AUTO',
@@ -350,6 +389,7 @@ export default class UtilGadgetConfig {
                     rowSpacing: 'NORMAL',
                     thumbShape: 'WIDE',
                     prefixPlace: 'TITLE',
+                    prefixShape: 'DEFAULT',
                     mobilePages: MOBILE_PAGES.initial,
                     mobilePageSize: MOBILE_PAGE_SIZE.initial,
                 } satisfies GadgetConfig);
@@ -430,6 +470,8 @@ export default class UtilGadgetConfig {
                 out.periodTabs = out.sort === 'POPULAR' && c.periodTabs === true;
                 // 태그 탭(post-tags-contract) — 태그 글자 규칙으로, 겹침 없이 8개까지(기간 탭과 함께면 공개 화면이 쓰지 않을 뿐 값은 둔다)
                 out.tagTabs = UtilTag.list(c.tagTabs, UtilTag.TAB_MAX);
+                // 말머리만 보기 — 말머리 이름(대상 게시판들의 같은 이름 말머리 글만, 비우면 거르지 않는다)
+                out.prefixNames = UtilGadgetConfig.prefixNames(c.prefixNames);
                 out.rowStyle = oneOf(c.rowStyle, ROW_STYLES, 'HEADLINE');
                 out.columns = c.columns === 2 || c.columns === '2' ? 2 : 1;
                 out.thumbnail = oneOf(c.thumbnail, THUMBNAILS, 'AUTO');
@@ -443,6 +485,7 @@ export default class UtilGadgetConfig {
                 out.rowSpacing = oneOf(c.rowSpacing, ROW_SPACINGS, 'NORMAL');
                 out.thumbShape = oneOf(c.thumbShape, THUMB_SHAPES, 'WIDE');
                 out.prefixPlace = oneOf(c.prefixPlace, PREFIX_PLACES, 'TITLE');
+                out.prefixShape = oneOf(c.prefixShape, PREFIX_SHAPES, 'DEFAULT');
                 out.mobilePages = clamp(c.mobilePages, MOBILE_PAGES.min, MOBILE_PAGES.max, MOBILE_PAGES.initial);
                 out.mobilePageSize = clamp(c.mobilePageSize, MOBILE_PAGE_SIZE.min, MOBILE_PAGE_SIZE.max, MOBILE_PAGE_SIZE.initial);
                 break;

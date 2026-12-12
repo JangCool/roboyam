@@ -54,7 +54,7 @@
                             <Button
                                 v-tooltip.bottom="writeButton === 'disabled' && isDeal ? writeBlockedText : undefined"
                                 type="button"
-                                :label="t('shell.write')"
+                                :label="writeLabel"
                                 icon="pi pi-pencil"
                                 size="small"
                                 :severity="writeButton === 'disabled' ? 'secondary' : undefined"
@@ -124,7 +124,7 @@
                     </AppScrollRow>
                 </nav>
 
-                <!-- AI 답 검증소(`verify` 게시판) — 검증 상태 거르기(전체 · 검증 중 · 맞음 · 틀림, 말머리 칩과 같은 모양). 목업(가짜 상태)이라 개발 서버에서만, 받은 쪽 안에서만 거른다(주소에 넣지 않는다) -->
+                <!-- 질문·답변(`verify` 게시판) — 상태 거르기(전체 · 미해결 · 해결됨, 말머리 칩과 같은 모양). 목업(가짜 상태)이라 개발 서버에서만, 받은 쪽 안에서만 거른다(주소에 넣지 않는다) -->
                 <nav v-if="verifyOn" class="-mx-4 mt-1" :aria-label="t('lab.verifyStatusLabel')" data-testid="board-verify-chips">
                     <AppScrollRow mode="ARROWS" touch scroller-class="px-4 py-0.5">
                         <ul class="m-0 flex list-none gap-1.5 p-0 py-1">
@@ -314,7 +314,7 @@
                             <Button v-if="writeButton === 'ready'" type="button" :label="t('shell.write')" @click="onWrite" />
                         </EmptyState>
                         <EmptyState v-else :title="t('board.emptyTitle')":description="writeButton === 'ready' ? t('board.emptyText') : t('board.emptyReadOnly')" icon="pi pi-file">
-                            <Button v-if="writeButton === 'ready'" type="button" :label="t('shell.write')" @click="onWrite" />
+                            <Button v-if="writeButton === 'ready'" type="button" :label="writeLabel" @click="onWrite" />
                         </EmptyState>
                     </template>
 
@@ -400,8 +400,8 @@ import { mockVerifyRowStatus } from '~/composables/lab/api/mock/lab-mock';
 import UtilLab from '~/utils/util-lab';
 
 const SORTS: readonly PostSort[] = ['LATEST', 'OLDEST'];
-/** 검증 상태 거르기 차례(AI 답 검증소) */
-const VERIFY_STATUSES: readonly AiVerifyStatus[] = ['CHECKING', 'CORRECT', 'WRONG'];
+/** 상태 거르기 차례(질문·답변) */
+const VERIFY_STATUSES: readonly AiVerifyStatus[] = ['UNSOLVED', 'SOLVED'];
 const VIEW_MODES: readonly BoardViewMode[] = ['LIST', 'GALLERY'];
 
 const { t } = useI18n();
@@ -617,10 +617,12 @@ const prefixChips = computed(() => [{ id: '', name: t('common.all') }, ...(view.
 const activePrefixName = computed(() => view.value?.prefixes.find((p) => p.id === query.value.prefix)?.name ?? '');
 
 /*
- * ── AI 답 검증소(`verify` 게시판, 사용자 2026-12-12) — 검증 상태 거르기 줄 + 글 줄 제목 앞 상태 칩 ──
- * 목업이라 **개발 서버에서만**(`import.meta.dev` — 운영 빌드는 거르기 줄·상태 칩 없음, 서버 API 생기면 뗀다): 상태는 글 id 로 정하고(`mockVerifyRowStatus`), 거르기는 받은 쪽 안에서만 한다. 서버가 붙으면 글 줄의 상태 칸(후보 `PostRow.verify`)과 목록 쿼리(후보 `?verify=`)로 바꾼다.
- * 고른 거르기는 게시판마다(다른 게시판으로 가면 풀린다)
+ * ── 질문·답변(`verify` 게시판, 사용자 2026-12-12) — 상태 거르기 줄(전체 · 미해결 · 해결됨) + 글 줄 제목 앞 상태 칩 + 글쓰기 단추 「질문하기」 ──
+ * 상태는 목업이라 **개발 서버에서만**(`import.meta.dev` — 운영 빌드는 거르기 줄·상태 칩 없음, 서버 API 생기면 뗀다): 상태는 글 id 로 정하고(`mockVerifyRowStatus`), 거르기는 받은 쪽 안에서만 한다. 서버가 붙으면 글 줄의 상태 칸(후보 `PostRow.verify`)과 목록 쿼리(후보 `?verify=`)로 바꾼다.
+ * 고른 거르기는 게시판마다(다른 게시판으로 가면 풀린다). 글쓰기 단추 글자는 가짜 데이터가 아니라 운영에도 「질문하기」
  */
+/** 글쓰기 단추 글자 — 질문·답변 게시판만 「질문하기」 */
+const writeLabel = computed(() => (slug.value === UtilLab.VERIFY_SLUG ? t('lab.verifyAsk') : t('shell.write')));
 const verifyOn = computed(() => import.meta.dev && slug.value === UtilLab.VERIFY_SLUG && !isDeal.value);
 const verifyPick = ref<{ slug: string; status: AiVerifyStatus | '' } | null>(null);
 const verifyFilter = computed<AiVerifyStatus | ''>(() => (verifyOn.value && verifyPick.value?.slug === slug.value ? verifyPick.value.status : ''));

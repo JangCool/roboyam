@@ -1,5 +1,5 @@
 /**
- * AI·로봇 연구소(가젯 페이지)의 문구 — 「마감 다가오는 일정」(`LAB_SCHEDULE`)·「AI 답 검증소」(`AI_VERIFY`) 가젯, 대회·일정 화면(`/lab/schedule`), 검증소 글 보기·목록.
+ * AI·로봇 연구소(가젯 페이지)의 문구 — 「마감 다가오는 일정」(`LAB_SCHEDULE`)·「질문·답변」(`AI_VERIFY`) 가젯, 대회·일정 화면(`/lab/schedule`), 질문·답변 글 보기·목록.
  * 키는 `lab.무엇` 두 마디. `en/lab.ts` 와 같은 키, 같은 차례.
  */
 export default {
@@ -42,22 +42,19 @@ export default {
     scheduleGadgetEmpty: '다가오는 일정이 없어요.',
     scheduleNote: '운영자가 공고를 보고 올려요. 신청 전에 공식 공고에서 날짜·자격을 꼭 확인하세요.',
 
-    // ── AI 답 검증소 ─
+    // ── 질문·답변(AI 첫 답 + 채택) ─
     verifyStatus: {
-        CHECKING: '검증 중',
-        CORRECT: '맞음',
-        WRONG: '틀림',
+        UNSOLVED: '미해결',
+        SOLVED: '해결됨',
     },
-    /** 해 본 사람 수 */
-    verifyTried: '해 봄 {n}',
-    /** 고친 답 수(틀림 판정 글) */
-    verifyFixed: '고친 답 {n}',
-    /** 가젯 머리 「질문하기 ›」 */
+    /** 답 수(가젯 줄) */
+    verifyAnswers: '답 {n}',
+    /** 가젯 머리 「질문하기 ›」 · 질문·답변 게시판 글쓰기 단추 */
     verifyAsk: '질문하기',
-    /** 가젯 「AI 답 검증소」 — 줄이 없다 */
-    verifyEmpty: '아직 검증할 질문이 없어요',
-    /** 상태 칩·거르기 줄의 읽기 이름 */
-    verifyStatusLabel: '검증 상태',
+    /** 가젯 「질문·답변」 — 줄이 없다 */
+    verifyEmpty: '아직 질문이 없어요',
+    /** 상태 칩·거르기 줄·글 보기 상태 글자의 읽기 이름 */
+    verifyStatusLabel: '해결 상태',
     verifyFilterAll: '전체',
     verifyFilterEmpty: '이 상태의 글이 없어요.',
     /** 글 보기 AI 첫 답 칸 */
@@ -68,8 +65,8 @@ export default {
     verifyFailed: '안 됐어요',
     /** 「됐어요」·「안 됐어요」 단추 읽기 이름 */
     verifyVoteAria: '{name} {n}명',
-    verifyRule: '「됐어요」 {n}명이면 「맞음」',
-    verifySolve: '해결됐어요',
-    verifySolved: '해결된 답',
-    verifySolvedToast: '이 답으로 해결됐다고 표시했어요.',
+    /** 채택(글쓴이만 — 글에 하나) */
+    verifyPick: '채택하기',
+    verifyPicked: '채택됨',
+    verifyPickedToast: '이 답을 채택했어요.',
 };

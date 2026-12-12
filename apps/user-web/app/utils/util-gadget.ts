@@ -401,6 +401,24 @@ export default class UtilGadget {
     }
 
     /**
+     * 글 목록 「말머리만 보기」 이름 읽기 — 글자가 아니거나 비었거나 20자를 넘는 것은 빼고, 앞뒤 공백을 떼고, 같은 이름(대소문자 무시)은 처음 것 하나, 10개까지(서버 `GadgetConfigs.prefixNames`·admin-web `UtilGadgetConfig.prefixNames` 와 같은 규칙)
+     * @param {unknown} value - 설정의 값.
+     * @returns {string[]} 말머리 이름(비면 거르지 않는다).
+     */
+    static prefixNames(value: unknown): string[] {
+        if (!Array.isArray(value)) return [];
+        const out: string[] = [];
+        for (const raw of value) {
+            if (typeof raw !== 'string') continue;
+            const name = raw.trim();
+            if (!name || name.length > 20 || out.some((x) => x.toLowerCase() === name.toLowerCase())) continue;
+            out.push(name);
+            if (out.length >= 10) break;
+        }
+        return out;
+    }
+
+    /**
      * 글 목록 설정(기본값 채움)
      * @param {Record<string, unknown>} config - 가젯 `config`.
      * @returns {PostListConfig} 정규화한 설정.
@@ -425,11 +443,13 @@ export default class UtilGadget {
             rowSpacing: oneOf(c.rowSpacing, ['NORMAL', 'TIGHT'] as const, 'NORMAL'),
             thumbShape: oneOf(c.thumbShape, ['WIDE', 'SQUARE'] as const, 'WIDE'),
             prefixPlace: oneOf(c.prefixPlace, ['TITLE', 'META'] as const, 'TITLE'),
+            prefixShape: oneOf(c.prefixShape, ['DEFAULT', 'OUTLINE'] as const, 'DEFAULT'),
             mobilePages: int(c.mobilePages, 1, 1, 3),
             mobilePageSize: int(c.mobilePageSize, 5, 3, 10),
             allBoards: !Array.isArray(c.boardIds) || c.boardIds.length === 0,
             excludeBoardIds: Array.isArray(c.excludeBoardIds) ? [...new Set(c.excludeBoardIds.filter((s): s is string => typeof s === 'string' && s.trim() !== ''))].slice(0, 20) : [],
             tagTabs: UtilPostTag.list(c.tagTabs, UtilPostTag.TAB_MAX),
+            prefixNames: UtilGadget.prefixNames(c.prefixNames),
         };
     }
 

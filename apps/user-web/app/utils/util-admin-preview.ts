@@ -5,7 +5,7 @@ export type AdminPreviewGroupBuySort = 'DEADLINE' | 'NEWEST' | 'POPULAR';
 
 /**
  * 가젯 내용 설정(관리자 ⚙ 설정 창 — admin-web `UtilGadgetConfig`) — 서버 JSON 그대로의 평평한 모양, 종류마다 쓰는 칸만(보낸 칸만 덮는다 — 없는 칸은 공개 응답 그대로):
- * 공구 `count`·`sort` · 글 목록 `boardScope`·`boardIds`·`excludeBoardIds`·`count`·`sort`·`periodTabs`·`tagTabs` + 보기 모양(`rowStyle`·`columns`·`thumbnail`·`titleLines`·`lead`·`meta`·`dividers`·`newBadgeHours`·`hotBadgeLikes`·`likes`·`rowSpacing`·`mobilePages`·`mobilePageSize`) ·
+ * 공구 `count`·`sort` · 글 목록 `boardScope`·`boardIds`·`excludeBoardIds`·`count`·`sort`·`periodTabs`·`tagTabs`·`prefixNames` + 보기 모양(`rowStyle`·`columns`·`thumbnail`·`titleLines`·`lead`·`meta`·`dividers`·`newBadgeHours`·`hotBadgeLikes`·`likes`·`rowSpacing`·`thumbShape`·`prefixPlace`·`prefixShape`·`mobilePages`·`mobilePageSize`) ·
  * 갤러리 `boardScope`·`boardIds`·`count` · 게시판 카드 `boardScope`·`boardIds`·`perBoard`·`cardHead`·`columns`·`outline`·`dividers`·`leadPlaceholder` · 하이라이트 `count`·`lead`·`thumbs`·`showAuthor`·`narrow` · 소모임 `count` ·
  * 바로가기 `shape`·`items` · 안내 글 `text`·`format`(2026-10-30 — 8종 전부) · 광고 배너 `adType`·`whenEmpty`·`fallback` · 한 줄 광고 `count`.
  */
@@ -20,6 +20,8 @@ export interface AdminPreviewGadgetConfig {
     periodTabs?: boolean;
     /** 글 목록 — 태그 탭(post-tags-contract, 최대 8개 — 저장 전 탭은 받은 `tagged` 에 없으면 빈 탭) */
     tagTabs?: string[];
+    /** 글 목록 — 말머리만 보기(말머리 이름 10개까지 — 글은 서버가 거른다, 저장 전에는 받은 글 그대로) */
+    prefixNames?: string[];
     perBoard?: number;
     cardHead?: boolean;
     outline?: boolean;
@@ -47,6 +49,8 @@ export interface AdminPreviewGadgetConfig {
     /** 글 목록 — 줄 사진 모양 · 말머리 자리 */
     thumbShape?: string;
     prefixPlace?: string;
+    /** 글 목록 — 말머리 모양(사이트 기본 · 테두리 칩) */
+    prefixShape?: string;
     mobilePages?: number;
     mobilePageSize?: number;
     thumbs?: string;

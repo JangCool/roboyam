@@ -6,6 +6,7 @@ import com.community.group.dto.response.GroupRowView;
 import com.community.zconfiguration.crypto.Digests;
 import org.springframework.cache.CacheManager;
 import com.community.board.dto.BoardCatalogSnapshot;
+import com.community.board.dto.BoardPrefixInfo;
 import com.community.board.dto.EffectiveBoard;
 import com.community.board.entity.BoardGadget;
 import com.community.board.service.BlockedWordDisplay;
@@ -92,7 +93,8 @@ import tools.jackson.databind.JsonNode;
  *   <li>{@code POST_LIST}: {@code sort} LATEST(최신글과 같은 게시판 범위) · POPULAR(인기글 순위 스냅샷, {@code periodTabs} 면 세 기간을 함께) ·
  *       VIEWS·LIKES·COMMENTS(이번 주 인기글 후보를 그 수로 다시 정렬 — 전체 글을 세지 않는다). {@code count} 기본 10.
  *       {@code lead: THUMB} 이면 사진 줄이 되는 글(첫 글 · 모바일 쪽 넘기기면 쪽마다 첫 글, 기간 탭이면 탭마다 첫 글)에만 {@code excerpt}(본문 앞부분 글자 — home-news-contract)를 싣는다.
- *       {@code tagTabs} 가 있으면 탭마다 그 태그가 달린 글 줄을 {@code tagged} 로 함께 싣는다(같은 정렬·개수·범위·요약 규칙 — 가젯은 탭을 눌러도 서버를 부르지 않는다, post-tags-contract).</li>
+ *       {@code tagTabs} 가 있으면 탭마다 그 태그가 달린 글 줄을 {@code tagged} 로 함께 싣는다(같은 정렬·개수·범위·요약 규칙 — 가젯은 탭을 눌러도 서버를 부르지 않는다, post-tags-contract).
+ *       {@code prefixNames} 가 있으면 말머리 이름이 그중 하나인 글만 싣는다(목록·기간 탭·태그 탭 모두 — 최신글은 대상 게시판의 같은 이름 말머리 id 로 질의, 순위 줄은 줄의 말머리 이름으로 거른다).</li>
  *   <li>{@code HIGHLIGHT}: 설정 {@code place}(기본 home — 없는 곳도 home, V161)의 노출 중인 하이라이트(관리자 순서, {@link HighlightPicks}), 글이 지금 보이는 것만, {@code count} 1~6(기본 5). {@code GALLERY}: 사진 있는 최신 글, {@code count} 기본 6.
  *       {@code BOARD_CARDS}: 게시판마다 최신 {@code perBoard}(기본 4)개 + 대표 글(대표 글에 {@code excerpt} — 제목 한 줄 · 본문 한 줄), 게시판을 정하지 않으면 켜진 일반 게시판 앞 6개. {@code GROUPS}: 지금 뜨는 소모임 {@code count} 1~6(기본 3)개(범위는 {@link GadgetConfigs#count}).</li>
  *   <li>{@code GROUP_BUY}: 모집 중인 공개 공구 {@code count}(기본 5, 1~10)개를 {@code sort} 차례로(DEADLINE 마감 이른 순 기본 · NEWEST 새로 시작한 순 · POPULAR 참여 많은 순) — 줄은 회원 공구 목록과 같은 모양
@@ -639,14 +641,16 @@ public class GadgetService {
         Set<String> exclude = GadgetConfigs.ALL.equals(GadgetConfigs.scope(config)) ? Set.copyOf(GadgetConfigs.excludeBoards(config)) : Set.of();
         String sort = HomeLayoutJson.text(config, "sort", "LATEST");
         List<String> tabs = GadgetConfigs.tagTabs(config); // 태그 탭(post-tags-contract) — 비면 tagged 없음
+        // 말머리로 거르기 — 이름 비교 열쇠, 비면 거르지 않음(게시판마다 말머리 id 가 달라 이름으로 맞춘다)
+        Set<String> prefixKeys = GadgetConfigs.prefixNames(config).stream().map(GadgetConfigs::prefixKey).collect(Collectors.toSet());
         return switch (sort) {
             case "POPULAR" -> {
-                List<PostFeedRowView> realtime = ranked("REALTIME", slugs, exclude, ctx);
+                List<PostFeedRowView> realtime = ranked("REALTIME", slugs, exclude, prefixKeys, ctx);
                 if (HomeLayoutJson.flag(config, "periodTabs")) {
                     // 기간 탭과 태그 탭은 함께 쓰지 않는다(공개 화면이 기간 탭을 고른다) — tagged 를 싣지 않는다
                     Map<String, List<PostFeedRowView>> periods = new LinkedHashMap<>();
                     for (String period : PERIODS) {
-                        periods.put(period, ("REALTIME".equals(period) ? realtime : ranked(period, slugs, exclude, ctx)).stream().limit(count).toList());
+                        periods.put(period, ("REALTIME".equals(period) ? realtime : ranked(period, slugs, exclude, prefixKeys, ctx)).stream().limit(count).toList());
                     }
                     yield new PostListDataView(periods.get("REALTIME"), periods, null);
                 }
@@ -658,7 +662,7 @@ public class GadgetService {
                     case "LIKES" -> Comparator.comparingInt(PostFeedRowView::likeCount);
                     default -> Comparator.comparingInt(PostFeedRowView::commentCount);
                 };
-                List<PostFeedRowView> pool = new ArrayList<>(ranked("WEEK", slugs, exclude, ctx));
+                List<PostFeedRowView> pool = new ArrayList<>(ranked("WEEK", slugs, exclude, prefixKeys, ctx));
                 pool.sort(by.reversed());
                 yield new PostListDataView(pool.stream().limit(count).toList(), null, taggedFromPool(tabs, pool, count));
             }
@@ -670,15 +674,17 @@ public class GadgetService {
                             .collect(Collectors.toSet());
                     ids = ids.stream().filter(id -> !drop.contains(id)).toList();
                 }
+                List<Long> prefixIds = prefixIds(ids, prefixKeys, ctx); // null = 거르지 않음 · 빈 목록 = 맞는 말머리가 없어 글 없음
                 Map<String, List<PostFeedRowView>> tagged = null;
                 if (!tabs.isEmpty()) {
                     tagged = new LinkedHashMap<>();
                     for (String tab : tabs) {
-                        List<PostRowData> found = feeds.latestTagged(ids, PostTags.key(tab), count, false, ctx.now()); // 19금 글은 성인이어도 뺀다
+                        List<PostRowData> found = feeds.latestTagged(ids, PostTags.key(tab), prefixIds, count, false, ctx.now()); // 19금 글은 성인이어도 뺀다
                         tagged.put(tab, rows.of(found, ctx.s(), ctx.now(), ctx.viewerId()));
                     }
                 }
-                yield new PostListDataView(latest(ids, count, ctx), null, tagged);
+                List<PostRowData> found = feeds.latestWithPrefixes(ids, prefixIds, count, false, ctx.now()); // 말머리로 거르지 않으면 최신글(latest)과 같다
+                yield new PostListDataView(rows.of(found, ctx.s(), ctx.now(), ctx.viewerId()), null, tagged);
             }
         };
     }
@@ -702,14 +708,29 @@ public class GadgetService {
     }
 
     /**
-     * 인기글 스냅샷의 한 기간(최대 {@value #POPULAR_POOL}줄 — 배치가 미리 계산한 순위) — 게시판을 정했으면 그 게시판 글만, 뺄 게시판({@code exclude})의 글은 뺀다.
-     * 거른 뒤의 줄에서 부르는 쪽이 {@code count} 만큼 자른다
+     * 말머리로 거르기의 말머리 id — 대상 게시판({@code boardIds})의 말머리(꺼진 것 포함 — 예전 글도 든다) 중 이름 열쇠({@link GadgetConfigs#prefixKey})가 맞는 것.
+     * 거르지 않으면({@code prefixKeys} 빔) null, 맞는 말머리가 하나도 없으면 빈 목록(글 없음).
      */
-    private List<PostFeedRowView> ranked(String period, Set<String> slugs, Set<String> exclude, Ctx ctx) {
+    private static List<Long> prefixIds(List<Long> boardIds, Set<String> prefixKeys, Ctx ctx) {
+        if (prefixKeys.isEmpty()) {
+            return null;
+        }
+        return boardIds.stream().map(id -> ctx.s().board(id).orElse(null)).filter(Objects::nonNull)
+                .flatMap(b -> b.prefixes().stream())
+                .filter(p -> prefixKeys.contains(GadgetConfigs.prefixKey(p.name())))
+                .map(BoardPrefixInfo::id).toList();
+    }
+
+    /**
+     * 인기글 스냅샷의 한 기간(최대 {@value #POPULAR_POOL}줄 — 배치가 미리 계산한 순위) — 게시판을 정했으면 그 게시판 글만, 뺄 게시판({@code exclude})의 글은 뺀다.
+     * 말머리로 거르면({@code prefixKeys} 가 있으면) 줄의 말머리 이름이 그중 하나인 글만(말머리 없는 글·가려진 글은 빠진다). 거른 뒤의 줄에서 부르는 쪽이 {@code count} 만큼 자른다
+     */
+    private List<PostFeedRowView> ranked(String period, Set<String> slugs, Set<String> exclude, Set<String> prefixKeys, Ctx ctx) {
         List<PostFeedRowView> items = popular.popular(period, "1", String.valueOf(POPULAR_POOL), ctx.viewerId()).items();
         return items.stream()
                 .filter(r -> slugs == null || r.board() != null && slugs.contains(r.board().slug()))
                 .filter(r -> exclude.isEmpty() || r.board() == null || !exclude.contains(r.board().slug()))
+                .filter(r -> prefixKeys.isEmpty() || r.prefix() != null && prefixKeys.contains(GadgetConfigs.prefixKey(r.prefix().name())))
                 .toList();
     }
 

@@ -102,9 +102,9 @@ export interface HomeQuickLink {
  *   · `HOT_DEALS` `boards`(핫딜 게시판 slug, 비우면 전체) · `sort`(HomeHotDealSort) · `count`(1~10, 기본 5) — 진행 중만, 비면 영역을 그리지 않는다(hotdeal-contract)
  *   · `ADULT_POSTS`(19금 전용 가젯 — adult-board-contract) `boards`(성인 전용 게시판 slug, 비우면 모든 성인 전용 게시판) · `count`(1~30, 기본 10) — 목록형, 본인인증 성인에게만 그려진다(성인이 아니면 자리도 없다)
  *   · `POST_LIST` `boardScope`·`boardIds` · `count`(1~30) · `sort`(HomePostListSort) · `periodTabs`(인기일 때 실시간·어제·이번 주 탭)
- *       + `excludeBoardIds`(제외할 게시판 slug, 20개까지 — `boardScope` 가 `ALL` 일 때만 쓴다, 다른 범위면 무시)
+ *       + `excludeBoardIds`(제외할 게시판 slug, 20개까지 — `boardScope` 가 `ALL` 일 때만 쓴다, 다른 범위면 무시) · `prefixNames`(말머리만 보기 — 말머리 이름 0~10개, 각 1~20자, 비면 거르지 않음)
  *       + 보기 모양 `rowStyle` · `columns` 1·2 · `thumbnail` · `titleLines` 0·1·2 · `lead` NONE·HERO·THUMB · `meta` · `dividers` · `newBadgeHours` 0~72 · `hotBadgeLikes` 0~1000
- *       · `likes` TEXT·ICON·LEAD(처음 TEXT) · `rowSpacing` NORMAL·TIGHT(처음 NORMAL) · `thumbShape` WIDE·SQUARE(처음 WIDE) · `prefixPlace` TITLE·META(처음 TITLE) · `mobilePages` 1~3(처음 1) · `mobilePageSize` 3~10(처음 5) — home-news-contract
+ *       · `likes` TEXT·ICON·LEAD(처음 TEXT) · `rowSpacing` NORMAL·TIGHT(처음 NORMAL) · `thumbShape` WIDE·SQUARE(처음 WIDE) · `prefixPlace` TITLE·META(처음 TITLE) · `prefixShape` DEFAULT·OUTLINE(처음 DEFAULT) · `mobilePages` 1~3(처음 1) · `mobilePageSize` 3~10(처음 5) — home-news-contract
  *   · `GALLERY` `boardScope`·`boardIds` · `count`(1~24)
  *   · `BOARD_CARDS` `boardScope`·`boardIds`(카드로 보일 게시판) · `perBoard`(카드마다 제목 수 1~10) · `cardHead`(카드 머리·「게시판 가기」 보이기, 기본 켬) + `columns` AUTO·2·3 · `outline`·`dividers`(카드 외곽선·줄 구분선, 기본 끔) · `leadPlaceholder`(사진 없는 대표 글에 「이미지 없음」 자리, 기본 켬)
  *   · `HIGHLIGHT` `count` 1~6 · `lead` HERO·NONE · `thumbs` ALL·FIRST·NONE · `showAuthor`(작성자 보이기, 기본 켬) · `narrow` DEFAULT·LIST(좁은 칸 모양, 처음 DEFAULT) / `GROUPS` `count` 1~6 /
@@ -126,6 +126,8 @@ export interface GadgetConfig {
     periodTabs?: boolean;
     /** 글 목록 — 태그 탭(post-tags-contract — 최대 8개, 차례대로, 비우면 탭 없음). 인기글 기간 탭과 함께면 공개 화면은 태그 탭을 쓰지 않는다 */
     tagTabs?: string[];
+    /** 글 목록 — 말머리만 보기: 말머리 이름 0~10개(각 1~20자). 대상 게시판들에서 이 이름의 말머리 글만, 비우면 거르지 않는다 */
+    prefixNames?: string[];
     perBoard?: number;
     cardHead?: boolean;
     /** 게시판 카드 — 카드마다 둥근 외곽선(기본 끔) */
@@ -159,6 +161,8 @@ export interface GadgetConfig {
     thumbShape?: 'WIDE' | 'SQUARE';
     /** 글 목록 — 말머리 자리 제목 앞 · 아래 줄 정보 맨 앞(처음 TITLE, 두 줄 줄만) */
     prefixPlace?: 'TITLE' | 'META';
+    /** 글 목록 — 말머리 모양 사이트 기본 · 테두리 칩(말머리 색 테두리 + 글자, 처음 DEFAULT — 서버 칸 후보) */
+    prefixShape?: 'DEFAULT' | 'OUTLINE';
     /** 글 목록 — 모바일(한 열) 쪽 넘기기 쪽 수 1~3(1 = 끔) · 한 쪽 글 수 3~10(처음 5, 쪽 넘기기를 켰을 때만) */
     mobilePages?: number;
     mobilePageSize?: number;

@@ -52,6 +52,8 @@
                 <span aria-hidden="true">·</span>
                 <time :datetime="comment.createdAt" :title="time.full(comment.createdAt)">{{ time.ago(comment.createdAt) }}</time>
                 <span v-if="comment.updatedAt">{{ t('comment.edited') }}</span>
+                <!-- 부르는 쪽이 작성자 줄 오른쪽 끝에 두는 것(질문·답변 — 「채택하기」·「채택됨」, 넣는 쪽이 `ml-auto`) -->
+                <slot name="header-end" />
             </header>
 
             <!-- 고치는 중이면 본문 자리에 편집 폼(부르는 쪽이 슬롯으로 넣는다) -->
