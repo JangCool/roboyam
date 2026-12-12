@@ -349,6 +349,8 @@ export interface StockChatMessage {
     nickname: string;
     /** 회원 레벨 — 비회원이면 null */
     level: number | null;
+    /** 회원 등급 키(사이트 등급 목록에서 도트 · 이름을 찾는다) — 비회원 · 예전 서버면 없음 */
+    grade?: string | null;
     /**
      * 회원 프로필 아바타 그림 주소 — 글 작성자(`PostAuthor.avatarUrl`)와 같은 규칙(고르지 않았으면 `basic-default`, 올린 · 움직이는 아바타 포함).
      * 읽을 때의 지금 값. 비회원 · 가린 메시지는 null(사용자 2026-12-12 채팅 작성자 아바타)

@@ -37,8 +37,8 @@
 import UtilAvatar from '~/utils/util-avatar';
 import UtilPointShop from '~/utils/util-point-shop';
 
-/** 크기 — `2xs` 게시판 목록 작성자(닉네임 왼쪽 — 목록 줄 높이를 거의 바꾸지 않는 20px) · `xs` 글 보기 머리 작성자 · `sm` 상점 카드·격자 · `md` 내 정보·내 아이템 · `lg` 공개 프로필 머리 · `xl` 상점 아바타 미리보기 */
-type AvatarSize = '2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+/** 크기 — `3xs` 주식 채팅 이름 줄(18px, 사용자 2026-12-12 「아바타 약간 더 작게」) · `2xs` 게시판 목록 작성자(닉네임 왼쪽 — 목록 줄 높이를 거의 바꾸지 않는 20px) · `xs` 글 보기 머리 작성자 · `sm` 상점 카드·격자 · `md` 내 정보·내 아이템 · `lg` 공개 프로필 머리 · `xl` 상점 아바타 미리보기 */
+type AvatarSize = '3xs' | '2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 /** 동그라미가 놓인 바탕 — 틈 색을 그 바탕에 맞춘다(`page` 화면 바탕 · `card` 카드 안) */
 type AvatarSurface = 'page' | 'card';
 
@@ -77,6 +77,7 @@ const { t } = useI18n();
 
 /** 크기별 상자·고리 두께(바깥 여백)·틈·글자 */
 const SIZE: Record<AvatarSize, { box: string; ring: string; gap: string; text: string; ai: string }> = {
+    '3xs': { box: 'size-[1.125rem]', ring: '1.5px', gap: 'p-px', text: 'text-[0.5rem]', ai: 'px-[2px] py-px text-[0.3125rem] ring-1' },
     '2xs': { box: 'size-5', ring: '1.5px', gap: 'p-px', text: 'text-[0.5625rem]', ai: 'px-[2px] py-px text-[0.375rem] ring-1' },
     xs: { box: 'size-6', ring: '2px', gap: 'p-px', text: 'text-[0.625rem]', ai: 'px-[3px] py-px text-[0.4375rem] ring-1' },
     sm: { box: 'size-10', ring: '2px', gap: 'p-0.5', text: 'text-sm', ai: 'px-1 py-0.5 text-[0.5rem] ring-2' },
