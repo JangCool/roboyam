@@ -77,7 +77,7 @@ const headingId = useId();
 const recent = computed(() => props.messages.slice(-ROWS));
 
 function line(m: StockChatMessage): string {
-    if (m.hidden) return t('stock.chatHidden');
+    if (m.hidden) return UtilStockMessages.chatHidden(t, m);
     return m.text || (m.image ? t('stock.chatPhoto') : '');
 }
 </script>

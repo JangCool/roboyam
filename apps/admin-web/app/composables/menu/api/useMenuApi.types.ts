@@ -102,6 +102,8 @@ export interface MenuFolderDto extends MenuNodeBase {
     settings?: Record<string, unknown> | null;
     /** 연결이 있을 때 공개 사이트 상단 첫 줄의 폴더 탭을 누르면 — 이동하고 하위 메뉴도 열기(기본) · 이동만. 연결이 없으면 null. 연결이 있는데 빠지면 서버가 `NAVIGATE_OPEN` 으로 저장한다 */
     linkClick?: MenuLinkClick | null;
+    /** 그룹 이름 앞 아이콘(V339 — 항목의 `icon` 과 같은 목록·검사). 옛 응답이면 없음 = null */
+    icon?: string | null;
     children: MenuNodeDto[];
 }
 

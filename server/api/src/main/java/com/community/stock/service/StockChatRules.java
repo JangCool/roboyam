@@ -27,6 +27,8 @@ public final class StockChatRules {
     public static final int GUEST_GAP_SECONDS = 5;
     /** 비회원 자동입력 방지 통과 기록을 두는 시간 */
     public static final Duration GUEST_PASS = Duration.ofHours(1);
+    /** 본인 메시지를 지울 수 있는 시간(보낸 뒤) — 지나면 403 {@code CHAT_DELETE_EXPIRED}. 운영진은 시간과 상관없다 */
+    public static final Duration DELETE_WINDOW = Duration.ofHours(1);
     /** 접속 수 — 최근 이 시간 안에 적힌 서버 줄만 합한다 */
     public static final Duration PRESENCE_WINDOW = Duration.ofSeconds(60);
     /** 요약(모바일 하단 탭) — 새 메시지 수를 셀 최근 메시지 수(이만큼이면 「이만큼 이상」) · 서버 메모리에 두는 시간 */

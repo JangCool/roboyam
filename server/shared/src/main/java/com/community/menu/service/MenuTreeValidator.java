@@ -33,7 +33,7 @@ import org.springframework.stereotype.Component;
  *       대문자로) · 배지({@code badge} — 앞뒤 공백 정리, 비면 없음, 4자까지, 제어 문자 금지).</li>
  *   <li>이름 모양(V258, 항목만): {@code nameStyle} 은 빠지면 {@code TEXT}, 목록 밖은 400({@code nameStyle}). {@code LOGO} 면 그림 필수({@code nameArt})·모양 검사
  *       ({@code nameArt.d}·{@code .w}·{@code .h}·{@code .em}·{@code .sw} — {@link MenuRules#nameArtProblems}), {@code TEXT} 면 그림을 버린다. 폴더는 늘 {@code TEXT}(받은 값은 버린다).</li>
- *   <li>아이콘(V306 {@code icon}): 항목만 — 고정 목록({@link MenuItemIcons#ALL}) 이름(비면 없음, 대소문자 무관)이 아니면 400({@code icon}). 폴더에 온 값은 버린다.</li>
+ *   <li>아이콘(V306 {@code icon}): 항목 · 폴더(V339) — 고정 목록({@link MenuItemIcons#ALL}) 이름(비면 없음, 대소문자 무관)이 아니면 400({@code icon}).</li>
  *   <li>점 색(V303 {@code dotColor}): 항목만 — 값 규칙은 글자 색과 같고(비면 없음, 13색 키 또는 {@code #RRGGBB}) 틀리면 400({@code dotColor}). 폴더에 온 값은 버린다.</li>
  *   <li>로고 옆 순서(V291 {@code logoOrder}, menu-logo-side-contract): 최상위 항목만 — 폴더·폴더 안 항목에 값이 오면 400({@code logoOrder}), 1 미만도 400.
  *       한 묶음에 {@link MenuLimits#LOGO_SIDE_MAX}개까지(넘으면 {@code nodes}). 통과하면 (logoOrder, 트리 차례)로 1..n 으로 다시 매긴다.</li>
@@ -182,8 +182,8 @@ public class MenuTreeValidator {
                 // 점 색(V303) — 항목만(폴더는 버린다). 값 규칙·오류는 글자 색과 같다
                 String dotColor = node.isFolder() ? null : MenuRules.normalizeTextColor(node.dotColor());
                 fieldErrors.add("dotColor", MenuRules.textColorProblem(dotColor) == null ? null : new MessageRef("menu.dotColor.invalid"));
-                // 아이콘(V306) — 항목만(폴더는 버린다). 고정 목록(MenuItemIcons) 밖이면 400
-                String icon = node.isFolder() ? null : MenuItemIcons.normalize(node.icon());
+                // 아이콘(V306) — 항목 · 폴더(V339, 그룹 이름 앞 그림). 고정 목록(MenuItemIcons) 밖이면 400
+                String icon = MenuItemIcons.normalize(node.icon());
                 fieldErrors.add("icon", MenuItemIcons.allowed(icon) ? null : new MessageRef("menu.icon.invalid"));
                 String badge = MenuRules.stripToNull(node.badge());
                 // 로고 옆 순서(V291) — 최상위 항목만, 1 이상. 정리(1..n 다시 매기기)는 트리를 다 본 뒤 validate 에서
@@ -201,7 +201,7 @@ public class MenuTreeValidator {
                 }
                 if (node.isFolder()) {
                     // 글자 색은 폴더를 만들 때 붙인다 — 자동 추가 하나로 줄이기(keepOnlyAutoAdd)가 폴더를 같은 객체로 찾는다
-                    out.add(folder(node, path, depth, fieldErrors, label, nameEn, audience, minGrade, divider, textColor, badge));
+                    out.add(folder(node, path, depth, fieldErrors, label, nameEn, audience, minGrade, divider, textColor, badge, MenuItemIcons.allowed(icon) ? icon : null));
                 } else {
                     // 이름 모양·그림(V258) — 항목만. LOGO 면 그림 필수·모양 검사, TEXT 면 그림을 버린다
                     String nameStyle = node.nameStyle() == null ? MenuNode.NAME_STYLE_TEXT : node.nameStyle();
@@ -222,7 +222,7 @@ public class MenuTreeValidator {
         }
 
         private MenuNode folder(MenuNode node, String path, int depth, MenuFieldErrors fieldErrors, String label, String nameEn, String audience,
-                                String minGrade, String divider, String textColor, String badge) {
+                                String minGrade, String divider, String textColor, String badge, String icon) {
             fieldErrors.add("label", MenuRules.labelProblem(node.label(), true, MenuLimits.LABEL_MAX));
             if (depth > MenuLimits.FOLDER_DEPTH) {
                 fieldErrors.add("kind", new MessageRef("menu.node.folderDepth", String.valueOf(MenuLimits.FOLDER_DEPTH)));
@@ -242,7 +242,7 @@ public class MenuTreeValidator {
             MenuNode folder = new MenuNode(node.id(), MenuNode.FOLDER, label, nameEn, node.visible(), audience, minGrade, node.collapsible(),
                     node.collapsible() && node.collapsed(), side && node.autoAdd(), link == null ? null : link.targetType(),
                     link == null ? null : link.targetId(), link == null ? null : link.targetKey(), link == null ? null : link.settings(), false, children,
-                    divider, linkClick).withStyle(textColor, node.bold(), badge);
+                    divider, linkClick).withStyle(textColor, node.bold(), badge).withIcon(icon);
             if (folder.autoAdd()) {
                 autoAddFolders.add(folder);
             }

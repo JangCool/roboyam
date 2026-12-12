@@ -13,6 +13,17 @@ import java.time.Instant;
 @Table(name = "stock_chat_messages")
 public class StockChatMessageEntity {
 
+    /** 가린 쪽(V337 {@code hidden_kind}) — 관리자 서버의 가리기 */
+    public static final String HIDDEN_ADMIN = "ADMIN";
+    /** 가린 쪽 — 쓴 사람이 지움(회원 · 손님) */
+    public static final String HIDDEN_AUTHOR = "AUTHOR";
+    /** 가린 쪽 — 공개 사이트의 운영진이 남의 메시지를 지움 */
+    public static final String HIDDEN_STAFF = "STAFF";
+    /** 본인 삭제 때 {@code hidden_reason} 에 적는 값(관리자 목록의 「사유」에 그대로 보인다) */
+    public static final String REASON_AUTHOR_DELETE = "AUTHOR_DELETE";
+    /** 운영진 삭제 때 {@code hidden_reason} 에 적는 값 */
+    public static final String REASON_STAFF_DELETE = "STAFF_DELETE";
+
     @Id
     private Long id;
 
@@ -27,8 +38,13 @@ public class StockChatMessageEntity {
     private Long imageId;
     private boolean hidden;
     private String hiddenReason;
+    /** 가린 운영자 ID(관리자 서버 가리기 — operators) — 공개 사이트 삭제는 null */
     private Long hiddenBy;
     private Instant hiddenAt;
+    /** 가린 쪽(V337) — {@link #HIDDEN_ADMIN} · {@link #HIDDEN_AUTHOR} · {@link #HIDDEN_STAFF}, 가리지 않았으면 null */
+    private String hiddenKind;
+    /** 공개 사이트에서 지운 회원 ID(V337 — 본인 삭제한 회원 · 운영진 회원) — 손님 본인 삭제 · 관리자 가리기는 null */
+    private Long hiddenByUser;
     private String ipHash;
     private Instant createdAt;
     /** 인용(shared V317) — 없으면 모두 null */
@@ -86,14 +102,52 @@ public class StockChatMessageEntity {
         return this;
     }
 
-    /** 운영자 가리기 — 내용·이미지·인용을 비운다. 이미 가렸으면 false(그대로) */
+    /** 운영자 가리기(관리자 서버) — 내용·이미지·인용을 비운다. 이미 가렸으면 false(그대로) */
     public boolean hide(String reason, long operatorId, Instant now) {
         if (hidden) {
             return false;
         }
-        this.hidden = true;
+        this.hiddenKind = HIDDEN_ADMIN;
         this.hiddenReason = reason;
         this.hiddenBy = operatorId;
+        clear(now);
+        return true;
+    }
+
+    /** 쓴 사람이 지움(공개 사이트) — 가리기와 같이 비운다. {@code memberId} = 회원이면 그 ID, 손님이면 null. 이미 가렸으면 false(그대로) */
+    public boolean deleteByAuthor(Long memberId, Instant now) {
+        if (hidden) {
+            return false;
+        }
+        this.hiddenKind = HIDDEN_AUTHOR;
+        this.hiddenReason = REASON_AUTHOR_DELETE;
+        this.hiddenByUser = memberId;
+        clear(now);
+        return true;
+    }
+
+    /** 운영진(운영자 회원 계정)이 남의 메시지를 지움(공개 사이트) — 가리기와 같이 비운다. 이미 가렸으면 false(그대로) */
+    public boolean deleteByStaff(long memberId, Instant now) {
+        if (hidden) {
+            return false;
+        }
+        this.hiddenKind = HIDDEN_STAFF;
+        this.hiddenReason = REASON_STAFF_DELETE;
+        this.hiddenByUser = memberId;
+        clear(now);
+        return true;
+    }
+
+    /** 가린 줄의 공개 구분 — 본인 삭제면 {@code AUTHOR}, 그 밖(관리자 가리기 · 운영진 삭제 · 예전 줄)은 {@code STAFF}. 가리지 않았으면 null */
+    public static String publicHiddenBy(boolean hidden, String hiddenKind) {
+        if (!hidden) {
+            return null;
+        }
+        return HIDDEN_AUTHOR.equals(hiddenKind) ? HIDDEN_AUTHOR : HIDDEN_STAFF;
+    }
+
+    private void clear(Instant now) {
+        this.hidden = true;
         this.hiddenAt = now;
         this.html = "";
         this.text = "";
@@ -105,7 +159,6 @@ public class StockChatMessageEntity {
         this.quoteUrl = null;
         this.quoteTone = null;
         this.quoteChart = null;
-        return true;
     }
 
     public Long getId() {
@@ -158,6 +211,14 @@ public class StockChatMessageEntity {
 
     public Instant getHiddenAt() {
         return hiddenAt;
+    }
+
+    public String getHiddenKind() {
+        return hiddenKind;
+    }
+
+    public Long getHiddenByUser() {
+        return hiddenByUser;
     }
 
     public String getIpHash() {

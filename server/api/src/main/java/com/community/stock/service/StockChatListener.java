@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 주식 채팅 실시간 알림 받기(stock-page-contract 「3차 실시간 채팅 서버」) — api 서버마다 DB 연결 하나를 따로 열어(커넥션 풀 밖) {@code LISTEN stock_chat} 한다.
- * 보내기·가리기 트랜잭션이 {@code pg_notify} 한 알림은 커밋될 때만 오고, 페이로드는 {@code m:<ID>}(새 메시지) · {@code h:<ID>}(가림) · {@code r:<제한 ID>}(강퇴 · 차단 바뀜) 등이다 — 받은 서버가 표를 읽어
+ * 보내기·가리기 트랜잭션이 {@code pg_notify} 한 알림은 커밋될 때만 오고, 페이로드는 {@code m:<ID>}(새 메시지) · {@code h:<ID>}(가림 · 삭제) · {@code r:<제한 ID>}(강퇴 · 차단 바뀜) 등이다 — 받은 서버가 표를 읽어
  * 자기 SSE 연결({@link StockChatHub})에 보낸다.
  *
  * <p>연결이 끊기면 1초부터 30초까지 늘려 가며 다시 붙는다. 다시 붙으면(처음 붙을 때 말고) 그사이 알림을 놓쳤을 수 있으니 이 서버의 SSE 연결을 모두 닫는다 — 화면이 다시
@@ -167,7 +167,7 @@ public class StockChatListener implements SmartLifecycle {
         try {
             switch (payload.charAt(0)) {
                 case 'm' -> chat.broadcast(id).ifPresent(hub::message);
-                case 'h' -> hub.hidden(id);
+                case 'h' -> hub.hidden(id, chat.hiddenBy(id));
                 // 강퇴 · 차단이 바뀜(새로 막음 · 늘림 · 관리자 해제) — 대상의 지금 상태를 읽어 대상 연결에만
                 case 'r' -> restrictions.notice(id).ifPresent(n -> hub.restriction(n.userId(), n.ipHash(), n.restriction()));
                 default -> {

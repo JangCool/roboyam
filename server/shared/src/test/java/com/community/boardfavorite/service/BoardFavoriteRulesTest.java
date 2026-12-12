@@ -58,7 +58,7 @@ class BoardFavoriteRulesTest {
     }
 
     private static MenuGroupNodeView group(String id, MenuNodeView... children) {
-        return MenuGroupNodeView.of(id, "g" + id, null, false, false, "NONE", List.of(children), null, false, null);
+        return MenuGroupNodeView.of(id, "g" + id, null, false, false, "NONE", List.of(children), null, false, null, null);
     }
 
     private static MenuItemNodeView board(String boardId, String slug) {

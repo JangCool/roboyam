@@ -39,7 +39,7 @@ export interface MenuContext {
  * 메뉴 항목 아이콘으로 고를 수 있는 Tabler 선 아이콘(운영자 「아이콘」 — 점 대신, shared 마이그레이션의 서버 `MenuItemIcons` 와 같은 목록·차례).
  * 그림은 `TablerIcon` 이 그린다(`@tabler/icons` 3.49.0 선 그대로).
  */
-export const MENU_ICONS = ['cloud-rain', 'droplet', 'umbrella', 'flame', 'star', 'heart', 'heartbeat', 'bolt', 'sparkles', 'gift', 'crown', 'trophy', 'leaf', 'trending-up', 'presentation-analytics', 'speakerphone', 'video', 'messages', 'mood-xd', 'home', 'device-tv', 'car', 'paw', 'layout-board-split', 'cpu', 'plug', 'device-gamepad-2', 'ball-football', 'hearts', 'briefcase', 'news', 'barbell', 'mask', 'brain', 'robot', 'help-circle', 'users-group', 'bulb', 'school', 'rosette-discount', 'building-store'] as const;
+export const MENU_ICONS = ['cloud-rain', 'droplet', 'umbrella', 'flame', 'star', 'heart', 'heartbeat', 'bolt', 'sparkles', 'gift', 'crown', 'trophy', 'leaf', 'trending-up', 'presentation-analytics', 'speakerphone', 'video', 'messages', 'mood-xd', 'home', 'device-tv', 'car', 'paw', 'layout-board-split', 'cpu', 'plug', 'device-gamepad-2', 'ball-football', 'hearts', 'briefcase', 'news', 'barbell', 'mask', 'brain', 'robot', 'help-circle', 'users-group', 'bulb', 'school', 'rosette-discount', 'building-store', 'ai-robot'] as const;
 export type MenuIconName = (typeof MENU_ICONS)[number];
 
 export interface MenuItemRow {
@@ -258,6 +258,7 @@ function readNode(raw: unknown, depth: number): MenuNode | null {
             textColor: UtilColor.normalize(raw.textColor),
             bold: raw.bold === true,
             badge: readBadge(raw.badge),
+            icon: readMenuIcon(raw.icon),
             children,
         };
     }

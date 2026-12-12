@@ -3,6 +3,7 @@ package com.community.stock.controller;
 import com.community.auth.dto.AuthUser;
 import com.community.stock.dto.request.StockChatRestrictRequest;
 import com.community.stock.dto.request.StockChatSendRequest;
+import com.community.stock.dto.response.StockChatDeletedView;
 import com.community.stock.dto.response.StockChatMessageView;
 import com.community.stock.dto.response.StockChatPageView;
 import com.community.stock.dto.response.StockChatRestrictResultView;
@@ -11,6 +12,7 @@ import com.community.stock.dto.response.StockChatStockOptionsView;
 import com.community.stock.dto.response.StockChatSummaryView;
 import com.community.stock.dto.response.StockChatUploadedImageView;
 import com.community.stock.dto.response.StockChatView;
+import com.community.stock.service.StockChatDeleteService;
 import com.community.stock.service.StockChatHub;
 import com.community.stock.service.StockChatImageService;
 import com.community.stock.service.StockChatPresence;
@@ -29,6 +31,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -48,6 +51,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  *   <li>{@code GET /api/stock/chat[?guestId]} 첫 조회 · {@code ?before=ID} 이전 · {@code ?after=ID} 빠진 새 메시지(둘 다 주면 {@code before} 가 먼저)</li>
  *   <li>{@code POST /api/stock/chat} 보내기 · {@code POST /api/stock/chat/images}(multipart {@code file}) 이미지 — 강퇴 · 차단 중이면 403 {@code CHAT_RESTRICTED}</li>
  *   <li>{@code POST /api/stock/chat/{messageId}/restrict} 강퇴 · 영구 차단(회원 — 운영진 · 주식 게시판 스텝)</li>
+ *   <li>{@code DELETE /api/stock/chat/{messageId}[?guestId]} 메시지 삭제(본인 1시간 · 운영진 언제든 — 비회원도, CSRF)</li>
  *   <li>{@code GET /api/stock/chat/summary[?after=ID]} 모바일 하단 「채팅」 탭 요약(참여자 수 · 마지막 ID · 새 메시지 수 — 서버 메모리 5초)</li>
  *   <li>{@code GET /api/stock/chat/stocks?q=} 「/」 종목 고르기 후보(최대 12개 — 빈 글자면 시세 항목만)</li>
  *   <li>{@code GET /api/stock/chat/stream[?guestId]} SSE — {@code X-Accel-Buffering: no} · 캐시 금지. {@code guestId} 는 비회원의 {@code mine} 판단에만 쓴다 · 첫 {@code online} 에 연결 번호 · {@code ?active=false} 면 받기만(접속 수에 안 넣음) · {@code POST /api/stock/chat/leave} 나감 알림(접속 수에서 바로 빼기) · {@code POST /api/stock/chat/presence} 참여 · 받기만 바꾸기</li>
@@ -66,9 +70,12 @@ public class StockChatController {
     private final StockChatGuestPass guestPass;
     private final ClientIpResolver ipResolver;
     private final StockChatRestrictionService restrictions;
+    private final StockChatDeleteService deletes;
 
     public StockChatController(StockChatService chat, StockChatStockService stocks, StockChatImageService images, StockChatHub hub, StockChatPresence presence,
-                              StockChatSummary summary, StockChatGuestPass guestPass, ClientIpResolver ipResolver, StockChatRestrictionService restrictions) {
+                              StockChatSummary summary, StockChatGuestPass guestPass, ClientIpResolver ipResolver, StockChatRestrictionService restrictions,
+                              StockChatDeleteService deletes) {
+        this.deletes = deletes;
         this.restrictions = restrictions;
         this.chat = chat;
         this.stocks = stocks;
@@ -152,6 +159,17 @@ public class StockChatController {
     public ResponseEntity<ApiResponse<StockChatRestrictResultView>> restrict(@PathVariable String messageId, @RequestBody(required = false) StockChatRestrictRequest body,
                                                                               Authentication authentication, HttpServletRequest request) {
         return noStore(restrictions.restrict(userId(authentication), messageId, body, ipResolver.resolve(request)));
+    }
+
+    /**
+     * 메시지 삭제(stock-page-contract 「채팅 메시지 삭제」) — 본인(회원 ID · 손님은 {@code ?guestId=} 브라우저 ID — 보내기 때의 값)은 보낸 지 1시간 안에, 운영진은 언제든 누구 것이든.
+     * 답 {@code {id, hiddenBy: AUTHOR|STAFF}} · 이미 지워졌으면 그대로 200. 메시지 없음 404 {@code STOCK_CHAT_NOT_FOUND} · 본인도 운영진도 아님 403 {@code FORBIDDEN} ·
+     * 본인인데 1시간 지남 403 {@code CHAT_DELETE_EXPIRED}. 비회원도 부른다(CSRF 그대로).
+     */
+    @DeleteMapping("/{messageId}")
+    public ResponseEntity<ApiResponse<StockChatDeletedView>> delete(@PathVariable String messageId, @RequestParam(required = false) String guestId,
+                                                                    Authentication authentication, HttpServletRequest request) {
+        return noStore(deletes.delete(userId(authentication), guestId, messageId, ipResolver.resolve(request)));
     }
 
     /** 「/」 종목 고르기 후보 — 시세 항목 먼저, 그다음 국내 상장사(키 {@code kr:종목코드}). 글자는 20자까지 */

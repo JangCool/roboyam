@@ -452,6 +452,8 @@ public final class AuditActions {
     public static final String STOCK_CHAT_HIDE = "STOCK_CHAT_HIDE";
     /** 주식 채팅 강퇴 · 영구 차단(공개 사이트 — 운영진 · 주식 게시판 스텝, 행위자 회원) — 대상 STOCK/{@code chat-restriction:<ID>}, {@code kind}·{@code minutes}·{@code until}·{@code messageId}·{@code target}·{@code role}·{@code extended}. 일반 */
     public static final String STOCK_CHAT_RESTRICT = "STOCK_CHAT_RESTRICT";
+    /** 주식 채팅 메시지 삭제(공개 사이트 — 운영진이 남의 메시지를 지움, 행위자 회원 · 본인 삭제는 남기지 않는다) — 대상 STOCK/{@code chat:<ID>}, {@code image}·{@code target}·{@code createdAt}. 일반 */
+    public static final String STOCK_CHAT_DELETE = "STOCK_CHAT_DELETE";
     /** 주식 채팅 강퇴 · 차단 해제(관리자) — 대상 STOCK/{@code chat-restriction:<ID>}, {@code kind}·{@code until}·{@code target}. 일반 */
     public static final String STOCK_CHAT_UNRESTRICT = "STOCK_CHAT_UNRESTRICT";
 

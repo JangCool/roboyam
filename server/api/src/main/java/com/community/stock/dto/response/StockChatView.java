@@ -32,7 +32,8 @@ public record StockChatView(int online, List<StockChatStockView> stocks, List<St
      * @param restriction 지금 걸린 쓰기 제한(없으면 null) — 화면은 입력창 대신 「채팅이 제한되었어요(~까지)」
      * @param canKick     강퇴할 수 있다(운영진 · 주식 게시판 스텝)
      * @param canBan      영구 차단할 수 있다(운영진만)
+     * @param canDeleteAny 남의 메시지도 시간과 상관없이 지울 수 있다(운영진 — {@code canBan} 과 같은 기준, stock-page-contract 「채팅 메시지 삭제」). 화면은 이 값과 메시지의 {@code mine} · {@code createdAt} 으로 「삭제」 메뉴를 정한다
      */
-    public record Me(StockChatRestrictionView restriction, boolean canKick, boolean canBan) {
+    public record Me(StockChatRestrictionView restriction, boolean canKick, boolean canBan, boolean canDeleteAny) {
     }
 }

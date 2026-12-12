@@ -1,6 +1,8 @@
 import type {
     StockChat,
+    StockChatDeleted,
     StockChatEvent,
+    StockChatHiddenBy,
     StockChatKickMinutes,
     StockChatMessage,
     StockChatQuote,
@@ -97,7 +99,8 @@ function randomGuestId(): string {
  * - 보내기(`send`): 보이는 글자 200자 · 링크 금지 · 회원 3초 / 비회원 10초에 한 번 — 화면이 먼저 막고(`notice`) 서버가 다시 막는다.
  *   보낸 줄은 바로 「보내는 중」으로 붙고, 실패하면 그 줄에 「실패 · 다시 보내기」(`resend`). 비회원은 처음 한 번 자동입력 방지 토큰을 싣는다(통과하면 1시간 묻지 않음).
  * - 이미지(회원만): 붙여 넣으면 검사·줄이기 뒤 올리고(`attachImage`) 입력 줄 위 미리 보기로 붙었다가 보낼 때 함께 간다. 한도는 채팅 설정(`imageLimit`).
- * - 운영자가 가린 메시지(`hidden` 이벤트)는 그 줄을 「운영자가 가린 메시지」로 바꾼다.
+ * - 가린 메시지(`hidden` 이벤트 · `after` 의 `hiddenIds`)는 그 줄을 가린 줄로 바꾼다 — `hiddenBy` AUTHOR 「삭제된 메시지」 · STAFF(또는 없음) 「운영자가 가린 메시지」.
+ * - 메시지 삭제(stock-page-contract 「채팅 메시지 삭제」 — `remove`): 성공하면 그 줄을 바로 가린다(SSE 를 기다리지 않음). 확인 · 오류 알림은 카드가 한다.
  * - 강퇴 · 차단(stock-page-contract 「채팅 강퇴·차단」): 첫 조회 `me` · SSE `restricted`·`unrestricted` · 보내기 · 이미지 403 `CHAT_RESTRICTED` 로 내 제한을 알고,
  *   강퇴는 끝 시각이 지나면 스스로 푼다(SSE 가 오지 않는다). 막혀 있으면 보내기 · 이미지를 화면이 먼저 막는다. 제한 걸기(`restrict`)와 함께 채팅 카드에 문맥으로 넘긴다.
  * @returns 채팅 상태와 동작.
@@ -135,6 +138,8 @@ export function useStockChat() {
     /** 강퇴할 수 있다(운영진 · 주식 게시판 스텝) · 영구 차단할 수 있다(운영진만) */
     const canKick = ref(false);
     const canBan = ref(false);
+    /** 남의 메시지도 시간과 상관없이 지울 수 있다(운영진) */
+    const canDeleteAny = ref(false);
     let restrictionTimer: ReturnType<typeof setTimeout> | null = null;
 
     /** 비회원도 쓸 수 있다(채팅 설정) */
@@ -217,12 +222,22 @@ export function useStockChat() {
         messages.value = merged;
     }
 
-    function hide(ids: string[]): void {
+    /**
+     * 줄을 가린다 — 가린 쪽은 `hiddenBy`(ID → AUTHOR · STAFF)에서 찾고, 없거나 모르는 값이면 STAFF(서버 버전이 섞였을 때).
+     * 이미 가린 줄도 가린 쪽이 다르면 고친다(삭제 응답 · 알림이 늦게 와도 서버 값을 따른다).
+     * @param {string[]} ids - 가릴 메시지 ID.
+     * @param {Partial<Record<string, StockChatHiddenBy | null>>} hiddenBy - ID → 가린 쪽.
+     */
+    function hide(ids: string[], hiddenBy: Partial<Record<string, StockChatHiddenBy | null>> = {}): void {
         if (!ids.length) return;
-        const set = new Set(ids);
-        if (!messages.value.some((m) => set.has(m.id) && !m.hidden)) return;
+        const by = new Map<string, StockChatHiddenBy>(ids.map((id) => [id, hiddenBy[id] === 'AUTHOR' ? 'AUTHOR' : 'STAFF']));
+        if (!messages.value.some((m) => by.has(m.id) && (!m.hidden || m.hiddenBy !== by.get(m.id)))) return;
         // 아바타도 비운다 — 서버가 가린 메시지의 `avatarUrl`·`avatarStillUrl` 을 null 로 주는 것과 같게
-        messages.value = messages.value.map((m) => (set.has(m.id) && !m.hidden ? { ...m, hidden: true, html: '', text: '', image: null, avatarUrl: null, avatarStillUrl: null } : m));
+        messages.value = messages.value.map((m) => {
+            const next = by.get(m.id);
+            if (!next || m.state || (m.hidden && m.hiddenBy === next)) return m;
+            return { ...m, hidden: true, hiddenBy: next, html: '', text: '', image: null, quote: null, avatarUrl: null, avatarStillUrl: null };
+        });
     }
 
     function setState(localId: string, state: 'sending' | 'failed'): void {
@@ -276,6 +291,7 @@ export function useStockChat() {
         applySettings(res.settings);
         canKick.value = res.me?.canKick ?? false;
         canBan.value = res.me?.canBan ?? false;
+        canDeleteAny.value = res.me?.canDeleteAny ?? false;
         applyRestriction(res.me?.restriction ?? null);
     }
 
@@ -330,7 +346,7 @@ export function useStockChat() {
                 return;
             }
             upsert(res.items);
-            hide(res.hiddenIds);
+            hide(res.hiddenIds, res.hiddenBy);
         } catch {
             // 다음에 붙을 때 다시 받는다
         } finally {
@@ -345,7 +361,7 @@ export function useStockChat() {
                 upsert([event.message]);
                 break;
             case 'hidden':
-                hide([event.id]);
+                hide([event.id], { [event.id]: event.hiddenBy });
                 break;
             case 'online':
                 online.value = event.online;
@@ -666,7 +682,20 @@ export function useStockChat() {
         return api.chatRestrict(messageId, { kind, minutes: kind === 'KICK' ? minutes : null });
     }
 
-    provideStockChatModeration({ restriction, canKick, canBan, restrict });
+    // ── 메시지 삭제(본인 1시간 안 · 운영진은 언제든) ──
+
+    /**
+     * 메시지를 지운다 — 성공하면 그 줄을 바로 가린 줄로(`hiddenBy` 는 서버 답). 확인 · 결과 알림은 부르는 카드가 한다.
+     * @param {string} messageId - 지울 메시지 ID.
+     * @returns {Promise<StockChatDeleted>} 지운 ID · 가린 쪽.
+     */
+    async function remove(messageId: string): Promise<StockChatDeleted> {
+        const res = await api.chatDelete(messageId, guestQuery());
+        if (alive) hide([messageId], { [messageId]: res.hiddenBy });
+        return res;
+    }
+
+    provideStockChatModeration({ restriction, canKick, canBan, canDeleteAny, restrict, remove });
 
     onBeforeUnmount(() => {
         alive = false;
@@ -698,7 +727,9 @@ export function useStockChat() {
         restriction,
         canKick,
         canBan,
+        canDeleteAny,
         restrict,
+        remove,
         load,
         loadOlder,
         start,

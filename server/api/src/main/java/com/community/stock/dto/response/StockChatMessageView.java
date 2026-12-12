@@ -20,9 +20,10 @@ import java.time.Instant;
  * @param mine      받는 사람이 보낸 것(회원 ID · 비회원 브라우저 ID 기준)
  * @param hidden    운영자가 가렸다
  * @param quote     인용(글 · 공시 — 「채팅에 인용」) — 없거나 가렸으면 null
+ * @param hiddenBy  가린 쪽(stock-page-contract 「채팅 메시지 삭제」) — {@code AUTHOR} 쓴 사람이 지움(「삭제된 메시지」) · {@code STAFF} 운영자가 가림 · 운영진이 지움(「운영자가 가린 메시지」). 가리지 않았으면 null
  */
 public record StockChatMessageView(String id, String nickname, Integer level, String grade, String avatarUrl, String avatarStillUrl, String guestCode, String guestIp, StockChatStockView stock, String html, String text, Image image,
-                                   Instant createdAt, boolean mine, boolean hidden, Quote quote) {
+                                   Instant createdAt, boolean mine, boolean hidden, Quote quote, String hiddenBy) {
 
     /** 붙은 이미지 — 서버가 올린 그림 주소와 크기 */
     public record Image(String url, int width, int height) {
@@ -51,6 +52,6 @@ public record StockChatMessageView(String id, String nickname, Integer level, St
     }
 
     public StockChatMessageView withMine(boolean value) {
-        return value == mine ? this : new StockChatMessageView(id, nickname, level, grade, avatarUrl, avatarStillUrl, guestCode, guestIp, stock, html, text, image, createdAt, value, hidden, quote);
+        return value == mine ? this : new StockChatMessageView(id, nickname, level, grade, avatarUrl, avatarStillUrl, guestCode, guestIp, stock, html, text, image, createdAt, value, hidden, quote, hiddenBy);
     }
 }
