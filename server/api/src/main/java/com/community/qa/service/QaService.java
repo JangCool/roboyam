@@ -25,7 +25,6 @@ import com.community.qa.exception.QaNotFoundException;
 import com.community.qa.exception.QaNotPickedException;
 import com.community.qa.exception.QaPickForbiddenException;
 import com.community.qa.exception.QaPickLockedException;
-import com.community.qa.exception.QaPickOwnException;
 import com.community.qa.exception.QaPickUnavailableException;
 import com.community.qa.exception.QaVoteUnavailableException;
 import com.community.qa.repository.master.QaPostRepository;
@@ -101,7 +100,7 @@ public class QaService {
 
     /**
      * {@code PUT /api/posts/{id}/qa/pick} — 차례: 401 → 400 {@code fields.commentId} → 글 열기 판정 · 404 {@code QA_NOT_FOUND} → 403 {@code QA_PICK_FORBIDDEN} →
-     * 404 {@code COMMENT_NOT_FOUND} → 409 {@code QA_PICK_UNAVAILABLE} → 409 {@code QA_PICK_OWN} → 409 {@code QA_PICK_LOCKED}. 응답은 바뀐 질문 칸.
+     * 404 {@code COMMENT_NOT_FOUND} → 409 {@code QA_PICK_UNAVAILABLE} → 409 {@code QA_PICK_LOCKED}. 응답은 바뀐 질문 칸.
      */
     @Transactional
     public PostQaView pick(String postIdText, String commentIdText, Long userId, String ip) {
@@ -125,9 +124,7 @@ public class QaService {
         if (c.isDeleted() || c.isHiddenAt(now) || c.getParentId() != null) {
             throw new QaPickUnavailableException(); // 지운·숨긴 댓글 · 답글(원댓글만 고른다)
         }
-        if (userId.equals(c.getAuthorId())) {
-            throw new QaPickOwnException();
-        }
+        // 자답(내 원댓글)도 채택할 수 있다 — 채택에 포인트 같은 보상은 없다(사용자 2026-12-12)
         rowStore.ensure(post.getId(), post.getBoardId(), post.getAuthorId(), post.getCreatedAt(), micros(now));
         QaPostEntity row = rows.findWithLockByPostId(post.getId()).orElseThrow(() -> new IllegalStateException("qa_posts 줄을 만들지 못했다"));
         if (c.getAuthorId() != null && accounts.findByUserId(c.getAuthorId()).isPresent() && !c.getAuthorId().equals(row.getHelperUserId())) {

@@ -1044,7 +1044,7 @@ const qaAnswerPick = computed<CommentAnswerPick | null>(() => {
 
 /**
  * 채택 실패 — 서버 문구를 토스트로 알리고 칸을 다시 받아 지금 상태(24시간 지남·이미 바꿈 등)로 맞춘다:
- * 403 `QA_PICK_FORBIDDEN` · 404 `COMMENT_NOT_FOUND` · 409 `QA_PICK_UNAVAILABLE`·`QA_PICK_OWN`·`QA_PICK_LOCKED`·`QA_NOT_PICKED`. 고른 답이 사라졌을 수 있으면 사람 답 목록도 다시 받는다.
+ * 403 `QA_PICK_FORBIDDEN` · 404 `COMMENT_NOT_FOUND` · 409 `QA_PICK_UNAVAILABLE`·`QA_PICK_LOCKED`·`QA_NOT_PICKED`. 고른 답이 사라졌을 수 있으면 사람 답 목록도 다시 받는다.
  */
 function onQaPickFailed(e: unknown): void {
     if (e instanceof ApiError && e.code === 'UNAUTHENTICATED') return prompt('like');
