@@ -16,6 +16,9 @@ export interface BottomTab {
  * 메뉴 그룹에는 고유 키가 없어 이 주소로 그 그룹을 먼저 찾고, 없으면 이름으로 찾는다(아래 `community`). 이름·영문명·가는 곳은 찾은 그룹 것을 쓴다
  */
 const COMMUNITY_PATH = '/p/community';
+
+/** 이름 앞 이모지(🔥불장연구소처럼 상단 탭용으로 붙인 것) — 하단 탭은 자기 아이콘이 있어 글자만 쓴다 */
+const LEADING_EMOJI = /^(?:\p{Extended_Pictographic}\uFE0F?\u200D?)+\s*/u;
 /** 아추! 탭이 가는 곳 — 이름·영문명은 메뉴의 이 주소 항목(`ACHU`) 것을 쓴다 */
 const ACHU_PATH = '/achu';
 /** 채팅 탭이 가는 곳 — 불장연구소 실시간 채팅 전체 화면(LIVE CHAT 가젯 「채팅 참여하기」와 같은 곳) */
@@ -83,7 +86,7 @@ export function useBottomTabs() {
     const community = computed(
         () =>
             findGroup(nodes.value, (group) => Boolean(group.path) && trim(group.path as string) === COMMUNITY_PATH) ??
-            findGroup(nodes.value, (group) => group.label.trim() === '커뮤니티' || group.nameEn?.trim().toLowerCase() === 'community'),
+            findGroup(nodes.value, (group) => group.label.replace(LEADING_EMOJI, '').trim() === '커뮤니티' || group.nameEn?.trim().toLowerCase() === 'community'),
     );
     /** 아추! 메뉴 항목 — 탭 이름(운영자가 바꾼 이름·영문명)을 여기서 읽는다. 없으면 기본 이름 */
     const achu = computed(() => findItem(nodes.value, ACHU_PATH));
@@ -111,7 +114,7 @@ export function useBottomTabs() {
         {
             key: 'community',
             to: communityTo.value,
-            label: community.value ? localizedName(community.value.label, community.value.nameEn) : t('shell.tabCommunity'),
+            label: community.value ? localizedName(community.value.label, community.value.nameEn).replace(LEADING_EMOJI, '') : t('shell.tabCommunity'),
             // AI 칩 — 운영에서 이 탭은 「AI·로봇 라운지」(/p/community)이고, 바로 옆 채팅 탭이 말풍선이라 말풍선 둘이 겹쳐 보였다(사용자 2026-12-12 「라운지 아이콘이 안 어울려 — 추천으로」)
             icon: 'pi pi-microchip-ai',
             active: communityActive.value,
