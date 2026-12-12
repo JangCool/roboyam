@@ -19,6 +19,8 @@
                 <span class="text-muted-color" aria-hidden="true">·</span>
                 <i class="pi pi-megaphone text-sm text-primary" aria-hidden="true" />
                 <h1 :id="headingId" class="m-0 truncate text-lg font-bold">{{ t('stock.disclosuresPageTitle') }}</h1>
+                <!-- 즐겨찾기 ☆ — 이 주소를 가리키는 공개 메뉴 링크 항목(PATH)이 있을 때만(게시판 제목 옆과 같은 ☆, board-favorites-contract) -->
+                <PageLinkFavoriteStar />
             </div>
             <p class="m-0 mt-1 text-[0.8125rem] leading-relaxed text-muted-color">{{ t('stock.disclosuresPageLead') }}</p>
 
