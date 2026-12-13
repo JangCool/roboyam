@@ -73,10 +73,17 @@ public final class GadgetKinds {
 
     /**
      * AI·로봇 연구소 가젯 2종(사용자 2026-12-12 「AI·로봇 연구소 페이지 만들어」 — 화면 확정 전 목업). 포인트 게임·주식 띠처럼 내용 설정이 없고 공개 응답의 {@code data} 는 null 이다
-     * (지금은 화면이 목업으로 채운다 — 화면 확정 뒤 데이터 API 를 정한다). 「마감 다가오는 일정」({@code LAB_SCHEDULE}) · 「AI 답 검증소」({@code AI_VERIFY}). 최소 크기 12칸 기준 3×5.
+     * (지금은 화면이 목업으로 채운다 — 화면 확정 뒤 데이터 API 를 정한다). 「AI·로봇 일정」({@code LAB_SCHEDULE} — 옛 「마감 다가오는 일정」) · 「AI 답 검증소」({@code AI_VERIFY}). 최소 크기 12칸 기준 3×5.
      */
     public static final String LAB_SCHEDULE = "LAB_SCHEDULE";
     public static final String AI_VERIFY = "AI_VERIFY";
+
+    /**
+     * 「경제 일정」 가젯(사용자 2026-12-14 「영상짤 밑에 경제 일정 가젯 동일한 UI로」) — AI·로봇 일정 가젯과 같은 줄 모양으로 주식 페이지 경제 일정을 보인다.
+     * 공개 응답의 {@code data} 는 늘 null(화면이 공개 API {@code GET /api/stock/events} 를 직접 부른다). 내용 설정 {@code config.count} 1~5(처음 5)·가젯 유형({@code cardStyle}).
+     * 최소 크기 12칸 기준 3×5.
+     */
+    public static final String ECONOMY_SCHEDULE = "ECONOMY_SCHEDULE";
 
     /**
      * 「개척자 모집 중」 가젯(pioneer-history-contract — 홈 모집 가젯). 공개 응답의 {@code data} 는 늘 null(화면이 {@code GET /api/pioneers/recruiting} 을 직접 부른다).
@@ -106,7 +113,7 @@ public final class GadgetKinds {
             Map.entry(AD_TEXT_LINE, "pi-bars"), Map.entry(TIPS_HEADLINE, "pi-star"), Map.entry(TIPS_LATEST, "pi-clock"), Map.entry(TIPS_POPULAR, "pi-eye"),
             Map.entry(TIPS_TAGS, "pi-hashtag"), Map.entry(ADULT_POSTS, "pi-eye-slash"), Map.entry(POINT_GAMES, "pi-gift"),
             Map.entry(STOCK_STRIP, "pi-chart-line"), Map.entry(LAB_SCHEDULE, "pi-calendar"), Map.entry(AI_VERIFY, "pi-check-square"),
-            Map.entry(PIONEER_RECRUIT, "pi-flag"));
+            Map.entry(PIONEER_RECRUIT, "pi-flag"), Map.entry(ECONOMY_SCHEDULE, "pi-calendar-clock"));
 
     /** 종류 → {minW, minH}(12칸 기준) */
     private static final Map<String, int[]> MIN = minSizes();
@@ -276,6 +283,7 @@ public final class GadgetKinds {
         min.put(POINT_GAMES, new int[]{3, 5});
         min.put(STOCK_STRIP, new int[]{3, 2});
         min.put(LAB_SCHEDULE, new int[]{3, 5});
+        min.put(ECONOMY_SCHEDULE, new int[]{3, 5});
         min.put(AI_VERIFY, new int[]{3, 5});
         min.put(PIONEER_RECRUIT, new int[]{3, 5});
         min.put(AD, new int[]{2, 2});

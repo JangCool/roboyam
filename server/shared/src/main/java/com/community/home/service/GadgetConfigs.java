@@ -125,7 +125,7 @@ public final class GadgetConfigs {
     public static final List<String> CARD_STYLES = List.of(CARD_STYLE_BASIC, "EACH", "ONE");
     /** 가젯 유형 칸({@code cardStyle})이 있는 종류 */
     public static final List<String> CARD_STYLE_KINDS = List.of("POST_LIST", "HIGHLIGHT", "GALLERY", GadgetKinds.POINT_GAMES, "GROUPS", GadgetKinds.HOT_DEALS,
-            GadgetKinds.LAB_SCHEDULE, GadgetKinds.AI_VERIFY);
+            GadgetKinds.LAB_SCHEDULE, GadgetKinds.AI_VERIFY, GadgetKinds.ECONOMY_SCHEDULE);
 
     /** 마우스 올림 효과 칸({@code hover})이 있는 종류 — 누르면 가는 항목(글 줄·카드·바로가기)이 있는 것. admin-web {@code UtilGadgetConfig}·user-web {@code UtilGadget.hoverOn} 과 같은 종류 */
     public static final List<String> HOVER_KINDS = List.of("HIGHLIGHT", "POST_LIST", "BOARD_CARDS", "GALLERY", "GROUPS", "GROUP_BUY", GadgetKinds.HOT_DEALS, "QUICK_LINKS",
@@ -146,7 +146,8 @@ public final class GadgetConfigs {
             Map.entry("HIGHLIGHT", new Count("count", 1, 6, 5)),
             Map.entry("GROUPS", new Count("count", 1, 6, 3)),
             Map.entry(GadgetKinds.AD_TEXT_LINE, new Count("count", 1, 5, 3)),
-            Map.entry(GadgetKinds.LAB_SCHEDULE, new Count("count", 1, 5, 5)), // 다가오는 일정(옛 「마감 다가오는 일정」) 줄 수 — 홈도 5(사용자 2026-12-14)
+            Map.entry(GadgetKinds.LAB_SCHEDULE, new Count("count", 1, 5, 5)), // AI·로봇 일정(옛 「마감 다가오는 일정」) 줄 수 — 홈도 5(사용자 2026-12-14)
+            Map.entry(GadgetKinds.ECONOMY_SCHEDULE, new Count("count", 1, 5, 5)), // 경제 일정 줄 수(사용자 2026-12-14)
             Map.entry(GadgetKinds.PIONEER_RECRUIT, new Count("count", 1, 10, 6))); // 개척자 모집 중 게시판 수(pioneer-history-contract)
 
     private GadgetConfigs() {
@@ -363,7 +364,6 @@ public final class GadgetConfigs {
                 ArrayNode boards = out.putArray("boards"); // 성인 전용 게시판 slug(비면 모두 — adult-board-contract)
                 GadgetKinds.adultPostsBoards(config).forEach(boards::add);
             }
-            case GadgetKinds.LAB_SCHEDULE -> out.put("economy", bool(config, "economy", false)); // 주식 경제 일정도 섞어 보이기 — 기본 끔(홈만 켬, 사용자 2026-12-14)
             default -> {
             }
         }

@@ -33,6 +33,8 @@ export default class UtilGadgetMessages {
                 return t('lab.scheduleGadgetEmpty');
             case 'AI_VERIFY':
                 return t('lab.verifyEmpty');
+            case 'ECONOMY_SCHEDULE':
+                return t('lab.economyGadgetEmpty');
             default:
                 return t('home.emptyDefault');
         }

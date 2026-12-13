@@ -39,6 +39,8 @@ const LOADERS: Readonly<Record<string, AsyncComponentLoader<Component>>> = {
     AI_VERIFY: () => import('~/components/gadget/GadgetAiVerify.vue'),
     // 개척자 모집 중(pioneer-history-contract, 시안 06) — 데이터 null, 줄은 컴포넌트가 `usePioneerApi().recruiting` 로(서버 가젯 종류 등록 필요)
     PIONEER_RECRUIT: () => import('~/components/gadget/GadgetPioneerRecruit.vue'),
+    // 경제 일정(사용자 2026-12-14) — 데이터 null, 줄은 컴포넌트가 `useStockApi().events` 로
+    ECONOMY_SCHEDULE: () => import('~/components/gadget/GadgetEconomySchedule.vue'),
 };
 
 // 조각을 받는 동안은 첫 로딩 스플래시가 기다린다(`UtilBootSplash` — 데이터 요청과 가젯 조각 받기 사이에 스플래시가 걷히지 않게)

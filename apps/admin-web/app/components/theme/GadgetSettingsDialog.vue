@@ -175,14 +175,6 @@
                                 <ToggleSwitch v-model="hotDealDatesModel" :input-id="`${uid}-hotdeal-dates`" data-testid="gadget-hotdeal-dates" />
                                 <label :for="`${uid}-hotdeal-dates`" class="cursor-pointer text-sm">{{ t('homeLayout.hotDealDates') }}</label>
                             </div>
-                            <!-- 다가오는 일정 — 주식 경제 일정도 섞기(기본 끔, 홈은 켬) -->
-                            <div v-if="gadget.type === 'LAB_SCHEDULE'" class="flex flex-col gap-1">
-                                <div class="flex items-center gap-2">
-                                    <ToggleSwitch v-model="scheduleEconomyModel" :input-id="`${uid}-schedule-economy`" data-testid="gadget-schedule-economy" />
-                                    <label :for="`${uid}-schedule-economy`" class="cursor-pointer text-sm">{{ t('homeLayout.scheduleEconomy') }}</label>
-                                </div>
-                                <small class="text-xs leading-relaxed text-muted-color">{{ t('homeLayout.scheduleEconomyHint') }}</small>
-                            </div>
                             <!-- 공구 보이는 모양 — 한 장씩 넘기기(기본) · 여러 장 나란히(최대 4장, 개수에 맞춰 칸을 나눔) -->
                             <div v-if="gadget.type === 'GROUP_BUY'" class="flex flex-col gap-1" data-testid="gadget-group-buy-shape">
                                 <span :id="`${uid}-gb-shape`" class="text-sm font-medium">{{ t('homeLayout.groupBuyShape') }}</span>
@@ -1170,13 +1162,6 @@ const hotDealDatesModel = computed<boolean>({
     },
 });
 
-/** 다가오는 일정 — 주식 경제 일정도 섞기, 기본 끔 */
-const scheduleEconomyModel = computed<boolean>({
-    get: () => draft.value?.economy === true,
-    set: (value) => {
-        if (draft.value) draft.value.economy = value;
-    },
-});
 
 /** 핫딜 광고 줄 — 기본 끔 */
 const hotDealAdTopModel = computed<boolean>({
