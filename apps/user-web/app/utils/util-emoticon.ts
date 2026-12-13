@@ -105,6 +105,20 @@ export default class UtilEmoticon {
     /** 내 이모티콘(받은 팩) */
     static readonly MY_PATH = '/me/robotikon';
 
+    /** 불장콘(주식 운영 팩, shared V326) 그림 경로 — 주식 채팅 고르기 창이 이 팩을 「이모지」 바로 옆에 둔다(팩 ID 는 설치마다 달라 경로로 찾는다) */
+    static readonly STOCK_PACK_PATH = '/emoticons/bulljang/';
+
+    /**
+     * 그림 주소가 이 경로를 담는가 — 주소는 `/emoticons/…` 이거나 정적 파일 호스트가 붙은 절대 주소다(서버 `StaticAssetUrls`).
+     * @param url - 대표 그림·로보티콘 그림 주소
+     * @param path - 경로 앞부분(예: {@link UtilEmoticon.STOCK_PACK_PATH})
+     */
+    static pathStarts(url: string | null | undefined, path: string): boolean {
+        if (!url) return false;
+        const at = url.indexOf(path);
+        return at === 0 || (at > 0 && /^[a-z]+:\/\/[^/]+$/i.test(url.slice(0, at)));
+    }
+
     /** 팩 상세 주소 */
     static packPath(id: string): string {
         return `${UtilEmoticon.PATH}/${encodeURIComponent(id)}`;

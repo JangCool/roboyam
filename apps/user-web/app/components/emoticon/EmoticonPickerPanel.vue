@@ -3,6 +3,7 @@
         이모티콘 고르기 창의 내용 — 데스크톱 팝오버·모바일 하단 시트(`EmoticonPicker`)가 같이 넣는다.
         탭: 「이모지」(유니코드 글자 — 최근 사용 + 묶음, 누구나) + 「짤」(내 짤 — 회원이고 그 자리가 짤을 받을 때만, `jjal`) + 받은 팩마다 한 탭(대표 그림, 64px 격자 — 누르면 토큰).
         운영자 회원 계정(`useMyEmoticons().allPacks`)이면 가진 팩 뒤에 나머지 판매 중 팩을 더하고 작은 「운영자」 표시를 붙인다(판매 중단 팩은 가진 것만).
+        `leadPack`(그림 경로 앞부분)이 맞는 팩은 팩 탭 맨 앞 — 「이모지」 바로 옆(주식 채팅 = 불장콘, 사용자 2026-12-13).
         받은 팩이 없으면 상점 링크, 로그인하지 않았으면 이모지 탭만 + 로그인 안내 한 줄.
     -->
     <div class="flex flex-col" data-testid="emoticon-picker-panel">
@@ -145,11 +146,14 @@ interface Props {
     jjal?: boolean;
     /** 처음 열 탭 — 「짤」 이면 짤 탭(넣기 메뉴 「짤」), 없으면 받은 첫 팩·이모지 */
     initialTab?: 'jjal' | null;
+    /** 팩 탭 맨 앞에 둘 팩 — 대표 그림이나 로보티콘 그림 경로가 이 글자로 시작하면(팩 ID 는 설치마다 달라 경로로 찾는다) */
+    leadPack?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     jjal: false,
     initialTab: null,
+    leadPack: undefined,
 });
 
 const emit = defineEmits<{
@@ -206,11 +210,17 @@ const operatorPacks = computed<PickerPack[]>(() => {
         .map((card) => ({ id: card.id, name: card.name, coverUrl: card.coverUrl, emoticons: byPack.get(card.id) ?? [], operator: true }));
 });
 
-/** 가진 팩 먼저(받은·산·내가 만든), 그다음 운영자 회원 계정의 나머지 판매 중 팩 */
-const packList = computed<PickerPack[]>(() => [
-    ...(mine.packs.value ?? []).map((p) => ({ id: p.id, name: p.name, coverUrl: p.coverUrl, emoticons: p.emoticons, operator: false })),
-    ...operatorPacks.value,
-]);
+/** 가진 팩 먼저(받은·산·내가 만든), 그다음 운영자 회원 계정의 나머지 판매 중 팩 — `leadPack` 이 맞는 팩은 맨 앞으로 */
+const packList = computed<PickerPack[]>(() => {
+    const list = [
+        ...(mine.packs.value ?? []).map((p) => ({ id: p.id, name: p.name, coverUrl: p.coverUrl, emoticons: p.emoticons, operator: false })),
+        ...operatorPacks.value,
+    ];
+    const lead = props.leadPack;
+    if (!lead) return list;
+    const hit = (p: PickerPack): boolean => UtilEmoticon.pathStarts(p.coverUrl, lead) || p.emoticons.some((e) => UtilEmoticon.pathStarts(e.url, lead));
+    return [...list.filter(hit), ...list.filter((p) => !hit(p))];
+});
 const groups = UtilEmoji.groups();
 const recentList = computed(() => recent.recent.value ?? []);
 
