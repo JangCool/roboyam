@@ -2,9 +2,9 @@
     <!--
         경제 일정 가젯(`ECONOMY_SCHEDULE` — 사용자 2026-12-14 「영상짤 밑에 경제 일정 가젯 동일한 UI로 다가오는 일정 UI로」). 설정은 가젯 유형(`cardStyle`)·줄 수(`count` 1~5), 서버 `data` 는 늘 null.
         줄은 주식 페이지 경제 일정(`GET /api/stock/events`, 오늘부터 6주)을 브라우저에서 받아 남은 날 이른 순(같은 날은 시각 순)으로 줄 수까지. 지난 일정(오늘 지난 시각 포함)은 뺀다.
-        줄 모양은 AI·로봇 일정 가젯(`GadgetLabSchedule`)과 같다: [D-n 주황 굵은 글자 — 3자 고정 폭] 제목(한 줄 말줄임) …… [중요도 칩 — 높음·보통·휴장, 주식 페이지와 같은 색] [시각].
-        시각은 표시 시간대 시각만(`clock` — 날은 D-n 이 말한다), 하루 종일·시각 미정이면 없다. 가젯 폭이 좁으면(20rem 미만) 시각은 감춘다(사용자 「자리가 애매하면 안나와도돼」).
-        남은 날은 서비스 날짜(한국 달력) 기준, 오늘이면 「D-day」. 줄을 누르면 경제 일정 전체 화면(`/stock/events`), 「더보기」도 운영자가 정한 것이 없으면 그 화면.
+        줄 모양은 AI·로봇 일정 가젯(`GadgetLabSchedule`)과 같다: [날짜 — 오늘이면 「D-day」 주황 굵은 글자, 다른 날은 짧은 날짜(`12.16`) 흐린 글자 — 3자 고정 폭] 제목(한 줄 말줄임) …… [중요도 칩 — 높음·보통·휴장, 주식 페이지와 같은 색] [시각].
+        시각은 표시 시간대 시각만(`clock` — 날은 앞 날짜 칸이 말한다), 하루 종일·시각 미정이면 없다. 가젯 폭이 좁으면(20rem 미만) 시각은 감춘다(사용자 「자리가 애매하면 안나와도돼」).
+        날은 서비스 날짜(한국 달력) 기준, 오늘만 「D-day」, 나머지는 그 날짜(표시 날짜 형식 `shortDate`, 사용자 2026-12-14). 줄을 누르면 경제 일정 전체 화면(`/stock/events`), 「더보기」도 운영자가 정한 것이 없으면 그 화면.
         받는 동안은 자리 줄(깜빡임), 받지 못하면 빈 안내(가젯 전체를 오류로 바꾸지 않는다).
     -->
     <GadgetFrame :gadget="frameGadget" empty-icon="pi pi-calendar-clock" :empty="state !== 'loading' && rows.length === 0">
@@ -18,7 +18,7 @@
                     class="gadget-hover flex items-center gap-2 rounded focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                     :class="listRows ? 'py-2' : 'py-1'"
                 >
-                    <span class="inline-block w-[3em] shrink-0 whitespace-nowrap text-xs font-bold tabular-nums text-amber-600 dark:text-amber-400">{{ row.dLabel }}</span>
+                    <span class="inline-block w-[3em] shrink-0 whitespace-nowrap text-xs tabular-nums" :class="row.days === 0 ? 'font-bold text-amber-600 dark:text-amber-400' : 'text-muted-color'">{{ row.dLabel }}</span>
                     <span class="min-w-0 flex-1 truncate leading-snug" :class="look === 'card' ? 'text-[0.9375rem]' : 'text-sm'">{{ row.title }}</span>
                     <span class="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-none" :class="UtilStock.EVENT_CHIP[row.importance]">{{ t(`stock.importance.${row.importance}`) }}</span>
                     <span v-if="row.clock" class="hidden shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-color @min-[20rem]:inline" data-testid="home-economy-schedule-time">{{ row.clock }}</span>
@@ -95,7 +95,7 @@ const rows = computed<Row[]>(() => {
                 title: e.title,
                 days,
                 order: e.at ? Date.parse(e.at) : Date.parse(`${e.date}T00:00:00Z`),
-                dLabel: days === 0 ? t('lab.dDay') : t('lab.dMinus', { n: days }),
+                dLabel: days === 0 ? t('lab.dDay') : time.value.shortDate(`${e.date}T12:00:00+09:00`),
                 importance: e.importance,
                 clock: e.at ? time.value.clock(e.at) : '',
             };
