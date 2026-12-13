@@ -40,6 +40,8 @@ export default {
     scheduleOpenNotice: '(공식 공고, 새 탭)',
     /** 가젯 「마감 다가오는 일정」 — 남은 일정이 없다 */
     scheduleGadgetEmpty: '다가오는 일정이 없어요.',
+    /** 가젯 「다가오는 일정」 경제 일정 줄의 분류 글자 */
+    scheduleEconomy: '경제',
     scheduleNote: '운영자가 공고를 보고 올려요. 신청 전에 공식 공고에서 날짜·자격을 꼭 확인하세요.',
 
     // ── 질문·답변(AI 첫 답 + 채택) ─

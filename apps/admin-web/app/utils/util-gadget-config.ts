@@ -126,7 +126,7 @@ const SPECS: Readonly<Record<string, GadgetConfigSpec>> = {
     // 포인트 게임 — 종류만의 내용 칸은 없고 가젯 유형(`cardStyle`)만 고친다(서버 `GadgetConfigs.view` 가 이 칸을 준다). 주식 띠(`STOCK_STRIP`)는 고칠 것이 없어 ⚙ 가 없다
     POINT_GAMES: { boards: false, count: null, sorts: [], sort: null },
     // AI·로봇 연구소 2종(마감 다가오는 일정 · AI 답 검증소, 사용자 2026-12-12) — 포인트 게임처럼 가젯 유형(`cardStyle`)만
-    // 마감 다가오는 일정은 줄 수(`count` 1~5, 처음 5 — 홈에는 3, 사용자 2026-12-13)도 고친다
+    // 다가오는 일정(옛 「마감 다가오는 일정」)은 줄 수(`count` 1~5, 처음 5 — 홈도 5, 사용자 2026-12-14)·경제 일정 섞기(`economy`)도 고친다
     LAB_SCHEDULE: { boards: false, count: { field: 'count', min: 1, max: 5, initial: 5 }, sorts: [], sort: null },
     AI_VERIFY: { boards: false, count: null, sorts: [], sort: null },
 };
@@ -429,6 +429,9 @@ export default class UtilGadgetConfig {
                 // 비우면 모든 성인 전용 게시판
                 out.boards = [];
                 break;
+            case 'LAB_SCHEDULE':
+                out.economy = false;
+                break;
         }
         return out;
     }
@@ -539,6 +542,9 @@ export default class UtilGadgetConfig {
             case 'ADULT_POSTS':
                 // 성인 전용 게시판 slug — 핫딜 게시판 고르기와 같은 규칙(모양이 맞는 것만, 겹침 없이 20개까지)
                 out.boards = Array.isArray(c.boards) ? [...new Set(c.boards.filter((s): s is string => typeof s === 'string' && SLUG.test(s)))].slice(0, BOARD_PICK_MAX) : [];
+                break;
+            case 'LAB_SCHEDULE':
+                out.economy = c.economy === true; // 주식 경제 일정도 섞어 보이기 — 기본 끔(홈만 켬, 사용자 2026-12-14)
                 break;
         }
         return out;
