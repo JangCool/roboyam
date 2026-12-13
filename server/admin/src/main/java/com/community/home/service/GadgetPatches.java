@@ -365,6 +365,7 @@ final class GadgetPatches {
             case "GROUP_BUY" -> {
                 option(raw, out, "shape", GadgetConfigs.GROUP_BUY_SHAPES, at, opt, fields); // 한 장씩 넘기기 · 여러 장 나란히
             }
+            case GadgetKinds.LAB_SCHEDULE -> bool(raw, out, "economy", base, fields); // 주식 경제 일정도 섞어 보이기(기본 끔)
             default -> {
             }
         }

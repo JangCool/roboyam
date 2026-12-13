@@ -35,6 +35,8 @@ export default {
     scheduleOpenNotice: '(official notice, opens in a new tab)',
     /** Upcoming events gadget — nothing left */
     scheduleGadgetEmpty: 'No upcoming events.',
+    /** Category label on economic-calendar rows in the 「Upcoming events」 gadget */
+    scheduleEconomy: 'Economy',
     scheduleNote: 'Our team adds these from official notices. Please check dates and eligibility in the official notice before applying.',
 
     // ── Q&A (first AI answer + accepted answer) ─

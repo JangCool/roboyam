@@ -144,6 +144,8 @@ export interface GadgetConfig {
     adTop?: boolean;
     /** 핫딜(`HOT_DEALS`) 줄 날짜 보이기 — 기본 켬(가격 줄 오른쪽 끝) */
     dates?: boolean;
+    /** 다가오는 일정(`LAB_SCHEDULE`) 주식 경제 일정도 섞어 보이기 — 기본 끔(홈만 켬) */
+    economy?: boolean;
     rowStyle?: HomePostRowStyle;
     /** 글 목록 1·2 · 게시판 카드 `AUTO`·2·3 */
     columns?: number | 'AUTO';
