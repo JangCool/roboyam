@@ -274,6 +274,15 @@ public final class AuditActions {
     /** 이달의 작가 후보 넣기·빼기(대상 POST, 덧붙임: 달) */
     public static final String TITLE_CANDIDATE_ADD = "TITLE_CANDIDATE_ADD";
     public static final String TITLE_CANDIDATE_REMOVE = "TITLE_CANDIDATE_REMOVE";
+    /** 개척자(pioneer-history-contract) — 설정 저장(대상 PIONEER_SETTINGS, 바뀐 칸 before/after) · 게시판 대상 켜고 끄기(대상 BOARD, 덧붙임 enabled) */
+    public static final String PIONEER_SETTINGS_UPDATE = "PIONEER_SETTINGS_UPDATE";
+    public static final String PIONEER_BOARD_TOGGLE = "PIONEER_BOARD_TOGGLE";
+    /** 개척자 박탈(대상 PIONEER_ENTRY, 덧붙임: 게시판·회원·순위·사유 — 되돌리지 않는다) */
+    public static final String PIONEER_DISQUALIFY = "PIONEER_DISQUALIFY";
+    /** 역사관(pioneer-history-contract) — 운영 기록 쓰기 · 정정 덧붙이기 · 숨기기·다시 보이기(대상 HISTORY_ENTRY, 덧붙임: 종류·사유) */
+    public static final String HISTORY_CREATE = "HISTORY_CREATE";
+    public static final String HISTORY_CORRECT = "HISTORY_CORRECT";
+    public static final String HISTORY_HIDE = "HISTORY_HIDE";
     /** 체험단(trial-group-contract 「구현 결정」 14) — 모집 만들기·고치기(상태 바꾸기 포함 — 대상 TRIAL, 바뀐 칸 before/after) */
     public static final String TRIAL_CREATE = "TRIAL_CREATE";
     public static final String TRIAL_UPDATE = "TRIAL_UPDATE";

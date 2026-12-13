@@ -12,10 +12,17 @@ import java.time.Instant;
 @Table(name = "member_title_prefs")
 public class MemberTitlePrefEntity {
 
+    public static final String PIONEER_ONLY = "PIONEER_ONLY";
+    public static final String BOTH = "BOTH";
+    public static final String TITLE_ONLY = "TITLE_ONLY";
+    public static final java.util.List<String> PIONEER_DISPLAYS = java.util.List.of(PIONEER_ONLY, BOTH, TITLE_ONLY);
+
     @Id
     private Long userId;
     private Long representativeTitleId;
     private boolean hidden;
+    /** 개척자 표시(V342 — PIONEER_ONLY 기본 · BOTH · TITLE_ONLY, pioneer-history-contract 규칙 12) */
+    private String pioneerDisplay = PIONEER_ONLY;
     private Instant updatedAt;
 
     protected MemberTitlePrefEntity() {
@@ -32,6 +39,16 @@ public class MemberTitlePrefEntity {
         this.representativeTitleId = hidden ? null : titleId;
         this.hidden = hidden;
         this.updatedAt = now;
+    }
+
+    /** 개척자 표시 바꾸기(대표 칭호는 그대로) */
+    public void changePioneerDisplay(String display, Instant now) {
+        this.pioneerDisplay = display;
+        this.updatedAt = now;
+    }
+
+    public String getPioneerDisplay() {
+        return pioneerDisplay == null ? PIONEER_ONLY : pioneerDisplay;
     }
 
     public Long getUserId() {

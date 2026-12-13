@@ -9,7 +9,8 @@
         <BoardGlobalNoticeList :rows="globalPinned" :date-display="dateDisplay" />
         <ul class="-mx-4 m-0 list-none p-0" :class="rowsEverywhere ? 'md:mx-0' : 'md:hidden'" data-testid="post-list-rows">
             <template v-for="(row, i) in all" :key="`${row.pinned && pinnedIds.has(row.id) ? 'p' : ''}${row.id}`">
-            <li class="border-b border-surface" :class="row.id === activeId ? 'post-row-current' : pinnedIds.has(row.id) ? 'bg-surface-100 dark:bg-surface-800/60' : ''">
+            <!-- 개척자 강조 글(`pioneerHighlight` — pioneer-history-contract 규칙 10): 색만(옅은 호박색 바탕 + 왼쪽 호박색 띠), 글자·아이콘 없음 -->
+            <li class="border-b border-surface" :class="row.id === activeId ? 'post-row-current' : pinnedIds.has(row.id) ? 'bg-surface-100 dark:bg-surface-800/60' : row.pioneerHighlight ? 'pioneer-highlight' : ''" :data-pioneer-highlight="row.pioneerHighlight ? '' : undefined">
                 <p v-if="row.hiddenReason" class="flex items-center gap-1.5 px-4 py-3 text-sm text-muted-color md:px-2">
                     <i class="pi pi-eye-slash text-xs" aria-hidden="true" />{{ t(row.hiddenReason === 'STAFF' ? 'board.hiddenPostStaff' : 'board.hiddenPost') }}
                 </p>
@@ -88,7 +89,11 @@
                     table
                     :colspan="5"
                 >
-                    <tr class="border-b border-surface" :class="row.id === activeId ? 'post-row-current' : pinnedIds.has(row.id) ? 'bg-surface-100 dark:bg-surface-800/60' : 'hover:bg-surface-50 dark:hover:bg-surface-900'">
+                    <tr
+                        class="border-b border-surface"
+                        :class="row.id === activeId ? 'post-row-current' : pinnedIds.has(row.id) ? 'bg-surface-100 dark:bg-surface-800/60' : row.pioneerHighlight ? 'pioneer-highlight' : 'hover:bg-surface-50 dark:hover:bg-surface-900'"
+                        :data-pioneer-highlight="row.pioneerHighlight ? '' : undefined"
+                    >
                         <td v-if="row.hiddenReason" colspan="5" class="py-2.5 text-muted-color">
                             <i class="pi pi-eye-slash mr-1.5 text-xs" aria-hidden="true" />{{ t(row.hiddenReason === 'STAFF' ? 'board.hiddenPostStaff' : 'board.hiddenPost') }}
                         </td>
@@ -142,3 +147,25 @@ function foldOf(row: PostRow) {
     return overrides.blockedOf(row.author.memberId, row.blocked);
 }
 </script>
+
+<style scoped>
+/* 개척자 강조 글 — 옅은 호박색 바탕 + 왼쪽 3px 호박색 띠(자리를 차지하지 않는 안쪽 그림자라 줄 높이·여백이 그대로). 표는 첫 칸에 띠 */
+.pioneer-highlight {
+    background-color: rgb(251 191 36 / 0.1);
+    box-shadow: inset 3px 0 0 #f59e0b;
+}
+:global([data-color-scheme='dark']) .pioneer-highlight {
+    background-color: rgb(251 191 36 / 0.08);
+    box-shadow: inset 3px 0 0 #fbbf24;
+}
+tr.pioneer-highlight {
+    box-shadow: none;
+}
+tr.pioneer-highlight > td:first-child {
+    box-shadow: inset 3px 0 0 #f59e0b;
+    padding-left: 0.5rem;
+}
+:global([data-color-scheme='dark']) tr.pioneer-highlight > td:first-child {
+    box-shadow: inset 3px 0 0 #fbbf24;
+}
+</style>

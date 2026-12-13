@@ -50,10 +50,13 @@ public class SignupService {
     private final EmailVerificationService verification;
     private final IdentityWithdrawalRecorder withdrawals;
     private final EmoticonAcquireService emoticons;
+    /** 전설이 된 개척자의 박제 닉네임(pioneer-history-contract 규칙 6) */
+    private final com.community.pioneer.service.PioneerLegendNames legends;
 
     public SignupService(MemberSignupWriter writer, UserRepository users, ProfileRepositoryQDSL profileQueries, PasswordEncoder encoder,
                          TermsVersionProvider terms, EmailVerificationService verification, IdentityWithdrawalRecorder withdrawals,
-                         EmoticonAcquireService emoticons) {
+                         EmoticonAcquireService emoticons, com.community.pioneer.service.PioneerLegendNames legends) {
+        this.legends = legends;
         this.emoticons = emoticons;
         this.writer = writer;
         this.users = users;
@@ -150,6 +153,9 @@ public class SignupService {
         }
         if (profileQueries.existsByNickname(nickname)) {
             return new NicknameAvailabilityResponse(false, "DUPLICATE");
+        }
+        if (legends.isLegend(nickname)) {
+            return new NicknameAvailabilityResponse(false, "LEGEND"); // 전설이 된 개척자의 이름(pioneer-history-contract 규칙 6)
         }
         return new NicknameAvailabilityResponse(true, null);
     }

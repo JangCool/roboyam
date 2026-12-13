@@ -4,7 +4,12 @@
         <BoardPinnedList :rows="pinned" :global="globalPinned" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
         <ul class="m-0 mt-3 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2">
             <template v-for="(row, i) in rows" :key="row.id">
-            <li class="overflow-hidden rounded-lg border" :class="row.id === activeId ? 'post-row-current border-primary' : 'border-surface bg-surface-0 dark:bg-surface-900'">
+            <!-- 개척자 강조 글(pioneer-history-contract 규칙 10) — 색만(옅은 호박색 바탕 + 왼쪽 호박색 띠) -->
+            <li
+                class="overflow-hidden rounded-lg border"
+                :class="row.id === activeId ? 'post-row-current border-primary' : row.pioneerHighlight ? 'border-amber-300 bg-amber-50 shadow-[inset_3px_0_0_#f59e0b] dark:border-amber-500/40 dark:bg-amber-400/[0.08] dark:shadow-[inset_3px_0_0_#fbbf24]' : 'border-surface bg-surface-0 dark:bg-surface-900'"
+                :data-pioneer-highlight="row.pioneerHighlight ? '' : undefined"
+            >
                 <p v-if="row.hiddenReason" class="flex items-center gap-1.5 px-4 py-6 text-sm text-muted-color">
                     <i class="pi pi-eye-slash text-xs" aria-hidden="true" />{{ t(row.hiddenReason === 'STAFF' ? 'board.hiddenPostStaff' : 'board.hiddenPost') }}
                 </p>

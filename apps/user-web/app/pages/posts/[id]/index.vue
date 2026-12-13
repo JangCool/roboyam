@@ -424,7 +424,7 @@
                             <Button type="button" icon="pi pi-pencil" :label="t('common.edit')" size="small" severity="secondary" variant="text" data-testid="post-edit" @click="onEdit" />
                             <Button type="button" icon="pi pi-trash" :label="t('common.delete')" size="small" severity="danger" variant="text" data-testid="post-delete" @click="onDelete" />
                         </template>
-                        <!-- ⋯ 게시판 운영 메뉴 — 그 게시판 매니저·스텝에게만(본인 글에는 없다). 「글 숨기기」·「글 삭제」(board-staff-action-contract) · 「작성자 제재」(남의 회원 글 — board-sanction-contract) -->
+                        <!-- ⋯ 글 메뉴 — 내 글이면 개척자 강조 켜기·끄기(pioneer-history-contract 규칙 10 — 그 게시판의 확정된 개척자, 서버 `pioneer-highlight` 가 판정). 게시판 운영 메뉴 — 그 게시판 매니저·스텝에게만(본인 글에는 없다). 「글 숨기기」·「글 삭제」(board-staff-action-contract) · 「작성자 제재」(남의 회원 글 — board-sanction-contract) -->
                         <template v-if="postMenuItems.length">
                             <Button
                                 type="button"
@@ -433,7 +433,7 @@
                                 severity="secondary"
                                 variant="text"
                                 rounded
-                                :aria-label="t('boardSanction.postMenu')"
+                                :aria-label="postMenuLabel"
                                 aria-haspopup="menu"
                                 data-testid="post-staff-menu"
                                 @click="postMenu?.toggle($event)"
@@ -638,6 +638,7 @@
 <script setup lang="ts">
 import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
 import type { PostDetail, PostProcessStatus, PostProcessStatusHistoryItem } from '~/composables/board/api/usePostApi.types';
+import type { PioneerHighlightStatus } from '~/composables/pioneer/api/usePioneerApi.types';
 import type { CommentView } from '~/composables/board/api/useCommentApi.types';
 import type { QaVote } from '~/composables/lab/api/useQaApi.types';
 import type { PollView } from '~/composables/board/api/usePollApi.types';
@@ -893,6 +894,7 @@ async function load(): Promise<void> {
         else qa.clear();
         startOpinions();
         void loadSameDeals(loaded);
+        void loadPioneerHighlight(loaded);
     } catch (e) {
         if (mine !== request) return;
         pageError.value = UtilBoardMessages.of(t, e);
@@ -1688,8 +1690,61 @@ const postMenuItems = computed(() => {
         );
     }
     if (canSanctionPost.value) items.push({ label: t('boardSanction.menuSanction'), icon: 'pi pi-ban', command: () => openPostSanction() });
+    // 개척자 강조(내 글 — 서버가 켤 수 있다고 하거나 켜져 있을 때)
+    const highlight = pioneerHighlight.value;
+    if (highlight?.active) items.unshift({ label: t('pioneer.menuHighlightOff'), icon: 'pi pi-sparkles', command: () => void endPioneerHighlight() });
+    else if (highlight?.allowed && highlight.left > 0) items.unshift({ label: t('pioneer.menuHighlightOn', { n: highlight.left }), icon: 'pi pi-sparkles', command: () => void startPioneerHighlight() });
     return items;
 });
+/** ⋯ 단추 이름 — 운영 메뉴가 있으면 「글 운영 메뉴」, 내 글 강조만이면 「글 메뉴」 */
+const postMenuLabel = computed(() => (staffTools.value ? t('boardSanction.postMenu') : t('pioneer.postMenu')));
+
+/* ── 개척자 강조(pioneer-history-contract 규칙 10) — 내 회원 글만 묻는다(못 받으면 메뉴에 없음) ── */
+const pioneerApi = usePioneerApi();
+const pioneerHighlight = ref<PioneerHighlightStatus | null>(null);
+const pioneerHighlightBusy = ref(false);
+async function loadPioneerHighlight(loaded: PostDetail): Promise<void> {
+    pioneerHighlight.value = null;
+    if (!loaded.mine || loaded.group || loaded.author.kind !== 'MEMBER') return;
+    try {
+        const status = await pioneerApi.highlightStatus(loaded.id);
+        if (post.value?.id === loaded.id) pioneerHighlight.value = status;
+    } catch {
+        pioneerHighlight.value = null;
+    }
+}
+async function startPioneerHighlight(): Promise<void> {
+    const p = post.value;
+    const status = pioneerHighlight.value;
+    if (!p || !status || pioneerHighlightBusy.value) return;
+    pioneerHighlightBusy.value = true;
+    try {
+        const result = await pioneerApi.startHighlight(p.id);
+        pioneerHighlight.value = { ...status, active: true, endsAt: result.endsAt, left: Math.max(0, status.left - 1) };
+        toast.success(t('pioneer.highlightStarted'));
+    } catch (e) {
+        toast.error(UtilBoardMessages.of(t, e), 8000);
+    } finally {
+        pioneerHighlightBusy.value = false;
+    }
+}
+async function endPioneerHighlight(): Promise<void> {
+    const p = post.value;
+    const status = pioneerHighlight.value;
+    if (!p || !status || pioneerHighlightBusy.value) return;
+    const ok = await confirm({ title: t('pioneer.highlightOffTitle'), message: t('pioneer.highlightOffMessage'), confirmLabel: t('pioneer.highlightOffConfirm') });
+    if (!ok) return;
+    pioneerHighlightBusy.value = true;
+    try {
+        await pioneerApi.endHighlight(p.id);
+        pioneerHighlight.value = { ...status, active: false, endsAt: null };
+        toast.success(t('pioneer.highlightEnded'));
+    } catch (e) {
+        toast.error(UtilBoardMessages.of(t, e), 8000);
+    } finally {
+        pioneerHighlightBusy.value = false;
+    }
+}
 
 function openPostSanction(): void {
     const p = post.value;

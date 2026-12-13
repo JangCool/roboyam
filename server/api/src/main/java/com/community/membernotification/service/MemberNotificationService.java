@@ -324,6 +324,12 @@ public class MemberNotificationService {
                         payload.get("note") instanceof String n && !n.isBlank() ? n : null);
                 link = payload.get("path") instanceof String p && p.startsWith("/") ? p : "/me/trials";
             }
+            case PIONEER_CONFIRMED, PIONEER_INHERITED, PIONEER_DISQUALIFIED, PIONEER_HIGHLIGHT_ENDED -> {
+                // 개척자(V342) — 알릴 때 이름(게시판 · 강조 끝은 글 제목) · 자리 · 박탈 사유. 누르면 발행 때 정한 곳
+                facts = MemberNotificationMessages.Facts.pioneer(type, payload.get("name") instanceof String n ? n : null,
+                        payload.get("rank") instanceof Number r ? Integer.valueOf(r.intValue()) : null, payload.get("note") instanceof String why && !why.isBlank() ? why : null);
+                link = payload.get("path") instanceof String p && p.startsWith("/") ? p : "/me/titles";
+            }
             case TITLE_GRANTED -> {
                 // 칭호를 받음(V240) — 알릴 때 표시 이름(보는 사람 언어가 영어이고 영어 이름을 남겼으면 그것 — 점검 D14) · 단계. 누르면 내 칭호
                 String titleName = "en".equals(locale.getLanguage()) && payload.get("labelEn") instanceof String en && !en.isBlank() ? en

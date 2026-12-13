@@ -363,6 +363,7 @@ export default {
             pendingReason: {
                 LIKE_BONUS: '추천 보너스',
                 POST_FEATURED: '우수 글 선정',
+                PIONEER_BONUS: '개척자 보너스',
             },
             pendingTarget: {
                 POST: '글 #{id}',

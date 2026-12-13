@@ -378,7 +378,7 @@ function showSubmitError(e: ApiError) {
     if (e.code === 'EMAIL_TAKEN') {
         emailServerError.value = e.message;
         step.value = 'account';
-    } else if (e.code === 'NICKNAME_TAKEN') {
+    } else if (e.code === 'NICKNAME_TAKEN' || e.code === 'NICKNAME_LEGEND') {
         nicknameServerError.value = e.message;
         step.value = 'nickname';
     } else if (e.code === 'VALIDATION' && e.fields) {

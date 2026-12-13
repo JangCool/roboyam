@@ -1,5 +1,6 @@
 package com.community.post.dto.response;
 
+import com.community.pioneer.dto.PioneerBadge;
 import com.community.pointshop.dto.response.AuthorDecorationView;
 import com.community.title.dto.response.TitleBadgeView;
 
@@ -34,10 +35,19 @@ import com.community.title.dto.response.TitleBadgeView;
  *                   모두 null, 사업자·운영자 뱃지는 false
  * @param title      대표 칭호(member-title-contract 「구현 결정」 7 — {@code { key, label, labelEn, icon, tier, chip }}) — 고른 칭호, 고르지 않았으면 가진 작가 칭호 중 가장 높은 것
  *                   (이달의 작가는 「11월의 작가」). 「안 보이기」·칭호 없음·제재 기간·휴면 숨김·비회원·익명·숨긴 글·지운 댓글은 null. 목록 하나에 한 번 묶어 읽는다({@code AuthorViews#members})
+ * @param pioneer    그 게시판의 개척자 깃발(pioneer-history-contract 규칙 11·12 — {@code { rank, first, dead }}) — <b>게시판 목록 · 그 게시판 글 상세 · 그 글의 댓글에서만</b> 채운다
+ *                   ({@link #withPioneer}). 확정·전설인 자리 주인이고 회원이 깃발을 숨기지 않았을 때만. 「개척자만」(PIONEER_ONLY)이면 이 응답의 {@code title} 은 null. 그 밖 응답·비회원·익명은 null
  */
 public record PostAuthorView(String kind, String memberId, String name, String grade, String gradeLabel, String role, String ipMasked, String memo,
                              AuthorDecorationView decoration, String avatarUrl, String avatarStillUrl, boolean business, boolean operator, String bio, String profile, AuthorAiView ai,
-                             AuthorAnonymousView anonymous, TitleBadgeView title) {
+                             AuthorAnonymousView anonymous, TitleBadgeView title, PioneerBadge pioneer) {
+
+    /** 개척자 칸 없이(목록·글·댓글 밖 — 늘 null) */
+    public PostAuthorView(String kind, String memberId, String name, String grade, String gradeLabel, String role, String ipMasked, String memo,
+                          AuthorDecorationView decoration, String avatarUrl, String avatarStillUrl, boolean business, boolean operator, String bio, String profile,
+                          AuthorAiView ai, AuthorAnonymousView anonymous, TitleBadgeView title) {
+        this(kind, memberId, name, grade, gradeLabel, role, ipMasked, memo, decoration, avatarUrl, avatarStillUrl, business, operator, bio, profile, ai, anonymous, title, null);
+    }
 
     /** 익명 작성자 종류(V184) */
     public static final String ANONYMOUS = "ANONYMOUS";
@@ -65,7 +75,7 @@ public record PostAuthorView(String kind, String memberId, String name, String g
         if (anonymousAuthor()) {
             return this;
         }
-        return new PostAuthorView(kind, memberId, name, grade, gradeLabel, role, ipMasked, value, decoration, avatarUrl, avatarStillUrl, business, operator, bio, profile, ai, anonymous, title);
+        return new PostAuthorView(kind, memberId, name, grade, gradeLabel, role, ipMasked, value, decoration, avatarUrl, avatarStillUrl, business, operator, bio, profile, ai, anonymous, title, pioneer);
     }
 
     /** 같은 작성자에 AI 칸만 바꾼 것(글·댓글을 만든 모델 — {@code AuthorViews#ofPost}·{@code #ofComment}) — 익명 작성자는 그대로 */
@@ -73,7 +83,7 @@ public record PostAuthorView(String kind, String memberId, String name, String g
         if (anonymousAuthor()) {
             return this;
         }
-        return new PostAuthorView(kind, memberId, name, grade, gradeLabel, role, ipMasked, memo, decoration, avatarUrl, avatarStillUrl, business, operator, bio, profile, value, anonymous, title);
+        return new PostAuthorView(kind, memberId, name, grade, gradeLabel, role, ipMasked, memo, decoration, avatarUrl, avatarStillUrl, business, operator, bio, profile, value, anonymous, title, pioneer);
     }
 
     /** 같은 작성자에 자기소개·프로필 공개 범위만 바꾼 것 — 글 상세만 채운다({@code PostQueryService}). {@code detail} 이 null 이면 둘 다 null. 익명 작성자는 그대로 */
@@ -82,7 +92,18 @@ public record PostAuthorView(String kind, String memberId, String name, String g
             return this;
         }
         return new PostAuthorView(kind, memberId, name, grade, gradeLabel, role, ipMasked, memo, decoration, avatarUrl, avatarStillUrl, business, operator,
-                detail == null ? null : detail.bio(), detail == null ? null : detail.visibility(), ai, anonymous, title);
+                detail == null ? null : detail.bio(), detail == null ? null : detail.visibility(), ai, anonymous, title, pioneer);
+    }
+
+    /**
+     * 같은 작성자에 개척자 깃발을 단 것(pioneer-history-contract 규칙 12) — {@code badge} 가 null 이면 그대로. {@code hideTitle} 이면 대표 칭호를 비운다(「개척자만」). 익명 작성자는 그대로
+     */
+    public PostAuthorView withPioneer(PioneerBadge badge, boolean hideTitle) {
+        if (anonymousAuthor() || badge == null) {
+            return this;
+        }
+        return new PostAuthorView(kind, memberId, name, grade, gradeLabel, role, ipMasked, memo, decoration, avatarUrl, avatarStillUrl, business, operator, bio, profile, ai,
+                anonymous, hideTitle ? null : title, badge);
     }
 
     /** 익명 작성자 표시(user-web {@code AuthorAnonymous}) — {@code number} 글 안 번호(글쓴이·번호 전이면 null), {@code op} 그 익명 글의 글쓴이 */

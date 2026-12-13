@@ -54,7 +54,9 @@ export type GadgetKind =
      * 일정은 `/lab/schedule` 와 같은 정적 목록(`LabEvent` — `~/composables/lab/lab-events.ts`, 운영자가 고른 실제 일정), 질문·답변은 아래 `AiVerifyRow` 목업(`./mock/gadget-lab-mock.ts` — 개발 서버에서만). 데이터 API 는 뒤에 정한다
      */
     | 'LAB_SCHEDULE'
-    | 'AI_VERIFY';
+    | 'AI_VERIFY'
+    /** 개척자 모집 중(pioneer-history-contract) — `config.count` 1~10(기본 6), `data` 는 늘 null(화면이 `/api/pioneers/recruiting` 을 부른다) */
+    | 'PIONEER_RECRUIT';
 
 /** 머리 모양 — `HIDDEN` 은 머리를 그리지 않는다(제목은 영역 이름으로만 읽힌다) */
 export type GadgetHeaderStyle = 'BAR' | 'UNDERLINE' | 'FILLED' | 'PLAIN' | 'HIDDEN';

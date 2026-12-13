@@ -27,6 +27,8 @@ export type GadgetKind =
     // AI·로봇 연구소 2종(마감 다가오는 일정 · AI 답 검증소 — 서버 `GadgetKinds.LAB_SCHEDULE`·`AI_VERIFY`, 내용 설정 없음)
     | 'LAB_SCHEDULE'
     | 'AI_VERIFY'
+    // 개척자 모집 중(pioneer-history-contract — 서버 `GadgetKinds.PIONEER_RECRUIT`, 게시판 수 `count` 1~10)
+    | 'PIONEER_RECRUIT'
     | TipsGadgetKind;
 /** 팁·강좌·사용기 `/tips` 의 가젯(시스템 페이지 TIPS 배치에서만 — 서버 `GadgetKinds`, tips-contract 「/tips 레이아웃 편집」) */
 export type TipsGadgetKind = 'TIPS_HEADLINE' | 'TIPS_LATEST' | 'TIPS_POPULAR' | 'TIPS_TAGS';

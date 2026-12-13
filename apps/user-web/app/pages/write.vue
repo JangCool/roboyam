@@ -192,6 +192,15 @@
                 <template #extra>
                     <PollSettingsFields v-if="pollShown" v-model="poll" :disabled="submitting" :errors="pollErrors" />
                     <DebateSettingsFields v-if="debateShown" v-model="debate" :disabled="submitting" :error="fieldErrors.debate ?? ''" />
+                    <!-- 개척자(pioneer-history-contract) — 줄 서기 안내 · 강조 토글(이 게시판의 확정된 개척자, 시안 09). 강조는 글을 만든 뒤 켠다 -->
+                    <PioneerWriteCard
+                        v-if="pioneerWriteShown"
+                        v-model="pioneerHighlightOn"
+                        :eligibility="pioneerEligibility"
+                        :highlight="pioneerWriteHighlight"
+                        :board-name="board ? localizedName(board.name, board.nameEn) : ''"
+                        :disabled="submitting"
+                    />
                 </template>
             </PostEditorForm>
         </template>
@@ -202,6 +211,8 @@
 import type { RichImageUploader } from '#layers/rich-editor/components/RichEditor.types';
 import type { BoardDetail, BoardView, BoardWriteTemplate, WriteBlockedReason } from '~/composables/board/api/useBoardApi.types';
 import type { BoardWriteRestriction } from '~/composables/board/api/useBoardStaffApi.types';
+import type { PioneerWriteHighlight } from '~/components/pioneer/PioneerWriteCard.types';
+import type { MyPioneers, PioneerEligibility } from '~/composables/pioneer/api/usePioneerApi.types';
 import UtilBoardSanction from '~/utils/util-board-sanction';
 import { DEFAULT_DEBATE_SETTINGS, type DebateSettingsValues } from '~/components/board/DebateSettingsFields.types';
 import type { PollFormValues } from '~/components/board/PollSettingsFields.types';
@@ -441,6 +452,41 @@ function onFormUpdate(next: PostFormValues): void {
 }
 
 watch(selectedSlug, () => void loadBoard());
+
+/* ── 개척자(pioneer-history-contract) — 줄 서기 안내(`pioneer-eligibility`) · 강조 토글(내 개척자 줄 `/api/me/pioneers`). 회원 글쓰기만, 못 받으면 조용히 없음 ── */
+const pioneerApi = usePioneerApi();
+const myPioneers = ref<MyPioneers | null>(null);
+const pioneerEligibility = ref<PioneerEligibility | null>(null);
+/** 글을 만든 뒤 강조를 켤까 — 게시판을 바꾸면 끈다 */
+const pioneerHighlightOn = ref(false);
+let pioneerRequest = 0;
+async function loadPioneerWrite(): Promise<void> {
+    const mine = ++pioneerRequest;
+    const b = board.value;
+    pioneerEligibility.value = null;
+    pioneerHighlightOn.value = false;
+    if (!b || b.viewer.guest !== false || !user.value) return;
+    const [eligibility, pioneersMine] = await Promise.all([
+        pioneerApi.eligibility(b.slug).catch(() => null),
+        myPioneers.value ? Promise.resolve(myPioneers.value) : pioneerApi.mine().catch(() => null),
+    ]);
+    if (mine !== pioneerRequest) return;
+    pioneerEligibility.value = eligibility;
+    myPioneers.value = pioneersMine;
+}
+// 고른 게시판을 받았거나 로그인이 바뀌면 다시 묻는다
+watch(
+    () => [board.value?.slug ?? '', user.value?.id ?? ''] as const,
+    () => void loadPioneerWrite(),
+);
+/** 이 게시판의 확정된 개척자면 강조 토글 */
+const pioneerWriteHighlight = computed<PioneerWriteHighlight | null>(() => {
+    const m = myPioneers.value;
+    const slug = board.value?.slug;
+    if (!m || !slug || !m.items.some((item) => item.board.slug === slug && item.status === 'CONFIRMED')) return null;
+    return { left: m.highlightLeft, perMonth: m.highlightPerMonth, days: m.highlightDays, busy: m.items.some((item) => item.highlight?.active === true) };
+});
+const pioneerWriteShown = computed(() => Boolean(pioneerEligibility.value?.canQueue) || pioneerWriteHighlight.value !== null);
 void loadBoards();
 onBeforeUnmount(() => current.clear(selectedSlug.value));
 
@@ -757,6 +803,16 @@ async function submit(): Promise<void> {
         debate.value = { ...DEFAULT_DEBATE_SETTINGS };
         poll.value = UtilPoll.emptyForm();
         dealForm.value = UtilHotdeal.emptyForm();
+        // 개척자 강조 — 글을 만든 뒤 켠다. 못 켜도 글은 그대로(글 ⋯ 메뉴에서 다시)
+        if (pioneerHighlightOn.value && pioneerWriteHighlight.value) {
+            try {
+                await pioneerApi.startHighlight(result.id);
+                toast.success(t('pioneer.highlightStarted'));
+            } catch (e) {
+                toast.error(t('pioneer.highlightFailedAfterSave', { message: UtilBoardMessages.of(t, e) }), 8000);
+            }
+        }
+        pioneerHighlightOn.value = false;
         toast.success(t('post.created'));
         // 저장은 됐지만 알릴 것(서버 `warnings[]`) — 서버 문구 그대로
         for (const w of result.warnings ?? []) toast.show(w.message, { life: 8000 });

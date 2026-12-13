@@ -9,6 +9,7 @@ import type {
     TitleCatalogItem,
     TitleReviewRequest,
 } from '~/composables/title/api/useTitleApi.types';
+import type { PioneerDisplay } from '~/composables/pioneer/api/usePioneerApi.types';
 
 /**
  * 회원 칭호 API(공개 사이트) — 서버 주소 문자열(`/api/titles`·`/api/hall-of-fame`·`/api/me/titles…`·`/api/boards/{slug}/staff/title-applications…`)이 있는 **유일한 곳**이다. 상태는 없다.
@@ -18,6 +19,7 @@ import type {
  *  - `GET  /api/hall-of-fame` → `HallOfFame` — 명예의 전당(**비회원도**)
  *  - `GET  /api/me/titles` → `MyTitles` — 로그인 필요
  *  - `PUT  /api/me/titles/representative` `{ key | null, hidden }` → `MyTitles`(바뀐 내 칭호) · 409 `TITLE_NOT_OWNED`
+ *  - `PUT  /api/me/titles/pioneer-display` `{ display }` → 204 — 개척자 표시(pioneer-history-contract 규칙 12 — 개척자만 · 둘 다 · 대표 칭호만)
  *  - `POST /api/me/titles/{key}/applications` → 201 `MyTitleApplication` · 409 `TITLE_NOT_APPLICABLE`·`TITLE_APPLICATION_PENDING`·`TITLE_REAPPLY_TOO_SOON`·`TITLE_CONDITIONS_UNMET` 등
  *  - `GET  /api/me/titles/unseen` → `UnseenTitle[]` — 축하 창에 띄울 받은 칭호만(가벼운 API — 점검 D14, 없으면 빈 목록)
  *  - `POST /api/me/titles/seen` → 204 — 축하 창을 닫으면
@@ -30,6 +32,7 @@ const PATH = {
     hallOfFame: '/api/hall-of-fame',
     mine: '/api/me/titles',
     representative: '/api/me/titles/representative',
+    pioneerDisplay: '/api/me/titles/pioneer-display',
     apply: (key: string) => `/api/me/titles/${encodeURIComponent(key)}/applications`,
     unseen: '/api/me/titles/unseen',
     seen: '/api/me/titles/seen',
@@ -55,6 +58,9 @@ export function useTitleApi() {
 
         /** 대표 칭호 고르기 — `key: null` = 기본, `hidden: true` = 안 보이기 */
         setRepresentative: (body: RepresentativeTitleRequest): Promise<MyTitles> => client.put<MyTitles>(PATH.representative, body),
+
+        /** 개척자 표시 고르기(개척자인 게시판 안에서 깃발과 대표 칭호의 관계) */
+        setPioneerDisplay: (display: PioneerDisplay): Promise<void> => client.put<void>(PATH.pioneerDisplay, { display }),
 
         /** 신청형 칭호 신청 — 만든 신청 한 줄을 돌려준다(화면은 `mine` 을 다시 받는다) */
         apply: (key: string): Promise<MyTitleApplication> => client.post<MyTitleApplication>(PATH.apply(key)),

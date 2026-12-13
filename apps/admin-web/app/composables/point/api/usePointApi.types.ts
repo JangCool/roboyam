@@ -47,7 +47,9 @@ export type PointReasonCode =
     | 'POST_FEATURED'
     | 'POST_FEATURED_REVOKE'
     // 구매 인증 승인 보너스(trial-group-contract 「구현 결정」 13 — EARN, 대상 글, 글마다 한 번, 하루 한도 밖)
-    | 'PURCHASE_PROOF';
+    | 'PURCHASE_PROOF'
+    // 개척자 보너스(pioneer-history-contract 규칙 9)
+    | 'PIONEER_BONUS';
 
 /** 원장 한 줄 — 최신이 위 */
 export interface PointLedgerItem {
@@ -200,7 +202,7 @@ export interface PointMemberLots {
 }
 
 /** 보류 중인 지급의 사유 — 추천 문턱 보너스 · 우수 글 선정 */
-export type PointPendingReason = 'LIKE_BONUS' | 'POST_FEATURED';
+export type PointPendingReason = 'LIKE_BONUS' | 'POST_FEATURED' | 'PIONEER_BONUS';
 
 /** 확정 대기 한 줄 — 보류 시간이 지나면 admin 배치가 지급한다(그 사이 글이 지워지거나 신고로 숨겨지면 취소) */
 export interface PointPendingGrant {

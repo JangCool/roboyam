@@ -1,5 +1,6 @@
 package com.community.post.service;
 
+import com.community.pioneer.service.PioneerBadges;
 import com.community.adultboard.service.AdultBoardGate;
 import com.community.block.service.ViewerBlocks;
 import com.community.board.dto.BoardCatalogSnapshot;
@@ -119,6 +120,8 @@ public class PostQueryService {
     private final QaRowReader qaRows;
     /** 보여 줄 때의 금지어 가림(제목·본문·태그·출처 — board-contract 「금지어」) */
     private final BlockedWordDisplay blockedWords;
+    /** 개척자 깃발·강조(pioneer-history-contract) — 게시판 목록·글 상세만 */
+    private final PioneerBadges pioneerBadges;
 
     public PostQueryService(BoardCatalog catalog, PostRepository posts, PostRepositoryQDSL postQueries, PostCounterQueries counters, AuthorViews authors,
                             ViewerBlocks viewerBlocks, DebateReader debate, PollReader pollReader, PollQueries pollQueries, GroupPostGate groupGate,
@@ -126,7 +129,8 @@ public class PostQueryService {
                             BoardStaffActionService staffActions, AdultContentGate adultGate, PostThumbnails thumbnails, SecretPostGate secretGate,
                             PostProcessStatusChanger statusChanger, GlobalNoticeReader globalNotices, PostFeedRows feedRows,
                             PostThumbnailChoices thumbnailChoices, PostTagStore tagStore, TrialPostLinker purchases, AdultBoardGate adultBoards,
-                            CounselRowReader counselRows, BlockedWordDisplay blockedWords, QaRowReader qaRows) {
+                            CounselRowReader counselRows, BlockedWordDisplay blockedWords, QaRowReader qaRows, PioneerBadges pioneerBadges) {
+        this.pioneerBadges = pioneerBadges;
         this.qaRows = qaRows;
         this.blockedWords = blockedWords;
         this.counselRows = counselRows;
@@ -361,14 +365,18 @@ public class PostQueryService {
         // 뉴스형 게시판(layout NEWS — news-board-contract)의 한 줄 요약·원문 주소·태그(숨긴 글·읽을 수 없는 비밀글 제외 · 다른 게시판은 질의 없음)
         Map<Long, PostNewsCardView> news = BoardFields.LAYOUT_NEWS.equals(b.layout()) ? newsCards(Stream.concat(pinned.stream(), result.items().stream())
                 .filter(r -> !r.hiddenAt(now) && !sealed.contains(r.id())).map(PostRowData::id).toList(), b, s) : Map.of();
+        // 개척자 깃발·강조(pioneer-history-contract 규칙 10~12) — 그 게시판 목록에서만. 기능이 꺼졌으면 질의 없음
+        PioneerBadges.Display pioneerFlags = pioneerBadges.forBoard(b.id(), authorIds.stream().filter(java.util.Objects::nonNull).toList());
+        Set<Long> pioneerHighlights = pioneerBadges.highlighted(Stream.concat(pinned.stream(), result.items().stream()).filter(r -> !r.hiddenAt(now) && !sealed.contains(r.id()))
+                .map(PostRowData::id).toList(), now);
         int totalPages = (int) ((result.total() + listSize - 1) / listSize);
         // 전체 공지(V174) — 고정 공지와 같은 조건(첫 쪽 · 거르기 없음)일 때만 맨 위에
         List<GlobalNoticeView> global = plain && current == 1 ? globalNotices.forBoard(b, now) : List.of();
         return new PostListResponse(global,
-                pinned.stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors)
-                        .withNews(news.get(r.id())).withQa(qas.get(r.id()))).toList(),
-                result.items().stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors)
-                        .withNews(news.get(r.id())).withQa(qas.get(r.id()))).toList(),
+                pinned.stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors, pioneerFlags)
+                        .withNews(news.get(r.id())).withQa(qas.get(r.id())).withPioneerHighlight(pioneerHighlights.contains(r.id()))).toList(),
+                result.items().stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors, pioneerFlags)
+                        .withNews(news.get(r.id())).withQa(qas.get(r.id())).withPioneerHighlight(pioneerHighlights.contains(r.id()))).toList(),
                 current, totalPages, result.total(), stores);
     }
 
@@ -414,11 +422,15 @@ public class PostQueryService {
      */
     private PostRowView row(PostRowData r, EffectiveBoard b, BoardCatalogSnapshot s, AuthorMembers members, Instant now, ViewerBlocks.Lens lens,
                             Set<Long> polls, Map<Long, PostDealView> deals, Map<Long, String> thumbs, Map<Long, PostFeedDebateView> debates, boolean sealed,
-                            Map<Long, TrialPostLinker.ListInfo> purchaseInfo, Map<Long, PostCounselRowView> counsels, Set<Long> staffAuthors) {
+                            Map<Long, TrialPostLinker.ListInfo> purchaseInfo, Map<Long, PostCounselRowView> counsels, Set<Long> staffAuthors,
+                            PioneerBadges.Display pioneerFlags) {
         TrialPostLinker.ListInfo purchase = purchaseInfo.get(r.id());
         boolean hidden = r.hiddenAt(now);
         boolean bare = hidden || sealed;
         PostAuthorView author = authors.ofPost(r.id(), r.authorId(), r.guestName(), r.authorIp(), r.anonymousPost(), members, s).withMemo(lens.memoOf(r.authorId()));
+        if (!r.anonymousPost() && r.groupId() == null) {
+            author = author.withPioneer(pioneerFlags.badge(r.authorId()), pioneerFlags.hidesTitle(r.authorId()));
+        }
         return new PostRowView(Long.toString(r.id()), hidden ? null : prefixRef(b, r.prefixId()), hidden ? "" : blockedWords.forPost(s, b.id()).text(r.title()),
                 hidden ? 0 : r.commentCount(),
                 !bare && Boolean.TRUE.equals(r.hasImage()), bare ? null : thumbs.get(r.id()), hidden ? AuthorViews.blank(author) : author, r.createdAt(), r.viewCount(), r.likeCount(),
@@ -493,6 +505,11 @@ public class PostQueryService {
         Optional<PostNeighborData> newer = post.isGroupPost() ? Optional.empty() : postQueries.newer(b.id(), post.getId(), adultViewer, userId, staffViewer, now);
         PostAuthorView author = authors.ofPost(post.getId(), post.getAuthorId(), post.getGuestName(), post.getAuthorIp(), post.isAnonymous(), members, s).withMemo(lens.memoOf(post.getAuthorId()))
                 .withProfile(authors.detailProfile(post.getAuthorId(), members)); // 작성자 자기소개·공개 범위는 상세에만(profile-privacy-contract — 숨긴 글은 여기 오지 않는다)
+        if (!post.isGroupPost() && !post.isAnonymous() && post.getAuthorId() != null) {
+            // 개척자 깃발(pioneer-history-contract 규칙 11·12) — 그 게시판 글에서
+            PioneerBadges.Display flags = pioneerBadges.forBoard(b.id(), List.of(post.getAuthorId()));
+            author = author.withPioneer(flags.badge(post.getAuthorId()), flags.hidesTitle(post.getAuthorId()));
+        }
         DebateReader.Status highlight = debate.status(post.getId(), now);
         PostDealView deal = post.isGroupPost() ? null : dealReader.forPost(post, b, userId, now);
         boolean staffAuthor = staffAuthor(b, post, userId);

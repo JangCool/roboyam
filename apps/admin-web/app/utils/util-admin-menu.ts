@@ -155,6 +155,8 @@ export default class UtilAdminMenu {
                 { key: 'grades', to: '/grades', icon: 'pi pi-trophy', labelKey: 'menu.grades', permission: 'grade.read' },
                 // 회원 칭호(member-title-contract — 칭호·확인할 일·이달의 작가 뽑기·주고 뺀 기록 네 화면, `/members/titles/*`). 서버 `AdminScreenRegistry.memberTitles` 와 같은 키·주소·권한·아이콘
                 { key: 'memberTitles', to: '/members/titles', icon: 'pi pi-star', labelKey: 'menu.memberTitles', permission: 'title.read' },
+                // 개척자(pioneer-history-contract — 설정·게시판별 대상·줄·박탈, `/members/pioneers`). 회원 칭호 바로 아래. ⚠ 서버 `AdminScreenRegistry` 에 같은 키·주소·권한·아이콘·차례로 한 줄(+ 저장한 메뉴 구성용 admin 마이그레이션)
+                { key: 'pioneers', to: '/members/pioneers', icon: 'pi pi-flag', labelKey: 'menu.pioneers', permission: 'pioneer.read' },
                 {
                     key: 'imageReviews',
                     to: '/#menu-imageReviews',
@@ -456,6 +458,8 @@ export default class UtilAdminMenu {
                 { key: 'terms', to: '/settings/terms', icon: 'pi pi-file-check', labelKey: 'menu.terms', permission: 'terms.read' },
                 // 오픈소스 라이선스 고지(oss-licenses-contract) — 조회 `site.read`, 저장은 화면 안에서 `site.manage`. 서버 `AdminScreenRegistry` 와 같은 키·주소·권한·아이콘·차례(약관 다음)
                 { key: 'ossLicenses', to: '/settings/oss-licenses', icon: 'pi pi-code', labelKey: 'menu.ossLicenses', permission: 'site.read' },
+                // 아이로빗 역사관(pioneer-history-contract — 기록 목록·운영 기록 쓰기·정정·숨김, `/settings/history`). 오픈소스 라이선스 다음. ⚠ 서버 `AdminScreenRegistry` 에 같은 키·주소·권한·아이콘·차례로 한 줄
+                { key: 'siteHistory', to: '/settings/history', icon: 'pi pi-book', labelKey: 'menu.siteHistory', permission: 'history.read' },
             ],
         },
         // 화면 구성 묶음(옛 「테마」 + 공개 사이트 메뉴) — 공개 사이트의 겉모양. 화면 하나(`pages/settings/theme/[[tab]].vue`): 맨 위에서 테마(기본·다음식·네이버식·아이로빗)를 고르고,

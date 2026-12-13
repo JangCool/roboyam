@@ -288,6 +288,15 @@ public final class MessageTargetCatalog {
                 new InAppText("member.notification.PURCHASE_PROOF_APPROVED.title", null, "{{note}}", List.of("postTitle")), "/boards/appliance/123", List.of()));
         out.add(member(MemberEvent.PURCHASE_PROOF_REJECTED, List.of(MessageVariable.of("postTitle", "postTitle"), MessageVariable.of("note", "trialNote")),
                 new InAppText("member.notification.PURCHASE_PROOF_REJECTED.title", null, "{{note}}", List.of("postTitle")), "/boards/appliance/123", List.of()));
+        // 개척자(V342 — pioneer-history-contract) — 제목: 게시판 이름(강조 끝은 글 제목) · 자리, 박탈은 본문에 사유
+        out.add(member(MemberEvent.PIONEER_CONFIRMED, List.of(MessageVariable.of("pioneerName", "pioneerName"), MessageVariable.of("pioneerRank", "pioneerRank")),
+                new InAppText("member.notification.PIONEER_CONFIRMED.title", null, null, List.of("pioneerName", "pioneerRank")), "/boards/free", List.of()));
+        out.add(member(MemberEvent.PIONEER_INHERITED, List.of(MessageVariable.of("pioneerName", "pioneerName"), MessageVariable.of("pioneerRank", "pioneerRank")),
+                new InAppText("member.notification.PIONEER_INHERITED.title", null, null, List.of("pioneerName", "pioneerRank")), "/boards/free", List.of()));
+        out.add(member(MemberEvent.PIONEER_DISQUALIFIED, List.of(MessageVariable.of("pioneerName", "pioneerName"), MessageVariable.of("note", "pioneerNote")),
+                new InAppText("member.notification.PIONEER_DISQUALIFIED.title", null, "{{note}}", List.of("pioneerName")), "/me/titles", List.of()));
+        out.add(member(MemberEvent.PIONEER_HIGHLIGHT_ENDED, List.of(MessageVariable.of("pioneerName", "pioneerName")),
+                new InAppText("member.notification.PIONEER_HIGHLIGHT_ENDED.title", null, null, List.of("pioneerName")), "/posts/123", List.of()));
         // 칭호를 받음(V240 — member-title-contract) — 제목만(표시 이름 · 단계). 누르면 내 칭호
         out.add(member(MemberEvent.TITLE_GRANTED, List.of(MessageVariable.of("titleName", "titleName"), MessageVariable.of("titleTier", "titleTier")),
                 new InAppText("member.notification.TITLE_GRANTED.title", null, null, List.of("titleName", "titleTier")), "/me/titles", List.of()));

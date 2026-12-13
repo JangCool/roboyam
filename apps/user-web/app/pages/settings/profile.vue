@@ -405,7 +405,7 @@ async function save() {
             // 정지 중 — 고친 값을 되돌리고 읽기 전용 + 제재 안내로 바꾼다(다음부터는 요청 없이 같은 안내)
             restrictedByServer.value = true;
             if (saved.value) fill(saved.value);
-        } else if (e instanceof ApiError && (e.code === 'NICKNAME_TAKEN' || e.code === 'NICKNAME_TICKET_REQUIRED')) {
+        } else if (e instanceof ApiError && (e.code === 'NICKNAME_TAKEN' || e.code === 'NICKNAME_LEGEND' || e.code === 'NICKNAME_TICKET_REQUIRED')) {
             // 화면이 본 상태가 낡았다(다른 탭에서 먼저 바꿈·변경권을 씀 등) — 서버가 알려 준 대로 상태를 맞춘다(변경권이 없으면 칸 잠금 + 상점 링크). 문구는 칸 아래(맞춘 뒤에 붙인다 — `fill` 이 지우지 않게)
             if (e.code === 'NICKNAME_TICKET_REQUIRED') markFreeUsed(e);
             serverErrors.nickname = e.message;

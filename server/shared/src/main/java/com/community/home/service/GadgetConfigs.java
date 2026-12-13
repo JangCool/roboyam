@@ -146,7 +146,8 @@ public final class GadgetConfigs {
             Map.entry("HIGHLIGHT", new Count("count", 1, 6, 5)),
             Map.entry("GROUPS", new Count("count", 1, 6, 3)),
             Map.entry(GadgetKinds.AD_TEXT_LINE, new Count("count", 1, 5, 3)),
-            Map.entry(GadgetKinds.LAB_SCHEDULE, new Count("count", 1, 5, 5))); // 마감 다가오는 일정 줄 수(홈은 3, 사용자 2026-12-13)
+            Map.entry(GadgetKinds.LAB_SCHEDULE, new Count("count", 1, 5, 5)), // 마감 다가오는 일정 줄 수(홈은 3, 사용자 2026-12-13)
+            Map.entry(GadgetKinds.PIONEER_RECRUIT, new Count("count", 1, 10, 6))); // 개척자 모집 중 게시판 수(pioneer-history-contract)
 
     private GadgetConfigs() {
     }

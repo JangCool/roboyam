@@ -17,6 +17,7 @@ const CODES: ReadonlySet<string> = new Set([
     'LOGIN_LOCKED',
     'EMAIL_TAKEN',
     'NICKNAME_TAKEN',
+    'NICKNAME_LEGEND',
     'NICKNAME_TICKET_REQUIRED',
     'UNAUTHENTICATED',
     'TOKEN_INVALID',
@@ -51,6 +52,7 @@ const NICKNAME_REASON: Record<NicknameReason, string> = {
     CHARS: 'auth.nicknameChars',
     DUPLICATE: 'auth.nicknameDuplicate',
     RESERVED: 'auth.nicknameReserved',
+    LEGEND: 'auth.nicknameLegend',
 };
 
 /** 소셜 로그인·연결 실패 사유(`reason=`, 서버 `SocialFailure`) → `login.*` 키 */

@@ -132,6 +132,8 @@ public class BoardEntity {
     private Integer staffPostDailyLimit;
     private Integer staffCommentDailyLimit;
     private Integer staffSanctionDailyLimit;
+    /** 개척자 대상(V342 — pioneer-history-contract, 기본 꺼짐 · 일반 게시판만 켤 수 있다) */
+    private boolean pioneerEnabled;
 
     private Instant createdAt;
     private Long createdBy;
@@ -325,6 +327,20 @@ public class BoardEntity {
                 commentLikeLabel, commentDislikeLabel, BoardFields.splitReviewers(pinRequestReviewers), debateEnabled, pollEnabled, managerMax, staffPostDailyLimit,
                 staffCommentDailyLimit, staffSanctionDailyLimit, authorThumbnailEnabled, tagsEnabled, detailFeedTabsPc, detailFeedTabsMobile, prefixRequired,
                 tagRequired, sourcesEnabled, purchaseSourceMode, trialReviewsEnabled, postJjalAllowed, commentJjalAllowed);
+    }
+
+    /** 개척자 대상 켜고 끄기(관리자 개척자 화면 — 켤 수 있는지는 부르는 쪽이 본다) */
+    public void changePioneerEnabled(boolean enabled, Long operatorId, Instant now) {
+        this.pioneerEnabled = enabled;
+        touch(operatorId, now);
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public boolean isPioneerEnabled() {
+        return pioneerEnabled;
     }
 
     public Long getId() {

@@ -133,6 +133,7 @@ export default {
     pendingReason: {
         LIKE_BONUS: 'Like bonus',
         POST_FEATURED: 'Featured post',
+        PIONEER_BONUS: 'Pioneer bonus',
     },
     pendingRelease: 'Confirms {at}',
     pendingUnavailable: 'Post not available',

@@ -369,6 +369,28 @@ public class PointService {
                 : grant(userId, PointReason.PURCHASE_PROOF, REF_POST, postId, points, null, policy.current(), null), 0L);
     }
 
+    /**
+     * 개척자 포인트 보너스(pioneer-history-contract 「특권」, V342) — 개척자 줄을 세운 글쓰기 트랜잭션에서 부른다. 그 글의 글쓰기 지급액 × (배수 − 1) 을 {@code PIONEER_BONUS} 보류로
+     * 남긴다(확정 예정 = 지금 + holdDays, 금액 고정). 지급은 개척자 확정 때 개척자 배치가 {@link #releaseHeld} 로 한다(보류 확정 배치는 이 사유를 건너뛴다). AI 회원·운영팀 계정(스위치)·
+     * 정상 아님·동결이면 없음. <b>실패해도 글쓰기·줄 서기는 그대로</b>(세이브포인트).
+     *
+     * @param postPoints 그 글의 글쓰기 지급액({@link #earnPost} 의 반환)
+     * @return 보류한 금액(없으면 0)
+     */
+    public int pioneerBonus(long userId, long postId, long postPoints, int multiplier, int holdDays) {
+        long amount = postPoints * Math.max(0, multiplier - 1);
+        if (amount <= 0 || holdDays <= 0) {
+            return 0;
+        }
+        int fixed = (int) Math.min(Integer.MAX_VALUE, amount);
+        return isolated.run("point:pioneer-bonus", () -> {
+            if (excluded(userId, policy.tiers())) {
+                return 0;
+            }
+            return hold(userId, PointReason.PIONEER_BONUS, REF_POST, postId, fixed, holdDays * 24, null) == null ? 0 : fixed;
+        }, 0);
+    }
+
     /** 보류 확정 판정 — 확정했거나, 지급하지 않고 취소한 까닭(취소 까닭 코드로 남긴다) */
     public enum HeldRelease {
         RELEASED,
