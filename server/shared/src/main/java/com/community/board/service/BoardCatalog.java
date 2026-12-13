@@ -107,7 +107,7 @@ public class BoardCatalog implements CacheReloader {
         for (BoardPrefixEntity p : prefixes.findAll()) {
             prefixMap.computeIfAbsent(p.getBoardId(), k -> new ArrayList<>())
                     .add(new BoardPrefixInfo(p.getId(), p.getName(), p.isStaffOnly(), p.isAdultOnly(), p.getCommonKey(), p.getColor(), p.isActive(), p.getSortOrder(),
-                            p.isCounsel(), p.getTemplateKey()));
+                            p.isCounsel(), p.getTemplateKey(), p.getKeywords()));
         }
         prefixMap.values().forEach(list -> list.sort(Comparator.comparingInt(BoardPrefixInfo::sortOrder).thenComparingLong(BoardPrefixInfo::id)));
 
@@ -182,7 +182,9 @@ public class BoardCatalog implements CacheReloader {
                 // 뉴스형 목록 카드의 링크 복사(V323) — 게시판 값 그대로
                 b.isNewsCopyLink(),
                 // 질문·답변 쓰기(V329) — 일반 게시판만
-                BoardFields.KIND_GENERAL.equals(b.getKind()) && b.isQaEnabled());
+                BoardFields.KIND_GENERAL.equals(b.getKind()) && b.isQaEnabled(),
+                // 말머리 자동 고르기(V344) — 게시판 값 그대로
+                b.isPrefixAuto());
     }
 
     private static <T> T or(T value, T fallback) {

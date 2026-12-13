@@ -175,6 +175,10 @@ public final class BoardFields {
     /** 추천 태그 최대 수(V297 {@code boards.suggested_tags}) */
     public static final int SUGGESTED_TAGS_MAX = 10;
     public static final int PREFIX_NAME_MAX = 20;
+    /** 말머리 찾는 말 하나의 최대 글자 수(코드 포인트 — V344, prefix-auto-contract) */
+    public static final int PREFIX_KEYWORD_MAX = 20;
+    /** 말머리 하나의 찾는 말 최대 수(V344 {@code ck_board_prefixes_keywords}) */
+    public static final int PREFIX_KEYWORDS_MAX = 20;
     /** 사용 중인 고유 말머리 최대 수 */
     public static final int PREFIX_ACTIVE_MAX = 15;
     /** 한 회원이 맡을 수 있는 게시판 수(매니저·스텝 합산) */

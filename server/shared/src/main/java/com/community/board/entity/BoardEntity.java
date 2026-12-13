@@ -71,6 +71,8 @@ public class BoardEntity {
     private boolean newsCopyLink;
     /** 질문·답변 쓰기(V329 — ai-robot-lab-contract 「질문·답변」, 기본 끔). 일반 게시판만 — AI 첫 답 + 채택 */
     private boolean qaEnabled;
+    /** 말머리 자동 고르기(V344 — prefix-auto-contract, 기본 켬) — 글쓰기 화면이 제목·본문의 「찾는 말」로 말머리를 골라 둔다 */
+    private boolean prefixAuto = true;
     /** 글 양식 한 칸(V153) — 호환용. 늘 {@link #writeTemplates} 의 맨 앞 본문(없으면 NULL)으로 맞춘다({@link #changeWriteTemplates}) */
     private String writeTemplate;
     /** 글 양식 목록(V297) JSON 배열 {@code [{key,name,content}]} — 정본. 순서 = 보이는 순서, 맨 앞 = 새 글 기본 */
@@ -240,6 +242,11 @@ public class BoardEntity {
     /** 질문·답변 쓰기(V329)를 바꾼다 — 이미 있는 채택·AI 답은 그대로 둔다(값 검사는 부르는 쪽) */
     public void changeQaEnabled(boolean qaEnabled) {
         this.qaEnabled = qaEnabled;
+    }
+
+    /** 말머리 자동 고르기(V344)를 바꾼다 */
+    public void changePrefixAuto(boolean prefixAuto) {
+        this.prefixAuto = prefixAuto;
     }
 
     /** 글 양식 목록을 바꾼다(검사를 마친 값, null = 빈 목록) — 호환 칸 {@code write_template} 은 맨 앞 본문(없으면 null)으로 맞춘다 */
@@ -474,6 +481,10 @@ public class BoardEntity {
 
     public boolean isQaEnabled() {
         return qaEnabled;
+    }
+
+    public boolean isPrefixAuto() {
+        return prefixAuto;
     }
 
     /** 가젯 노출 금지(enum 순서) */

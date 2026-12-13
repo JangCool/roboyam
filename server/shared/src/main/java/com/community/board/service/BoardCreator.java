@@ -30,13 +30,16 @@ public class BoardCreator {
     private final SnowflakeIdGenerator ids;
     private final MenuBoardLinker menu;
     private final HistoryRecorder history;
+    private final PrefixKeywordDefaults keywordDefaults;
 
-    public BoardCreator(BoardRepository boards, BoardPrefixRepository prefixes, SnowflakeIdGenerator ids, MenuBoardLinker menu, HistoryRecorder history) {
+    public BoardCreator(BoardRepository boards, BoardPrefixRepository prefixes, SnowflakeIdGenerator ids, MenuBoardLinker menu, HistoryRecorder history,
+                        PrefixKeywordDefaults keywordDefaults) {
         this.boards = boards;
         this.prefixes = prefixes;
         this.ids = ids;
         this.menu = menu;
         this.history = history;
+        this.keywordDefaults = keywordDefaults;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -57,14 +60,20 @@ public class BoardCreator {
         }
         board.changeGadgetExclusions(BoardFields.defaultGadgetExclusions(input.kind()));
         boards.persist(board);
+        // 찾는 말(V344 — prefix-auto-contract)은 사전의 같은 이름 값으로 시작한다(없으면 빈 목록)
+        PrefixKeywordDefaults.Lookup dictionary = keywordDefaults.lookup();
         int order = 1;
         for (String key : BoardFields.COMMON_PREFIXES) {
-            prefixes.persist(BoardPrefixEntity.common(ids.nextId(), board.getId(), key, BoardFields.COMMON_PREFIX_NAMES.get(key),
-                    input.commonActive().contains(key), order++, now));
+            BoardPrefixEntity common = BoardPrefixEntity.common(ids.nextId(), board.getId(), key, BoardFields.COMMON_PREFIX_NAMES.get(key),
+                    input.commonActive().contains(key), order++, now);
+            common.changeKeywords(dictionary.keywordsFor(common.getName()), now);
+            prefixes.persist(common);
         }
         int own = 10;
         for (NewBoard.Prefix prefix : ownPrefixes(input)) {
-            prefixes.persist(BoardPrefixEntity.own(ids.nextId(), board.getId(), prefix.name(), prefix.staffOnly(), prefix.color(), true, own++, now));
+            BoardPrefixEntity created = BoardPrefixEntity.own(ids.nextId(), board.getId(), prefix.name(), prefix.staffOnly(), prefix.color(), true, own++, now);
+            created.changeKeywords(dictionary.keywordsFor(created.getName()), now);
+            prefixes.persist(created);
         }
         // 소모임 게시판은 공개 메뉴에 두지 않는 그릇이라 자동 추가 폴더에 넣지 않는다(docs/features/group-contract.md)
         if (linkMainMenu && !BoardFields.KIND_GROUP.equals(input.kind())) {

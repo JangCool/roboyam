@@ -111,6 +111,8 @@ export default {
     prefixRequiredHint: '필수',
     prefixRequired: '말머리를 골라 주세요.',
     prefixPlaceholder: '말머리 고르기',
+    prefixAutoBadge: '자동',
+    prefixAutoHint: '내용 보고 골랐어요',
     titleLabel: '제목',
     titlePlaceholder: '제목을 입력해 주세요',
     contentLabel: '본문',

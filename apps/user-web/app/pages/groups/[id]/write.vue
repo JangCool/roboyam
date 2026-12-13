@@ -49,6 +49,7 @@
             <Message severity="info" :closable="false" size="small" class="mb-4" data-testid="group-write-notice">{{ t(group?.visibility === 'PUBLIC' ? 'group.writeNoticePublic' : group?.visibility === 'PRIVATE' ? 'group.writeNoticePrivate' : 'group.writeNotice') }}</Message>
             <PostEditorForm
                 v-model="form"
+                auto-prefix
                 :board="board"
                 :fixed-target="{ label: t('group.writeTarget'), value: group.name }"
                 :field-errors="fieldErrors"

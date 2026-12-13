@@ -100,6 +100,8 @@ export default {
     prefixRequiredHint: 'Required',
     prefixRequired: 'Choose a tag.',
     prefixPlaceholder: 'Choose a tag',
+    prefixAutoBadge: 'Auto',
+    prefixAutoHint: 'Picked from your text',
     titleLabel: 'Title',
     titlePlaceholder: 'Enter a title',
     contentLabel: 'Text',

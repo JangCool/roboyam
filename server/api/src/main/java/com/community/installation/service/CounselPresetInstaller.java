@@ -22,6 +22,7 @@ import com.community.board.entity.BoardPrefixEntity;
 import com.community.board.repository.master.BoardPrefixRepository;
 import com.community.board.service.BoardCatalog;
 import com.community.board.service.BoardFields;
+import com.community.board.service.PrefixKeywordDefaults;
 import com.community.installation.entity.InstallationEntity;
 import com.community.installation.repository.master.InstallationRepositoryQDSL;
 import com.community.user.repository.master.ProfileRepositoryQDSL;
@@ -87,10 +88,13 @@ public class CounselPresetInstaller {
     private final AuditLogService audit;
     private final SnowflakeIdGenerator ids;
     private final TransactionTemplate tx;
+    private final PrefixKeywordDefaults keywordDefaults;
 
     public CounselPresetInstaller(InstallationRepositoryQDSL installation, BoardCatalog boards, BoardPrefixRepository prefixes, AiMemberProfileRepository accounts,
                                   AiMemberAccountFactory factory, AiModelCatalog modelCatalog, AiModelRepository models, ProfileRepositoryQDSL profiles,
-                                  AuditLogService audit, SnowflakeIdGenerator ids, PlatformTransactionManager transactions) {
+                                  AuditLogService audit, SnowflakeIdGenerator ids, PlatformTransactionManager transactions,
+                                  PrefixKeywordDefaults keywordDefaults) {
+        this.keywordDefaults = keywordDefaults;
         this.installation = installation;
         this.boards = boards;
         this.prefixes = prefixes;
@@ -169,6 +173,7 @@ public class CounselPresetInstaller {
         int first = love.prefixes().stream().filter(p -> !p.common()).mapToInt(BoardPrefixInfo::sortOrder).min().orElse(10);
         BoardPrefixEntity created = BoardPrefixEntity.own(ids.nextId(), love.id(), PREFIX_NAME, false, false, null, false, Math.max(5, first - 1), now);
         created.markCounsel(true, now);
+        created.changeKeywords(keywordDefaults.keywordsFor(PREFIX_NAME), now); // 찾는 말(V344) — 사전의 같은 이름 값(없으면 빈 목록)
         prefixes.persist(created);
         return true;
     }

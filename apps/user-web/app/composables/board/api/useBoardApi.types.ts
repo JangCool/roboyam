@@ -22,6 +22,8 @@ export interface PrefixView {
     counsel?: boolean;
     /** 이 말머리의 기본 글 양식(`BoardDetail.writeTemplates[].key`, write-templates-contract) — 글쓰기에서 말머리를 고르면 본문이 비었거나 양식 그대로일 때 이 양식으로 채운다. null = 없음 */
     templateKey: string | null;
+    /** 찾는 말(말머리 자동 고르기 — prefix-auto-contract) — 새 글 제목·본문에 이 말이 있으면 글쓰기 화면이 이 말머리를 골라 둔다. 옛 응답은 `undefined` = 없음 */
+    keywords?: string[];
 }
 
 /** 게시판 글 양식 하나(write-templates-contract) — 이름(20자) + 평문 본문(2,000자) */
@@ -354,6 +356,8 @@ export interface BoardDetail extends BoardView {
     writeGuideText: string | null;
     /** 글쓰기 안내문을 본문 빈 자리 안내 글자로(V318 — 새 글 빈 본문일 때만, 본문을 누르면 사라진다). 거짓이면 글쓰기 화면 맨 위 상자 */
     writeGuideInBody: boolean;
+    /** 말머리 자동 고르기(V344, 기본 켬 — prefix-auto-contract). 옛 응답은 `undefined` = 켬 */
+    prefixAuto?: boolean;
     /** 뉴스형 목록 카드에 「링크 복사」 단추 보이기(V323, 기본 끔) — 옛 서버면 없음 */
     newsCopyLink?: boolean;
     /** 글 양식(V153) — 호환용(= `writeTemplates[0].content`), null = 없음. 정본은 `writeTemplates` */
