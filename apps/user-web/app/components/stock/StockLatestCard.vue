@@ -3,7 +3,7 @@
         주식 최신글 카드(stock-page-contract) — 글 줄은 홈 「최신글」 가젯의 목록형 줄과 같은 모양(사용자 2026-12-13 「홈 최신글 가젯처럼」):
         왼쪽 사진(64 × 48 — 사진 없는 글은 게시판 목록 이모지 + 옅은 게시판 색, 이모지도 없으면 첫 글자) · 제목 한 줄(15px · 500) + 파란 댓글 수 · 아래 「게시판 · 시간」 …… 오른쪽 끝 추천.
         말머리는 사진 왼쪽 위 모서리의 작은 꼬리표(어두운 반투명 바탕 · 흰 9px 굵은 글자 · 길면 말줄임 — 사용자 2026-12-13).
-        `fill`(lg 이상 — 옆 카드 둘 높이에 맞춰 늘어난 칸)이면 카드 높이에 들어가는 만큼 줄을 그리고 줄 위아래 여백을 늘려 아래 빈틈 없이 꼭 채운다. 아니면 `rows` 줄.
+        `fill`(lg 이상 — 옆 카드 둘 높이에 맞춰 늘어난 칸)이면 카드 높이에 들어가는 만큼 줄을 그리고 줄 위아래 여백을 늘려 아래 빈틈 없이 꼭 채운다 — 줄 높이는 꽉 찼을 때 기준이라 글이 적으면 그만큼만 그리고 아래는 빈다. 아니면 `rows` 줄.
         차단한 회원·단어의 글은 접어 둔다(`FoldedRow`). 불러오는 중 · 오류(다시 시도) · 빈 목록을 다룬다.
     -->
     <section class="gadget-card flex flex-col" :aria-labelledby="headingId" data-testid="stock-info">
@@ -127,10 +127,11 @@ function measure(): void {
     if (!link || height <= 0) return;
     const pad = filled.value?.pad ?? BASE_PAD;
     const content = link.getBoundingClientRect().height - pad * 2;
-    // 줄 n 개 = 내용 n 개 + 구분선 n-1 개 + 여백 2n 개
-    const max = Math.floor((height + 1) / (content + 1 + MIN_PAD * 2));
-    const count = Math.max(1, Math.min(props.posts.length, max));
-    const next = (height - (count - 1) - content * count) / (2 * count);
+    // 줄 n 개 = 내용 n 개 + 구분선 n-1 개 + 여백 2n 개.
+    // 여백은 꽉 찼을 때(들어가는 줄 수 max) 기준으로 정한다 — 글이 적어도(1·2개) 줄이 늘어나지 않고 그 높이 그대로, 남는 아래는 비운다(사용자 2026-12-13)
+    const max = Math.max(1, Math.floor((height + 1) / (content + 1 + MIN_PAD * 2)));
+    const count = Math.min(props.posts.length, max);
+    const next = (height - (max - 1) - content * max) / (2 * max);
     if (filled.value?.count === count && Math.abs(filled.value.pad - next) < 0.1) return;
     filled.value = { count, pad: Math.max(next, MIN_PAD) };
 }
