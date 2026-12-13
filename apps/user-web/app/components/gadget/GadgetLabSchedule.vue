@@ -2,7 +2,7 @@
     <!--
         AI·로봇 일정 가젯(`LAB_SCHEDULE` — 옛 「마감 다가오는 일정」·「다가오는 일정」, AI·로봇 연구소 사용자 2026-12-12). 설정은 가젯 유형(`cardStyle`)·줄 수(`count`), 서버 `data` 는 늘 null.
         줄은 운영자가 고른 AI·로봇 일정 정적 목록(`LAB_EVENTS`, 서버 API 생기기 전까지). 경제 일정은 따로 「경제 일정」 가젯(`GadgetEconomySchedule`)이 같은 줄 모양으로 보인다(사용자 2026-12-14).
-        줄 모양은 홈 「뉴스」 가젯의 뉴스형 한 줄(`GadgetPostRow` `LINE`)과 같은 글자·줄 높이·구분선: [날짜 — 오늘이면 「D-day」 주황 굵은 글자, 다른 날은 짧은 날짜(`12.16`, 표시 날짜 형식) 흐린 글자 — 3자 고정 폭] 제목(한 줄 말줄임) …… [분류 작은 회색 글자 — 대회·해커톤 …].
+        줄 모양은 홈 「뉴스」 가젯의 뉴스형 한 줄(`GadgetPostRow` `LINE`)과 같은 글자·줄 높이·구분선: [날짜 — 오늘이면 「D-day」 주황 굵은 글자, 다른 날은 짧은 날짜(`12.16`, 표시 날짜 형식) 주황 보통 굵기 — 3자 고정 폭] 제목(한 줄 말줄임) …… [분류 작은 회색 글자 — 대회·해커톤 …].
         지난 일정은 빼고 줄 수(`config.count`, 1~5 · 처음 5)까지. 오늘만 「D-day」, 나머지는 날짜(사용자 2026-12-14 「해당날짜만 Dday로 알려주고 나머지는 날짜를」).
         가젯 유형(`cardStyle`): 카드형이면(`ONE`, `EACH` 도 같게 — 글마다 나눌 카드가 없다) 한 열에서 머리는 카드 밖, 줄 목록은 둥근 카드 한 장 안(가젯 틀 `GadgetFrame` `boxed` — 글 목록 「따라 해 보기」와 같은 줄 글자·여백·구분선).
         「더보기」: 운영자가 정한 `more` 가 없으면 대회·일정 화면 「전체 ›」(핫딜 가젯처럼 틀에 넘기는 가젯의 `more` 를 채운다). 줄을 누르면 그 화면.
@@ -15,7 +15,7 @@
                     class="gadget-hover flex items-center gap-2 rounded focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                     :class="listRows ? 'py-2' : 'py-1'"
                 >
-                    <span class="inline-block w-[3em] shrink-0 whitespace-nowrap text-xs tabular-nums" :class="row.today ? 'font-bold text-amber-600 dark:text-amber-400' : 'text-muted-color'">{{ row.dLabel }}</span>
+                    <span class="inline-block w-[3em] shrink-0 whitespace-nowrap text-xs tabular-nums text-amber-600 dark:text-amber-400" :class="row.today ? 'font-bold' : 'font-medium'">{{ row.dLabel }}</span>
                     <span class="min-w-0 truncate leading-snug" :class="look === 'card' ? 'text-[0.9375rem]' : 'text-sm'">{{ row.title }}</span>
                     <span class="ml-auto shrink-0 text-xs text-muted-color">{{ row.kindLabel }}</span>
                 </NuxtLink>
@@ -37,7 +37,7 @@ interface Props {
 interface Row {
     key: string;
     title: string;
-    /** 오늘 마감(D-day — 주황 굵게, 다른 날은 날짜를 흐린 글자로) */
+    /** 오늘 마감(D-day — 주황 굵게, 다른 날은 날짜를 주황 보통 굵기로) */
     today: boolean;
     dLabel: string;
     kindLabel: string;
