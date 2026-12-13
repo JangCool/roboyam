@@ -313,6 +313,14 @@
                 <!-- 3. 말머리 -->
                 <AppGadget :title="t('board.section.prefix')" anchor="board-prefix" :changes="changes.prefix" :invalid="prefixErrorCount">
                     <p class="mb-3 text-xs leading-relaxed text-muted-color">{{ t('board.prefixLead') }}</p>
+                    <!-- 말머리 자동 고르기(`prefixAuto`, V344 — prefix-auto-contract): 새 글에서 말머리를 안 골랐으면 제목·본문의 「찾는 말」로 골라 둔다. 말머리마다 찾는 말은 아래 카드·행에 -->
+                    <div class="mb-4 flex items-start gap-2 rounded-lg border border-(--line) px-3 py-2.5">
+                        <ToggleSwitch v-model="form.prefixAuto" :input-id="`${idBase}-prefix-auto`" :disabled="!canManage || saving" class="shrink-0" data-testid="board-prefix-auto" />
+                        <label :for="`${idBase}-prefix-auto`" class="flex flex-col gap-0.5">
+                            <span class="text-sm">{{ t('board.prefixAuto') }}</span>
+                            <span class="text-xs leading-relaxed text-muted-color">{{ t('board.prefixAutoHelp') }}</span>
+                        </label>
+                    </div>
                     <!-- 말머리 기본 양식 안내 — 양식이 있을 때만 -->
                     <p v-if="form.writeTemplates.length" class="-mt-1 mb-3 text-xs leading-relaxed text-muted-color">{{ t('board.prefixTemplateHelp') }}</p>
 
@@ -369,6 +377,16 @@
                                         />
                                         <p v-if="commonTemplateErrorOf(p.common)" role="alert" class="m-0 text-xs text-red-600 dark:text-red-400">{{ commonTemplateErrorOf(p.common) }}</p>
                                     </div>
+                                    <!-- 찾는 말(말머리 자동 고르기) — 체험단은 자동 대상이 아니라 감춘다 -->
+                                    <BoardPrefixKeywords
+                                        v-if="p.common !== 'TRIAL' && p.common !== 'NOTICE'"
+                                        v-model="p.keywords"
+                                        class="order-last basis-full"
+                                        :name="t(`board.commonPrefix.${p.common}`)"
+                                        :disabled="!canManage || saving"
+                                        :error="commonKeywordErrorOf(p.common)"
+                                        :testid="`common-prefix-keywords-${p.common}`"
+                                    />
                                 </template>
                             </li>
                         </ul>
@@ -479,6 +497,7 @@
                                     </span>
                                 </div>
                             </div>
+                            <BoardPrefixKeywords v-model="p.keywords" :name="p.name || t('board.prefixUnnamed')" :disabled="!canManage || saving" :error="prefixKeywordErrorOf(p, i)" :testid="`prefix-keywords-${p.key}`" />
                             <p class="m-0 text-[11px] text-muted-color">
                                 {{ p.id ? t('board.usageCount', { n: p.usageCount }) : t('board.newPrefix') }}<template v-if="p.usageCount > 0"> · {{ t('board.prefixInUseShort') }}</template>
                             </p>
@@ -1111,6 +1130,16 @@ function prefixErrorOf(p: BoardPrefixForm, index: number): string {
 }
 
 /** 공통 말머리 기본 양식의 서버 오류(`commonPrefixes[i].templateKey` — 보낸 요청 차례로 찾는다) */
+/** 고유 말머리 찾는 말의 서버 오류(`prefixes[i].keywords` — 보낸 요청 차례로 찾는다) */
+function prefixKeywordErrorOf(p: BoardPrefixForm, index: number): string {
+    const sentAt = sentPrefixes.findIndex((s) => s.key === p.key);
+    return serverFields.value[`prefixes[${sentAt >= 0 ? sentAt : index}].keywords`] ?? '';
+}
+/** 공통 말머리 찾는 말의 서버 오류(`commonPrefixes[i].keywords`) */
+function commonKeywordErrorOf(common: BoardCommonPrefixForm['common']): string {
+    const at = sentCommons.indexOf(common);
+    return at >= 0 ? (serverFields.value[`commonPrefixes[${at}].keywords`] ?? '') : '';
+}
 function commonTemplateErrorOf(common: BoardCommonPrefixForm['common']): string {
     const at = sentCommons.indexOf(common);
     return at >= 0 ? (serverFields.value[`commonPrefixes[${at}].templateKey`] ?? '') : '';

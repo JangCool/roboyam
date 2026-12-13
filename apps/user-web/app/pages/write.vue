@@ -87,6 +87,7 @@
                 :upload="uploadImage"
                 :step="formStep"
                 :paste-sources="sourcesShown"
+                auto-prefix
                 @update:model-value="onFormUpdate"
                 @paste-source="onPasteSource"
                 @attempt="onAttempt"
@@ -430,11 +431,11 @@ async function pickTemplate(tpl: BoardWriteTemplate): Promise<void> {
     }
     applyTemplate(tpl);
 }
-/** 폼 값이 바뀌었다 — 말머리를 새로 골랐으면 그 말머리의 기본 양식으로(본문이 비었거나 양식 그대로일 때만, 묻지 않는다) */
-function onFormUpdate(next: PostFormValues): void {
+/** 폼 값이 바뀌었다 — 말머리를 새로 골랐으면 그 말머리의 기본 양식으로(본문이 비었거나 양식 그대로일 때만, 묻지 않는다). 말머리 자동 고르기(`meta.auto`)가 바꾼 것은 양식을 채우지 않는다(prefix-auto-contract) */
+function onFormUpdate(next: PostFormValues, meta?: { auto: boolean }): void {
     const prefixChanged = next.prefixId !== form.value.prefixId;
     form.value = next;
-    if (!prefixChanged || !next.prefixId || !board.value) return;
+    if (meta?.auto || !prefixChanged || !next.prefixId || !board.value) return;
     const key = board.value.prefixes.find((p) => p.id === next.prefixId)?.templateKey;
     const tpl = key ? templates.value.find((x) => x.key === key) : undefined;
     if (tpl && bodyUntouched()) applyTemplate(tpl);

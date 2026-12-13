@@ -105,6 +105,9 @@ import org.springframework.transaction.annotation.Transactional;
  *       말머리를 보내지 않으면 지운 양식을 가리키던 연결은 서버가 없음으로 정리한다(양식 변경의 뒤처리라 말머리 권한을 보지 않는다).
  *       호환 칸 {@code write_template} 은 맨 앞 양식 본문으로 맞추고, 예전 요청 칸 {@code writeTemplate} 만 오면 맨 앞 양식 본문만 바꾼다.
  *       감사 {@code BOARD_UPDATE} before/after 의 {@code writeTemplates}(이름 목록 — 본문은 남기지 않는다) · {@code suggestedTags} · {@code prefixTemplates}(말머리 이름=양식 key).</li>
+ *   <li>말머리 자동 고르기(V344 — prefix-auto-contract): 게시판 {@code prefixAuto}(null 그대로) · 말머리 줄 {@code keywords}(찾는 말 — {@link PrefixKeywords} 로 정리,
+ *       틀리면 400 {@code prefixes[i].keywords}·{@code commonPrefixes[i].keywords}). 찾는 말이 null 이면 기존 말머리는 그대로, 새 말머리(고유 새 줄·공통 다시 넣기)는
+ *       사전({@link PrefixKeywordDefaults})의 같은 이름 값. 말머리 묶음({@code board.manage}), 감사 {@code prefixAuto} · {@code prefixKeywords}(말머리 이름=찾는 말, 이름 차례).</li>
  *   <li>감사 기록은 바뀐 값만 before/after 로 남긴다.</li>
  * </ul>
  */
@@ -127,11 +130,14 @@ public class BoardService {
     private final GroupCategoryService groupCategories;
     private final GroupRepository groups;
     private final BoardSecuritySettingRepository security;
+    private final PrefixKeywordDefaults keywordDefaults;
 
     public BoardService(BoardRepository boards, BoardPrefixRepository prefixes, BoardContentQueries content, BoardCreator creator, BoardViews views,
                         GradeRepositoryQDSL grades, SnowflakeIdGenerator ids, AuditLogService audit, AccessDeniedRecorder denied,
-                        MenuBoardLinker menu, GroupCategoryService groupCategories, GroupRepository groups, BoardSecuritySettingRepository security) {
+                        MenuBoardLinker menu, GroupCategoryService groupCategories, GroupRepository groups, BoardSecuritySettingRepository security,
+                        PrefixKeywordDefaults keywordDefaults) {
         this.security = security;
+        this.keywordDefaults = keywordDefaults;
         this.boards = boards;
         this.prefixes = prefixes;
         this.content = content;
@@ -287,7 +293,7 @@ public class BoardService {
             // 말머리 목록이 없으면 고유 말머리를 그대로 둔다(모두 지우라는 뜻으로 읽지 않는다) — 기본 양식 연결만, 지운 양식을 가리키면 없음으로 정리한다
             in.prefixes = currentOwn.stream()
                     .map(p -> new BoardPrefixSaveRequest(Long.toString(p.getId()), p.getName(), p.isStaffOnly(), p.getColor(), p.isActive(), p.isAdultOnly(),
-                            keptTemplateKey(p.getTemplateKey(), templateKeys))).toList();
+                            keptTemplateKey(p.getTemplateKey(), templateKeys), null)).toList(); // 찾는 말 null = 그대로
         }
 
         // 1) 바뀐 부분의 권한
@@ -340,9 +346,17 @@ public class BoardService {
         Map<Long, BoardPrefixEntity> ownCurrentById = new HashMap<>();
         currentOwn.forEach(p -> ownCurrentById.put(p.getId(), p));
         boolean linkChanged = explicitLinkChange(in.prefixes, ownCurrentById, commonById, commonTemplate, common, templateKeys);
+        // 찾는 말(V344) — 새 말머리(고유 새 줄·공통 다시 넣기)에 찾는 말이 없으면 사전의 같은 이름 값
+        boolean needDictionary = in.prefixes.stream().anyMatch(p -> p.keywords() == null && !existingOwn(p, ownCurrentById))
+                || common.added.keySet().stream().anyMatch(key -> !common.addedKeywords.containsKey(key));
+        PrefixKeywordDefaults.Lookup dictionary = needDictionary ? keywordDefaults.lookup() : new PrefixKeywordDefaults.Lookup(Map.of());
         boolean prefixChanged = diff(before, after, "commonPrefixes", activeCommon(commonById.values()), common.activeKeys(commonById.values()))
                 | diff(before, after, "commonPrefixKeys", commonKeys(commonById.values()), common.presentKeys(commonById.values()))
                 | diff(before, after, "prefixes", ownSummary(currentOwn), requestSummary(in.prefixes))
+                | diff(before, after, "prefixAuto", board.isPrefixAuto(), in.prefixAuto)
+                | diff(before, after, "prefixKeywords", currentKeywords(current),
+                        requestKeywords(in.prefixes, ownCurrentById, commonById, common, dictionary))
+                | !in.prefixKeywordProblems.isEmpty() | !common.keywordProblems.isEmpty() // 틀린 찾는 말도 말머리 변경으로 보고 권한부터 본다
                 | common.problem != null; // 거절할 공통 말머리 요청도 말머리 변경으로 보고 권한부터 본다
         // 연결 감사(말머리 이름=양식 key, 이름 차례) — 지운 양식 때문에 끊긴 연결만 바뀐 것은 양식 변경(안내문 묶음)으로 보고 말머리 권한을 따로 보지 않는다
         diff(before, after, "prefixTemplates", currentLinks(current), requestLinks(in.prefixes, commonById, commonTemplate, common));
@@ -403,9 +417,11 @@ public class BoardService {
             invalid.put("adultOnly", new MessageRef("board.adultOnly.generalOnly"));
         }
         checkPrefixes(in.prefixes, currentOwn, in.allowAdult || in.adultOnly, templateKeys, invalid);
+        in.prefixKeywordProblems.forEach((index, problem) -> invalid.put("prefixes[" + index + "].keywords", problem));
         if (common.problem != null) {
             invalid.put("commonPrefixes", common.problem);
         }
+        common.keywordProblems.forEach((index, problem) -> invalid.put("commonPrefixes[" + index + "].keywords", problem));
         if (in.gadgetUnknown) {
             invalid.put("gadgetExclusions", new MessageRef("board.field.choice"));
         }
@@ -496,6 +512,7 @@ public class BoardService {
         board.changeAdsHidden(in.adsHidden);
         board.changeOps(in.secretMode, in.statusEnabled);
         board.changeQaEnabled(in.qaEnabled);
+        board.changePrefixAuto(in.prefixAuto);
         board.changeAuthorMode(in.authorMode);
         board.changeChipPosition(in.chipPosition);
         board.changePrefixStyle(in.prefixStyle);
@@ -513,13 +530,17 @@ public class BoardService {
             if (commonTemplate.containsKey(p.getId())) {
                 p.changeTemplateKey(commonTemplate.get(p.getId()), now);
             }
+            if (!common.removed.contains(p.getId()) && common.keywords.containsKey(p.getId())) {
+                p.changeKeywords(common.keywords.get(p.getId()), now);
+            }
         }
         removed.forEach(prefixes::delete);
-        // 다시 넣는 공통 말머리 — 게시판을 만들 때와 같은 이름·운영진 전용(공지)·정렬(공통 순서 1~4)
+        // 다시 넣는 공통 말머리 — 게시판을 만들 때와 같은 이름·운영진 전용(공지)·정렬(공통 순서 1~4), 찾는 말은 보낸 값 ?? 사전
         common.added.forEach((key, active) -> {
             BoardPrefixEntity added = BoardPrefixEntity.common(ids.nextId(), board.getId(), key, BoardFields.COMMON_PREFIX_NAMES.get(key),
                     active, BoardFields.COMMON_PREFIXES.indexOf(key) + 1, now);
             added.changeTemplateKey(common.addedTemplateKeys.get(key), now);
+            added.changeKeywords(addedCommonKeywords(key, common, dictionary), now);
             prefixes.persist(added);
         });
         Map<Long, BoardPrefixEntity> ownById = new HashMap<>();
@@ -535,6 +556,7 @@ public class BoardService {
             if (id == null) {
                 BoardPrefixEntity created = BoardPrefixEntity.own(ids.nextId(), board.getId(), name, staffOnly, adultOnly, item.color(), active, order++, now);
                 created.changeTemplateKey(item.templateKey(), now);
+                created.changeKeywords(item.keywords() != null ? item.keywords() : dictionary.keywordsFor(name), now); // 찾는 말(V344) — 보낸 값 ?? 사전
                 prefixes.persist(created);
             } else {
                 BoardPrefixEntity prefix = ownById.get(id);
@@ -543,6 +565,9 @@ public class BoardService {
                 }
                 prefix.change(name, staffOnly, adultOnly, item.color(), active, order++, now);
                 prefix.changeTemplateKey(item.templateKey(), now);
+                if (item.keywords() != null) {
+                    prefix.changeKeywords(item.keywords(), now); // null = 그대로
+                }
             }
         }
         flushOrDuplicated();
@@ -670,6 +695,10 @@ public class BoardService {
         boolean statusEnabled;
         /** 질문·답변 쓰기(V329) — 요청에 없으면 지금 값 */
         boolean qaEnabled;
+        /** 말머리 자동 고르기(V344) — 요청에 없으면 지금 값 */
+        boolean prefixAuto;
+        /** 고유 말머리 줄 차례({@link #prefixes}) → 찾는 말 오류(400 {@code prefixes[i].keywords}) — 틀린 줄의 찾는 말은 null(그대로)로 둔다 */
+        final Map<Integer, MessageRef> prefixKeywordProblems = new LinkedHashMap<>();
         /** 글 목록 칩 위치(V169) — 요청에 없으면 지금 값, 빈 글자면 null(사이트 기본 따름). 앞뒤 공백을 떼고 대문자로 맞춘 값 */
         String chipPosition;
         /** 글 목록 말머리 모양(V195) — 요청에 없으면 지금 값, 빈 글자면 null(사이트 기본 따름). 앞뒤 공백을 떼고 대문자로 맞춘 값 */
@@ -705,6 +734,7 @@ public class BoardService {
         in.secretMode = request.secretMode() == null ? board.getSecretMode() : request.secretMode().strip().toUpperCase(Locale.ROOT);
         in.statusEnabled = request.statusEnabled() == null ? board.isStatusEnabled() : request.statusEnabled();
         in.qaEnabled = BoardFields.LAYOUT_QA.equals(in.layout); // 질문·답변 쓰기는 질문·답변형(QA) 모양을 따른다(V330 — 요청 qaEnabled 는 쓰지 않음)
+        in.prefixAuto = request.prefixAuto() == null ? board.isPrefixAuto() : request.prefixAuto();
         in.authorMode = request.authorMode() == null ? board.getAuthorMode() : request.authorMode().strip().toUpperCase(Locale.ROOT);
         in.chipPosition = request.chipPosition() == null ? board.getChipPosition()
                 : request.chipPosition().isBlank() ? null : request.chipPosition().strip().toUpperCase(Locale.ROOT);
@@ -721,10 +751,28 @@ public class BoardService {
         normalizeTemplates(board, request, in);
         normalizeSuggestedTags(board, request.suggestedTags(), in);
         in.policy = request.policy() == null ? board.policy() : request.policy();
-        // 말머리 색 정리(V195 — 13색 키 · 직접 고른 #rrggbb 소문자 · 빈 값 = 자동), 기본 양식 key 는 앞뒤 공백을 떼고 비면 없음(V297)
-        in.prefixes = request.prefixes() == null ? null : request.prefixes().stream().filter(Objects::nonNull)
-                .map(p -> new BoardPrefixSaveRequest(p.id(), p.name(), p.staffOnly(), BoardFields.normalizePrefixColor(p.color()), p.active(), p.adultOnly(),
-                        BoardRules.stripToNull(p.templateKey()))).toList();
+        // 말머리 색 정리(V195 — 13색 키 · 직접 고른 #rrggbb 소문자 · 빈 값 = 자동), 기본 양식 key 는 앞뒤 공백을 떼고 비면 없음(V297),
+        // 찾는 말은 PrefixKeywords 로 정리(V344 — null 은 그대로, 틀리면 줄 차례별 오류)
+        if (request.prefixes() != null) {
+            List<BoardPrefixSaveRequest> items = new ArrayList<>();
+            for (BoardPrefixSaveRequest p : request.prefixes()) {
+                if (p == null) {
+                    continue;
+                }
+                List<String> keywords = null;
+                if (p.keywords() != null) {
+                    PrefixKeywords.Result r = PrefixKeywords.normalize(p.keywords());
+                    if (r.ok()) {
+                        keywords = r.keywords();
+                    } else {
+                        in.prefixKeywordProblems.put(items.size(), r.problem());
+                    }
+                }
+                items.add(new BoardPrefixSaveRequest(p.id(), p.name(), p.staffOnly(), BoardFields.normalizePrefixColor(p.color()), p.active(), p.adultOnly(),
+                        BoardRules.stripToNull(p.templateKey()), keywords));
+            }
+            in.prefixes = List.copyOf(items);
+        }
         if (request.gadgetExclusions() == null) {
             in.gadgetExclusions = board.getGadgetExclusions();
         } else {
@@ -916,6 +964,57 @@ public class BoardService {
         return out;
     }
 
+    // ── 찾는 말(V344 — prefix-auto-contract) ─────────────────────────────────
+
+    /** 이 고유 말머리 줄이 지금 있는 말머리를 가리키는가(아니면 새로 만든다) */
+    private static boolean existingOwn(BoardPrefixSaveRequest item, Map<Long, BoardPrefixEntity> ownCurrent) {
+        Long id = BoardRules.parseId(item.id());
+        return id != null && ownCurrent.containsKey(id);
+    }
+
+    /** 다시 넣는 공통 말머리의 찾는 말 — 보낸 값 ?? 사전의 같은 이름 값 */
+    private static List<String> addedCommonKeywords(String key, CommonChanges common, PrefixKeywordDefaults.Lookup dictionary) {
+        List<String> given = common.addedKeywords.get(key);
+        return given != null ? given : dictionary.keywordsFor(BoardFields.COMMON_PREFIX_NAMES.get(key));
+    }
+
+    /** 지금 찾는 말(말머리 이름=찾는 말, 비지 않은 것만 · 이름 차례) — 감사 {@code prefixKeywords} */
+    private static List<String> currentKeywords(List<BoardPrefixEntity> current) {
+        List<String> out = new ArrayList<>();
+        current.forEach(p -> keywordEntry(out, p.getName(), p.getKeywords()));
+        out.sort(null);
+        return out;
+    }
+
+    /** 저장 뒤 찾는 말(말머리 이름=찾는 말, 비지 않은 것만 · 이름 차례) — 감사 {@code prefixKeywords}. 적용({@link #save} 4단계)과 같은 규칙 */
+    private static List<String> requestKeywords(List<BoardPrefixSaveRequest> own, Map<Long, BoardPrefixEntity> ownCurrent, Map<Long, BoardPrefixEntity> commonById,
+                                                CommonChanges common, PrefixKeywordDefaults.Lookup dictionary) {
+        List<String> out = new ArrayList<>();
+        commonById.values().stream().filter(p -> !common.removed.contains(p.getId()))
+                .forEach(p -> keywordEntry(out, p.getName(), common.keywords.getOrDefault(p.getId(), p.getKeywords())));
+        common.added.keySet().forEach(key -> keywordEntry(out, BoardFields.COMMON_PREFIX_NAMES.get(key), addedCommonKeywords(key, common, dictionary)));
+        for (BoardPrefixSaveRequest item : own) {
+            String name = BoardRules.strip(item.name());
+            List<String> keywords;
+            if (item.keywords() != null) {
+                keywords = item.keywords();
+            } else if (existingOwn(item, ownCurrent)) {
+                keywords = ownCurrent.get(BoardRules.parseId(item.id())).getKeywords();
+            } else {
+                keywords = dictionary.keywordsFor(name);
+            }
+            keywordEntry(out, name, keywords);
+        }
+        out.sort(null);
+        return out;
+    }
+
+    private static void keywordEntry(List<String> out, String name, List<String> keywords) {
+        if (keywords != null && !keywords.isEmpty()) {
+            out.add(name + "=" + String.join(", ", keywords));
+        }
+    }
+
     /**
      * 양식 목록이 바뀌었으면 감사 before/after 에 이름 목록을 담고 true — 본문 내용은 남기지 않는다. 이름이 같고 본문만 바뀐 양식은 after 에 {@code [edited]}, 새 key 는 {@code [new]}.
      */
@@ -1050,6 +1149,8 @@ public class BoardService {
                 if (templateKey != null) {
                     out.requestedTemplateKeys.put(index, templateKey);
                 }
+                // 찾는 말(V344) — null 이면 그대로
+                out.readKeywords(index, item.keywords(), list -> out.keywords.put(id, list));
                 continue;
             }
             if (item.common() == null || item.common().isBlank()) {
@@ -1068,6 +1169,8 @@ public class BoardService {
                 if (templateKey != null) {
                     out.requestedTemplateKeys.put(index, templateKey);
                 }
+                // 찾는 말(V344) — null 이면 사전의 같은 이름 값
+                out.readKeywords(index, item.keywords(), list -> out.addedKeywords.put(key, list));
             }
         }
         BoardFields.COMMON_PREFIXES.stream().filter(added::containsKey).forEach(key -> out.added.put(key, added.get(key)));
@@ -1086,11 +1189,30 @@ public class BoardService {
         final Map<String, String> addedTemplateKeys = new HashMap<>();
         /** 요청 줄 차례 → 보낸 기본 양식 key(비지 않은 것만 — {@code commonPrefixes[i].templateKey} 검사) */
         final Map<Integer, String> requestedTemplateKeys = new LinkedHashMap<>();
+        /** 줄이 찾는 말을 보낸 기존 공통 말머리 id → 정리한 찾는 말(V344) */
+        final Map<Long, List<String>> keywords = new HashMap<>();
+        /** 다시 넣을 키 → 보낸 찾는 말(정리한 값 — 없으면 사전) */
+        final Map<String, List<String>> addedKeywords = new HashMap<>();
+        /** 요청 줄 차례 → 찾는 말 오류({@code commonPrefixes[i].keywords}) */
+        final Map<Integer, MessageRef> keywordProblems = new LinkedHashMap<>();
         MessageRef problem;
 
         void reject(MessageRef ref) {
             if (problem == null) {
                 problem = ref;
+            }
+        }
+
+        /** 찾는 말을 정리해 맞으면 {@code sink} 에 넘기고, 틀리면 줄 차례로 오류를 남긴다. null 이면 아무것도 하지 않는다 */
+        void readKeywords(int index, List<String> raw, java.util.function.Consumer<List<String>> sink) {
+            if (raw == null) {
+                return;
+            }
+            PrefixKeywords.Result r = PrefixKeywords.normalize(raw);
+            if (r.ok()) {
+                sink.accept(r.keywords());
+            } else {
+                keywordProblems.put(index, r.problem());
             }
         }
 

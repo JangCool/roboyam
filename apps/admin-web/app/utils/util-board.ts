@@ -108,6 +108,8 @@ export interface BoardPrefixForm {
     usageCount: number;
     /** 기본 글 양식 key(`BoardDetailForm.writeTemplates[].key`) — null = 없음 */
     templateKey: string | null;
+    /** 찾는 말(말머리 자동 고르기) — 새 말머리가 비었으면 저장 때 null 로 보내 서버가 이름별 기본 사전으로 채운다 */
+    keywords: string[];
 }
 
 /**
@@ -123,6 +125,8 @@ export interface BoardCommonPrefixForm {
     removed: boolean;
     /** 기본 글 양식 key — null = 없음 */
     templateKey: string | null;
+    /** 찾는 말(말머리 자동 고르기) */
+    keywords: string[];
 }
 
 /** 게시판 설정 화면의 입력(기본 정보 + 정책 + 말머리) */
@@ -153,6 +157,8 @@ export interface BoardDetailForm {
     writeGuideText: string;
     /** 글쓰기 안내문을 본문 빈칸에(V318) */
     writeGuideInBody: boolean;
+    /** 말머리 자동 고르기(V344) */
+    prefixAuto: boolean;
     /** 글 양식 여러 개(맨 위 = 새 글 기본, 최대 8 — write-templates-contract) */
     writeTemplates: BoardWriteTemplate[];
     /** 운영자 추천 태그(최대 10, 글 태그 규칙 `UtilTag`) */
@@ -387,6 +393,27 @@ export default class UtilBoard {
     static readonly PREFIX_NAME_MAX = 20;
     /** 사용 중인 고유 말머리 최대 수 */
     static readonly PREFIX_ACTIVE_MAX = 15;
+    /** 말머리 찾는 말 — 말머리당 최대 수 · 한 말의 최대 글자 수(서버와 같은 규칙 — prefix-auto-contract) */
+    static readonly PREFIX_KEYWORDS_MAX = 20;
+    static readonly PREFIX_KEYWORD_LEN = 20;
+
+    /**
+     * 찾는 말 하나 넣기 — 앞뒤 공백을 떼고, 대소문자만 다른 말이 있으면 조용히 무시한다.
+     * @param {readonly string[]} list - 지금 찾는 말.
+     * @param {string} raw - 입력.
+     * @returns {{ list: string[]; problem: 'LENGTH' | 'CONTROL' | 'TOO_MANY' | null }} 새 목록과 문제.
+     */
+    static addPrefixKeyword(list: readonly string[], raw: string): { list: string[]; problem: 'LENGTH' | 'CONTROL' | 'TOO_MANY' | null } {
+        const word = raw.trim();
+        if (!word) return { list: [...list], problem: null };
+        // eslint-disable-next-line no-control-regex
+        if (/[\u0000-\u001f\u007f]/.test(word)) return { list: [...list], problem: 'CONTROL' };
+        if ([...word].length > UtilBoard.PREFIX_KEYWORD_LEN) return { list: [...list], problem: 'LENGTH' };
+        if (list.some((x) => x.toLowerCase() === word.toLowerCase())) return { list: [...list], problem: null };
+        if (list.length >= UtilBoard.PREFIX_KEYWORDS_MAX) return { list: [...list], problem: 'TOO_MANY' };
+        return { list: [...list, word], problem: null };
+    }
+
     /** 한 회원이 맡을 수 있는 게시판 수(매니저·스텝 합산) */
     static readonly MEMBER_BOARD_MAX = 5;
     /** 금지어 최대 개수 · 단어당 최대 글자 */
@@ -796,6 +823,8 @@ export default class UtilBoard {
             introText: detail.introText ?? '',
             writeGuideText: detail.writeGuideText ?? '',
             writeGuideInBody: detail.writeGuideInBody === true,
+            // 옛 서버 응답에 칸이 없으면 켬(서버 기본값)
+            prefixAuto: detail.prefixAuto !== false,
             writeTemplates: detail.writeTemplates.map((x) => ({ key: x.key, name: x.name, content: x.content })),
             suggestedTags: [...detail.suggestedTags],
             // 서버가 아직 주지 않으면(새 칸을 서버보다 먼저 배포한 경우) 빈 목록
@@ -808,9 +837,9 @@ export default class UtilBoard {
             // 옛 서버 응답에 칸이 없으면 닉네임
             authorMode: detail.authorMode ?? 'NICKNAME',
             policy: UtilBoard.policyFormOf(detail.policy),
-            commonPrefixes: detail.prefixes.flatMap((p) => (p.common ? [{ id: p.id, common: p.common, staffOnly: p.staffOnly, active: p.active, usageCount: p.usageCount, removed: false, templateKey: p.templateKey }] : [])),
+            commonPrefixes: detail.prefixes.flatMap((p) => (p.common ? [{ id: p.id, common: p.common, staffOnly: p.staffOnly, active: p.active, usageCount: p.usageCount, removed: false, templateKey: p.templateKey, keywords: [...(p.keywords ?? [])] }] : [])),
             prefixes: detail.prefixes.flatMap((p) =>
-                p.common ? [] : [{ key: p.id, id: p.id, name: p.name, staffOnly: p.staffOnly, adultOnly: p.adultOnly, color: p.color, active: p.active, usageCount: p.usageCount, templateKey: p.templateKey }],
+                p.common ? [] : [{ key: p.id, id: p.id, name: p.name, staffOnly: p.staffOnly, adultOnly: p.adultOnly, color: p.color, active: p.active, usageCount: p.usageCount, templateKey: p.templateKey, keywords: [...(p.keywords ?? [])] }],
             ),
         };
     }
@@ -852,18 +881,19 @@ export default class UtilBoard {
             introText: UtilBoard.normalizeText(form.introText),
             writeGuideText: UtilBoard.normalizeText(form.writeGuideText),
             writeGuideInBody: form.writeGuideInBody,
+            prefixAuto: form.prefixAuto,
             // 글 양식 여러 개 — 배열이면 전체 교체(서버가 호환 칸 `writeTemplate` 을 첫 양식 본문으로 맞춘다), 그대로면 null
             writeTemplates: templatesSame ? null : writeTemplates,
             suggestedTags: tagsSame ? null : [...form.suggestedTags],
             policy,
             commonPrefixes: form.commonPrefixes.flatMap((p): BoardCommonPrefixSaveItem[] => {
                 // 다시 넣기 — 체험단은 다시 넣을 수 없다(화면이 단추를 주지 않는다 — 서버도 400)
-                if (p.id === null) return p.common === 'TRIAL' ? [] : [{ id: null, common: p.common, active: p.active, templateKey: p.templateKey }];
-                return [p.removed ? { id: p.id, remove: true } : { id: p.id, active: p.active, templateKey: p.templateKey }];
+                if (p.id === null) return p.common === 'TRIAL' ? [] : [{ id: null, common: p.common, active: p.active, templateKey: p.templateKey, keywords: p.keywords.length ? [...p.keywords] : null }];
+                return [p.removed ? { id: p.id, remove: true } : { id: p.id, active: p.active, templateKey: p.templateKey, keywords: [...p.keywords] }];
             }),
             // 말머리 색 — 13색 이름 또는 대문자 #RRGGBB(게시판 표시색과 같은 정리, 서버가 다시 정리한다)
             prefixes: form.prefixes.map(
-                (p): BoardPrefixSaveItem => ({ id: p.id, name: p.name.trim(), staffOnly: p.staffOnly, adultOnly: form.allowAdult && p.adultOnly, color: UtilBoard.normalizeColor(p.color), active: p.active, templateKey: p.templateKey }),
+                (p): BoardPrefixSaveItem => ({ id: p.id, name: p.name.trim(), staffOnly: p.staffOnly, adultOnly: form.allowAdult && p.adultOnly, color: UtilBoard.normalizeColor(p.color), active: p.active, templateKey: p.templateKey, keywords: p.id === null && !p.keywords.length ? null : [...p.keywords] }),
             ),
             gadgetExclusions: [...form.gadgetExclusions],
             adsHidden: form.adsHidden,
@@ -913,11 +943,15 @@ export default class UtilBoard {
             // 상세 탭 PC·휴대폰 표시는 정책 칸이지만 기본 정보 구획(글 상세 아래 목록 옆)에 둔다
             policyDiff(['detailFeedTabsPc', 'detailFeedTabsMobile']);
         // 말머리 — 공통 묶음 1칸 + 고유 묶음 1칸 + 기본 양식을 바꾼 말머리마다 1칸
-        const withoutTemplate = ({ templateKey: _t, ...rest }: BoardCommonPrefixForm) => rest;
+        const withoutTemplate = ({ templateKey: _t, keywords: _k, ...rest }: BoardCommonPrefixForm) => rest;
         const baseOwnTemplate = new Map(base.prefixes.map((p) => [p.key, p.templateKey]));
         const baseCommonTemplate = new Map(base.commonPrefixes.map((p) => [p.common, p.templateKey]));
         const templateLinks = form.prefixes.filter((p) => p.templateKey !== (baseOwnTemplate.get(p.key) ?? null)).length + form.commonPrefixes.filter((p) => p.templateKey !== (baseCommonTemplate.get(p.common) ?? null)).length;
-        const prefix = diff(form.commonPrefixes.map(withoutTemplate), base.commonPrefixes.map(withoutTemplate)) + diff(form.prefixes.map(UtilBoard.prefixKey), base.prefixes.map(UtilBoard.prefixKey)) + templateLinks;
+        // 찾는 말 — 바꾼 말머리마다 1칸 + 자동 고르기 스위치 1칸
+        const baseOwnKeywords = new Map(base.prefixes.map((p) => [p.key, JSON.stringify(p.keywords)]));
+        const baseCommonKeywords = new Map(base.commonPrefixes.map((p) => [p.common, JSON.stringify(p.keywords)]));
+        const keywordLinks = form.prefixes.filter((p) => JSON.stringify(p.keywords) !== (baseOwnKeywords.get(p.key) ?? '[]')).length + form.commonPrefixes.filter((p) => JSON.stringify(p.keywords) !== (baseCommonKeywords.get(p.common) ?? '[]')).length;
+        const prefix = diff(form.commonPrefixes.map(withoutTemplate), base.commonPrefixes.map(withoutTemplate)) + diff(form.prefixes.map(UtilBoard.prefixKey), base.prefixes.map(UtilBoard.prefixKey)) + templateLinks + keywordLinks + diff(form.prefixAuto, base.prefixAuto);
         // 글 양식 — 차례마다 1칸(이름·본문·자리 바뀜)
         let templates = 0;
         for (let i = 0; i < Math.max(form.writeTemplates.length, base.writeTemplates.length); i++) templates += diff(form.writeTemplates[i] ?? null, base.writeTemplates[i] ?? null);
@@ -1063,7 +1097,7 @@ export default class UtilBoard {
 
     /** 다시 넣는 공통 말머리 행 — 켜진 채, 운영진 전용은 공통 규칙 그대로(공지만) */
     static newCommonPrefix(common: BoardCommonPrefix): BoardCommonPrefixForm {
-        return { id: null, common, staffOnly: common === 'NOTICE', active: true, usageCount: 0, removed: false, templateKey: null };
+        return { id: null, common, staffOnly: common === 'NOTICE', active: true, usageCount: 0, removed: false, templateKey: null, keywords: [] };
     }
 
     /** 이 공통 말머리를 지울 수 있는가 — 체험단은 못 지우고, 있는 말머리는 쓰는 글이 없어야 한다(서버가 최종 판정 — 409 `PREFIX_IN_USE`) */
@@ -1073,7 +1107,7 @@ export default class UtilBoard {
 
     /** 새 고유 말머리 행 */
     static newPrefix(seq: number): BoardPrefixForm {
-        return { key: `new-${seq}`, id: null, name: '', staffOnly: false, adultOnly: false, color: null, active: true, usageCount: 0, templateKey: null };
+        return { key: `new-${seq}`, id: null, name: '', staffOnly: false, adultOnly: false, color: null, active: true, usageCount: 0, templateKey: null, keywords: [] };
     }
 
     /**

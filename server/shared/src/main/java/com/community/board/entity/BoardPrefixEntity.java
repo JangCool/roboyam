@@ -4,6 +4,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * 게시판 말머리 — V42__boards.sql 의 {@code board_prefixes}. 공통 말머리(질문·후기·잡담·공지)는 {@code commonKey} 가 있고 이름·운영진 전용이 고정이라 켜고 끄기만 한다.
@@ -27,6 +31,9 @@ public class BoardPrefixEntity {
     private boolean counsel;
     /** 기본 글 양식(V297, 고유·공통 모두) — 그 게시판 {@code write_templates} 의 key, 없으면 null. 글쓰기에서 이 말머리를 고르면 그 양식을 채운다 */
     private String templateKey;
+    /** 찾는 말(V344 — prefix-auto-contract, 고유·공통 모두) — 말머리 자동 고르기가 제목·본문에서 찾는 말. 정리를 마친 값, 최대 20개(적은 차례) */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private String[] keywords = new String[0];
     private boolean active;
     private int sortOrder;
     private Instant createdAt;
@@ -95,6 +102,16 @@ public class BoardPrefixEntity {
         this.updatedAt = now;
     }
 
+    /** 찾는 말을 바꾼다(V344 — 정리를 마친 값, null = 없음). 같으면 아무것도 하지 않는다 */
+    public void changeKeywords(List<String> keywords, Instant now) {
+        String[] next = keywords == null ? new String[0] : keywords.toArray(String[]::new);
+        if (Arrays.equals(this.keywords, next)) {
+            return;
+        }
+        this.keywords = next;
+        this.updatedAt = now;
+    }
+
     /** 켜고 끈다(공통 말머리) */
     public void changeActive(boolean active, Instant now) {
         this.active = active;
@@ -140,6 +157,11 @@ public class BoardPrefixEntity {
     /** 기본 글 양식 key(V297) — 없으면 null */
     public String getTemplateKey() {
         return templateKey;
+    }
+
+    /** 찾는 말(V344, 적은 차례) — 없으면 빈 목록 */
+    public List<String> getKeywords() {
+        return keywords == null ? List.of() : List.of(keywords);
     }
 
     public boolean isActive() {

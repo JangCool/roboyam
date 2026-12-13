@@ -19,7 +19,8 @@
             <span class="whitespace-pre-line">{{ board.writeGuideText }}</span>
         </Message>
 
-        <div class="grid gap-3 md:grid-cols-[1fr_12rem]">
+        <!-- 게시판·말머리 — 휴대폰도 한 줄 두 칸 5:5(사용자 2026-12-14 「한줄씩 하는건 영역 낭비」), PC 는 게시판 넓게 -->
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-[1fr_12rem] [&>*]:min-w-0">
             <LabeledField v-if="boardOptions.length" :label="t('post.boardLabel')" :error="fieldErrors.boardSlug ?? ''">
                 <template #default="{ id, describedBy, invalid }">
                     <!-- 묶음(`boardGroups`)이 있으면 그룹 머리 아래 게시판들(PrimeVue 그룹 옵션), 없으면 납작한 목록. 검색은 게시판 이름 기준 — 그룹은 맞는 게시판이 있는 머리만 남는다 -->
@@ -60,10 +61,22 @@
                         fluid
                         data-testid="post-prefix-select"
                         @update:model-value="pickPrefix(($event as string | null) ?? null)"
-                    />
+                    >
+                        <!-- 자동으로 고른 말머리면 이름 옆에 「✨자동」(prefix-auto-contract) -->
+                        <template #value="{ value, placeholder }">
+                            <span v-if="prefixLabelOf(value) !== null" class="flex min-w-0 items-center gap-1.5">
+                                <span class="truncate">{{ prefixLabelOf(value) }}</span>
+                                <span v-if="autoShown" class="shrink-0 rounded bg-(--p-primary-50) px-1 py-px text-[11px] font-medium leading-4 text-(--p-primary-700) dark:bg-(--p-primary-900) dark:text-(--p-primary-200)" data-testid="post-prefix-auto-badge">✨{{ t('post.prefixAutoBadge') }}</span>
+                            </span>
+                            <span v-else class="text-muted-color">{{ placeholder || '\u00a0' }}</span>
+                        </template>
+                    </Select>
                 </template>
             </LabeledField>
         </div>
+
+        <!-- 말머리 자동 고르기 설명 한 줄 — 무엇을 보고 골랐는지(맞은 찾는 말 최대 3개). 「말머리 없이 쓰기」 단추는 두지 않는다(말머리 칸의 「말머리 없음」이 같은 일 — 사용자 2026-12-14) -->
+        <p v-if="autoShown && autoPick" class="-mt-2 mb-0 truncate text-xs text-muted-color" data-testid="post-prefix-auto-hint">✨ {{ t('post.prefixAutoHint') }} · {{ autoPick.words.join(', ') }}</p>
 
         <!-- AI 연애상담소 말머리(`prefix.counsel` — ai-love-counsel-contract)를 골랐다 — 사연이 해외 AI 제공사로 가니 이름·연락처를 적지 말라는 경고(닫지 않는다) -->
         <AiCommentWarning v-if="counselPrefix" counsel class="mb-0!" />
@@ -252,6 +265,7 @@ import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
 import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 import type { PostBoardGroup, PostBoardOption, PostFixedTarget, PostFormValues } from '~/components/board/PostEditorForm.types';
 import UtilBoard from '~/utils/util-board';
+import UtilPrefixAuto, { type PrefixAutoPick } from '~/utils/util-prefix-auto';
 import UtilPost from '~/utils/util-post';
 import UtilPostMessages from '~/utils/util-post-messages';
 import UtilPostOps from '~/utils/util-post-ops';
@@ -286,6 +300,8 @@ interface Props {
     step?: 0 | 1 | 2;
     /** 붙여 넣은 글 끝의 출처 줄을 찾아 `pasteSource` 로 알린다 — 화면에 출처 칸이 있을 때만(글쓰기·고치기) */
     pasteSources?: boolean;
+    /** 말머리 자동 고르기(새 글만 — 글쓰기 화면이 켠다). 게시판 `prefixAuto` 가 꺼져 있으면 하지 않는다 */
+    autoPrefix?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -301,10 +317,12 @@ const props = withDefaults(defineProps<Props>(), {
     upload: null,
     step: 0,
     pasteSources: false,
+    autoPrefix: false,
 });
 
 const emit = defineEmits<{
-    'update:modelValue': [value: PostFormValues];
+    /** `meta.auto` — 말머리 자동 고르기가 바꾼 값(화면이 말머리 기본 양식을 채우지 않게) */
+    'update:modelValue': [value: PostFormValues, meta?: { auto: boolean }];
     'update:boardSlug': [value: string];
     /** 에디터가 처음 만들어졌을 때의 정규화된 HTML — 고치기 화면이 「고쳤는가」의 기준으로 쓴다 */
     editorReady: [html: string];
@@ -365,9 +383,52 @@ const counselPrefix = computed(() => props.modelValue.prefixId !== null && props
 
 /** 말머리 고르기 — 성인 전용 말머리면 19금을 켜고, 성인 전용 말머리에서 다른 말머리로 옮기면 그 말머리가 켰던 19금을 끈다 */
 function pickPrefix(prefixId: string | null): void {
+    // 직접 골랐다(「말머리 없음」 포함) — 이 게시판에서는 더 자동으로 바꾸지 않는다
+    prefixTouched.value = true;
     const locked = adultOnlyPrefix(prefixId);
     patch({ prefixId, ...(locked ? { adult: true } : adultLocked.value ? { adult: false } : {}) });
 }
+
+/* ── 말머리 자동 고르기(prefix-auto-contract) — 새 글에서 말머리를 직접 고르지 않았으면 제목·본문이 멈춘 뒤 찾는 말로 다시 고른다 ── */
+const prefixTouched = ref(false);
+const autoPick = ref<PrefixAutoPick | null>(null);
+const autoOn = computed(() => props.autoPrefix && props.board.prefixAuto !== false);
+/** 지금 말머리가 자동으로 고른 그 말머리인가 — 「✨자동」·설명 한 줄 */
+const autoShown = computed(() => autoOn.value && !prefixTouched.value && autoPick.value !== null && props.modelValue.prefixId === autoPick.value.prefixId);
+let autoTimer: ReturnType<typeof setTimeout> | null = null;
+
+function prefixLabelOf(value: unknown): string | null {
+    return prefixOptions.value.find((o) => o.value === (value ?? null))?.label ?? null;
+}
+function runAutoPrefix(): void {
+    autoTimer = null;
+    if (!autoOn.value || prefixTouched.value) return;
+    const current = props.modelValue.prefixId;
+    // 다른 곳에서 정한 말머리(주소로 넘어온 말머리 등)는 건드리지 않는다
+    if (current !== null && current !== autoPick.value?.prefixId) return;
+    const next = UtilPrefixAuto.pick(UtilPrefixAuto.candidates(props.board.prefixes), props.modelValue.title, props.modelValue.content);
+    autoPick.value = next;
+    const nextId = next?.prefixId ?? null;
+    if (nextId !== current) emit('update:modelValue', { ...props.modelValue, prefixId: nextId }, { auto: true });
+}
+function scheduleAutoPrefix(): void {
+    if (!autoOn.value || prefixTouched.value) return;
+    if (autoTimer) clearTimeout(autoTimer);
+    autoTimer = setTimeout(runAutoPrefix, UtilPrefixAuto.DEBOUNCE_MS);
+}
+watch(() => [props.modelValue.title, props.modelValue.content], scheduleAutoPrefix);
+// 게시판을 바꾸면 처음부터(말머리는 게시판마다 다르다)
+watch(
+    () => props.board.id,
+    () => {
+        prefixTouched.value = false;
+        autoPick.value = null;
+        scheduleAutoPrefix();
+    },
+);
+onBeforeUnmount(() => {
+    if (autoTimer) clearTimeout(autoTimer);
+});
 
 /** 게시판 글 에디터 수준 — `NONE` 이면 Textarea */
 const editorLevel = computed(() => UtilBoard.postEditor(props.board));

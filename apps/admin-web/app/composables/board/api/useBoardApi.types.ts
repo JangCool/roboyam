@@ -382,6 +382,8 @@ export interface BoardPrefix {
     usageCount: number;
     /** 기본 글 양식(`BoardDetail.writeTemplates[].key`) — 글쓰기에서 이 말머리를 고르면 본문이 비었거나 양식 그대로일 때 이 양식으로 채운다. null = 없음(write-templates-contract) */
     templateKey: string | null;
+    /** 찾는 말(말머리 자동 고르기 — prefix-auto-contract) — 글쓰기에서 제목·본문에 이 말이 있으면 이 말머리를 골라 둔다. 최대 20개·각 1~20자. 옛 서버면 없음 */
+    keywords?: string[];
 }
 
 /** 게시판 글 양식 하나(write-templates-contract) — `key` 는 영숫자·`-`·`_` 1~40자(게시판 안에서 유일, 새 양식은 화면이 만든다), 이름 1~20자, 평문 본문 1~2,000자 */
@@ -433,6 +435,8 @@ export interface BoardDetail extends BoardRef {
     writeGuideText: string | null;
     /** 글쓰기 안내문을 본문 빈 자리 안내 글자로(V318). 거짓 = 글쓰기 화면 맨 위 상자 */
     writeGuideInBody: boolean;
+    /** 말머리 자동 고르기(V344, 기본 켬 — prefix-auto-contract) — 옛 서버면 없음(켬으로 본다) */
+    prefixAuto?: boolean;
     /** 뉴스형 목록 카드에 「링크 복사」 단추 보이기(V323, 기본 끔) — 옛 서버면 없음 */
     newsCopyLink?: boolean;
     /** 글 양식(V153) — 호환용, 서버가 `writeTemplates[0].content`(없으면 null)로 맞춘다. 정본은 `writeTemplates` */
@@ -480,6 +484,8 @@ export interface BoardPrefixSaveItem {
     active: boolean;
     /** 기본 글 양식 key — 저장 뒤 `writeTemplates` 의 key 만(없는 key 면 400 `prefixes[i].templateKey`). null = 없음 */
     templateKey: string | null;
+    /** 찾는 말 — null 이면 기존 말머리는 그대로, 새 말머리는 이름별 기본 사전 값. 오류 칸 `prefixes[i].keywords` */
+    keywords: string[] | null;
 }
 
 /**
@@ -489,9 +495,9 @@ export interface BoardPrefixSaveItem {
  * - 다시 넣기 `{id: null, common, active}` — 그 게시판에 없을 때만. 이미 있거나 `TRIAL`·모르는 키면 400 `fields.commonPrefixes`
  */
 export type BoardCommonPrefixSaveItem =
-    | { id: string; active: boolean; templateKey: string | null }
+    | { id: string; active: boolean; templateKey: string | null; keywords?: string[] | null }
     | { id: string; remove: true }
-    | { id: null; common: BoardCommonPrefix; active: boolean; templateKey: string | null };
+    | { id: null; common: BoardCommonPrefix; active: boolean; templateKey: string | null; keywords?: string[] | null };
 
 /**
  * `PUT /api/admin/boards/{id}` — 기본 정보 + 정책 + 말머리를 **한 트랜잭션**으로 저장한다. 응답은 `BoardDetail`.
@@ -521,6 +527,8 @@ export interface BoardSaveRequest {
     writeGuideText: string | null;
     /** 글쓰기 안내문 자리(V318) — null 이면 그대로 */
     writeGuideInBody?: boolean | null;
+    /** 말머리 자동 고르기(V344) — null 이면 그대로. 말머리 칸이라 `board.manage` */
+    prefixAuto?: boolean | null;
     /** 뉴스형 목록 카드의 링크 복사(V323) — null 이면 그대로. 바꾸려면 `board.manage` */
     newsCopyLink?: boolean | null;
     /**

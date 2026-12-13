@@ -34,6 +34,7 @@ import java.util.List;
  * @param newsCopyLink     뉴스형 목록 카드에 「링크 복사」 단추 보이기(V323 — news-board-contract, 기본 정보 묶음 {@code board.manage}). null 이면 바꾸지 않는다
  * @param qaEnabled        질문·답변 쓰기(V329 — ai-robot-lab-contract 「질문·답변」, 정책 묶음 {@code board.settings}). null 이면 바꾸지 않는다. 일반 게시판만 켤 수 있다(그 밖 400
  *                         {@code fields.qaEnabled} {@code board.qa.generalOnly})
+ * @param prefixAuto       말머리 자동 고르기(V344 — prefix-auto-contract, 말머리 묶음 {@code board.manage}). null 이면 바꾸지 않는다
  */
 public record BoardSaveRequest(String name, String nameEn, String description, String layout, Boolean viewToggle, String color, Boolean allowAdult,
                                Boolean investmentNotice, String writeLock, String introText, String writeGuideText, String writeTemplate, BoardPolicyValues policy,
@@ -41,7 +42,20 @@ public record BoardSaveRequest(String name, String nameEn, String description, S
                                List<String> gadgetExclusions, Boolean adsHidden, String secretMode, Boolean statusEnabled, String chipPosition,
                                String authorMode, String prefixStyle, String detailList, Boolean adultOnly, String listEmoji,
                                List<BoardWriteTemplateSaveRequest> writeTemplates, List<String> suggestedTags, Boolean writeGuideInBody,
-                               Boolean newsCopyLink, Boolean qaEnabled) {
+                               Boolean newsCopyLink, Boolean qaEnabled, Boolean prefixAuto) {
+
+    /** 말머리 자동 고르기 칸 없이(그대로) */
+    public BoardSaveRequest(String name, String nameEn, String description, String layout, Boolean viewToggle, String color, Boolean allowAdult,
+                            Boolean investmentNotice, String writeLock, String introText, String writeGuideText, String writeTemplate, BoardPolicyValues policy,
+                            List<BoardCommonPrefixSaveRequest> commonPrefixes, List<BoardPrefixSaveRequest> prefixes,
+                            List<String> gadgetExclusions, Boolean adsHidden, String secretMode, Boolean statusEnabled, String chipPosition,
+                            String authorMode, String prefixStyle, String detailList, Boolean adultOnly, String listEmoji,
+                            List<BoardWriteTemplateSaveRequest> writeTemplates, List<String> suggestedTags, Boolean writeGuideInBody,
+                            Boolean newsCopyLink, Boolean qaEnabled) {
+        this(name, nameEn, description, layout, viewToggle, color, allowAdult, investmentNotice, writeLock, introText, writeGuideText, writeTemplate, policy,
+                commonPrefixes, prefixes, gadgetExclusions, adsHidden, secretMode, statusEnabled, chipPosition, authorMode, prefixStyle, detailList, adultOnly, listEmoji,
+                writeTemplates, suggestedTags, writeGuideInBody, newsCopyLink, qaEnabled, null);
+    }
 
     /** 질문·답변 쓰기 칸 없이(그대로) */
     public BoardSaveRequest(String name, String nameEn, String description, String layout, Boolean viewToggle, String color, Boolean allowAdult,
