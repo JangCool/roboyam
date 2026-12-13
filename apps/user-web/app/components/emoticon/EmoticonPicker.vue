@@ -25,11 +25,11 @@
 
     <Popover v-if="desktop" ref="popover" :pt="{ content: { class: 'p-0!' } }" @show="open = true" @hide="open = false">
         <div class="w-[22rem]" role="dialog" :aria-label="t('emoticon.pickerTitle')">
-            <EmoticonPickerPanel :jjal="jjal" :initial-tab="initialTab" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
+            <EmoticonPickerPanel :jjal="jjal" :lead-pack="leadPack" :initial-tab="initialTab" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
         </div>
     </Popover>
     <AppSheet v-else v-model:visible="open" :title="t('emoticon.pickerTitle')">
-        <EmoticonPickerPanel :jjal="jjal" :initial-tab="initialTab" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
+        <EmoticonPickerPanel :jjal="jjal" :lead-pack="leadPack" :initial-tab="initialTab" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
     </AppSheet>
 </template>
 
@@ -42,6 +42,8 @@ interface Props {
     jjal?: boolean;
     /** 아이콘 단추 모양을 부르는 쪽 칸에 맞출 때(예: 주식 채팅 — 위 굵게 단추와 같은 크기). 없으면 `size-8` */
     buttonClass?: string;
+    /** 이 팩을 「이모지」 탭 바로 옆(팩 탭 맨 앞)에 — 그림 경로 앞부분(예: 주식 채팅 = 불장콘 `UtilEmoticon.STOCK_PACK_PATH`). 고르기 창도 이 팩부터 연다 */
+    leadPack?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -49,6 +51,7 @@ const props = withDefaults(defineProps<Props>(), {
     disabled: false,
     jjal: false,
     buttonClass: undefined,
+    leadPack: undefined,
 });
 
 const emit = defineEmits<{

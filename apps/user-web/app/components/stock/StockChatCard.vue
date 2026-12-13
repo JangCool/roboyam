@@ -521,12 +521,13 @@
                                     />
                                 </div>
                             </div>
-                            <!-- 이모지·로보티콘 고르기 — B · A 와 같은 크기·모양 -->
+                            <!-- 이모지·로보티콘 고르기 — B · A 와 같은 크기·모양, 불장콘은 「이모지」 바로 옆 -->
                             <EmoticonPicker
                                 ref="pickerRef"
                                 icon
                                 button-class="size-8! p-0! rounded-lg! text-muted-color! max-md:size-9!"
                                 :disabled="sending"
+                                :lead-pack="UtilEmoticon.STOCK_PACK_PATH"
                                 @emoji="inputRef?.insertText($event)"
                                 @emoticon="inputRef?.insertEmoticon($event)"
                             />
@@ -659,6 +660,7 @@ import type { TimeParts } from '#layers/display-time/utils/util-time';
 import { ApiError } from '~/composables/common/useApiClient';
 import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilPostMessages from '~/utils/util-post-messages';
+import UtilEmoticon from '~/utils/util-emoticon';
 import UtilStock from '~/utils/util-stock';
 import UtilStockChat from '~/utils/util-stock-chat';
 import UtilStockMessages from '~/utils/util-stock-messages';
