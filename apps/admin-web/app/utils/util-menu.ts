@@ -113,7 +113,7 @@ export interface MenuEditItem extends MenuEditCommon, MenuEditLink {
  * 메뉴 항목 아이콘으로 고를 수 있는 Tabler 선 아이콘 — 서버 `MenuItemIcons`·user-web `MENU_ICONS` 와 같은 목록·차례.
  * 그림은 `@tabler/icons` 3.49.0 선 그대로(`MENU_ICON_PATHS` — 고르기 칸이 쓴다).
  */
-export const MENU_ICONS = ['cloud-rain', 'droplet', 'umbrella', 'flame', 'star', 'heart', 'heartbeat', 'bolt', 'sparkles', 'gift', 'crown', 'trophy', 'leaf', 'trending-up', 'presentation-analytics', 'speakerphone', 'video', 'messages', 'mood-xd', 'home', 'device-tv', 'car', 'paw', 'layout-board-split', 'cpu', 'plug', 'device-gamepad-2', 'ball-football', 'hearts', 'briefcase', 'news', 'barbell', 'mask', 'brain', 'robot', 'help-circle', 'users-group', 'bulb', 'school', 'rosette-discount', 'building-store', 'ai-robot'] as const;
+export const MENU_ICONS = ['cloud-rain', 'droplet', 'umbrella', 'flame', 'star', 'heart', 'heartbeat', 'bolt', 'sparkles', 'gift', 'crown', 'trophy', 'leaf', 'trending-up', 'presentation-analytics', 'speakerphone', 'video', 'messages', 'mood-xd', 'home', 'device-tv', 'car', 'paw', 'layout-board-split', 'cpu', 'plug', 'device-gamepad-2', 'ball-football', 'hearts', 'briefcase', 'news', 'barbell', 'mask', 'brain', 'robot', 'help-circle', 'users-group', 'bulb', 'school', 'rosette-discount', 'building-store', 'ai-robot', 'ai-chip'] as const;
 export type MenuIconName = (typeof MENU_ICONS)[number];
 /** 아이콘별 선(`d`) — `@tabler/icons` 3.49.0 `tabler-nodes-outline.json` */
 export const MENU_ICON_PATHS: Readonly<Record<MenuIconName, readonly string[]>> = {
@@ -160,6 +160,8 @@ export const MENU_ICON_PATHS: Readonly<Record<MenuIconName, readonly string[]>> 
     'building-store': ['M3 21l18 0', 'M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4', 'M5 21l0 -10.15', 'M19 21l0 -10.15', 'M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4'],
     // 아이로빗 AI 로봇(사용자 2026-12-13 D2 — 공개 사이트는 색 그림 `AiRobotIcon`, 고르기 칸은 같은 모양의 선으로)
     'ai-robot': ['M4 10a4 4 0 0 1 4 -4h8a4 4 0 0 1 4 4v7a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4z', 'M12 6v-2', 'M2 12v3', 'M22 12v3', 'M8.5 17l1.5 -5l1.5 5', 'M9 15.5h2', 'M15 12v5'],
+    // AI 칩(사용자 2026-12-13 「컴퓨터 AI 느낌」 — AI 게시판, Tabler cpu 틀 + 칩 안 「AI」 글자)
+    'ai-chip': ['M5 7a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z', 'M3 10h2', 'M3 14h2', 'M10 3v2', 'M14 3v2', 'M21 10h-2', 'M21 14h-2', 'M14 21v-2', 'M10 21v-2', 'M8.75 15l1.5 -6l1.5 6', 'M9.25 13h2', 'M15 9v6'],
 };
 
 export type MenuEditNode = MenuEditFolder | MenuEditItem;

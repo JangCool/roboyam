@@ -16,7 +16,9 @@ public final class MenuItemIcons {
             "video", "messages", "mood-xd", "home", "device-tv", "car", "paw", "layout-board-split", "cpu", "plug", "device-gamepad-2", "ball-football", "hearts",
             "briefcase", "news", "barbell", "mask", "brain", "robot", "help-circle", "users-group", "bulb", "school", "rosette-discount", "building-store",
             // 아이로빗 AI 로봇(사용자 2026-12-13 직접 그린 색 아이콘 — 상단 그룹 「AI·로봇」 앞, 화면은 선 아이콘이 아니라 색 그림으로 그린다)
-            "ai-robot");
+            "ai-robot",
+            // AI 칩 — 칩 안 「AI」 글자(사용자 2026-12-13 「AI 게시판 뇌 아이콘 이질감 — 컴퓨터 AI 느낌으로」, shared V340)
+            "ai-chip");
 
     private static final Set<String> SET = Set.copyOf(ALL);
 
