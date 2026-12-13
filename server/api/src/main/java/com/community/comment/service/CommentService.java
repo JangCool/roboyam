@@ -1,5 +1,6 @@
 package com.community.comment.service;
 
+import com.community.pioneer.service.PioneerBadges;
 import com.community.aimember.repository.master.AiMemberProfileRepository;
 import com.community.block.service.ViewerBlocks;
 import com.community.counsel.service.CounselRules;
@@ -176,6 +177,8 @@ public class CommentService {
     private final QaPostRepository qaRows;
     /** 보여 줄 때의 금지어 가림(댓글 본문 — board-contract 「금지어」) */
     private final BlockedWordDisplay blockedWords;
+    /** 개척자 깃발(pioneer-history-contract) — 댓글 목록만 */
+    private final PioneerBadges pioneerBadges;
 
     public CommentService(BoardCatalog catalog, BoardActorResolver actors, PostRepository posts, PostQueryService postQueries, CommentRepository comments,
                           CommentRepositoryQDSL commentQueries, PostCounterQueries counters, AuthorViews authors, GuestPasswords passwords,
@@ -184,7 +187,8 @@ public class CommentService {
                           GroupPostGate groupGate, GroupMemberRepository groupMembers, GroupPostQueries groupPosts, Messages messages,
                           PlatformTransactionManager txManager, BoardStaffActionService staffActions, EmoticonGuard emoticons, CommentWriteRules writeRules,
                           AnonymousAuthors anonymousAuthors, JjalGuard jjals, AiMemberProfileRepository aiAccounts, BlockedWordDisplay blockedWords,
-                          QaPostRepository qaRows) {
+                          QaPostRepository qaRows, PioneerBadges pioneerBadges) {
+        this.pioneerBadges = pioneerBadges;
         this.qaRows = qaRows;
         this.blockedWords = blockedWords;
         this.aiAccounts = aiAccounts;
@@ -236,7 +240,16 @@ public class CommentService {
      */
     private record Viewer(Long userId, String ip, boolean guest, int delayMinutes, Set<Long> liked, ViewerBlocks.Lens lens, boolean staffHiddenNotice,
                           boolean dislikeEnabled, Set<Long> disliked, Set<Long> pinned, Map<Long, PinRequestStateView> myPinRequests, Map<Long, Instant> leftAt,
-                          Instant membersOnlyBefore, Set<Long> protectedAuthors, PostEntity post, Map<Long, Integer> anonymousNumbers) {
+                          Instant membersOnlyBefore, Set<Long> protectedAuthors, PostEntity post, Map<Long, Integer> anonymousNumbers,
+                          PioneerBadges.Display pioneers) {
+
+        /** 개척자 깃발 없이(쓰기·고치기 응답 등) */
+        Viewer(Long userId, String ip, boolean guest, int delayMinutes, Set<Long> liked, ViewerBlocks.Lens lens, boolean staffHiddenNotice,
+               boolean dislikeEnabled, Set<Long> disliked, Set<Long> pinned, Map<Long, PinRequestStateView> myPinRequests, Map<Long, Instant> leftAt,
+               Instant membersOnlyBefore, Set<Long> protectedAuthors, PostEntity post, Map<Long, Integer> anonymousNumbers) {
+            this(userId, ip, guest, delayMinutes, liked, lens, staffHiddenNotice, dislikeEnabled, disliked, pinned, myPinRequests, leftAt, membersOnlyBefore,
+                    protectedAuthors, post, anonymousNumbers, PioneerBadges.Display.NONE);
+        }
 
         /** 쓰기·고치기 응답용 — 목록 칸(추천·비추천·고정·내 요청)은 부르는 쪽이 정한다. 쓴 사람은 그 글을 열 수 있는 사람이라 공개 시각 가림을 하지 않는다 */
         static Viewer self(Long userId, String ip, Set<Long> liked, EffectiveBoard b, Set<Long> disliked, Set<Long> pinned, PostEntity post,
@@ -308,7 +321,10 @@ public class CommentService {
                     b.staffHiddenNotice(), b.commentDislikeEnabled(),
                     userId == null || all.isEmpty() || !b.commentDislikeEnabled() ? Set.of() : counters.dislikedComments(post.getId(), userId),
                     new HashSet<>(pinOrder), userId == null || all.isEmpty() ? Map.of() : myPinRequests(post.getId(), userId), leftAt(post, all),
-                    membersOnlyBefore, all.isEmpty() || post.isGroupPost() ? Set.of() : staffActions.protectedAuthorsFor(b.id(), userId), post, anonymousNumbers);
+                    membersOnlyBefore, all.isEmpty() || post.isGroupPost() ? Set.of() : staffActions.protectedAuthorsFor(b.id(), userId), post, anonymousNumbers,
+                    // 개척자 깃발(pioneer-history-contract 규칙 11·12) — 그 게시판 글의 댓글에서만(소모임 글 제외)
+                    all.isEmpty() || post.isGroupPost() ? PioneerBadges.Display.NONE
+                            : pioneerBadges.forBoard(b.id(), all.stream().filter(c -> !c.isAnonymous()).map(CommentEntity::getAuthorId).filter(java.util.Objects::nonNull).toList()));
             AuthorMembers members = authors.forComments(authors.members(all.stream().map(CommentEntity::getAuthorId).toList()), all.stream().map(CommentEntity::getId).toList());
             Map<Long, CommentEntity> byId = new HashMap<>();
             all.forEach(c -> byId.put(c.getId(), c));
@@ -545,7 +561,8 @@ public class CommentService {
         // 익명 게시판의 비회원 댓글은 비회원 칸(비밀번호 고치기·지우기)으로, 이름 「익명」·IP 없이
         PostAuthorView author = c.isAnonymous() && c.isGuest() ? PostAuthorView.anonymousGuest(blockedWords.mask(s).text(c.getGuestName()))
                 : c.isAnonymous() ? AuthorViews.anonymous(AnonymousAuthors.commentTag(viewer.post(), c.getAuthorId(), viewer.anonymousNumbers()))
-                : authors.ofComment(c.getId(), c.getAuthorId(), c.getGuestName(), c.getAuthorIp(), members, s).withMemo(viewer.lens().memoOf(c.getAuthorId()));
+                : authors.ofComment(c.getId(), c.getAuthorId(), c.getGuestName(), c.getAuthorIp(), members, s).withMemo(viewer.lens().memoOf(c.getAuthorId()))
+                        .withPioneer(viewer.pioneers().badge(c.getAuthorId()), viewer.pioneers().hidesTitle(c.getAuthorId()));
         ReplyToView replyTo = replyTo(c, viewer, byId, members, s);
         return new CommentView(Long.toString(c.getId()), Long.toString(c.getPostId()), c.getParentId() == null ? null : Long.toString(c.getParentId()), replyTo,
                 DELETED.equals(state) ? AuthorViews.blank(author) : author, VISIBLE.equals(state) ? blockedWords.mask(s).content(c.getContentFormat(), c.getContent()) : null,

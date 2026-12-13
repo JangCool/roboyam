@@ -202,6 +202,11 @@ public class MemberNotificationMessages {
             return new Facts(MemberNotificationType.TITLE_GRANTED, null, null, null, 1, 0, null, null, false, label, tier);
         }
 
+        /** 개척자(V342) — 게시판 이름 또는 글 제목({@code snapshot}) · 자리({@code result}) · 박탈 사유({@code note}) */
+        public static Facts pioneer(MemberNotificationType type, String name, Integer rank, String note) {
+            return new Facts(type, null, null, null, 1, 0, null, note, false, name, rank == null ? null : rank.toString());
+        }
+
         /** 체험단·구매 인증(V241) — 모집 제목 또는 글 제목({@code snapshot}) · 본문 한 줄({@code note}) */
         public static Facts trial(MemberNotificationType type, String title, String note) {
             return new Facts(type, null, null, null, 1, 0, null, note, false, title, null);
@@ -453,6 +458,9 @@ public class MemberNotificationMessages {
                  TRIAL_CANCELLED_BY_OPERATOR, TRIAL_STOCK_SHORT ->
                     builder.variable("trialTitle", nz(facts.snapshot())).variable("note", nz(facts.note()));
             case PURCHASE_PROOF_APPROVED, PURCHASE_PROOF_REJECTED -> builder.variable("postTitle", nz(facts.snapshot())).variable("note", nz(facts.note()));
+            // 개척자(V342) — 게시판 이름(강조 끝은 글 제목) · 자리 · 박탈 사유
+            case PIONEER_CONFIRMED, PIONEER_INHERITED, PIONEER_DISQUALIFIED, PIONEER_HIGHLIGHT_ENDED ->
+                    builder.variable("pioneerName", nz(facts.snapshot())).variable("pioneerRank", nz(facts.result())).variable("note", nz(facts.note()));
             case POST_STATUS_CHANGED -> builder.variable("boardName", nz(facts.snapshot()))
                     .variable("status", messages.get(new MessageRef("post.processStatus." + PostProcessStatus.parse(facts.result()).orElse(PostProcessStatus.RECEIVED).name()),
                             locale))

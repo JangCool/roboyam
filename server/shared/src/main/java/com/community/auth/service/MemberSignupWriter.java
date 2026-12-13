@@ -38,10 +38,12 @@ public class MemberSignupWriter {
     private final SnowflakeIdGenerator ids;
     /** 게시판 즐겨찾기 기본 목록 — 가입 트랜잭션 안에서 넣는다(board-favorites-contract) */
     private final BoardFavoriteDefaults favoriteDefaults;
+    private final com.community.pioneer.service.PioneerLegendNames legends;
 
     public MemberSignupWriter(UserRepository users, ProfileRepository profiles, ProfileRepositoryQDSL profileQueries, SnowflakeIdGenerator ids,
-                              BoardFavoriteDefaults favoriteDefaults) {
+                              BoardFavoriteDefaults favoriteDefaults, com.community.pioneer.service.PioneerLegendNames legends) {
         this.favoriteDefaults = favoriteDefaults;
+        this.legends = legends;
         this.users = users;
         this.profiles = profiles;
         this.profileQueries = profileQueries;
@@ -62,6 +64,7 @@ public class MemberSignupWriter {
         if (profileQueries.existsByNickname(nickname)) {
             throw new UserNicknameTakenException();
         }
+        legends.assertNotLegend(nickname); // 전설이 된 개척자의 박제 닉네임(409 NICKNAME_LEGEND — pioneer-history-contract 규칙 6)
     }
 
     /**
@@ -107,6 +110,7 @@ public class MemberSignupWriter {
         if (profileQueries.existsByNickname(nickname)) {
             throw new UserNicknameTakenException();
         }
+        legends.assertNotLegend(nickname);
         Instant now = Instant.now();
         long userId = ids.nextId();
         try {

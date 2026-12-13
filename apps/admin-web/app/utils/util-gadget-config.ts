@@ -129,6 +129,8 @@ const SPECS: Readonly<Record<string, GadgetConfigSpec>> = {
     // 마감 다가오는 일정은 줄 수(`count` 1~5, 처음 5 — 홈에는 3, 사용자 2026-12-13)도 고친다
     LAB_SCHEDULE: { boards: false, count: { field: 'count', min: 1, max: 5, initial: 5 }, sorts: [], sort: null },
     AI_VERIFY: { boards: false, count: null, sorts: [], sort: null },
+    // 개척자 모집 중(pioneer-history-contract) — 보일 게시판 수만
+    PIONEER_RECRUIT: { boards: false, count: { field: 'count', min: 1, max: 10, initial: 6 }, sorts: [], sort: null },
 };
 
 /** 직접 고를 수 있는 게시판 수 한도 */

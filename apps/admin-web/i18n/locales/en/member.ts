@@ -363,6 +363,7 @@ export default {
             pendingReason: {
                 LIKE_BONUS: 'Like bonus',
                 POST_FEATURED: 'Featured post',
+                PIONEER_BONUS: 'Pioneer bonus',
             },
             pendingTarget: {
                 POST: 'Post #{id}',

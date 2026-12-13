@@ -738,6 +738,38 @@ public class MemberNotificationPublisher {
     }
 
     /**
+     * 개척자 알림(V342 — pioneer-history-contract 규칙 14). 덧붙임 {@code name}(게시판 이름 · 강조 끝은 글 제목)·{@code rank}(자리 — 없으면 뺀다)·{@code note}(박탈 사유)·{@code path}
+     * (누르면 갈 곳 — 확정·이어받음 {@code /boards/{slug}}, 박탈 {@code /me/titles}, 강조 끝 {@code /posts/{id}}). 업무 트랜잭션 안에서 부른다(세이브포인트 — 실패해도 업무를 깨지 않는다).
+     */
+    public int pioneer(long userId, MemberNotificationType type, String name, Integer rank, String note, String path) {
+        return isolated.run("member-notification:pioneer", () -> {
+            EventSwitch on = switchOf(type, userId);
+            if (!on.delivers() || !writer.receivable(userId)) {
+                return 0;
+            }
+            int made = 0;
+            String cutName = cut(name, SNAPSHOT_MAX);
+            if (on.inApp()) {
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("name", cutName);
+                if (rank != null) {
+                    payload.put("rank", rank);
+                }
+                if (note != null && !note.isBlank()) {
+                    payload.put("note", note);
+                }
+                payload.put("path", path);
+                writer.insert(ids.nextId(), userId, type.name(), null, null, null, null, MAPPER.writeValueAsString(payload), Instant.now());
+                made = 1;
+            }
+            if (on.email()) {
+                requestEmail(userId, MemberNotificationMessages.Facts.pioneer(type, cutName, rank, note), null, null, path);
+            }
+            return made;
+        }, 0);
+    }
+
+    /**
      * 칭호를 받았다({@code TITLE_GRANTED} — V240, member-title-contract 「알림·축하 창」 — 단계가 오른 것도). 덧붙임 {@code titleKey}·{@code label}(알릴 때 표시 이름)·{@code tier}.
      * 누르면 내 칭호. 지급 트랜잭션 안에서 부른다(세이브포인트 — 실패해도 지급을 깨지 않는다).
      */

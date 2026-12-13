@@ -100,6 +100,11 @@
                 <!-- 게시판 안내문(운영자가 적은 평문 — 줄바꿈 유지, HTML 로 해석하지 않는다) -->
                 <p v-if="detail?.introText" class="mt-3 whitespace-pre-line rounded-lg bg-surface-100 px-3 py-2 text-xs leading-relaxed dark:bg-surface-800/60" data-testid="board-intro">{{ detail.introText }}</p>
 
+                <!-- 개척자 띠(pioneer-history-contract 규칙 11, 시안 16) — 기능이 켜졌고 개척자 대상 게시판일 때. 빈 게시판은 띠 대신 아래 모집 안내 -->
+                <div v-if="pioneerBandShown && pioneers" class="mt-3 rounded-lg bg-surface-100 px-3 py-2 dark:bg-surface-800/60">
+                    <PioneerBoardBand :pioneers="pioneers" :slug="slug" :board-name="view ? localizedName(view.name, view.nameEn) : null" />
+                </div>
+
                 <BoardInvestmentNotice v-if="view?.investmentNotice" class="mt-3" />
 
                 <!-- 19금 글을 허용하는 게시판 — 안내만(19금 글은 성인이 아니면 서버가 목록에서 뺀다, adult-content-contract) -->
@@ -319,6 +324,8 @@
                         <EmptyState v-else-if="isDeal" :title="t('hotdeal.emptyAllTitle')" :description="writeButton === 'ready' ? t('hotdeal.emptyAllText') : ''" icon="pi pi-tag">
                             <Button v-if="writeButton === 'ready'" type="button" :label="t('shell.write')" @click="onWrite" />
                         </EmptyState>
+                        <!-- 개척자 모집 안내(시안 02) — 글이 하나도 없는 개척자 대상 게시판 -->
+                        <PioneerRecruitEmpty v-else-if="pioneerRecruit && pioneers" :pioneers="pioneers" :board-name="view ? localizedName(view.name, view.nameEn) : ''" :can-write="writeButton === 'ready'" @write="onWrite" />
                         <EmptyState v-else :title="t('board.emptyTitle')":description="writeButton === 'ready' ? t('board.emptyText') : t('board.emptyReadOnly')" icon="pi pi-file">
                             <Button v-if="writeButton === 'ready'" type="button" :label="writeLabel" @click="onWrite" />
                         </EmptyState>
@@ -384,6 +391,7 @@ import type { DealPostListQuery, PostListQuery, PostListResponse, PostSort } fro
 import type { DealSort, DealStoreChip } from '~/composables/hotdeal/api/useHotdealApi.types';
 import type { CounselRanking } from '~/composables/counsel/api/useCounselApi.types';
 import type { BoardViewMode } from '~/composables/board/useBoardViewMode';
+import type { BoardPioneers } from '~/composables/pioneer/api/usePioneerApi.types';
 import type { BoardStaffBulkResult, BoardStaffBulkSanctionStep } from '~/composables/board/useBoardStaffBulk';
 import type { BoardSanctionReasonCode, BoardStaffActionReasonCode } from '~/composables/board/api/useBoardStaffApi.types';
 import UtilAdultBoard from '~/utils/util-adult-board';
@@ -610,6 +618,36 @@ const writeBlockedText = computed(() => {
     return isDeal.value ? UtilHotdealMessages.writeBlocked(t, reason, grade) : UtilBoardMessages.writeBlocked(t, reason, grade);
 });
 
+/* ── 개척자(pioneer-history-contract) — 게시판 위 띠 · 빈 게시판 모집 안내. 게시판이 바뀔 때 받는다(못 받으면 조용히 없음) ── */
+const pioneerApi = usePioneerApi();
+const pioneers = ref<BoardPioneers | null>(null);
+let pioneersSlug = '';
+let pioneerRequest = 0;
+async function loadPioneers(): Promise<void> {
+    const mine = ++pioneerRequest;
+    const wanted = slug.value;
+    if (pioneersSlug !== wanted) pioneers.value = null;
+    try {
+        const result = await pioneerApi.board(wanted);
+        if (mine !== pioneerRequest) return;
+        pioneers.value = result;
+        pioneersSlug = wanted;
+    } catch {
+        if (mine !== pioneerRequest) return;
+        pioneers.value = null;
+    }
+}
+/** 개척자 기능이 켜졌고 이 게시판이 대상인가 */
+const pioneerOn = computed(() => Boolean(pioneers.value?.enabled && pioneers.value.boardEligible) && !isDeal.value);
+/** 빈 게시판(거르기 없음 · 첫 쪽)이고 자리가 남았으면 일반 빈 상태 대신 모집 안내 */
+const pioneerRecruit = computed(() => {
+    const q = query.value;
+    const unfiltered = !q.q && !q.prefix && !q.tag && !q.status && !q.qa && !q.purchase && q.page === 1;
+    return pioneerOn.value && unfiltered && (pioneers.value?.openSlots ?? 0) > 0 && isEmpty.value && listState.value === 'ready';
+});
+/** 머리 아래 개척자 띠 — 자리 주인이나 남은 자리가 있을 때(모집 안내가 떠 있으면 빼고) */
+const pioneerBandShown = computed(() => pioneerOn.value && !pioneerRecruit.value && ((pioneers.value?.holders.length ?? 0) > 0 || (pioneers.value?.openSlots ?? 0) > 0));
+
 /* ── 말머리·보기 ── */
 const prefixChips = computed(() => [{ id: '', name: t('common.all') }, ...(view.value?.prefixes ?? []).map((p) => ({ id: p.id, name: p.name }))]);
 const activePrefixName = computed(() => view.value?.prefixes.find((p) => p.id === query.value.prefix)?.name ?? '');
@@ -806,6 +844,7 @@ watch(
     (value) => {
         current.set(value);
         void loadBoard();
+        void loadPioneers();
     },
     { immediate: true },
 );

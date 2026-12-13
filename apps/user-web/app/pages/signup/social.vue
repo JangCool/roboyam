@@ -181,7 +181,7 @@ async function submit() {
             formError.value = networkMessage();
         } else if (e.code === 'NO_PENDING') {
             await toExpired();
-        } else if (e.code === 'NICKNAME_TAKEN') {
+        } else if (e.code === 'NICKNAME_TAKEN' || e.code === 'NICKNAME_LEGEND') {
             nicknameError.value = e.message;
             nicknameInput.value?.$el.focus();
         } else if (e.code === 'EMAIL_TAKEN') {

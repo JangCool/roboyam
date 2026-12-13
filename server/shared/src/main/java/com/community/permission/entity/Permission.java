@@ -106,6 +106,11 @@ public enum Permission {
     TITLE_MANAGE("title.manage", GRADE_POINT, MANAGE, true),
     /** 칭호 신청 승인·거절 */
     TITLE_REVIEW("title.review", GRADE_POINT, MANAGE, true),
+    // 개척자 칭호(docs/features/pioneer-history-contract.md) — 관리자 회원 › 개척자 /members/pioneers
+    /** 개척자 설정·게시판별 대상·줄 조회 */
+    PIONEER_READ("pioneer.read", GRADE_POINT, READ, true),
+    /** 개척자 설정 저장·게시판 대상 켜고 끄기·박탈(감사 PIONEER_DISQUALIFY) */
+    PIONEER_MANAGE("pioneer.manage", GRADE_POINT, MANAGE, true),
     POINT_READ("point.read", GRADE_POINT, READ, true),
     POINT_SETTINGS("point.settings", GRADE_POINT, CONFIG, true),
     POINT_ADJUST("point.adjust", GRADE_POINT, SENSITIVE, true),
@@ -231,6 +236,11 @@ public enum Permission {
     SITE_READ("site.read", SITE_INTEGRATION, READ, true),
     SITE_MANAGE("site.manage", SITE_INTEGRATION, CONFIG, true),
     SITE_SECRET("site.secret", SITE_INTEGRATION, SENSITIVE, true),
+    // 아이로빗 역사관(docs/features/pioneer-history-contract.md) — 관리자 사이트 › 역사관 /settings/history
+    /** 역사관 기록 조회(숨긴 기록 포함) */
+    HISTORY_READ("history.read", SITE_INTEGRATION, READ, true),
+    /** 운영 기록 쓰기·정정 덧붙이기·숨기기(감사) */
+    HISTORY_MANAGE("history.manage", SITE_INTEGRATION, MANAGE, true),
     // 방문자 통계(docs/features/site-analytics-contract.md) — 권한 분리(2026-11-23)로 site.* 에서 뗐다(V262 가 site.read → analytics.read, site.manage → analytics.settings 로 함께 준다)
     /** 방문자 통계 화면 전부(수집 진단·정보주체 요청 포함) · 대시보드 방문 가젯 · 통계 수집 설정 조회 */
     ANALYTICS_READ("analytics.read", SITE_INTEGRATION, READ, true),

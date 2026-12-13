@@ -164,10 +164,12 @@ export type MyPointReasonCode =
     | 'POST_FEATURED'
     | 'POST_FEATURED_REVOKE'
     // 구매 인증 승인 보너스(trial-group-contract 「구현 결정」 13) — 이름은 서버 `reason`
-    | 'PURCHASE_PROOF';
+    | 'PURCHASE_PROOF'
+    // 개척자 보너스(pioneer-history-contract 규칙 9 — 보류 뒤 확정)
+    | 'PIONEER_BONUS';
 
-/** 보류 중인 지급의 사유 — 추천 문턱 보너스 · 우수 글 선정 */
-export type MyPointPendingReason = 'LIKE_BONUS' | 'POST_FEATURED';
+/** 보류 중인 지급의 사유 — 추천 문턱 보너스 · 우수 글 선정 · 개척자 보너스 */
+export type MyPointPendingReason = 'LIKE_BONUS' | 'POST_FEATURED' | 'PIONEER_BONUS';
 
 /**
  * 확정 대기 한 줄(point-board-tier-contract 「보류 확정 방식」) — 보류 시간이 지나면 지급된다. 그 사이 글이 지워지거나 신고로 숨겨지면 취소된다.

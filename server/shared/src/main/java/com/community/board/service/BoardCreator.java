@@ -6,6 +6,7 @@ import com.community.board.entity.BoardEntity;
 import com.community.board.entity.BoardPrefixEntity;
 import com.community.board.repository.master.BoardPrefixRepository;
 import com.community.board.repository.master.BoardRepository;
+import com.community.history.service.HistoryRecorder;
 import com.community.menu.service.MenuBoardLinker;
 import com.community.zconfiguration.id.SnowflakeIdGenerator;
 import java.time.Instant;
@@ -28,12 +29,14 @@ public class BoardCreator {
     private final BoardPrefixRepository prefixes;
     private final SnowflakeIdGenerator ids;
     private final MenuBoardLinker menu;
+    private final HistoryRecorder history;
 
-    public BoardCreator(BoardRepository boards, BoardPrefixRepository prefixes, SnowflakeIdGenerator ids, MenuBoardLinker menu) {
+    public BoardCreator(BoardRepository boards, BoardPrefixRepository prefixes, SnowflakeIdGenerator ids, MenuBoardLinker menu, HistoryRecorder history) {
         this.boards = boards;
         this.prefixes = prefixes;
         this.ids = ids;
         this.menu = menu;
+        this.history = history;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -67,6 +70,8 @@ public class BoardCreator {
         if (linkMainMenu && !BoardFields.KIND_GROUP.equals(input.kind())) {
             menu.boardCreated(board.getId(), now);
         }
+        // 역사관 「게시판 열림」(pioneer-history-contract — 같은 날 여러 곳은 한 줄, 소모임 게시판은 남기지 않는다)
+        history.boardOpened(board, now);
         return board;
     }
 

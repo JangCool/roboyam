@@ -1347,3 +1347,23 @@ html[data-mobile-header='plain'] .app-top-tabs .app-top-tabs-sub a[data-active='
 html[data-title-bold] .post-row-title {
     font-weight: 600;
 }
+
+/* 개척자 강조 글(pioneer-history-contract 규칙 10) — 색만: 옅은 호박색 바탕 + 왼쪽 호박색 띠, 글자·아이콘 없음. 기본·다음·네이버 테마 목록이 같이 쓴다 */
+.pioneer-highlight {
+    background-color: rgb(251 191 36 / 0.1);
+    box-shadow: inset 3px 0 0 #f59e0b;
+}
+html[data-color-scheme='dark'] .pioneer-highlight {
+    background-color: rgb(251 191 36 / 0.08);
+    box-shadow: inset 3px 0 0 #fbbf24;
+}
+tr.pioneer-highlight {
+    box-shadow: none;
+}
+tr.pioneer-highlight > td:first-child {
+    box-shadow: inset 3px 0 0 #f59e0b;
+    padding-left: 0.5rem;
+}
+html[data-color-scheme='dark'] tr.pioneer-highlight > td:first-child {
+    box-shadow: inset 3px 0 0 #fbbf24;
+}

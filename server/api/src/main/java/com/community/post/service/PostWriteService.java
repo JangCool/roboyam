@@ -1,5 +1,6 @@
 package com.community.post.service;
 
+import com.community.pioneer.service.PioneerQueueService;
 import com.community.adultboard.service.AdultBoardGate;
 import com.community.counsel.service.CounselWriteGate;
 import com.community.board.dto.BoardActor;
@@ -134,13 +135,16 @@ public class PostWriteService {
     /** AI 연애상담소 글쓰기 판정(V274 — 회원만 · 하루 상한) */
     private final CounselWriteGate counselGate;
     private final TransactionTemplate tx;
+    /** 개척자 줄 서기(pioneer-history-contract) */
+    private final PioneerQueueService pioneers;
 
     public PostWriteService(BoardCatalog catalog, BoardActorResolver actors, PostRepository posts, PostCounterQueries counters,
                             PostQueryService queries, GuestPasswords passwords, CaptchaVerifier captcha, SnowflakeIdGenerator ids, WriterPromotion promotion,
                             PointService points, PostImages postImages, PostDebateWriter debates, PollWriter polls, GroupPostGate groupGate,
                             DealWriter deals, EmoticonGuard emoticons, AdultContentGate adultGate, SecretPostUnlocks unlocks, PostWriteRules rules,
                             PostThumbnailChoices thumbnails, PostTagStore tagStore, TrialPostLinker purchases, AdultBoardGate adultBoards,
-                            PlatformTransactionManager txManager, JjalGuard jjals, CounselWriteGate counselGate) {
+                            PlatformTransactionManager txManager, JjalGuard jjals, CounselWriteGate counselGate, PioneerQueueService pioneers) {
+        this.pioneers = pioneers;
         this.counselGate = counselGate;
         this.jjals = jjals;
         this.adultBoards = adultBoards;
@@ -279,7 +283,11 @@ public class PostWriteService {
             }
             if (authorId != null) {
                 // 실패·조건 미달·상한이어도 글은 그대로 올라간다(커머스 1-3 — 게시판 pointMode·최소 글자 수 스위치)
-                points.earnPost(new PointService.PostEarn(authorId, id, content.plain(), b.pointMode(), b.pointMinLengthApplied(), content.imageIds().size()));
+                long earned = points.earnPost(new PointService.PostEarn(authorId, id, content.plain(), b.pointMode(), b.pointMinLengthApplied(), content.imageIds().size()));
+                // 개척자 줄 서기(pioneer-history-contract 규칙 1·2·9) — 자격이 있으면 게시판 잠금 아래 줄을 세우고 자리 안이면 보너스 보류. 익명 글은 서지 않는다
+                if (!b.anonymous()) {
+                    pioneers.onPostCreated(b.id(), authorId, id, earned, now);
+                }
             }
         });
         promotion.afterWrite(authorId); // 커밋 뒤 — 회원 글이면 활동 수 조건 즉시 승급(실패해도 글쓰기는 성공)

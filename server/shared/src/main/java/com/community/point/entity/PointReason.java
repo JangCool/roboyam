@@ -69,7 +69,12 @@ public enum PointReason {
     /** 우수 글 보상 회수(확정 뒤 글 삭제 — 받은 양만, 0P 바닥). 대상 = 그 글. 경험치에서 뺀다 */
     POST_FEATURED_REVOKE,
     /** 사용기 구매 인증 승인 보너스(적립 — V241, trial-group-contract 「구현 결정」 13). 대상 = 그 글({@code POST}) — 원장 유일로 글마다 한 번. 하루 총 한도 밖, 경험치에 든다 */
-    PURCHASE_PROOF;
+    PURCHASE_PROOF,
+    /**
+     * 개척자 포인트 보너스(적립 — V342, pioneer-history-contract 「특권」) — 개척자 줄의 글 포인트 × (배수 − 1). 글을 쓸 때 보류로 남기고(확정 예정 = 글 시각 + holdDays) 개척자 확정 때
+     * 개척자 배치({@code pioneer-daily})가 지급한다(보류 확정 배치는 건너뛴다). 무효·박탈·확정 전 내려놓기는 취소. 대상 = 그 글({@code POST}). 하루 총 한도 밖, 경험치에 넣지 않는다
+     */
+    PIONEER_BONUS;
 
     /** 묶음 출처 전용 코드 — 기존 잔액을 전환한 묶음(V85, D4). 원장 줄이 없으므로 원장 사유가 아니다. 이름은 번들 {@code point.reason.MIGRATION} */
     public static final String MIGRATION_LOT_SOURCE = "MIGRATION";

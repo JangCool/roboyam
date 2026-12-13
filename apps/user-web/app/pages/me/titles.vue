@@ -32,6 +32,75 @@
                 </div>
             </section>
 
+            <!-- 개척자 표시(pioneer-history-contract 규칙 12, 시안 17) — 개척자 줄이 있을 때만. 개척자인 게시판 안에서 깃발과 대표 칭호의 관계. 고르면 바로 저장 -->
+            <section v-if="pioneerItems.length" class="mt-4 panel-card p-4" :aria-labelledby="pioneerDisplayHeadingId" data-testid="my-titles-pioneer-display">
+                <h2 :id="pioneerDisplayHeadingId" class="m-0 flex items-center gap-1.5 text-sm font-semibold">
+                    <TablerIcon name="flag" class="size-4" :class="UtilPioneer.FLAG_CLASS" />{{ t('pioneer.displayHeading') }}
+                </h2>
+                <p class="m-0 mt-0.5 text-xs text-muted-color">{{ t('pioneer.displayHint') }}</p>
+                <div role="radiogroup" :aria-labelledby="pioneerDisplayHeadingId" class="mt-3 flex flex-col gap-1">
+                    <label
+                        v-for="option in displayOptions"
+                        :key="option.value"
+                        class="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg px-2 py-1.5 hover:bg-surface-100 dark:hover:bg-surface-800"
+                        :class="savingDisplay ? 'cursor-wait opacity-70' : ''"
+                        :data-testid="`my-titles-pioneer-display-${option.value}`"
+                    >
+                        <RadioButton :model-value="displayValue" :value="option.value" :name="pioneerDisplayName" :disabled="savingDisplay" @update:model-value="pickDisplay(option.value)" />
+                        <span class="text-sm font-medium">{{ option.label }}</span>
+                        <span class="text-xs text-muted-color">{{ option.hint }}</span>
+                        <!-- 미리 보기 — 내 이름 옆에 어떻게 보이는지 -->
+                        <span class="inline-flex items-center gap-1.5 rounded-md bg-surface-100 px-2 py-1 text-xs sm:ml-auto dark:bg-surface-800" aria-hidden="true">
+                            <span class="font-semibold">{{ myName }}</span>
+                            <TitleChip v-if="option.title && previewTitle" :title="previewTitle" />
+                            <PioneerFlag v-if="option.flag" :rank="previewRank" :first="previewRank === 1" :board-name="previewBoard" />
+                        </span>
+                    </label>
+                </div>
+                <p class="m-0 mt-2 text-xs text-muted-color">{{ t('pioneer.displayHiddenNote') }}</p>
+            </section>
+
+            <!-- 개척자 게시판(시안 10) — 내 개척자 줄(확정 · 확정 대기 · 대기 명단) · 강조 · [내려놓기] -->
+            <section v-if="pioneerItems.length" class="mt-4 panel-card p-4" :aria-labelledby="pioneerHeadingId" data-testid="my-titles-pioneers">
+                <h2 :id="pioneerHeadingId" class="m-0 text-sm font-semibold">{{ t('pioneer.myHeading', { count: pioneerItems.length }) }}</h2>
+                <ul class="m-0 mt-2 list-none p-0">
+                    <li v-for="item in pioneerItems" :key="item.entryId" class="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-surface py-3 last:border-b-0" :data-testid="`my-pioneer-${item.entryId}`">
+                        <div class="min-w-0 flex-1">
+                            <p class="m-0 flex flex-wrap items-center gap-1.5 text-sm">
+                                <span class="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-1 text-[0.6875rem] font-semibold leading-none text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
+                                    <TablerIcon name="flag" class="size-3" /><span class="chip-label">{{ t('pioneer.chip') }}</span>
+                                </span>
+                                <span v-if="item.status !== 'WAITING' && item.rank" class="inline-flex items-center rounded bg-amber-100 px-1.5 py-1 text-[0.6875rem] font-semibold leading-none text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                                    <span class="chip-label">{{ item.rank === 1 ? t('pioneer.slotFirst') : UtilPioneerMessages.ordinal(t, item.rank) }}</span>
+                                </span>
+                                <NuxtLink v-if="!item.board.gone" :to="`/boards/${item.board.slug}`" class="font-semibold hover:underline" :style="UtilBoard.textStyle(item.board.color)">{{ item.board.name }}</NuxtLink>
+                                <span v-else class="font-semibold text-muted-color">{{ t('pioneer.goneBoard', { name: item.board.name }) }}</span>
+                            </p>
+                            <p class="m-0 mt-1 text-xs text-muted-color">{{ UtilPioneerMessages.myStatusLine(t, item, time) }}</p>
+                            <p v-if="item.highlight?.active" class="m-0 mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300">
+                                <TablerIcon name="sparkles" class="size-3.5" />
+                                <NuxtLink v-if="item.highlight.postId" :to="`/posts/${item.highlight.postId}`" class="hover:underline">{{ t('pioneer.myHighlightActive', { date: time.shortDateTime(item.highlight.endsAt) }) }}</NuxtLink>
+                                <span v-else>{{ t('pioneer.myHighlightActive', { date: time.shortDateTime(item.highlight.endsAt) }) }}</span>
+                            </p>
+                            <p v-else-if="item.status === 'CONFIRMED'" class="m-0 mt-1 text-xs text-muted-color">{{ t('pioneer.myHighlightLeft', { n: myPioneers?.highlightLeft ?? 0 }) }}</p>
+                        </div>
+                        <Button
+                            v-if="item.status !== 'WAITING' && !item.board.gone"
+                            type="button"
+                            :label="t('pioneer.stepDown')"
+                            size="small"
+                            severity="secondary"
+                            variant="outlined"
+                            :loading="steppingDown === item.entryId"
+                            :disabled="steppingDown !== null"
+                            :data-testid="`my-pioneer-step-down-${item.entryId}`"
+                            @click="stepDown(item)"
+                        />
+                    </li>
+                </ul>
+                <p class="m-0 mt-2 text-xs text-muted-color">{{ t('pioneer.myNote') }}</p>
+            </section>
+
             <!-- 가진 칭호 — 같은 칭호 여러 번은 「×N」과 받은 기간 -->
             <section class="mt-4 panel-card p-4" :aria-labelledby="ownedHeadingId" data-testid="my-titles-owned">
                 <h2 :id="ownedHeadingId" class="m-0 text-sm font-semibold">{{ t('memberTitle.ownedHeading', { count: mine.owned.length }) }}</h2>
@@ -117,6 +186,10 @@
 
 <script setup lang="ts">
 import type { MyTitleApplication, MyTitles, ProfileTitle, TitleApplicationStatus } from '~/composables/title/api/useTitleApi.types';
+import type { MyPioneerItem, MyPioneers, PioneerDisplay } from '~/composables/pioneer/api/usePioneerApi.types';
+import UtilBoard from '~/utils/util-board';
+import UtilPioneer from '~/utils/util-pioneer';
+import UtilPioneerMessages from '~/utils/util-pioneer-messages';
 import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilMemberTitle from '~/utils/util-member-title';
 import UtilMemberTitleMessages from '~/utils/util-member-title-messages';
@@ -144,13 +217,23 @@ const ownedHeadingId = useId();
 const progressHeadingId = useId();
 const applyHeadingId = useId();
 const historyHeadingId = useId();
+const pioneerDisplayHeadingId = useId();
+const pioneerDisplayName = useId();
+const pioneerHeadingId = useId();
+const pioneerApi = usePioneerApi();
+const { confirm } = useConfirmDialog();
+const { user } = useAuth();
 
 const state = ref<'loading' | 'ready' | 'error'>('loading');
 const errorMessage = ref('');
 const mine = ref<MyTitles | null>(null);
+/** 개척자(pioneer-history-contract) — 내 개척자 줄·표시 방식. 첫 load 가 부르기 전에 있어야 한다 */
+const myPioneers = ref<MyPioneers | null>(null);
+const pioneerItems = computed(() => myPioneers.value?.items ?? []);
 
 async function load(): Promise<void> {
     state.value = 'loading';
+    void loadPioneers();
     try {
         mine.value = await api.mine();
         state.value = 'ready';
@@ -193,6 +276,67 @@ async function pickRepresentative(value: string): Promise<void> {
         toast.error(UtilBoardMessages.of(t, e), 8000);
     } finally {
         savingRep.value = false;
+    }
+}
+
+/* ── 개척자(pioneer-history-contract) — 내 개척자 줄·표시 방식. 못 받으면 개척자 구획을 그리지 않는다(칭호 화면은 그대로) ── */
+async function loadPioneers(): Promise<void> {
+    try {
+        myPioneers.value = await pioneerApi.mine();
+    } catch {
+        myPioneers.value = null;
+    }
+}
+
+/** 지금 고른 표시 방식 — 개척자 응답 > 내 칭호 응답 > 기본 */
+const displayValue = computed<PioneerDisplay>(() => myPioneers.value?.display ?? mine.value?.pioneerDisplay ?? 'PIONEER_ONLY');
+const displayOptions = computed<{ value: PioneerDisplay; label: string; hint: string; title: boolean; flag: boolean }[]>(() => [
+    { value: 'PIONEER_ONLY', label: t('pioneer.displayPioneerOnly'), hint: t('pioneer.displayPioneerOnlyHint'), title: false, flag: true },
+    { value: 'BOTH', label: t('pioneer.displayBoth'), hint: t('pioneer.displayBothHint'), title: true, flag: true },
+    { value: 'TITLE_ONLY', label: t('pioneer.displayTitleOnly'), hint: t('pioneer.displayTitleOnlyHint'), title: true, flag: false },
+]);
+/** 미리 보기 — 내 이름 · 대표 칭호(고른 것, 없으면 가진 것 중 첫 번째) · 내 첫 개척자 자리 */
+const myName = computed(() => user.value?.nickname ?? '');
+const previewTitle = computed<ProfileTitle | null>(() => {
+    const m = mine.value;
+    if (!m || m.hidden) return null;
+    return m.owned.find((title) => title.key === m.representative?.key) ?? m.owned[0] ?? null;
+});
+const previewItem = computed(() => pioneerItems.value.find((item) => item.status !== 'WAITING') ?? null);
+const previewRank = computed(() => previewItem.value?.rank ?? 1);
+const previewBoard = computed(() => previewItem.value?.board.name ?? null);
+const savingDisplay = ref(false);
+
+async function pickDisplay(value: PioneerDisplay): Promise<void> {
+    if (savingDisplay.value || value === displayValue.value) return;
+    savingDisplay.value = true;
+    try {
+        await api.setPioneerDisplay(value);
+        if (myPioneers.value) myPioneers.value = { ...myPioneers.value, display: value };
+        if (mine.value) mine.value = { ...mine.value, pioneerDisplay: value };
+        toast.success(t('pioneer.displaySaved'));
+    } catch (e) {
+        toast.error(UtilBoardMessages.of(t, e), 8000);
+    } finally {
+        savingDisplay.value = false;
+    }
+}
+
+/** 내려놓기(시안 10) — 다음 순번이 이어받고, 이 게시판에서는 다시 받지 못한다 */
+const steppingDown = ref<string | null>(null);
+async function stepDown(item: MyPioneerItem): Promise<void> {
+    if (steppingDown.value) return;
+    const ok = await confirm({ title: t('pioneer.stepDownTitle', { board: item.board.name }), message: t('pioneer.stepDownMessage'), confirmLabel: t('pioneer.stepDown'), tone: 'danger' });
+    if (!ok) return;
+    steppingDown.value = item.entryId;
+    try {
+        await pioneerApi.stepDown(item.entryId);
+        toast.success(t('pioneer.stepDownDone', { board: item.board.name }));
+        await loadPioneers();
+    } catch (e) {
+        toast.error(UtilBoardMessages.of(t, e), 8000);
+    } finally {
+        steppingDown.value = null;
     }
 }
 

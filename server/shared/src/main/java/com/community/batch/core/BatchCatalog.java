@@ -397,6 +397,12 @@ public enum BatchCatalog implements BatchDefinition {
     TRIAL_DAILY("trial-daily", BatchCategory.MEMBER, BatchSource.JAVA, "0 20 0 * * *", true),
 
     /**
+     * 개척자·역사관 정리(Java 배치 {@code PioneerDailyJob}, pioneer-history-contract 규칙 15) — 대기 줄 확정·무효(확정이면 보너스 지급·알림·역사관) · 탈퇴 회원의 남은 줄(전설·무효) ·
+     * 끝난 강조 정리 · 게시판 이름 사본 · 역사관 자동 기록(첫 글·이정표). 멱등이라 매시 5분. 분류는 회원(MEMBER).
+     */
+    PIONEER_DAILY("pioneer-daily", BatchCategory.MEMBER, BatchSource.JAVA, "0 5 * * * *", true),
+
+    /**
      * 주식 페이지 하루 단위 수집 — 원/달러(ECB) · 지난 흐름·빠진 마감 스냅샷(하이퍼리퀴드 캔들) · 오늘의 투표 판정(코스피200 추정 15:30 스냅샷 등락) · 코인 공포·탐욕(alternative.me) ·
      * 14일 지난 5분 칸 정리(Java 배치 {@code StockDailyJob}, stock-page-contract 「서버 1차」). 모두 키 없는 공개 API. 외부 호출이라 DB 배치가 아니다. 멱등이라 매시 30분.
      */

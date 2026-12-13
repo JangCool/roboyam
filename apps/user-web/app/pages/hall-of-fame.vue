@@ -1,7 +1,15 @@
 <template>
     <div class="content-card">
-        <h1 class="m-0 text-lg font-bold">{{ t('memberTitle.hallOfFame') }}</h1>
-        <p class="m-0 mt-0.5 text-sm text-muted-color">{{ t('memberTitle.hallLead') }}</p>
+        <div class="flex flex-wrap items-start gap-x-3 gap-y-1">
+            <div class="min-w-0 flex-1">
+                <h1 class="m-0 text-lg font-bold">{{ t('memberTitle.hallOfFame') }}</h1>
+                <p class="m-0 mt-0.5 text-sm text-muted-color">{{ t('memberTitle.hallLead') }}</p>
+            </div>
+            <!-- 아이로빗 역사관(pioneer-history-contract — 명예의 전당 = 사람, 역사관 = 시간순 사건, 서로 링크) -->
+            <NuxtLink :to="UtilPioneer.HISTORY_PATH" class="inline-flex shrink-0 items-center gap-1 text-sm text-muted-color hover:text-color hover:underline" data-testid="hall-history-link">
+                <TablerIcon name="building-monument" class="size-4" />{{ t('history.title') }} ›
+            </NuxtLink>
+        </div>
 
         <!-- 명예의 전당 — 명예 작가 · 역대 올해의 작가 · 역대 이달의 작가 -->
         <section class="mt-5" :aria-labelledby="hallHeadingId" data-testid="hall-section">
@@ -92,6 +100,7 @@
 import type { HallOfFame, TitleCatalogItem } from '~/composables/title/api/useTitleApi.types';
 import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilMemberTitle from '~/utils/util-member-title';
+import UtilPioneer from '~/utils/util-pioneer';
 import UtilMemberTitleMessages from '~/utils/util-member-title-messages';
 import UtilPointShop from '~/utils/util-point-shop';
 import UtilProfile from '~/utils/util-profile';

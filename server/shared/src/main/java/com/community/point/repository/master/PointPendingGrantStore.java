@@ -22,6 +22,8 @@ public class PointPendingGrantStore extends IrobitRepositoryQDSL {
 
     private static final QPointPendingGrantEntity P = QPointPendingGrantEntity.pointPendingGrantEntity;
     private static final String LOCK_TIMEOUT = "jakarta.persistence.lock.timeout";
+    /** 개척자 보너스 — 확정은 개척자 배치가 한다(확정 차례 목록에서 뺀다, V342) */
+    private static final String PIONEER_BONUS = "PIONEER_BONUS";
 
     /** 확정할 차례가 된 보류 — 키셋(확정 예정 시각, ID) */
     public record Due(long id, Instant releaseAt) {
@@ -33,7 +35,7 @@ public class PointPendingGrantStore extends IrobitRepositoryQDSL {
 
     /** 확정 예정 시각이 {@code now} 이하인 대기 중 보류를 (예정 시각, ID) 차례로 {@code after} 다음부터 {@code limit} 개 — 잠그지 않는다(잠금은 건마다 {@link #lockDue}) */
     public List<Due> due(Instant now, Due after, int limit) {
-        BooleanExpression where = P.status.eq(PointPendingGrantEntity.PENDING).and(P.releaseAt.loe(now));
+        BooleanExpression where = P.status.eq(PointPendingGrantEntity.PENDING).and(P.releaseAt.loe(now)).and(P.reason.ne(PIONEER_BONUS));
         if (after != null) {
             where = where.and(P.releaseAt.gt(after.releaseAt()).or(P.releaseAt.eq(after.releaseAt()).and(P.id.gt(after.id()))));
         }
@@ -46,7 +48,7 @@ public class PointPendingGrantStore extends IrobitRepositoryQDSL {
             return List.of();
         }
         return query.select(Projections.constructor(Due.class, P.id, P.releaseAt)).from(P)
-                .where(P.id.in(ids), P.status.eq(PointPendingGrantEntity.PENDING), P.releaseAt.loe(now)).orderBy(P.releaseAt.asc(), P.id.asc()).fetch();
+                .where(P.id.in(ids), P.status.eq(PointPendingGrantEntity.PENDING), P.releaseAt.loe(now), P.reason.ne(PIONEER_BONUS)).orderBy(P.releaseAt.asc(), P.id.asc()).fetch();
     }
 
     /**
@@ -55,6 +57,14 @@ public class PointPendingGrantStore extends IrobitRepositoryQDSL {
      */
     public Optional<PointPendingGrantEntity> lockDue(long id, Instant now) {
         return Optional.ofNullable(query.selectFrom(P).where(P.id.eq(id), P.status.eq(PointPendingGrantEntity.PENDING), P.releaseAt.loe(now))
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE).setHint(LOCK_TIMEOUT, -2).fetchFirst());
+    }
+
+    /**
+     * 그 사유·대상의 대기 중 보류 하나를 잠근다(개척자 확정 — 예정 시각과 상관없이). 다른 트랜잭션이 쥐고 있으면 기다리지 않고 비었다(SKIP LOCKED — {@link #lockDue} 와 같은 잠금).
+     */
+    public Optional<PointPendingGrantEntity> lockPending(String reason, String refType, long refId) {
+        return Optional.ofNullable(query.selectFrom(P).where(P.reason.eq(reason), P.refType.eq(refType), P.refId.eq(refId), P.status.eq(PointPendingGrantEntity.PENDING))
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE).setHint(LOCK_TIMEOUT, -2).fetchFirst());
     }
 

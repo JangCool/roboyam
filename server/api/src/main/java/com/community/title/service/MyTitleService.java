@@ -100,7 +100,8 @@ public class MyTitleService {
                         all.get(a.getTitleId()).getNameEn(), a.getStatus().name(),
                         a.getReason(), a.getReapplyAt(), a.getCreatedAt())).toList();
 
-        return new MyTitlesView(chosen == null ? null : new MyTitlesView.RepresentativeView(chosen), pref != null && pref.isHidden(), owned, progress, applicable, apps, unseen);
+        return new MyTitlesView(chosen == null ? null : new MyTitlesView.RepresentativeView(chosen), pref != null && pref.isHidden(), owned, progress, applicable, apps, unseen,
+                pref == null ? MemberTitlePrefEntity.PIONEER_ONLY : pref.getPioneerDisplay());
     }
 
     /**
@@ -207,6 +208,27 @@ public class MyTitleService {
         }
         prefs.flush();
         return mine(userId);
+    }
+
+    /**
+     * 개척자 표시 바꾸기({@code PUT /api/me/titles/pioneer-display} — pioneer-history-contract 규칙 12). PIONEER_ONLY · BOTH · TITLE_ONLY 밖이면 400 {@code fields.display}.
+     * 대표 칭호 줄이 없으면 기본(칭호 고르지 않음·안 보이기 아님)으로 만든다.
+     */
+    @Transactional
+    public void pioneerDisplay(long userId, String display) {
+        String value = display == null ? "" : display.strip().toUpperCase(java.util.Locale.ROOT);
+        if (!MemberTitlePrefEntity.PIONEER_DISPLAYS.contains(value)) {
+            throw com.community.zconfiguration.exception.ValidationException.of("display", new com.community.zconfiguration.message.MessageRef("title.pioneerDisplay.invalid"));
+        }
+        Instant now = grants.now();
+        MemberTitlePrefEntity pref = prefs.findById(userId).orElse(null);
+        if (pref == null) {
+            pref = MemberTitlePrefEntity.create(userId, null, false, now);
+            pref.changePioneerDisplay(value, now);
+            prefs.persist(pref);
+        } else {
+            pref.changePioneerDisplay(value, now);
+        }
     }
 
     @Transactional

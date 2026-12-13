@@ -8,6 +8,7 @@ export default {
     nicknameChars: 'Only Korean and English letters, numbers, underscores (_) and spaces between characters are allowed.',
     nicknameDuplicate: 'This nickname is already taken. Please enter another one.',
     nicknameReserved: 'This nickname is not allowed. Please enter another one.',
+    nicknameLegend: 'This name belongs to a legendary pioneer 👻 Please pick another one.',
     nicknameRequired: 'Enter a nickname.',
 
     // Email

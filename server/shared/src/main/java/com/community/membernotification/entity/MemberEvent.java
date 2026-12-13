@@ -142,7 +142,12 @@ public enum MemberEvent {
     TRIAL_CANCELLED_BY_OPERATOR(NotificationArea.MEMBER, MemberNotificationType.TRIAL_CANCELLED_BY_OPERATOR, MemberEventLockReason.ACTION, null),
     TRIAL_STOCK_SHORT(NotificationArea.MEMBER, MemberNotificationType.TRIAL_STOCK_SHORT, MemberEventLockReason.ACTION, null),
     PURCHASE_PROOF_APPROVED(NotificationArea.MEMBER, MemberNotificationType.PURCHASE_PROOF_APPROVED, MemberEventLockReason.ACTION, null),
-    PURCHASE_PROOF_REJECTED(NotificationArea.MEMBER, MemberNotificationType.PURCHASE_PROOF_REJECTED, MemberEventLockReason.ACTION, null);
+    PURCHASE_PROOF_REJECTED(NotificationArea.MEMBER, MemberNotificationType.PURCHASE_PROOF_REJECTED, MemberEventLockReason.ACTION, null),
+    // 개척자(V342 — pioneer-history-contract) — 확정·이어받음·강조 끝은 축하·안내라 끌 수 있다(잠금 없음, 가정), 박탈은 처리 결과라 끌 수 없다(ACTION)
+    PIONEER_CONFIRMED(NotificationArea.MEMBER, MemberNotificationType.PIONEER_CONFIRMED, null, null),
+    PIONEER_INHERITED(NotificationArea.MEMBER, MemberNotificationType.PIONEER_INHERITED, null, null),
+    PIONEER_DISQUALIFIED(NotificationArea.MEMBER, MemberNotificationType.PIONEER_DISQUALIFIED, MemberEventLockReason.ACTION, null),
+    PIONEER_HIGHLIGHT_ENDED(NotificationArea.MEMBER, MemberNotificationType.PIONEER_HIGHLIGHT_ENDED, null, null);
 
     private static final Map<String, MemberEvent> BY_CODE = Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(MemberEvent::code, Function.identity()));
 

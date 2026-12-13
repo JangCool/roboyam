@@ -70,10 +70,13 @@ public class SocialAccountWriter {
     private final PointService points;
     /** 게시판 즐겨찾기 기본 목록 — 가입 트랜잭션 안에서 넣는다(board-favorites-contract) */
     private final BoardFavoriteDefaults favoriteDefaults;
+    /** 전설이 된 개척자의 박제 닉네임(pioneer-history-contract 규칙 6) */
+    private final com.community.pioneer.service.PioneerLegendNames legends;
 
     public SocialAccountWriter(UserRepository users, ProfileRepository profiles, ProfileRepositoryQDSL profileQueries, UserIdentityRepository identities,
                                SnowflakeIdGenerator ids, TermsVersionProvider terms, IdentityWithdrawalRecorder withdrawals, RewardFirstComeService firstCome,
-                               PointService points, BoardFavoriteDefaults favoriteDefaults) {
+                               PointService points, BoardFavoriteDefaults favoriteDefaults, com.community.pioneer.service.PioneerLegendNames legends) {
+        this.legends = legends;
         this.favoriteDefaults = favoriteDefaults;
         this.points = points;
         this.firstCome = firstCome;
@@ -169,6 +172,7 @@ public class SocialAccountWriter {
         if (profileQueries.existsByNickname(nickname)) {
             throw new UserNicknameTakenException();
         }
+        legends.assertNotLegend(nickname); // 409 NICKNAME_LEGEND
         Instant now = Instant.now();
         // 탈퇴 뒤 재가입 제한(commerce.md 17-2) — 같은 소셜 계정, 그리고 공급자가 준 이메일이 있으면 그 이메일도
         withdrawals.blockedUntil(WithdrawalKind.SOCIAL, IdentityWithdrawalRecorder.normalizeSocial(pending.provider().name(), pending.subject()), now).ifPresent(until -> {

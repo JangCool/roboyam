@@ -20,6 +20,8 @@
             size="xs"
             :border-style="decoration?.profileBorder ?? null"
             :ai="!!ai"
+            :seedling="pioneerSeedling"
+            :ghost="pioneerDead"
             lazy
             class="mr-1"
             data-testid="author-avatar"
@@ -58,6 +60,8 @@
         <GradeBadge v-else-if="!operator && grade && author.kind === 'MEMBER' && author.grade" :grade="author.grade" :label="author.gradeLabel" :name="false" />
         <!-- 대표 칭호 1개(member-title-contract — 서버 `author.title`, 없으면 그리지 않는다). 1배 칩(12px 도트 + 이름, 이달의 작가는 서버가 「11월의 작가」로 준다). 등급과 따로 늘 보인다 -->
         <TitleChip v-if="authorTitle" :title="authorTitle" class="max-w-[9rem]" data-testid="author-title" />
+        <!-- 개척자 깃발(pioneer-history-contract 규칙 11·12 — 서버가 그 게시판 목록·글·댓글에서만 `author.pioneer` 를 채우고, 대표 칭호와의 관계도 서버가 정한다). 칩·글자 없이 호박색 깃발, 전설이 된 개척자는 유령 -->
+        <PioneerFlag v-if="pioneer" :rank="pioneer.rank" :first="pioneer.first" :dead="pioneer.dead" data-testid="author-pioneer" />
         <!-- 승인된 사업자 — 서버 `author.business`(재심사 중·정지는 false, 로그인 정보의 `businessStatus` 와 따로). 모양은 공식 뱃지 부품의 사업자 스타일 -->
         <StaffBadge v-if="author.kind === 'MEMBER' && author.business" role="BUSINESS" class="shrink-0" data-testid="author-business-badge" />
         <!-- 이용자 메모 — 나에게만 보이는 노란 칩. 좁은 줄에서는 말줄임으로 줄어든다 -->
@@ -121,7 +125,7 @@ const { t } = useI18n();
 const overrides = useBlockOverrides();
 const decorations = useMyDecoration();
 /** 보일 이름 — 탈퇴가 완료된 회원은 서버가 `name: null` 로 주므로 「탈퇴한 회원」. 빈 글자(숨긴 글·지운 댓글)는 그대로 비워 둔다 */
-const name = computed(() => props.author.name ?? t('board.authorWithdrawn'));
+const name = computed(() => props.author.name ?? (pioneerDead.value ? t('pioneer.deadName') : t('board.authorWithdrawn')));
 /**
  * 닉네임 색 — 서버 `author.decoration`(후보)에 내가 방금 장착·해제한 것을 겹친다(`useMyDecoration`). 대비 보정은 가젯 색과 같은 규칙(`UtilColor.cssPair` — 두 테마 값을 `light-dark()` 로).
  * 뱃지·메모 칩 등 줄의 나머지는 그대로다. 테두리는 이 줄이 그리지 않는다(글 보기 머리·공개 프로필이 `ProfileBorderAvatar` 로).
@@ -135,7 +139,7 @@ const nameStyle = computed(() => {
     return color ? { color } : undefined;
 });
 /** 프로필 동그라미 — 회원 글이고 이름이 보일 때만(서버 `avatarUrl` 에 내가 방금 고른 것을 겹친다 — 글 보기 머리와 같은 규칙) */
-const showAvatar = computed(() => props.avatar && props.author.kind === 'MEMBER' && !!props.author.memberId && props.author.name !== '');
+const showAvatar = computed(() => props.avatar && props.author.kind === 'MEMBER' && (!!props.author.memberId || pioneerDead.value) && props.author.name !== '');
 /** 움직이는 아바타는 글 줄에서 정지 그림(`avatarStillUrl`) — 닉네임 그림(GIF)과 같은 규칙(글 목록에서는 정지, 글 보기·댓글·프로필에서 움직인다) */
 const avatarSrc = computed(() => {
     const { memberId, avatarUrl, avatarStillUrl } = props.author;
@@ -152,6 +156,12 @@ const anonymousName = computed(() => UtilAnonymousMessages.name(t, props.author.
 const ai = computed(() => (props.author.kind === 'MEMBER' ? (props.author.ai ?? null) : null));
 /** 대표 칭호(`author.title`) — 회원이고 이름이 보일 때만(숨긴 글·지운 댓글·탈퇴 회원은 그리지 않는다) */
 const authorTitle = computed(() => (props.author.kind === 'MEMBER' && props.author.name ? (props.author.title ?? null) : null));
+/** 개척자 표시(`author.pioneer` — 서버가 그 게시판 목록·글·댓글에서만 채운다). 숨긴 글·지운 댓글(빈 이름)은 그리지 않는다 */
+const pioneer = computed(() => (props.author.kind === 'MEMBER' && props.author.name !== '' ? (props.author.pioneer ?? null) : null));
+/** 전설이 된 개척자(탈퇴) — 아바타 자리 유령, 이름이 없으면 「전설이 된 개척자」 */
+const pioneerDead = computed(() => pioneer.value?.dead === true);
+/** 1번 개척자 — 아바타 위 새싹(AI 표시와 같은 자리) */
+const pioneerSeedling = computed(() => !!pioneer.value && pioneer.value.first && !pioneer.value.dead);
 /** 운영자 회원 계정의 글·댓글(`author.operator`) — 회원만 */
 const operator = computed(() => props.author.kind === 'MEMBER' && props.author.operator === true);
 /** 이용자 메모 — 서버가 준 `author.memo`(나에게만 오는 값, 서버 후보)에 이 기기에서 방금 남기거나 지운 것을 겹친다 */

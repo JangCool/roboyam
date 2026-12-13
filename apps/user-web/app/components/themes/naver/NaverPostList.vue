@@ -9,7 +9,7 @@
         <BoardPinnedList :rows="pinned" :global="globalPinned" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
         <ul class="m-0 list-none p-0" data-testid="post-list-article">
             <template v-for="(row, i) in rows" :key="row.id">
-            <li class="border-b border-hairline last:border-b-0" :class="row.id === activeId ? 'post-row-current' : ''">
+            <li class="border-b border-hairline last:border-b-0" :class="row.id === activeId ? 'post-row-current' : row.pioneerHighlight ? 'pioneer-highlight pl-3 pr-1' : ''" :data-pioneer-highlight="row.pioneerHighlight ? '' : undefined">
                 <p v-if="row.hiddenReason" class="m-0 flex items-center gap-1.5 py-3.5 text-sm text-muted-color">
                     <i class="pi pi-eye-slash text-xs" aria-hidden="true" />{{ t(row.hiddenReason === 'STAFF' ? 'board.hiddenPostStaff' : 'board.hiddenPost') }}
                 </p>

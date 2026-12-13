@@ -212,7 +212,16 @@ public enum MemberNotificationType {
     /** 구매 인증 승인(보너스는 {@code note}) — 누르면 그 글 */
     PURCHASE_PROOF_APPROVED("system"),
     /** 구매 인증 거절(사유는 {@code note}) — 누르면 그 글 */
-    PURCHASE_PROOF_REJECTED("system");
+    PURCHASE_PROOF_REJECTED("system"),
+    // ── 개척자(V342 — pioneer-history-contract 규칙 14). 덧붙임 {@code name}(게시판 이름 · 강조 끝은 글 제목)·{@code rank}·{@code note}(박탈 사유)·{@code path}(누르면 갈 곳) ──
+    /** 개척자로 확정됐다 — 누르면 그 게시판 */
+    PIONEER_CONFIRMED("system"),
+    /** 앞 순번이 끝나 개척자 자리를 이어받았다 — 누르면 그 게시판 */
+    PIONEER_INHERITED("system"),
+    /** 개척자 자격이 박탈됐다(사유는 {@code note}) — 누르면 내 칭호 */
+    PIONEER_DISQUALIFIED("system"),
+    /** 개척자 강조가 끝났다(기간 끝·숨김) — 누르면 그 글 */
+    PIONEER_HIGHLIGHT_ENDED("system");
 
     private final String category;
 

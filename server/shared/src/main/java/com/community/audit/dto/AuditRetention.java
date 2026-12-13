@@ -179,6 +179,9 @@ public final class AuditRetention {
             // 회원 칭호(member-title-contract) — 포인트·돈이 오가지 않는 표시 관리라 일반 운영
             AuditActions.TITLE_CREATE, AuditActions.TITLE_UPDATE, AuditActions.TITLE_SETTINGS_UPDATE, AuditActions.TITLE_GRANT, AuditActions.TITLE_REVOKE,
             AuditActions.TITLE_APPLICATION_APPROVE, AuditActions.TITLE_APPLICATION_REJECT, AuditActions.TITLE_CANDIDATE_ADD, AuditActions.TITLE_CANDIDATE_REMOVE,
+            // 개척자·역사관(pioneer-history-contract) — 표시·기록 관리라 일반 운영
+            AuditActions.PIONEER_SETTINGS_UPDATE, AuditActions.PIONEER_BOARD_TOGGLE, AuditActions.PIONEER_DISQUALIFY,
+            AuditActions.HISTORY_CREATE, AuditActions.HISTORY_CORRECT, AuditActions.HISTORY_HIDE,
             // 체험단(trial-group-contract) — 모집·입고·발송·반납·파손·미반납·설정·구매 인증·협찬 숨김 확인(돈이 오가지 않는 운영 기록)
             AuditActions.TRIAL_CREATE, AuditActions.TRIAL_UPDATE, AuditActions.TRIAL_STOCK_RECEIVE, AuditActions.TRIAL_SHIP, AuditActions.TRIAL_RETURN_CONFIRM,
             AuditActions.TRIAL_RETURN_SHIPMENT, AuditActions.TRIAL_DAMAGE_REPORT, AuditActions.TRIAL_DAMAGE_DECIDE, AuditActions.TRIAL_UNRETURNED, AuditActions.TRIAL_SETTINGS_UPDATE,

@@ -9,6 +9,7 @@ export default {
     nicknameChars: '한글·영문·숫자·밑줄(_)과 글자 사이의 공백만 쓸 수 있어요.',
     nicknameDuplicate: '이미 쓰고 있는 닉네임이에요. 다른 닉네임을 입력해 주세요.',
     nicknameReserved: '쓸 수 없는 닉네임이에요. 다른 닉네임을 입력해 주세요.',
+    nicknameLegend: '전설이 된 개척자의 이름이에요 👻 다른 닉네임을 골라 주세요.',
     nicknameRequired: '닉네임을 입력해 주세요.',
 
     // 이메일

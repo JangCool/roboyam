@@ -122,7 +122,14 @@ export type MemberNotificationType = 'COMMENT' | 'REPLY' | 'POINTS_REVOKED' | 'P
     | 'TRIAL_STOCK_SHORT'
     /** 구매 인증 승인(보너스 포인트) · 거절(사유 — 다시 올릴 수 있다). 이동은 그 글 */
     | 'PURCHASE_PROOF_APPROVED'
-    | 'PURCHASE_PROOF_REJECTED';
+    | 'PURCHASE_PROOF_REJECTED'
+    /**
+     * 개척자 칭호(pioneer-history-contract 규칙 14) — 확정 · 앞 순번이 내려놓거나 박탈돼 이어받음 · 박탈(사유는 `body`) · 강조 끝. 문구·이동은 서버 `title`·`body`·`link`(내 칭호 `/me/titles`·그 글 후보)
+     */
+    | 'PIONEER_CONFIRMED'
+    | 'PIONEER_INHERITED'
+    | 'PIONEER_DISQUALIFIED'
+    | 'PIONEER_HIGHLIGHT_ENDED';
 
 /**
  * 알림 묶음 — 댓글·답글 · 계정(포인트 회수·소멸 예정·신고 숨김·닉네임 그림 검토·기능 제한 · 소모임 `GROUP_*` 전부 — 서버 `MemberNotificationType` 이 `system` 으로 묶는다) ·

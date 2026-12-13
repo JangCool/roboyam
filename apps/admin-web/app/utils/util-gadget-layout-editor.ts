@@ -61,6 +61,8 @@ const KINDS: readonly GadgetKindSpec[] = [
     // AI·로봇 연구소 2종(마감 다가오는 일정 · AI 답 검증소 — 서버 `GadgetKinds.LAB_SCHEDULE`·`AI_VERIFY` 와 같은 최소 3×5). ⚙ 내용 칸은 포인트 게임처럼 가젯 유형(`cardStyle`)만
     { kind: 'LAB_SCHEDULE', icon: 'pi-calendar', minW: 3, minH: 5, w: 4, h: 6 },
     { kind: 'AI_VERIFY', icon: 'pi-check-square', minW: 3, minH: 5, w: 4, h: 6 },
+    // 개척자 모집 중(pioneer-history-contract — 서버 `GadgetKinds.PIONEER_RECRUIT` 와 같은 최소 3×2). 처음에 전체 폭 한 줄 띠
+    { kind: 'PIONEER_RECRUIT', icon: 'pi-flag', minW: 3, minH: 2, w: 12, h: 3 },
     // 팁·강좌·사용기 `/tips` 의 카드(사용자 2026-11-13 — tips-contract 「/tips 레이아웃 편집」, 서버 `GadgetKinds` 와 같은 최소 크기). 그 배치에서만 넣기 목록에 보인다
     { kind: 'TIPS_HEADLINE', icon: 'pi-star', minW: 6, minH: 10, w: 12, h: 20, systemPage: 'TIPS' },
     { kind: 'TIPS_LATEST', icon: 'pi-clock', minW: 4, minH: 10, w: 8, h: 40, systemPage: 'TIPS' },

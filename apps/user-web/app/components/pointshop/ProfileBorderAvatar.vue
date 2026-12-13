@@ -8,7 +8,11 @@
     -->
     <span class="relative inline-grid shrink-0 place-items-center rounded-full" :class="SIZE[size].box" :style="ringStyle" :data-border="border ? borderStyle : undefined" :aria-hidden="alt ? undefined : 'true'">
         <span class="grid size-full place-items-center rounded-full" :class="border ? [SIZE[size].gap, GAP_BG[surface]] : ''">
-            <picture v-if="shown" class="contents">
+            <!-- 전설이 된 개척자(탈퇴 — pioneer-history-contract 규칙 6): 아바타 자리에 유령. 무겁지 않게 옅은 바탕 + 선 유령 -->
+            <span v-if="ghost" class="grid size-full place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300" data-pioneer-ghost-avatar>
+                <TablerIcon name="ghost-2" class="size-[68%]" />
+            </span>
+            <picture v-else-if="shown" class="contents">
                 <source v-if="still" media="(prefers-reduced-motion: reduce)" :srcset="still" />
                 <img
                     :src="shown"
@@ -30,6 +34,15 @@
             data-ai-avatar-mark
             >{{ t('aiMember.avatarMark') }}</span
         >
+        <!-- 1번 개척자 표시(pioneer-history-contract 규칙 11) — AI 표시와 같은 자리(위쪽 가운데)에 초록 알약 + 새싹. 옆의 깃발 툴팁이 읽어 주므로 장식 -->
+        <span
+            v-else-if="seedling && !ghost"
+            class="pointer-events-none absolute top-0 left-1/2 inline-flex -translate-x-1/2 -translate-y-[45%] items-center justify-center rounded-full bg-[#059669] leading-none text-white"
+            :class="[SEED[size], AI_RING[surface]]"
+            aria-hidden="true"
+            data-pioneer-avatar-mark
+            ><TablerIcon name="seedling" class="size-[1em]"
+        /></span>
     </span>
 </template>
 
@@ -59,6 +72,10 @@ interface Props {
     lazy?: boolean;
     /** AI 회원 — 위쪽 가운데에 「AI」 꼬리표 */
     ai?: boolean;
+    /** 1번 개척자 — 위쪽 가운데에 새싹 알약(AI 표시와 같은 자리, pioneer-history-contract 규칙 11) */
+    seedling?: boolean;
+    /** 전설이 된 개척자(탈퇴) — 그림 대신 유령 */
+    ghost?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -71,6 +88,8 @@ const props = withDefaults(defineProps<Props>(), {
     surface: 'page',
     lazy: false,
     ai: false,
+    seedling: false,
+    ghost: false,
 });
 
 const { t } = useI18n();
@@ -84,6 +103,17 @@ const SIZE: Record<AvatarSize, { box: string; ring: string; gap: string; text: s
     md: { box: 'size-12', ring: '3px', gap: 'p-0.5', text: 'text-lg', ai: 'px-1 py-0.5 text-[0.5625rem] ring-2' },
     lg: { box: 'size-[4.5rem]', ring: '4px', gap: 'p-[3px]', text: 'text-2xl', ai: 'px-1.5 py-0.5 text-[0.6875rem] ring-2' },
     xl: { box: 'size-28', ring: '5px', gap: 'p-1', text: 'text-4xl', ai: 'px-2 py-1 text-xs ring-2' },
+};
+
+/** 새싹 알약 — 안쪽 여백·아이콘 크기(글자 크기 = 아이콘 크기). AI 꼬리표와 같은 높이쯤 */
+const SEED: Record<AvatarSize, string> = {
+    '3xs': 'px-[2px] py-px text-[0.4375rem] ring-1',
+    '2xs': 'px-[2px] py-px text-[0.5rem] ring-1',
+    xs: 'px-[3px] py-px text-[0.5625rem] ring-1',
+    sm: 'px-1 py-0.5 text-[0.6875rem] ring-2',
+    md: 'px-1 py-0.5 text-xs ring-2',
+    lg: 'px-1.5 py-0.5 text-sm ring-2',
+    xl: 'px-2 py-1 text-base ring-2',
 };
 
 /** AI 꼬리표 테두리 — 놓인 바탕색(틈 색과 같다) */

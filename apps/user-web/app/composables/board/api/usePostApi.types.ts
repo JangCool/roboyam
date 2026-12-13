@@ -4,6 +4,7 @@
  * ⚠ ID 는 모두 문자열이다(Snowflake 64비트). 숫자로 바꾸지 않는다. 시각은 UTC ISO 글자.
  */
 import type { Role } from '~/composables/auth/api/useAuthApi.types';
+import type { AuthorPioneer } from '~/composables/pioneer/api/usePioneerApi.types';
 import type { BoardProtectDelete, PrefixView } from '~/composables/board/api/useBoardApi.types';
 import type { BlockedBy } from '~/composables/block/api/useBlockApi.types';
 import type { DebateSummary, PostDebateOpen } from '~/composables/board/api/useDebateApi.types';
@@ -134,6 +135,11 @@ export interface PostAuthor {
      * 「안 보이기」·제재 기간·휴면·비회원·익명이면 null(칸이 없는 옛 응답도 표시 없음). 작성자 줄(`PostAuthorLabel`)이 이름 뒤에 1배 칩으로 그린다
      */
     title?: AuthorTitle | null;
+    /**
+     * 개척자 표시(pioneer-history-contract 규칙 11·12) — 1번 `flag-star` · 2·3번 `flag` 깃발, 1번은 아바타 위 새싹, 전설이 된 개척자(탈퇴)는 유령.
+     * **그 게시판 목록 · 그 게시판 글 · 그 글의 댓글에서만** 서버가 채운다(표시 규칙 12 도 서버가 적용 — `PIONEER_ONLY` 면 `title` 이 null, `TITLE_ONLY`·안 보이기면 이 칸이 null). 그 밖·옛 응답은 null·없음
+     */
+    pioneer?: AuthorPioneer | null;
 }
 
 /** 말머리를 가리키는 짧은 모양 */
@@ -293,6 +299,8 @@ export interface PostRow {
      * 서버 연결됨(2026-12-04, `PostRowView.staffProtected`) — 게시판 글 목록에 `staffView=true` 를 보냈을 때만 채운다(그 밖·섞인 목록·프로필은 늘 false).
      */
     staffProtected?: boolean;
+    /** 개척자 강조 중인 글(pioneer-history-contract 규칙 10) — 그 게시판 목록에서만. 목록은 색만(옅은 호박색 배경 + 왼쪽 호박색 띠). 옛 응답은 없음 */
+    pioneerHighlight?: boolean;
 }
 
 /**

@@ -64,6 +64,9 @@ public final class AdminScreenRegistry {
                     // 회원 칭호(member-title-contract 「화면」 — 칭호·확인할 일·이달의 작가 뽑기·주고 뺀 기록 탭) — 등급 바로 아래, 보기 title.read(화면 안에서 title.manage·title.review).
                     // 저장한 메뉴 구성에는 admin V11 이 넣는다. admin-web util-admin-menu 와 같은 키·주소·권한·아이콘·차례
                     leaf(s("memberTitles", "/members/titles", "menu.memberTitles", "pi pi-star", Permission.TITLE_READ)),
+                    // 개척자(pioneer-history-contract) — 칭호 바로 아래, 보기 pioneer.read(화면 안에서 pioneer.manage). 저장한 메뉴 구성에는 admin V16 이 넣는다.
+                    // admin-web util-admin-menu 와 같은 키·주소·권한·아이콘·차례
+                    leaf(s("pioneers", "/members/pioneers", "menu.pioneers", "pi pi-flag", Permission.PIONEER_READ)),
                     folder("menu.imageReviews", "pi pi-image",
                             s("nicknameImages", "/members/nickname-images", "menu.nicknameImages", "pi pi-image", Permission.NICKNAME_IMAGE_READ),
                             // 아바타 올리기 심사(commerce-motion-avatar-contract) — 닉네임 이미지 심사와 같은 권한. admin-web util-admin-menu 와 같은 키·주소·권한·아이콘·차례
@@ -179,7 +182,9 @@ public final class AdminScreenRegistry {
                     leaf(s("terms", "/settings/terms", "menu.terms", "pi pi-file-check", Permission.TERMS_READ)),
                     // 오픈소스 라이선스 고지(oss-licenses-contract) — 안내 문구·직접 추가 항목·자동 수집 목록. 조회 site.read, 저장은 화면 안에서 site.manage.
                     // admin-web UtilAdminMenu 의 settingsSite 묶음과 같은 키·주소·권한·아이콘·차례(약관 다음)
-                    leaf(s("ossLicenses", "/settings/oss-licenses", "menu.ossLicenses", "pi pi-code", Permission.SITE_READ))),
+                    leaf(s("ossLicenses", "/settings/oss-licenses", "menu.ossLicenses", "pi pi-code", Permission.SITE_READ)),
+                    // 아이로빗 역사관(pioneer-history-contract) — 오픈소스 라이선스 다음, 보기 history.read(화면 안에서 history.manage). 저장한 메뉴 구성에는 admin V16 이 넣는다
+                    leaf(s("siteHistory", "/settings/history", "menu.siteHistory", "pi pi-book", Permission.HISTORY_READ))),
             section(SETTINGS, "menu.screenLayout", "pi pi-palette",
                     leaf(s("themeLayout", "/settings/theme", "menu.themeLayout", "pi pi-objects-column", Permission.LAYOUT_READ)),
                     leaf(s("menusPublic", "/menus/public", "menu.menusPublic", "pi pi-globe", Permission.LAYOUT_READ))),

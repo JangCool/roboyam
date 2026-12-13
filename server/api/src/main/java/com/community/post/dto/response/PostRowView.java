@@ -22,11 +22,22 @@ import java.time.Instant;
  *                     (소모임·익명 글은 늘 false, 운영진이 아닌 보는 사람은 늘 false — 누가 운영진인지 새지 않게). 게시판 글 목록만 채운다 — 목록 「글 관리」 모드가 고르지 못하게 한다
  * @param news         뉴스형 게시판(layout {@code NEWS})의 줄이면 한 줄 요약·원문 주소·태그(숨긴 글·읽을 수 없는 비밀글·그 밖 게시판은 null — 응답에서 빠진다, news-board-contract)
  * @param qa           질문·답변 상태(V329 — 「질문·답변 쓰기」 게시판 글만, 그 밖·숨긴 글은 null). 게시판 글 목록만 채운다 — ai-robot-lab-contract 「질문·답변」
+ * @param pioneerHighlight 개척자 강조 중인 글(pioneer-history-contract 규칙 10 — 목록에서 색만). 게시판 글 목록만 채운다(그 밖 목록·숨긴 글은 false)
  */
 public record PostRowView(String id, PostPrefixRefView prefix, String title, int commentCount, boolean hasImage, String thumbnailUrl, PostAuthorView author,
                           Instant createdAt, int viewCount, int likeCount, boolean pinned, boolean adult, String hiddenReason, String blocked, boolean hasPoll,
                           PostDealView deal, boolean secret, String processStatus, PostFeedDebateView debate, String purchaseSource, boolean purchaseProofApproved,
-                          PostCounselRowView counsel, boolean staffProtected, @JsonInclude(JsonInclude.Include.NON_NULL) PostNewsCardView news, PostQaRowView qa) {
+                          PostCounselRowView counsel, boolean staffProtected, @JsonInclude(JsonInclude.Include.NON_NULL) PostNewsCardView news, PostQaRowView qa,
+                          boolean pioneerHighlight) {
+
+    /** 개척자 강조 칸 없이(늘 false) */
+    public PostRowView(String id, PostPrefixRefView prefix, String title, int commentCount, boolean hasImage, String thumbnailUrl, PostAuthorView author,
+                       Instant createdAt, int viewCount, int likeCount, boolean pinned, boolean adult, String hiddenReason, String blocked, boolean hasPoll,
+                       PostDealView deal, boolean secret, String processStatus, PostFeedDebateView debate, String purchaseSource, boolean purchaseProofApproved,
+                       PostCounselRowView counsel, boolean staffProtected, PostNewsCardView news, PostQaRowView qa) {
+        this(id, prefix, title, commentCount, hasImage, thumbnailUrl, author, createdAt, viewCount, likeCount, pinned, adult, hiddenReason, blocked, hasPoll, deal, secret,
+                processStatus, debate, purchaseSource, purchaseProofApproved, counsel, staffProtected, news, qa, false);
+    }
 
     /** 뉴스 칸 없이(뉴스형이 아닌 게시판·그 밖 목록) */
     public PostRowView(String id, PostPrefixRefView prefix, String title, int commentCount, boolean hasImage, String thumbnailUrl, PostAuthorView author,
@@ -40,13 +51,19 @@ public record PostRowView(String id, PostPrefixRefView prefix, String title, int
     /** 뉴스 칸을 붙인 줄(값이 null 이면 그대로) */
     public PostRowView withNews(PostNewsCardView value) {
         return value == null ? this : new PostRowView(id, prefix, title, commentCount, hasImage, thumbnailUrl, author, createdAt, viewCount, likeCount, pinned, adult,
-                hiddenReason, blocked, hasPoll, deal, secret, processStatus, debate, purchaseSource, purchaseProofApproved, counsel, staffProtected, value, qa);
+                hiddenReason, blocked, hasPoll, deal, secret, processStatus, debate, purchaseSource, purchaseProofApproved, counsel, staffProtected, value, qa, pioneerHighlight);
     }
 
     /** 질문·답변 칸을 붙인 줄(값이 null 이면 그대로) */
     public PostRowView withQa(PostQaRowView value) {
         return value == null ? this : new PostRowView(id, prefix, title, commentCount, hasImage, thumbnailUrl, author, createdAt, viewCount, likeCount, pinned, adult,
-                hiddenReason, blocked, hasPoll, deal, secret, processStatus, debate, purchaseSource, purchaseProofApproved, counsel, staffProtected, news, value);
+                hiddenReason, blocked, hasPoll, deal, secret, processStatus, debate, purchaseSource, purchaseProofApproved, counsel, staffProtected, news, value, pioneerHighlight);
+    }
+
+    /** 개척자 강조 표시를 바꾼 줄 */
+    public PostRowView withPioneerHighlight(boolean value) {
+        return value == pioneerHighlight ? this : new PostRowView(id, prefix, title, commentCount, hasImage, thumbnailUrl, author, createdAt, viewCount, likeCount, pinned, adult,
+                hiddenReason, blocked, hasPoll, deal, secret, processStatus, debate, purchaseSource, purchaseProofApproved, counsel, staffProtected, news, qa, value);
     }
 
     /** 운영진 글 표시 없이(그 밖 목록 — 늘 false) */

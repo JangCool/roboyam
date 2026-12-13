@@ -79,9 +79,13 @@ public class MyProfileService {
     private final NicknameTicketService tickets;
     private final ProfileAvatarService avatars;
     private final OperatorMemberAccountService operatorAccounts;
+    /** 전설이 된 개척자의 박제 닉네임(pioneer-history-contract 규칙 6) */
+    private final com.community.pioneer.service.PioneerLegendNames legends;
 
     public MyProfileService(UserRepository users, ProfileRepository profiles, ProfileRepositoryQDSL profileQueries, ProfileNicknameHistoryRepository history,
-                            SnowflakeIdGenerator ids, NicknameTicketService tickets, ProfileAvatarService avatars, OperatorMemberAccountService operatorAccounts) {
+                            SnowflakeIdGenerator ids, NicknameTicketService tickets, ProfileAvatarService avatars, OperatorMemberAccountService operatorAccounts,
+                            com.community.pioneer.service.PioneerLegendNames legends) {
+        this.legends = legends;
         this.users = users;
         this.profiles = profiles;
         this.profileQueries = profileQueries;
@@ -151,6 +155,7 @@ public class MyProfileService {
             if (profileQueries.existsByNicknameExcept(nickname, userId)) {
                 throw new UserNicknameTakenException();
             }
+            legends.assertNotLegend(nickname); // 409 NICKNAME_LEGEND
             String previous = profile.changeNickname(nickname, now);
             history.persist(ProfileNicknameHistoryEntity.create(ids.nextId(), userId, previous, nickname, now));
         }

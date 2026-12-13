@@ -12,7 +12,9 @@
 import type { MenuIconName } from '~/utils/util-menu';
 
 /** 이 부품이 그릴 수 있는 Tabler 이름 — 하단 탭·메뉴 바로 가기(`UtilMenu.itemIcon` 의 `tabler:<이름>`) · 메뉴 항목 아이콘(`MenuIconName` — 운영자가 점 대신 고른 아이콘) */
-export type TablerIconName = 'message-forward' | 'flame' | 'speakerphone' | 'rosette-discount' | 'building-store' | 'news' | 'shopping-bag' | 'package' | MenuIconName;
+export type TablerIconName = 'message-forward' | 'flame' | 'speakerphone' | 'rosette-discount' | 'building-store' | 'news' | 'shopping-bag' | 'package' | PioneerIconName | MenuIconName;
+/** 개척자 칭호·아이로빗 역사관(pioneer-history-contract) — 깃발(1번 `flag-star` · 2·3번 `flag`) · 1번 개척자 새싹 · 전설이 된 개척자 유령 · 역사관 기념관·종류별 아이콘 */
+export type PioneerIconName = 'flag' | 'flag-star' | 'seedling' | 'ghost-2' | 'building-monument' | 'confetti' | 'feather' | 'door-enter' | 'circle-arrow-up';
 
 interface Props {
     name: TablerIconName;
@@ -108,5 +110,37 @@ const PATHS: Readonly<Record<Exclude<TablerIconName, 'ai-robot'>, ReadonlyArray<
         { d: 'M9.25 13h2' },
         { d: 'M15 9v6' },
     ],
+    // 개척자 칭호·역사관(pioneer-history-contract) — `tabler-nodes-outline.json` 3.49.0 그대로
+    flag: [{ d: 'M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9' }, { d: 'M5 21v-7' }],
+    'flag-star': [
+        { d: 'M11.475 13.551a5.001 5.001 0 0 0 -6.475 .449v-9a5 5 0 0 1 7 0a5 5 0 0 0 7 0v5' },
+        { d: 'M5 21v-7' },
+        {
+            d: 'M17.8 20.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138',
+        },
+    ],
+    seedling: [{ d: 'M12 10a6 6 0 0 0 -6 -6h-3v2a6 6 0 0 0 6 6h3' }, { d: 'M12 14a6 6 0 0 1 6 -6h3v1a6 6 0 0 1 -6 6h-3' }, { d: 'M12 20l0 -10' }],
+    'ghost-2': [
+        { d: 'M10 9h.01' },
+        { d: 'M14 9h.01' },
+        { d: 'M12 3a7 7 0 0 1 7 7v1l1 0a2 2 0 1 1 0 4l-1 0v3l2 3h-10a6 6 0 0 1 -6 -5.775l0 -.226l-1 0a2 2 0 0 1 0 -4l1 0v-1a7 7 0 0 1 7 -7l0 .001' },
+        { d: 'M11 14h2a1 1 0 0 0 -2 0' },
+    ],
+    'building-monument': [{ d: 'M8 18l2 -13l2 -2l2 2l2 13' }, { d: 'M5 21v-3h14v3' }, { d: 'M3 21l18 0' }],
+    confetti: [
+        { d: 'M4 5h2' },
+        { d: 'M5 4v2' },
+        { d: 'M11.5 4l-.5 2' },
+        { d: 'M18 5h2' },
+        { d: 'M19 4v2' },
+        { d: 'M15 9l-1 1' },
+        { d: 'M18 13l2 -.5' },
+        { d: 'M18 19h2' },
+        { d: 'M19 18v2' },
+        { d: 'M14 16.518l-6.518 -6.518l-4.39 9.58a1 1 0 0 0 1.329 1.329l9.579 -4.39' },
+    ],
+    feather: [{ d: 'M4 20l10 -10m0 -5v5h5m-9 -1v5h5m-9 -1v5h5m-5 -5l4 -4l4 -4' }, { d: 'M19 10c.638 -.636 1 -1.515 1 -2.486a3.515 3.515 0 0 0 -3.517 -3.514c-.97 0 -1.847 .367 -2.483 1m-3 13l4 -4l4 -4' }],
+    'door-enter': [{ d: 'M13 12v.01' }, { d: 'M3 21h18' }, { d: 'M5 21v-16a2 2 0 0 1 2 -2h6m4 10.5v7.5' }, { d: 'M21 7h-7m3 -3l-3 3l3 3' }],
+    'circle-arrow-up': [{ d: 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0' }, { d: 'M12 8l-4 4' }, { d: 'M12 8v8' }, { d: 'M16 12l-4 -4' }],
 };
 </script>

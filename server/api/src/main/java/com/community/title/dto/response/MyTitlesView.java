@@ -14,9 +14,10 @@ import java.util.List;
  * @param applicable     신청형 칭호 중 아직 없는 것 — 조건별 채움·신청 가능·다시 신청할 수 있는 날
  * @param applications   내 신청(최신 순 50개)
  * @param unseen         아직 축하 창을 보지 않은 받은 칭호 — 닫으면 {@code POST /api/me/titles/seen}
+ * @param pioneerDisplay 개척자 표시(pioneer-history-contract 규칙 12) — PIONEER_ONLY(기본) · BOTH · TITLE_ONLY. 바꾸기는 {@code PUT /api/me/titles/pioneer-display}
  */
 public record MyTitlesView(RepresentativeView representative, boolean hidden, List<OwnedTitleView> owned, List<ProgressView> progress, List<ApplicableView> applicable,
-                           List<ApplicationView> applications, List<UnseenView> unseen) {
+                           List<ApplicationView> applications, List<UnseenView> unseen, String pioneerDisplay) {
 
     public record RepresentativeView(String key) {
     }

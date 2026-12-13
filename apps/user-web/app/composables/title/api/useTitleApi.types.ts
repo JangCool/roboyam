@@ -1,3 +1,4 @@
+import type { PioneerDisplay } from '~/composables/pioneer/api/usePioneerApi.types';
 /**
  * 회원 칭호(공개 사이트) API 가 주고받는 모양 — 계약 `docs/features/member-title-contract.md` 「구현 결정」 7 그대로(칸 이름을 바꾸지 않는다 — 서버와 맞춘다).
  * 같은 세션에 만든 api 서버 DTO(`server/api/.../title/dto/response` — `MyTitlesView`·`TitleCatalogItemView`·`HallOfFameView`·`BoardTitleApplicationView`, 2026-11-17)와 칸 이름을 대조했다.
@@ -142,6 +143,8 @@ export interface MyTitles {
     applicable: MyApplicableTitle[];
     applications: MyTitleApplication[];
     unseen: UnseenTitle[];
+    /** 개척자 표시(pioneer-history-contract 규칙 12) — 개척자인 게시판 안에서 대표 칭호와의 관계. 칸이 없는 옛 응답이면 기본(`PIONEER_ONLY`) */
+    pioneerDisplay?: PioneerDisplay;
 }
 
 /** `PUT /api/me/titles/representative` — `key: null` 이면 기본(가장 높은 작가 칭호), `hidden: true` 면 안 보이기(key 무시) */

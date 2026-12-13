@@ -14,6 +14,8 @@
             size="xs"
             :border-style="decoration?.profileBorder ?? null"
             :ai="!!post.author.ai"
+            :seedling="!!pioneer && pioneer.first && !pioneer.dead"
+            :ghost="pioneer?.dead === true"
         />
         <PostAuthorLabel :author="UtilHotdeal.authorOf(post.author, post.deal)" :avatar="post.author.kind === 'ANONYMOUS'" show-ip strong link menu class="text-sm" />
         <span aria-hidden="true">·</span>
@@ -43,6 +45,8 @@ const decorations = useMyDecoration();
 
 /** 사업자 핫딜 글 — 회원 아바타 대신 상호 */
 const bizDeal = computed(() => UtilHotdeal.isBusiness(props.post.deal));
+/** 개척자 표시(pioneer-history-contract 규칙 11) — 1번 개척자는 아바타 위 새싹, 전설이 된 개척자(탈퇴)는 아바타 자리 유령. 깃발은 `PostAuthorLabel` 이 그린다 */
+const pioneer = computed(() => (props.post.author.kind === 'MEMBER' ? (props.post.author.pioneer ?? null) : null));
 /** 글쓴이 장식(테두리) — 서버 `author.decoration` 에 내가 방금 장착·해제한 것을 겹친다 */
 const decoration = computed(() => decorations.decorationOf(props.post.author.memberId, props.post.author.decoration));
 /** 글쓴이 아바타 — 서버 `author.avatarUrl` 에 내가 방금 고른 것을 겹친다(비회원은 null → 이니셜) */

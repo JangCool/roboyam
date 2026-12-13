@@ -1,6 +1,7 @@
 package com.community.title.controller;
 
 import com.community.auth.dto.AuthUser;
+import com.community.title.dto.request.PioneerDisplayRequest;
 import com.community.title.dto.request.RepresentativeTitleRequest;
 import com.community.title.dto.response.HallOfFameView;
 import com.community.title.dto.response.MyTitlesView;
@@ -69,6 +70,13 @@ public class TitleController {
     @PutMapping("/api/me/titles/representative")
     public ResponseEntity<ApiResponse<MyTitlesView>> representative(@RequestBody(required = false) RepresentativeTitleRequest body, Authentication authentication) {
         return noStore(myTitles.representative(userId(authentication), body));
+    }
+
+    /** 개척자 표시(pioneer-history-contract 규칙 12) — 204 */
+    @PutMapping("/api/me/titles/pioneer-display")
+    public ResponseEntity<Void> pioneerDisplay(@RequestBody(required = false) PioneerDisplayRequest body, Authentication authentication) {
+        myTitles.pioneerDisplay(userId(authentication), body == null ? null : body.display());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/api/me/titles/{key}/applications")

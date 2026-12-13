@@ -85,7 +85,8 @@ export interface SocialProvider {
 }
 
 /** 닉네임을 쓸 수 없는 까닭. 서버 응답(`reason`)과 같은 값이다. */
-export type NicknameReason = 'LENGTH' | 'CHARS' | 'DUPLICATE' | 'RESERVED';
+/** `LEGEND` — 전설이 된 개척자의 박제 닉네임(pioneer-history-contract 규칙 6) */
+export type NicknameReason = 'LENGTH' | 'CHARS' | 'DUPLICATE' | 'RESERVED' | 'LEGEND';
 
 /** 닉네임 입력칸의 상태 — 화면이 미리 검사한 것 + 서버 확인 결과 */
 export type NicknameStatus = 'idle' | 'invalid' | 'checking' | 'available' | 'unavailable' | 'error';

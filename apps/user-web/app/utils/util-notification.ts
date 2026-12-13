@@ -110,6 +110,11 @@ export default class UtilNotification {
         if (type === 'POST_STATUS_CHANGED') return 'pi pi-sync';
         // 칭호를 받음(member-title-contract) — 명예의 전당·내 칭호 단추와 같은 트로피(문장·이동은 서버가 준다)
         if (type === 'TITLE_GRANTED') return 'pi pi-trophy';
+        // 개척자 칭호(pioneer-history-contract 규칙 14) — 확정 깃발 · 이어받음 · 박탈 · 강조 끝
+        if (type === 'PIONEER_CONFIRMED') return 'pi pi-flag';
+        if (type === 'PIONEER_INHERITED') return 'pi pi-arrow-circle-up';
+        if (type === 'PIONEER_DISQUALIFIED') return 'pi pi-ban';
+        if (type === 'PIONEER_HIGHLIGHT_ENDED') return 'pi pi-sparkles';
         // 체험단(trial-group-contract 「구현 결정」 14) — 뽑힘 선물 · 안 뽑힘 상자 · 발송 트럭 · 기한(사용기·반납) 시계 · 미반납·파손 신고 경고 · 판정 저울 대신 확인
         if (type === 'TRIAL_SELECTED') return 'pi pi-gift';
         if (type === 'TRIAL_NOT_SELECTED') return 'pi pi-box';

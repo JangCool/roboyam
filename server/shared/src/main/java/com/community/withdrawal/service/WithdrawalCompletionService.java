@@ -102,13 +102,15 @@ public class WithdrawalCompletionService {
     private final Clock clock;
     private final AnalyticsMemberMarks analyticsMarks;
     private final com.community.trial.service.PurchaseProofService purchaseProofs;
+    private final com.community.pioneer.service.PioneerQueueService pioneers;
 
     public WithdrawalCompletionService(WithdrawalQueries queries, WithdrawalEraseStore erase, MemberWithdrawalStore withdrawals, WithdrawalGroupHandler groupHandler,
                                        WithdrawalRejoinPolicy rejoinPolicy, PointService points, BusinessWithdrawal business, DealWithdrawal deals, EmoticonCreatorWithdrawal emoticons,
                                        IdentityWithdrawalRecorder identities, WithdrawnContactStore contacts, AuditLogService audit, WithdrawalMailSender mail,
                                        ImageStorage storage, WithdrawalProperties properties, ObjectProvider<Clock> clocks, AnalyticsMemberMarks analyticsMarks,
-                                       com.community.trial.service.PurchaseProofService purchaseProofs) {
+                                       com.community.trial.service.PurchaseProofService purchaseProofs, com.community.pioneer.service.PioneerQueueService pioneers) {
         this.purchaseProofs = purchaseProofs;
+        this.pioneers = pioneers;
         this.analyticsMarks = analyticsMarks;
         this.queries = queries;
         this.erase = erase;
@@ -201,6 +203,9 @@ public class WithdrawalCompletionService {
         int proofPhotos = purchaseProofs.eraseForWithdrawal(userId); // 구매 인증 사진 파기 · 대기 인증 자동 반려(점검 D8·M4-4)
         int visitMarks = analyticsMarks.deleteMember(userId);
 
+        // 개척자(pioneer-history-contract 규칙 6) — 닉네임을 지우기 전에: 확정 자리 주인은 전설(닉네임 박제), 대기·자리 밖 줄은 무효
+        int pioneerEntries = pioneers.onWithdraw(userId, member.nickname(), now);
+
         // 5. 익명화·세션·기록
         erase.anonymizeProfile(userId, now);
         erase.anonymizeUser(userId, now);
@@ -209,6 +214,9 @@ public class WithdrawalCompletionService {
 
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("withdrawalId", Long.toString(request.id()));
+        if (pioneerEntries > 0) {
+            detail.put("pioneerEntries", pioneerEntries);
+        }
         detail.put("forfeitedFree", forfeited.free());
         detail.put("forfeitedPaid", forfeited.paid());
         detail.put("forfeitPaidPoints", request.forfeitPaidPoints() == null ? 0L : request.forfeitPaidPoints());

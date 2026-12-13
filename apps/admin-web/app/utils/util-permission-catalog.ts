@@ -221,6 +221,9 @@ export default class UtilPermissionCatalog {
         { code: 'title.read', unit: 'READ', type: 'gradePoint', nameKey: 'permission.item.titleRead', descKey: 'permission.item.titleReadDesc', featureReady: true },
         { code: 'title.manage', unit: 'MANAGE', type: 'gradePoint', nameKey: 'permission.item.titleManage', descKey: 'permission.item.titleManageDesc', featureReady: true },
         { code: 'title.review', unit: 'MANAGE', type: 'gradePoint', nameKey: 'permission.item.titleReview', descKey: 'permission.item.titleReviewDesc', featureReady: true },
+        // 개척자(pioneer-history-contract 「API › admin」 — 관리자 /members/pioneers). ⚠ 서버 `Permission.PIONEER_*` 와 자리·차례·featureReady 를 맞출 것(가정: 회원 칭호 다음, GRADE_POINT 묶음)
+        { code: 'pioneer.read', unit: 'READ', type: 'gradePoint', nameKey: 'permission.item.pioneerRead', descKey: 'permission.item.pioneerReadDesc', featureReady: true },
+        { code: 'pioneer.manage', unit: 'MANAGE', type: 'gradePoint', nameKey: 'permission.item.pioneerManage', descKey: 'permission.item.pioneerManageDesc', featureReady: true },
         { code: 'point.read', unit: 'READ', type: 'gradePoint', nameKey: 'permission.item.pointRead', descKey: 'permission.item.pointReadDesc', featureReady: true },
         { code: 'point.settings', unit: 'CONFIG', type: 'gradePoint', nameKey: 'permission.item.pointSettings', descKey: 'permission.item.pointSettingsDesc', featureReady: true },
         { code: 'point.adjust', unit: 'SENSITIVE', type: 'gradePoint', nameKey: 'permission.item.pointAdjust', descKey: 'permission.item.pointAdjustDesc', featureReady: true },
@@ -311,6 +314,9 @@ export default class UtilPermissionCatalog {
         { code: 'site.read', unit: 'READ', type: 'siteIntegration', nameKey: 'permission.siteRead', descKey: 'permission.siteReadDesc', featureReady: true },
         { code: 'site.manage', unit: 'CONFIG', type: 'siteIntegration', nameKey: 'permission.siteManage', descKey: 'permission.siteManageDesc', featureReady: true },
         { code: 'site.secret', unit: 'SENSITIVE', type: 'siteIntegration', nameKey: 'permission.item.siteSecret', descKey: 'permission.item.siteSecretDesc', featureReady: true },
+        // 아이로빗 역사관(pioneer-history-contract — 관리자 /settings/history). ⚠ 서버 `Permission.HISTORY_*` 와 자리·차례·featureReady 를 맞출 것(가정: site.secret 다음, SITE_INTEGRATION 묶음)
+        { code: 'history.read', unit: 'READ', type: 'siteIntegration', nameKey: 'permission.item.historyRead', descKey: 'permission.item.historyReadDesc', featureReady: true },
+        { code: 'history.manage', unit: 'MANAGE', type: 'siteIntegration', nameKey: 'permission.item.historyManage', descKey: 'permission.item.historyManageDesc', featureReady: true },
         // 방문자 통계 — 권한 분리(2026-11-23)로 site.* 에서 뗐다
         { code: 'analytics.read', unit: 'READ', type: 'siteIntegration', nameKey: 'permission.item.analyticsRead', descKey: 'permission.item.analyticsReadDesc', featureReady: true },
         { code: 'analytics.settings', unit: 'CONFIG', type: 'siteIntegration', nameKey: 'permission.item.analyticsSettings', descKey: 'permission.item.analyticsSettingsDesc', featureReady: true },
