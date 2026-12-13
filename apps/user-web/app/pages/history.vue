@@ -10,14 +10,17 @@
         Tailwind 임의 클래스 대신 모양은 아래 scoped CSS(종류 색 `data-tone`).
     -->
     <div class="content-card">
-        <header class="history-hero" data-testid="history-hero">
-            <span class="history-hero-icon" aria-hidden="true"><TablerIcon name="building-monument" class="size-6" /></span>
-            <div class="min-w-0 flex-1">
-                <h1 class="m-0 text-xl font-bold leading-tight tracking-tight md:text-2xl">{{ t('history.title') }}</h1>
-                <p class="m-0 mt-1.5 text-sm text-muted-color">{{ boardSlug ? t('history.leadBoard') : t('history.lead') }}</p>
-            </div>
-            <NuxtLink :to="UtilMemberTitle.HALL_PATH" class="history-hero-link" data-testid="history-hall-link">{{ t('memberTitle.hallOfFame') }} ›</NuxtLink>
-        </header>
+        <!-- 테마의 「카드 첫 머리」 규칙(.content-card > header:first-child 의 위 여백)이 덮지 않게 한 겹 감싼다 — 위 여백은 이 겹이 맡는다 -->
+        <div class="history-hero-wrap">
+            <header class="history-hero" data-testid="history-hero">
+                <span class="history-hero-icon" aria-hidden="true"><TablerIcon name="building-monument" class="size-6" /></span>
+                <div class="min-w-0 flex-1">
+                    <h1 class="m-0 text-xl font-bold leading-tight tracking-tight md:text-2xl">{{ t('history.title') }}</h1>
+                    <p class="m-0 mt-1.5 text-sm text-muted-color">{{ boardSlug ? t('history.leadBoard') : t('history.lead') }}</p>
+                </div>
+                <NuxtLink :to="UtilMemberTitle.HALL_PATH" class="history-hero-link" data-testid="history-hall-link">{{ t('memberTitle.hallOfFame') }} ›</NuxtLink>
+            </header>
+        </div>
 
         <!-- 거르기 — 종류 묶음 칩 + 게시판 고르기 -->
         <div class="mt-4 flex flex-wrap items-center gap-2">
@@ -294,6 +297,9 @@ useSeoMeta({ title: () => (chronicle.value ? `${chronicle.value.board.name} · $
 </script>
 
 <style scoped>
+.history-hero-wrap {
+    padding-top: 0.75rem;
+}
 /* ── 머리: 은은한 그라데이션 + 별빛 점 + 종이 결. 제목 위 여백을 넉넉히(사용자 2026-12-13) ── */
 .history-hero {
     position: relative;
@@ -302,7 +308,6 @@ useSeoMeta({ title: () => (chronicle.value ? `${chronicle.value.board.name} · $
     align-items: flex-start;
     gap: 0.75rem 1rem;
     overflow: hidden;
-    margin-top: 0.5rem;
     padding: 2.25rem 1.25rem 1.5rem;
     border-radius: 1rem;
     border: 1px solid rgb(245 158 11 / 0.18);
@@ -319,11 +324,13 @@ useSeoMeta({ title: () => (chronicle.value ? `${chronicle.value.board.name} · $
 }
 @media (min-width: 768px) {
     .history-hero {
-        margin-top: 1rem;
         padding: 3rem 1.75rem 1.75rem;
     }
+    .history-hero-wrap {
+        padding-top: 1.25rem;
+    }
 }
-:global([data-color-scheme='dark']) .history-hero {
+html[data-color-scheme='dark'] .history-hero {
     border-color: rgb(251 191 36 / 0.16);
     background:
         radial-gradient(1.2px 1.2px at 12% 22%, rgb(255 255 255 / 0.55) 50%, transparent 51%),
@@ -347,7 +354,7 @@ useSeoMeta({ title: () => (chronicle.value ? `${chronicle.value.board.name} · $
     background: rgb(251 191 36 / 0.2);
     box-shadow: 0 0 0 4px rgb(251 191 36 / 0.08);
 }
-:global([data-color-scheme='dark']) .history-hero-icon {
+html[data-color-scheme='dark'] .history-hero-icon {
     color: #fbbf24;
     background: rgb(251 191 36 / 0.14);
 }
@@ -394,7 +401,7 @@ useSeoMeta({ title: () => (chronicle.value ? `${chronicle.value.board.name} · $
     font-variant-numeric: tabular-nums;
     color: #b45309;
 }
-:global([data-color-scheme='dark']) .history-year {
+html[data-color-scheme='dark'] .history-year {
     color: #fbbf24;
 }
 .history-month {
@@ -459,25 +466,25 @@ useSeoMeta({ title: () => (chronicle.value ? `${chronicle.value.board.name} · $
     --tone: #0891b2;
     --tone-soft: rgb(6 182 212 / 0.14);
 }
-:global([data-color-scheme='dark']) .history-item {
+html[data-color-scheme='dark'] .history-item {
     --tone: #94a3b8;
 }
-:global([data-color-scheme='dark']) .history-item[data-tone='amber'] {
+html[data-color-scheme='dark'] .history-item[data-tone='amber'] {
     --tone: #fbbf24;
 }
-:global([data-color-scheme='dark']) .history-item[data-tone='sky'] {
+html[data-color-scheme='dark'] .history-item[data-tone='sky'] {
     --tone: #38bdf8;
 }
-:global([data-color-scheme='dark']) .history-item[data-tone='emerald'] {
+html[data-color-scheme='dark'] .history-item[data-tone='emerald'] {
     --tone: #34d399;
 }
-:global([data-color-scheme='dark']) .history-item[data-tone='rose'] {
+html[data-color-scheme='dark'] .history-item[data-tone='rose'] {
     --tone: #f472b6;
 }
-:global([data-color-scheme='dark']) .history-item[data-tone='violet'] {
+html[data-color-scheme='dark'] .history-item[data-tone='violet'] {
     --tone: #a78bfa;
 }
-:global([data-color-scheme='dark']) .history-item[data-tone='cyan'] {
+html[data-color-scheme='dark'] .history-item[data-tone='cyan'] {
     --tone: #22d3ee;
 }
 .history-dot {
@@ -558,7 +565,7 @@ useSeoMeta({ title: () => (chronicle.value ? `${chronicle.value.board.name} · $
     background: #fef9c3;
     transform: rotate(-0.25deg);
 }
-:global([data-color-scheme='dark']) .history-note {
+html[data-color-scheme='dark'] .history-note {
     color: #fde68a;
     background: rgb(250 204 21 / 0.08);
     border-left-color: rgb(250 204 21 / 0.55);

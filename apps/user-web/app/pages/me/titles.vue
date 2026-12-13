@@ -227,6 +227,9 @@ const { user } = useAuth();
 const state = ref<'loading' | 'ready' | 'error'>('loading');
 const errorMessage = ref('');
 const mine = ref<MyTitles | null>(null);
+/** 개척자(pioneer-history-contract) — 내 개척자 줄·표시 방식. 첫 load 가 부르기 전에 있어야 한다 */
+const myPioneers = ref<MyPioneers | null>(null);
+const pioneerItems = computed(() => myPioneers.value?.items ?? []);
 
 async function load(): Promise<void> {
     state.value = 'loading';
@@ -277,8 +280,6 @@ async function pickRepresentative(value: string): Promise<void> {
 }
 
 /* ── 개척자(pioneer-history-contract) — 내 개척자 줄·표시 방식. 못 받으면 개척자 구획을 그리지 않는다(칭호 화면은 그대로) ── */
-const myPioneers = ref<MyPioneers | null>(null);
-const pioneerItems = computed(() => myPioneers.value?.items ?? []);
 async function loadPioneers(): Promise<void> {
     try {
         myPioneers.value = await pioneerApi.mine();

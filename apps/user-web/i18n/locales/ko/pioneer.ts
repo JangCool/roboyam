@@ -32,7 +32,7 @@ export default {
     recruitTail: '칭호를 드려요.',
     recruitForever: '칭호는 다시 얻을 수 없고 계속 남아요.',
     slotsLabel: '개척자 자리',
-    slotFirst: '첫 삽',
+    slotFirst: '첫 번째',
     slotEmpty: '비어 있어요',
     benefitFlag: '영구 깃발 표시',
     benefitPoint: '글쓰기 포인트 더',
@@ -91,7 +91,7 @@ export default {
 
     // 홈 가젯 「개척자 모집 중」
     gadgetLead: '게시판마다 처음 쓴 사람에게 칭호',
-    gadgetFirstOpen: '첫 삽 비어 있음',
+    gadgetFirstOpen: '첫 번째 자리 비어 있음',
     gadgetItemLabel: '{board} — 남은 자리 {n}',
     gadgetRest: '외 {n}곳',
     gadgetAll: '전체 게시판',

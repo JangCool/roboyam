@@ -31,7 +31,7 @@ export default {
     recruitTail: 'title.',
     recruitForever: 'The title can never be earned again and stays forever.',
     slotsLabel: 'Pioneer spots',
-    slotFirst: 'First dig',
+    slotFirst: 'First',
     slotEmpty: 'Open',
     benefitFlag: 'Permanent flag',
     benefitPoint: 'Bonus writing points',
