@@ -100,9 +100,9 @@ const AD_FALLBACK_IMAGE_PURPOSE: FilePurpose = 'GADGET_IMAGE';
 /** 마우스 올림 효과 칸(`hover`, 기본 켬 — 사용자 2026-11-10)이 있는 종류 — 누르면 가는 항목이 있는 것(안내 글·광고 2종은 없다). 서버 `GadgetConfigs.HOVER_KINDS`·user-web `UtilGadget.hoverOn` 과 같다 */
 const HOVER_KINDS: readonly string[] = ['HIGHLIGHT', 'POST_LIST', 'BOARD_CARDS', 'GALLERY', 'GROUPS', 'GROUP_BUY', 'HOT_DEALS', 'QUICK_LINKS', 'ADULT_POSTS'];
 /** 가젯 유형 칸(`cardStyle`)이 있는 종류 — 서버 가젯 유형 종류 목록과 같다(모든 테마 — 카드형 모양은 지금 휴대폰 화면만 그린다) */
-const CARD_STYLE_KINDS: readonly string[] = ['POST_LIST', 'HIGHLIGHT', 'GALLERY', 'POINT_GAMES', 'GROUPS', 'HOT_DEALS', 'LAB_SCHEDULE', 'AI_VERIFY'];
+const CARD_STYLE_KINDS: readonly string[] = ['POST_LIST', 'HIGHLIGHT', 'GALLERY', 'POINT_GAMES', 'GROUPS', 'HOT_DEALS', 'LAB_SCHEDULE', 'AI_VERIFY', 'ECONOMY_SCHEDULE'];
 /** 내용 칸이 가젯 유형(`cardStyle`)뿐인 종류 — ⚙ 「내용」에 종류 안내·저장 전 안내 없이 그 칸만(포인트 게임 · AI·로봇 연구소 2종) */
-const CARD_STYLE_ONLY_KINDS: readonly string[] = ['POINT_GAMES', 'LAB_SCHEDULE', 'AI_VERIFY'];
+const CARD_STYLE_ONLY_KINDS: readonly string[] = ['POINT_GAMES', 'LAB_SCHEDULE', 'AI_VERIFY', 'ECONOMY_SCHEDULE'];
 /** 가젯 유형 값(보일 차례 — 첫 값이 처음 값) — 기본형 · 카드형(글·항목마다 카드) · 카드형(가젯 하나를 카드 한 장) */
 const CARD_STYLES: readonly GadgetCardStyle[] = ['BASIC', 'EACH', 'ONE'];
 
@@ -125,12 +125,14 @@ const SPECS: Readonly<Record<string, GadgetConfigSpec>> = {
     AD_TEXT_LINE: { boards: false, count: { field: 'count', min: 1, max: 5, initial: 3 }, sorts: [], sort: null },
     // 포인트 게임 — 종류만의 내용 칸은 없고 가젯 유형(`cardStyle`)만 고친다(서버 `GadgetConfigs.view` 가 이 칸을 준다). 주식 띠(`STOCK_STRIP`)는 고칠 것이 없어 ⚙ 가 없다
     POINT_GAMES: { boards: false, count: null, sorts: [], sort: null },
-    // AI·로봇 연구소 2종(마감 다가오는 일정 · AI 답 검증소, 사용자 2026-12-12) — 포인트 게임처럼 가젯 유형(`cardStyle`)만
-    // 다가오는 일정(옛 「마감 다가오는 일정」)은 줄 수(`count` 1~5, 처음 5 — 홈도 5, 사용자 2026-12-14)·경제 일정 섞기(`economy`)도 고친다
+    // AI·로봇 연구소 2종(AI·로봇 일정 · AI 답 검증소, 사용자 2026-12-12) — 포인트 게임처럼 가젯 유형(`cardStyle`)만
+    // AI·로봇 일정(옛 「마감 다가오는 일정」·「다가오는 일정」)은 줄 수(`count` 1~5, 처음 5 — 홈도 5, 사용자 2026-12-14)도 고친다
     LAB_SCHEDULE: { boards: false, count: { field: 'count', min: 1, max: 5, initial: 5 }, sorts: [], sort: null },
     AI_VERIFY: { boards: false, count: null, sorts: [], sort: null },
     // 개척자 모집 중(pioneer-history-contract) — 보일 게시판 수만
     PIONEER_RECRUIT: { boards: false, count: { field: 'count', min: 1, max: 10, initial: 6 }, sorts: [], sort: null },
+    // 경제 일정(사용자 2026-12-14) — 줄 수(`count` 1~5, 처음 5)·가젯 유형
+    ECONOMY_SCHEDULE: { boards: false, count: { field: 'count', min: 1, max: 5, initial: 5 }, sorts: [], sort: null },
 };
 
 /** 직접 고를 수 있는 게시판 수 한도 */
@@ -431,9 +433,6 @@ export default class UtilGadgetConfig {
                 // 비우면 모든 성인 전용 게시판
                 out.boards = [];
                 break;
-            case 'LAB_SCHEDULE':
-                out.economy = false;
-                break;
         }
         return out;
     }
@@ -544,9 +543,6 @@ export default class UtilGadgetConfig {
             case 'ADULT_POSTS':
                 // 성인 전용 게시판 slug — 핫딜 게시판 고르기와 같은 규칙(모양이 맞는 것만, 겹침 없이 20개까지)
                 out.boards = Array.isArray(c.boards) ? [...new Set(c.boards.filter((s): s is string => typeof s === 'string' && SLUG.test(s)))].slice(0, BOARD_PICK_MAX) : [];
-                break;
-            case 'LAB_SCHEDULE':
-                out.economy = c.economy === true; // 주식 경제 일정도 섞어 보이기 — 기본 끔(홈만 켬, 사용자 2026-12-14)
                 break;
         }
         return out;

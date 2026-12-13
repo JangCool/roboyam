@@ -30,7 +30,7 @@ const POST_VIEW_KEYS = ['rowStyle', 'columns', 'thumbnail', 'titleLines', 'lead'
 /** 데이터를 받지 않고 설정으로 바로 그리는 종류 — 같은 종류가 응답에 없어도 새 가젯을 그린다 */
 const DIRECT_KINDS: readonly string[] = ['QUICK_LINKS', 'NOTICE_TEXT'];
 /** 서버 `data` 가 늘 null 이고 화면이 채우는 종류(AI·로봇 연구소 2종 — 일정은 정적 목록, 검증소는 개발 서버에서만 목업) — 같은 종류가 응답에 없어도 새 가젯을 그린다 */
-const SCREEN_FILLED_KINDS: readonly string[] = ['LAB_SCHEDULE', 'AI_VERIFY', 'PIONEER_RECRUIT'];
+const SCREEN_FILLED_KINDS: readonly string[] = ['LAB_SCHEDULE', 'AI_VERIFY', 'PIONEER_RECRUIT', 'ECONOMY_SCHEDULE'];
 
 /** 값이 정해진(undefined 가 아닌) 칸만 */
 function defined(value: AdminPreviewGadgetConfig): AdminPreviewGadgetConfig {
@@ -212,6 +212,9 @@ export default class UtilAdminPreviewApply {
             case 'LAB_SCHEDULE':
             case 'AI_VERIFY':
                 return {};
+            // 경제 일정 — 줄 수만(1~5)
+            case 'ECONOMY_SCHEDULE':
+                return defined({ count: typeof value.count === 'number' ? Math.min(5, Math.max(1, Math.round(value.count))) : undefined });
             // 개척자 모집 중 — 게시판 수만
             case 'PIONEER_RECRUIT':
                 return defined({ count: typeof value.count === 'number' ? Math.min(10, Math.max(1, Math.round(value.count))) : undefined });

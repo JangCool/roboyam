@@ -60,6 +60,8 @@ const KINDS: readonly GadgetKindSpec[] = [
     { kind: 'STOCK_STRIP', icon: 'pi-chart-line', minW: 3, minH: 2, w: 12, h: 2 },
     // AI·로봇 연구소 2종(마감 다가오는 일정 · AI 답 검증소 — 서버 `GadgetKinds.LAB_SCHEDULE`·`AI_VERIFY` 와 같은 최소 3×5). ⚙ 내용 칸은 포인트 게임처럼 가젯 유형(`cardStyle`)만
     { kind: 'LAB_SCHEDULE', icon: 'pi-calendar', minW: 3, minH: 5, w: 4, h: 6 },
+    // 경제 일정(사용자 2026-12-14 — 서버 `GadgetKinds.ECONOMY_SCHEDULE` 와 같은 최소 3×5). AI·로봇 일정과 같은 줄 모양
+    { kind: 'ECONOMY_SCHEDULE', icon: 'pi-calendar-clock', minW: 3, minH: 5, w: 4, h: 6 },
     { kind: 'AI_VERIFY', icon: 'pi-check-square', minW: 3, minH: 5, w: 4, h: 6 },
     // 개척자 모집 중(pioneer-history-contract — 서버 `GadgetKinds.PIONEER_RECRUIT` 와 같은 최소 3×2). 처음에 전체 폭 한 줄 띠
     { kind: 'PIONEER_RECRUIT', icon: 'pi-flag', minW: 3, minH: 2, w: 12, h: 3 },

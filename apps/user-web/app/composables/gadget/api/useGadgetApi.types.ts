@@ -50,13 +50,15 @@ export type GadgetKind =
     /** 주식 띠(불장연구소 — 코스피200 추정 · 공포·탐욕 한 줄, 사용자 2026-12-10). 설정 없음, `data` 는 늘 null(값은 화면이 `/api/stock/*` 로 받는다). 머리는 처음부터 숨김 */
     | 'STOCK_STRIP'
     /**
-     * AI·로봇 연구소 가젯 2종(사용자 2026-12-12) — 「마감 다가오는 일정」(`LAB_SCHEDULE`) · 「질문·답변」(`AI_VERIFY` — 옛 「AI 답 검증소」). 설정은 가젯 유형(`cardStyle`)만, `data` 는 늘 null.
+     * AI·로봇 연구소 가젯 2종(사용자 2026-12-12) — 「AI·로봇 일정」(`LAB_SCHEDULE` — 옛 「마감 다가오는 일정」) · 「질문·답변」(`AI_VERIFY` — 옛 「AI 답 검증소」). 설정은 가젯 유형(`cardStyle`)만, `data` 는 늘 null.
      * 일정은 `/lab/schedule` 와 같은 정적 목록(`LabEvent` — `~/composables/lab/lab-events.ts`, 운영자가 고른 실제 일정), 질문·답변은 아래 `AiVerifyRow` 목업(`./mock/gadget-lab-mock.ts` — 개발 서버에서만). 데이터 API 는 뒤에 정한다
      */
     | 'LAB_SCHEDULE'
     | 'AI_VERIFY'
     /** 개척자 모집 중(pioneer-history-contract) — `config.count` 1~10(기본 6), `data` 는 늘 null(화면이 `/api/pioneers/recruiting` 을 부른다) */
-    | 'PIONEER_RECRUIT';
+    | 'PIONEER_RECRUIT'
+    /** 경제 일정(사용자 2026-12-14) — AI·로봇 일정과 같은 줄 모양, `config.count` 1~5(기본 5), `data` 는 늘 null(화면이 `/api/stock/events` 를 부른다) */
+    | 'ECONOMY_SCHEDULE';
 
 /** 머리 모양 — `HIDDEN` 은 머리를 그리지 않는다(제목은 영역 이름으로만 읽힌다) */
 export type GadgetHeaderStyle = 'BAR' | 'UNDERLINE' | 'FILLED' | 'PLAIN' | 'HIDDEN';

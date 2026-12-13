@@ -24,11 +24,13 @@ export type GadgetKind =
     | 'ADULT_POSTS'
     | 'POINT_GAMES'
     | 'STOCK_STRIP'
-    // AI·로봇 연구소 2종(마감 다가오는 일정 · AI 답 검증소 — 서버 `GadgetKinds.LAB_SCHEDULE`·`AI_VERIFY`, 내용 설정 없음)
+    // AI·로봇 연구소 2종(AI·로봇 일정 · AI 답 검증소 — 서버 `GadgetKinds.LAB_SCHEDULE`·`AI_VERIFY`, 내용 설정 없음)
     | 'LAB_SCHEDULE'
     | 'AI_VERIFY'
     // 개척자 모집 중(pioneer-history-contract — 서버 `GadgetKinds.PIONEER_RECRUIT`, 게시판 수 `count` 1~10)
     | 'PIONEER_RECRUIT'
+    // 경제 일정(사용자 2026-12-14 — 서버 `GadgetKinds.ECONOMY_SCHEDULE`, 줄 수 `count` 1~5 · 가젯 유형)
+    | 'ECONOMY_SCHEDULE'
     | TipsGadgetKind;
 /** 팁·강좌·사용기 `/tips` 의 가젯(시스템 페이지 TIPS 배치에서만 — 서버 `GadgetKinds`, tips-contract 「/tips 레이아웃 편집」) */
 export type TipsGadgetKind = 'TIPS_HEADLINE' | 'TIPS_LATEST' | 'TIPS_POPULAR' | 'TIPS_TAGS';
@@ -144,8 +146,6 @@ export interface GadgetConfig {
     adTop?: boolean;
     /** 핫딜(`HOT_DEALS`) 줄 날짜 보이기 — 기본 켬(가격 줄 오른쪽 끝) */
     dates?: boolean;
-    /** 다가오는 일정(`LAB_SCHEDULE`) 주식 경제 일정도 섞어 보이기 — 기본 끔(홈만 켬) */
-    economy?: boolean;
     rowStyle?: HomePostRowStyle;
     /** 글 목록 1·2 · 게시판 카드 `AUTO`·2·3 */
     columns?: number | 'AUTO';
