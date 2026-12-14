@@ -143,7 +143,7 @@ export interface PostAuthor {
 }
 
 /** 말머리를 가리키는 짧은 모양 */
-export type PostPrefixRef = Pick<PrefixView, 'id' | 'name' | 'staffOnly' | 'color' | 'counsel'>;
+export type PostPrefixRef = Pick<PrefixView, 'id' | 'name' | 'staffOnly' | 'color' | 'counsel' | 'commonKey'>;
 
 /**
  * 목록에서 가려진 까닭 — 신고 숨김(신고 누적·불법촬영물·권리침해)은 늘 `REPORTED` 로 온다.
@@ -386,7 +386,20 @@ export interface GlobalNoticeRow {
     createdAt: string;
 }
 
+/**
+ * 게시판 목록의 한 줄 토크 고정 줄(irobit-talk-contract 「구현 계약」 「글 응답」) — 그 게시판의 가장 최근 `IROBIT_TALK` 말머리 글(지금 걸린 질문).
+ * 공지 아래 주황 줄(로봇 그림 + 「한 줄 토크」 칩 · 제목 · 「답 N」 · 오늘/날짜)로 그린다 — `BoardIrobitTalkRow`
+ */
+export interface IrobitTalkPin {
+    postId: string;
+    title: string;
+    commentCount: number;
+    createdAt: string;
+}
+
 export interface PostListResponse {
+    /** 한 줄 토크 고정 줄 — 그 게시판에 한 줄 토크 질문이 없거나 옛 응답이면 null·없음 */
+    irobitTalk?: IrobitTalkPin | null;
     /** 전체 공지 — `pinned` 와 같은 조건(첫 쪽·거르기 없음)일 때만, 최대 3개, 공지 게시판 자신에는 없다. 옛 응답에는 없다 */
     globalPinned?: GlobalNoticeRow[];
     /** 고정 공지 — 첫 쪽·말머리/검색 없음일 때만, 최대 `pinnedMax` */

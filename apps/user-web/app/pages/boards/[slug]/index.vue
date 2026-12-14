@@ -294,7 +294,7 @@
 
                     <template v-else-if="isEmpty">
                         <!-- 빈 게시판에도 전체 공지는 맨 위에(서버가 첫 쪽·거르기 없음일 때만 준다) -->
-                        <BoardGlobalNoticeList v-if="list" :rows="list.globalPinned ?? []" :date-display="display.dateDisplay" />
+                        <BoardGlobalNoticeList v-if="list" :rows="list.globalPinned ?? []" :date-display="display.dateDisplay" :irobit-talk="list.irobitTalk ?? null" />
                         <EmptyState v-if="query.q" :title="t('board.searchEmptyTitle')" :description="t('board.searchEmptyText')" icon="pi pi-search">
                             <Button as="router-link" :to="listLink({ q: '', page: 1 })" :label="t('board.searchClear')" severity="secondary" variant="outlined" />
                         </EmptyState>
@@ -344,7 +344,7 @@
                         <BoardPager :page="list.page" :total-pages="list.totalPages" :to="pageLink" />
                     </template>
                     <template v-else-if="list">
-                        <component :is="listComponent" v-bind="listExtra" :rows="list.items" :pinned="list.pinned" :global-pinned="list.globalPinned ?? []" :date-display="display.dateDisplay" :new-post-hours="display.newPostHours" :feed-ad="feedAd" :feed-adsense="feedAdsense" :chip-position="chipPosition" :link-query="rowLinkQuery" />
+                        <component :is="listComponent" v-bind="listExtra" :rows="list.items" :pinned="list.pinned" :global-pinned="list.globalPinned ?? []" :irobit-talk="list.irobitTalk ?? null" :date-display="display.dateDisplay" :new-post-hours="display.newPostHours" :feed-ad="feedAd" :feed-adsense="feedAdsense" :chip-position="chipPosition" :link-query="rowLinkQuery" />
                         <BoardPager :page="list.page" :total-pages="list.totalPages" :to="pageLink" />
                     </template>
                 </div>

@@ -46,7 +46,11 @@ export default {
     stockStripFearGreed: '공포·탐욕',
     stockStripNight: '코스피200 야선 추정', // 모바일 주식 띠 값 줄 이름 — 야간(하이퍼리퀴드 기반 자체 추정, 실제 지수 아님)
     stockStripDay: '코스피200 주간 추정',
-    stockStripVoteHint: '오늘의 투표 · 하루 한 번',
+    // 지금 채팅 중 가젯(STOCK_CHAT — PC 전용, irobit-talk-contract) — 제목 기본값 · 머리 오른쪽 · 조용할 때
+    chatGadgetTitle: '지금 채팅 중',
+    chatGadgetOnline: '{n}명 대화 중',
+    chatGadgetEnter: '들어가기',
+    chatGadgetLast: '마지막 대화 {ago}',
 
     // 게시판 카드
     boardGo: '게시판 가기',

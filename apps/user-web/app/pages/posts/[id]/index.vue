@@ -270,24 +270,27 @@
                                 <template v-for="(item, j) in line" :key="j"><template v-if="j > 0"> · </template><b class="font-semibold text-color">{{ item.label }}</b> {{ item.value }}</template>
                             </p>
                         </div>
-                        <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-5 text-[0.9375rem]" data-testid="post-body" v-on="jjalPress" v-html="bodyHtml" />
-                        <div v-else class="py-5 text-[0.9375rem] leading-relaxed" data-testid="post-body">
-                            <p v-for="(lines, i) in paragraphs" :key="i" class="mb-4 break-words last:mb-0">
-                                <template v-for="(line, j) in lines" :key="j">
-                                    <br v-if="j > 0" />
-                                    <template v-for="(seg, k) in UtilPost.segments(line, siteOrigin)" :key="k">
-                                        <a
-                                            v-if="seg.kind === 'link'"
-                                            :href="seg.href"
-                                            :target="seg.external ? '_blank' : undefined"
-                                            :rel="UtilPost.linkRel(seg.external, post.externalLinkNofollow)"
-                                            class="break-all text-primary underline underline-offset-2"
-                                        >{{ seg.text }}</a>
-                                        <EmoticonText v-else :text="seg.text" />
+                        <!-- 한 줄 토크 질문 글(말머리 공통 키 IROBIT_TALK — irobit-talk-contract)은 본문을 로봇 아바타 + 주황 말풍선 안에(그 밖은 그대로) -->
+                        <IrobitTalkBubble :on="isTalk">
+                            <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-5 text-[0.9375rem]" data-testid="post-body" v-on="jjalPress" v-html="bodyHtml" />
+                            <div v-else class="py-5 text-[0.9375rem] leading-relaxed" data-testid="post-body">
+                                <p v-for="(lines, i) in paragraphs" :key="i" class="mb-4 break-words last:mb-0">
+                                    <template v-for="(line, j) in lines" :key="j">
+                                        <br v-if="j > 0" />
+                                        <template v-for="(seg, k) in UtilPost.segments(line, siteOrigin)" :key="k">
+                                            <a
+                                                v-if="seg.kind === 'link'"
+                                                :href="seg.href"
+                                                :target="seg.external ? '_blank' : undefined"
+                                                :rel="UtilPost.linkRel(seg.external, post.externalLinkNofollow)"
+                                                class="break-all text-primary underline underline-offset-2"
+                                            >{{ seg.text }}</a>
+                                            <EmoticonText v-else :text="seg.text" />
+                                        </template>
                                     </template>
-                                </template>
-                            </p>
-                        </div>
+                                </p>
+                            </div>
+                        </IrobitTalkBubble>
 
                         <!-- 글 출처(shared V232) — 본문 아래·태그 위. 이름(없으면 주소의 도메인)을 새 창 링크로, 여러 개면 목록. 외부 링크라 nofollow noopener noreferrer -->
                         <section v-if="postSources.length" class="mb-4 rounded-md border border-surface px-3 py-2" :aria-labelledby="sourcesHeadingId" data-testid="post-sources">
@@ -520,6 +523,8 @@
                         :answer-pick="qaAnswerPick"
                         :answer-cards="qaLayout"
                         :answer-extra="qa.data.value?.answer ? 1 : 0"
+                        :talk="talkComments"
+                        @suggest="onTalkSuggest"
                         @pick="onCounselPick"
                         @answer-pick="onQaPick"
                         @answer-unpick="onQaUnpick"
@@ -535,6 +540,17 @@
                         </template>
                     </CommentSection>
                 </div>
+
+                <!-- 한 줄 토크 질문 글 — 「이 이야기 더 하는 곳」(같은 게시판 최근 글 3개) · 「질문 제안」 창 -->
+                <template v-if="talkComments && board">
+                    <IrobitTalkMorePosts :rows="talkPost.morePosts.value" :board-name="talkComments.boardName" :board-to="`/boards/${encodeURIComponent(board.slug)}`" />
+                    <IrobitTalkSuggestDialog
+                        v-model:visible="talkPost.suggestOpen.value"
+                        :loading="talkPost.suggestBusy.value"
+                        :error="talkPost.suggestError.value"
+                        @submit="onTalkSuggestSubmit"
+                    />
+                </template>
 
                 <!-- 그 게시판 글 목록(post-detail-board-list-contract) — 게시판 설정 `detailList` 가 끄기가 아니면. 화면이 근처에 오면 받는다 -->
                 <PostDetailBoardList
@@ -645,7 +661,7 @@ import type { PollView } from '~/composables/board/api/usePollApi.types';
 import type { DealModeration, DealSameRef, PostDeal } from '~/composables/hotdeal/api/useHotdealApi.types';
 import type { DealCardActions } from '~/components/hotdeal/HotdealDealCard.types';
 import type { ReportReason, ReportTargetType } from '~/composables/report/api/useReportApi.types';
-import type { CommentActions, CommentAnswerPick, CommentCounselPick, DebateActions } from '~/components/board/CommentSection.types';
+import type { CommentActions, CommentAnswerPick, CommentCounselPick, CommentTalk, DebateActions } from '~/components/board/CommentSection.types';
 import UtilAnonymousMessages from '~/utils/util-anonymous-messages';
 import type { DebateSettingsValues } from '~/components/board/DebateSettingsFields.types';
 import type { PollCardActions } from '~/components/board/PostPollCard.types';
@@ -665,6 +681,7 @@ import UtilBoardStaffAction from '~/utils/util-board-staff-action';
 import UtilBusiness from '~/utils/util-business';
 import UtilHotdeal from '~/utils/util-hotdeal';
 import UtilHotdealMessages from '~/utils/util-hotdeal-messages';
+import UtilIrobitTalk from '~/utils/util-irobit-talk';
 import UtilLab from '~/utils/util-lab';
 import UtilDebate from '~/utils/util-debate';
 import UtilPost from '~/utils/util-post';
@@ -892,6 +909,9 @@ async function load(): Promise<void> {
         // 질문·답변 게시판(`qaEnabled` 또는 질문·답변형 `QA` — `UtilBoard.isQa`) 글이면 질문 칸(상태 · AI 첫 답 · 채택)을 받는다(그 밖·소모임 글은 비운다)
         if (!loaded.group && UtilBoard.isQa(loadedBoard)) void qa.load();
         else qa.clear();
+        // 한 줄 토크 질문 글이면 같은 게시판 최근 글(「이 이야기 더 하는 곳」)을 받는다(그 밖은 비운다)
+        if (!loaded.group && UtilIrobitTalk.isTalk(loaded.prefix)) void talkPost.loadMore(loaded.board.slug, loaded.id);
+        else talkPost.clear();
         startOpinions();
         void loadSameDeals(loaded);
         void loadPioneerHighlight(loaded);
@@ -1280,6 +1300,27 @@ onBeforeUnmount(() => {
 });
 
 const boardName = computed(() => (board.value ? localizedName(board.value.name, board.value.nameEn) : post.value ? localizedName(post.value.board.name, post.value.board.nameEn) : ''));
+
+/* ── IROBIT 한 줄 토크 질문 글(말머리 공통 키 IROBIT_TALK — irobit-talk-contract 「게시판 글·목록」) ── */
+const talkPost = useIrobitTalkPost();
+/** 한 줄 토크 질문 글인가 — 본문 말풍선 · 글쓴이 「공식」 · 댓글 = 「답」(위 한 줄 입력 · 100자) */
+const isTalk = computed(() => UtilIrobitTalk.isTalk(post.value?.prefix));
+/** 댓글 구획의 한 줄 토크 모양 — 소모임 글은 아니다 */
+const talkComments = computed<CommentTalk | null>(() =>
+    isTalk.value && board.value && !post.value?.group ? { boardName: boardName.value, writeTo: `/write?board=${encodeURIComponent(board.value.slug)}`, suggest: true } : null,
+);
+/** 「질문 제안 ›」 — 회원만(손님은 로그인 안내) */
+function onTalkSuggest(): void {
+    if (!user.value) {
+        prompt('comment');
+        return;
+    }
+    talkPost.openSuggest();
+}
+async function onTalkSuggestSubmit(body: string): Promise<void> {
+    if (!post.value) return;
+    if (await talkPost.sendSuggest(body, post.value.id)) toast.success(t('irobitTalk.suggestSent'));
+}
 const paragraphs = computed(() => (post.value ? UtilPost.paragraphs(post.value.content) : []));
 /** 접는 까닭 — 서버의 `blocked`(`USER|WORD|null`)에 이 기기에서 방금 바꾼 차단을 겹친다(게시판 글 목록과 같다). 내 글은 접지 않는다 */
 const foldReason = computed(() => (post.value && !post.value.mine ? overrides.blockedOf(post.value.author.memberId, post.value.blocked) : null));

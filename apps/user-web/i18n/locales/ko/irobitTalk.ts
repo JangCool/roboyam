@@ -1,0 +1,62 @@
+/**
+ * IROBIT 한 줄 토크의 문구(irobit-talk-contract) — 홈 가젯(`IROBIT_TALK`), 게시판 목록 고정 줄·「공식」 배지, 질문 글 화면(말풍선·한 줄 답·질문 제안·이 이야기 더 하는 곳).
+ * 키는 `irobitTalk.무엇` 두 마디. `en/irobitTalk.ts` 와 같은 키, 같은 차례.
+ */
+export default {
+    // ── 이름 ─
+    /** 가젯 제목 기본값(운영자가 가젯 이름을 비웠을 때) */
+    title: 'IROBIT 한 줄 토크',
+    /** 좁은 칩(게시판 목록 고정 줄) — 로봇 그림 옆 */
+    chip: '한 줄 토크',
+    /** 질문 글 글쓴이 옆 주황 배지 */
+    official: '공식',
+
+    // ── 홈 가젯 ─
+    /** 주제 칩 묶음의 이름(화면 읽기) */
+    topics: '한 줄 토크 주제',
+    topic: {
+        COMMUNITY: '커뮤니티',
+        AI_ROBOT: 'AI·로봇',
+        STOCK: '주식',
+    },
+    /** 질문 위 작은 줄 — 「자유 게시판 · 답은 댓글로 달려요」 */
+    boardLine: '{board} · 답은 댓글로 달려요',
+    /** 답 수(주황) */
+    answers: '답 {n}',
+    /** 최근 답 한 줄(화면 읽기) */
+    latestAnswer: '최근 답: {nickname} — {body}',
+    /** 최근 답한 회원 아바타 묶음(화면 읽기) */
+    recentAnswerers: '최근 답한 회원',
+    answerPlaceholder: '한 줄로 답하기…',
+    answerSubmit: '답하기',
+    answerSent: '답을 달았어요',
+    answerTooLong: '{max}자까지 쓸 수 있어요',
+
+    // ── 게시판 목록 고정 줄 ─
+    /** 고정 줄 목록 이름(화면 읽기) */
+    pinList: '지금 걸린 한 줄 토크',
+    /** 고정 줄 날짜 — 오늘 올린 질문 */
+    today: '오늘',
+
+    // ── 질문 글 화면 ─
+    /** 말풍선 아래 작은 안내 */
+    rule: '※ 사람·정당 찬반보다 「내 경험」을 나눠요.',
+    /** 댓글 제목 「답 N」 */
+    answerHeading: '답',
+    /** 입력칸 안내 — 「한 줄로 답하기… (100자까지)」 */
+    answerPlaceholderMax: '한 줄로 답하기… ({max}자까지)',
+    /** 글자 수 「0 / 100」 */
+    counter: '{n} / {max}',
+    writeMoreLead: '할 말이 많다면?',
+    /** 「AI 게시판에 글로 쓰기 ›」 */
+    writeMoreLink: '{board}에 글로 쓰기',
+    suggestNote: '회원 제안 중에서 아이로빗이 골라 올려요',
+    suggestOpen: '질문 제안',
+    suggestTitle: '질문 제안하기',
+    suggestHint: '아이로빗이 물어봤으면 하는 질문을 한 줄로 적어 주세요. 운영진이 골라 올려요.',
+    suggestPlaceholder: '예) 요즘 가장 잘 산 물건은?',
+    suggestSubmit: '제안하기',
+    suggestSent: '질문 제안을 보냈어요. 고마워요!',
+    moreTitle: '이 이야기 더 하는 곳',
+    moreGo: '게시판 가기',
+};

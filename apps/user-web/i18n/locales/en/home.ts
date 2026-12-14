@@ -45,7 +45,11 @@ export default {
     stockStripFearGreed: 'Fear & Greed',
     stockStripNight: 'KOSPI 200 night est.', // 모바일 주식 띠 값 줄 이름 — 야간(하이퍼리퀴드 기반 자체 추정, 실제 지수 아님)
     stockStripDay: 'KOSPI 200 day est.',
-    stockStripVoteHint: "Today's vote · once a day",
+    // Chatting now gadget (STOCK_CHAT — desktop only, irobit-talk-contract)
+    chatGadgetTitle: 'Chatting now',
+    chatGadgetOnline: '{n} chatting',
+    chatGadgetEnter: 'Join',
+    chatGadgetLast: 'Last message {ago}',
 
     // Board cards
     boardGo: 'Go to board',

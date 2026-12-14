@@ -8,7 +8,7 @@
         고정 공지는 위에 한 줄씩(다른 모양과 같다).
     -->
     <div>
-        <BoardPinnedList :rows="pinned" :global="globalPinned" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
+        <BoardPinnedList :rows="pinned" :global="globalPinned" :irobit-talk="irobitTalk" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
         <ul class="m-0 mt-3 flex list-none flex-col gap-2.5 p-0" data-testid="board-news-list">
             <template v-for="(row, i) in rows" :key="row.id">
                 <li class="overflow-hidden rounded-lg border" :class="row.id === activeId ? 'post-row-current border-primary' : 'border-surface bg-surface-0 dark:bg-surface-900'">
@@ -98,7 +98,7 @@ interface Props extends BoardPostListProps {
     board?: BoardView | BoardDetail | null;
 }
 
-const props = withDefaults(defineProps<Props>(), { feedAd: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, board: null });
+const props = withDefaults(defineProps<Props>(), { feedAd: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, board: null, irobitTalk: null });
 
 const { t } = useI18n();
 const toast = useAppToast();

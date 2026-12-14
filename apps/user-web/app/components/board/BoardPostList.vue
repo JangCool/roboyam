@@ -6,7 +6,7 @@
         고정 공지는 맨 위에 배경을 깔고, 신고로 숨겨진 글은 자리만. 전체 공지(`globalPinned`)는 줄·표보다 위에 「공지」 줄(`BoardGlobalNoticeList`)
     -->
     <div>
-        <BoardGlobalNoticeList :rows="globalPinned" :date-display="dateDisplay" />
+        <BoardGlobalNoticeList :rows="globalPinned" :date-display="dateDisplay" :irobit-talk="irobitTalk" />
         <ul class="-mx-4 m-0 list-none p-0" :class="rowsEverywhere ? 'md:mx-0' : 'md:hidden'" data-testid="post-list-rows">
             <template v-for="(row, i) in all" :key="`${row.pinned && pinnedIds.has(row.id) ? 'p' : ''}${row.id}`">
             <!-- 개척자 강조 글(`pioneerHighlight` — pioneer-history-contract 규칙 10): 색만(옅은 호박색 바탕 + 왼쪽 호박색 띠), 글자·아이콘 없음 -->
@@ -30,11 +30,11 @@
                                 <FeedDebateCounts :debate="row.debate" class="whitespace-nowrap text-xs leading-none" />
                                 <span aria-hidden="true" class="h-3 w-px bg-surface-300 dark:bg-surface-600" />
                             </template>
-                            <template #author><PostAuthorLabel :author="row.author" avatar menu :blocked="row.blocked === 'USER'" /></template>
+                            <template #author><PostAuthorLabel :author="row.author" avatar menu :blocked="row.blocked === 'USER'" :official="UtilIrobitTalk.isTalk(row.prefix)" /></template>
                             <template #default="{ chips, stats, dateInline, metaBelow }">
                                 <p class="line-clamp-2 text-sm leading-snug md:text-[0.9375rem]"><PostRowTitle :row="row" :new-post-hours="newPostHours" :chips="chips" /></p>
                                 <p v-if="!metaBelow" class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-color">
-                                    <PostAuthorLabel :author="row.author" avatar menu :blocked="row.blocked === 'USER'" />
+                                    <PostAuthorLabel :author="row.author" avatar menu :blocked="row.blocked === 'USER'" :official="UtilIrobitTalk.isTalk(row.prefix)" />
                                     <template v-if="stats">
                                         <span aria-hidden="true">·</span>
                                         <PostListDate :iso="row.createdAt" :mode="dateDisplay" />
@@ -106,7 +106,7 @@
                                     {{ t('block.hideAgain') }}
                                 </button>
                             </td>
-                            <td class="py-2.5 text-xs text-muted-color"><PostAuthorLabel :author="row.author" avatar link menu :blocked="row.blocked === 'USER'" class="max-w-full" /></td>
+                            <td class="py-2.5 text-xs text-muted-color"><PostAuthorLabel :author="row.author" avatar link menu :blocked="row.blocked === 'USER'" :official="UtilIrobitTalk.isTalk(row.prefix)" class="max-w-full" /></td>
                             <td class="py-2.5 text-center text-xs text-muted-color tabular-nums"><PostListDate :iso="row.createdAt" :mode="dateDisplay" /></td>
                             <td class="py-2.5 text-right text-xs text-muted-color tabular-nums">{{ row.viewCount.toLocaleString() }}</td>
                             <td class="py-2.5 pr-1 text-right text-xs text-muted-color tabular-nums">{{ row.likeCount.toLocaleString() }}</td>
@@ -124,13 +124,14 @@
 <script setup lang="ts">
 import UtilAd from '~/utils/util-ad';
 import UtilAdSense from '~/utils/util-adsense';
+import UtilIrobitTalk from '~/utils/util-irobit-talk';
 import UtilPost from '~/utils/util-post';
 import type { BoardPostListProps } from '~/components/board/BoardPostList.types';
 import type { PostRow } from '~/composables/board/api/usePostApi.types';
 
 interface Props extends BoardPostListProps {}
 
-const props = withDefaults(defineProps<Props>(), { feedAd: null, feedAdsense: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null });
+const props = withDefaults(defineProps<Props>(), { feedAd: null, feedAdsense: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, irobitTalk: null });
 
 const { t } = useI18n();
 const overrides = useBlockOverrides();

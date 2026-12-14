@@ -1,6 +1,7 @@
 <template>
     <!-- 댓글 입력 — 새 댓글·답글·고치기가 같이 쓴다. 비회원(댓글 자격 GUEST 게시판)은 이름·비밀번호·자동입력 방지를 함께 받는다. 링크·이미지 규칙은 미리 알리고 판정은 서버.
-         본문은 게시판 댓글 에디터 설정(`commentEditor` 유효값)을 따른다: 평문은 Textarea(`TEXT`), 간단은 서식 에디터(`HTML` — 이미지 없음). 글자 수는 보이는 글자 기준 -->
+         본문은 게시판 댓글 에디터 설정(`commentEditor` 유효값)을 따른다: 평문은 Textarea(`TEXT`), 간단은 서식 에디터(`HTML` — 이미지 없음). 글자 수는 보이는 글자 기준
+         한 줄 답(`talk` — IROBIT 한 줄 토크 질문 글, irobit-talk-contract): 게시판 설정과 관계없이 평문 한 줄 칸(편집기 도구·로보티콘 고르개 없음) · 글자 수 「0 / 100」 · 주황 「답하기」 -->
     <!-- `--rt-video-max`: 붙여 넣은 영상 카드는 넓은 화면에서도 30rem 까지만(보이는 댓글과 같은 크기) -->
     <form class="flex flex-col gap-2 [--rt-video-max:30rem]" novalidate @submit.prevent="submit">
         <p v-if="replyToName" class="text-xs text-muted-color">{{ t('comment.replyingTo', { name: replyToName }) }}</p>
@@ -63,7 +64,7 @@
                     :aria-label="ariaLabel || t('comment.inputLabel')"
                     :placeholder="placeholder || t('comment.placeholder')"
                     :maxlength="maxLength"
-                    rows="3"
+                    :rows="talk ? 1 : 3"
                     :invalid="Boolean(contentError)"
                     :autofocus="autofocus"
                     :class="guestMode ? 'md:min-h-[11rem]' : ''"
@@ -71,7 +72,7 @@
                     auto-resize
                 />
                 <!-- 평문 입력칸의 이모티콘은 토큰 글자로 들어간다 — 넣은 것을 그림 칩으로 미리 보인다 -->
-                <EmoticonTokenPreview v-if="format !== 'HTML'" :text="content" @remove="removeToken" @remove-jjal="removeJjalToken" />
+                <EmoticonTokenPreview v-if="format !== 'HTML' && !talk" :text="content" @remove="removeToken" @remove-jjal="removeJjalToken" />
                 <p v-if="contentError" role="alert" class="text-xs text-red-600 dark:text-red-400">{{ contentError }}</p>
                 <p v-else-if="linkWarning" class="text-xs text-amber-700 dark:text-amber-400">{{ linkWarning }}</p>
                 <Message v-if="formError" severity="error" variant="simple" size="small" role="alert">{{ formError }}</Message>
@@ -96,12 +97,18 @@
             <!-- 아래 줄 — 평문 게시판 로보티콘 · 글자 수 · 취소 · 등록. 비회원은 줄 상자 없이 격자의 `count`·`actions` 자리에 -->
             <div class="flex items-center justify-between gap-2" :class="guestMode ? 'contents' : ''">
                 <div class="flex min-w-0 items-center gap-2" :class="guestMode ? '[grid-area:count]' : 'mr-auto'">
-                    <EmoticonPicker v-if="format !== 'HTML'" :jjal="jjalAllowed" :disabled="submitting" @emoji="insertAtCursor" @emoticon="insertAtCursor(UtilRichEmoticon.token($event))" @jjal="insertJjal" />
+                    <EmoticonPicker v-if="format !== 'HTML' && !talk" :jjal="jjalAllowed" :disabled="submitting" @emoji="insertAtCursor" @emoticon="insertAtCursor(UtilRichEmoticon.token($event))" @jjal="insertJjal" />
                     <span class="text-xs tabular-nums" :class="[length > maxLength ? 'text-red-600 dark:text-red-400' : 'text-muted-color', guestMode ? 'md:ml-auto' : '']">{{ length.toLocaleString() }} / {{ maxLength.toLocaleString() }}</span>
                 </div>
                 <div class="flex items-center justify-end gap-2" :class="guestMode ? '[grid-area:actions]' : ''">
                     <Button v-if="cancelable" type="button" :label="t('common.cancel')" severity="secondary" variant="text" :size="guestMode ? undefined : 'small'" @click="$emit('cancel')" />
-                    <Button type="submit" :label="submitLabel || t('comment.submit')" :size="guestMode ? undefined : 'small'" :class="guestMode ? 'md:flex-1' : ''" :loading="submitting" />
+                    <Button
+                        type="submit"
+                        :label="submitLabel || t('comment.submit')"
+                        :size="guestMode ? undefined : 'small'"
+                        :class="[guestMode ? 'md:flex-1' : '', talk ? 'comment-talk-submit' : '']"
+                        :loading="submitting"
+                    />
                 </div>
             </div>
         </div>
@@ -143,6 +150,8 @@ interface Props {
     formError?: string;
     /** 글자 수 한도 — 입장 배지가 붙는 댓글(토론)은 `debate.opinionMax`, 그 밖은 일반 한도 */
     maxLength?: number;
+    /** 한 줄 답(IROBIT 한 줄 토크 질문 글) — 평문 한 줄 칸 · 편집기 도구 없음 · 주황 단추. 한도는 부르는 쪽이 `maxLength` 로(100) */
+    talk?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -160,6 +169,7 @@ const props = withDefaults(defineProps<Props>(), {
     fieldErrors: () => ({}),
     formError: '',
     maxLength: UtilPost.COMMENT_MAX,
+    talk: false,
 });
 
 const emit = defineEmits<{
@@ -169,7 +179,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 /** 이 폼의 본문 형식 — 게시판 댓글 에디터 설정(폼이 만들어질 때 정해진다. 설정이 바뀌면 부르는 쪽이 폼을 새로 만든다) */
-const format: ContentFormat = UtilBoard.commentFormat(props.board);
+const format: ContentFormat = props.talk ? 'TEXT' : UtilBoard.commentFormat(props.board);
 const content = ref(UtilPost.convertContent(props.initialContent, props.initialFormat, format));
 const editorRef = ref<{ focus: () => void; insertText: (text: string) => void; insertEmoticon: (id: string) => void; insertJjal: (id: string) => void } | null>(null);
 const textareaRef = ref<{ $el: HTMLTextAreaElement } | null>(null);
@@ -293,6 +303,18 @@ function submit(): void {
 </script>
 
 <style scoped>
+/* 한 줄 답의 「답하기」 — 한 줄 토크 주황(#d97706, 다크에서도 흰 글자가 읽힌다) */
+.comment-talk-submit {
+    --p-button-primary-background: #d97706;
+    --p-button-primary-border-color: #d97706;
+    --p-button-primary-color: #fff;
+    --p-button-primary-hover-background: #b45309;
+    --p-button-primary-hover-border-color: #b45309;
+    --p-button-primary-hover-color: #fff;
+    --p-button-primary-active-background: #92400e;
+    --p-button-primary-active-border-color: #92400e;
+    --p-button-primary-active-color: #fff;
+}
 /* 비회원 댓글 A안 격자(guest-text-captcha-contract 「화면」) — 자리 이름: editor(에디터·오류) · cred(이름·비밀번호) · captcha(글자 확인) · count(글자 수) · actions(취소·등록).
    cred·captcha 는 `BoardGuestFields`(layout="comment")가 놓는다 */
 .guest-grid {

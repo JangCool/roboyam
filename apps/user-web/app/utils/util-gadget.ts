@@ -21,6 +21,10 @@ import type {
     GroupBuyShape,
     HomeHighlight,
     HotDealsConfig,
+    IrobitTalkAvatar,
+    IrobitTalkData,
+    IrobitTalkTopic,
+    IrobitTalkTopicKey,
     NoticeTextData,
     PostListConfig,
     PostListLikes,
@@ -50,7 +54,7 @@ export interface GadgetViewer {
 }
 
 /** 가젯 종류 8종 + 광고 2종 — 화면이 아는 것 */
-const KINDS: readonly GadgetKind[] = ['HIGHLIGHT', 'POST_LIST', 'BOARD_CARDS', 'GALLERY', 'GROUPS', 'GROUP_BUY', 'HOT_DEALS', 'QUICK_LINKS', 'NOTICE_TEXT', 'AD', 'AD_TEXT_LINE', 'TIPS_HEADLINE', 'TIPS_LATEST', 'TIPS_POPULAR', 'TIPS_TAGS', 'ADULT_POSTS', 'POINT_GAMES', 'STOCK_STRIP', 'LAB_SCHEDULE', 'AI_VERIFY', 'ECONOMY_SCHEDULE'];
+const KINDS: readonly GadgetKind[] = ['HIGHLIGHT', 'POST_LIST', 'BOARD_CARDS', 'GALLERY', 'GROUPS', 'GROUP_BUY', 'HOT_DEALS', 'QUICK_LINKS', 'NOTICE_TEXT', 'AD', 'AD_TEXT_LINE', 'TIPS_HEADLINE', 'TIPS_LATEST', 'TIPS_POPULAR', 'TIPS_TAGS', 'ADULT_POSTS', 'POINT_GAMES', 'STOCK_STRIP', 'LAB_SCHEDULE', 'AI_VERIFY', 'ECONOMY_SCHEDULE', 'IROBIT_TALK', 'STOCK_CHAT'];
 
 /** 머리를 숨기는 것이 처음 꾸미기인 종류(키가 빠진 응답의 기본값) — 광고는 「광고」 표시가 제목 노릇을 한다(admin `UtilGadgetStyle.initial` 과 같다) */
 const HEADERLESS_KINDS: readonly string[] = ['AD', 'AD_TEXT_LINE', 'STOCK_STRIP'];
@@ -71,6 +75,10 @@ const PATH_D = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+\-eE]+$/;
 const OPACITY = /^(?:0|1|0?\.\d{1,3}|1\.0{1,3})$/;
 const FILE_ID = /^[0-9]{1,19}$/;
 const SLUG = /^[A-Za-z0-9_-]{1,60}$/;
+/** 한 줄 토크 주제 칩의 차례(커뮤니티 · AI·로봇 · 주식 — irobit-talk-contract 「이름·모양」) — 응답 차례와 무관하게 이 차례로 보인다 */
+const IROBIT_TALK_TOPICS: readonly IrobitTalkTopicKey[] = ['COMMUNITY', 'AI_ROBOT', 'STOCK'];
+/** 휴대폰(한 열)에서는 그리지 않는 종류 — 지금 채팅 중(하단 탭에 채팅이 있다, irobit-talk-contract 「지금 채팅 중」). 서버도 `mobile: false` 로 준다 */
+const DESKTOP_ONLY_KINDS: readonly string[] = ['STOCK_CHAT'];
 /** 응답 한 번에 받을 가젯 상한 — 이상한 응답에 화면이 무거워지지 않게(서버 한도는 템플릿당 20) */
 const MAX_GADGETS = 40;
 /** 마우스 올림 효과 칸(`hover`)이 있는 종류 — 서버 `GadgetConfigs.HOVER_KINDS` 와 같다 */
@@ -259,6 +267,7 @@ export default class UtilGadget {
      * 이 사람에게 자리째 감추는 가젯인가 — 서버 숨김 표시(`hidden` — 지금은 19금 전용 가젯 `ADULT_POSTS` 를 성인이 아닌 사람이 볼 때, adult-board-contract).
      * 19금 전용 가젯은 숨김 표시가 없는 옛 응답이어도 데이터가 없거나(null) 잠겼으면(비로그인) 자리도 남기지 않는다.
      * 포인트 게임 가젯(`POINT_GAMES`)은 사업자 전용 계정에게 감춘다(포인트가 없다 — 서버는 공용 응답이라 사람을 모른다, point-games-contract).
+     * 한 줄 토크(`IROBIT_TALK`)는 읽을 수 있는 질문이 하나도 없으면(빈 응답·옛 서버·틀린 모양) 자리째 감춘다(irobit-talk-contract 「셋 다 없으면 가젯 숨김」).
      * @param {Gadget} gadget - 가젯.
      * @param {GadgetViewer} [viewer] - 보는 사람(주지 않으면 사람에 따른 감춤은 하지 않는다).
      * @returns {boolean} 감추면 true.
@@ -266,6 +275,7 @@ export default class UtilGadget {
     static hiddenForViewer(gadget: Gadget, viewer?: GadgetViewer): boolean {
         if (gadget.hidden === true) return true;
         if (gadget.type === 'POINT_GAMES') return viewer?.businessAccount === true;
+        if (gadget.type === 'IROBIT_TALK') return !gadget.locked && UtilGadget.irobitTalk(gadget.data) === null;
         return gadget.type === 'ADULT_POSTS' && (gadget.locked || gadget.data === null);
     }
 
@@ -301,6 +311,7 @@ export default class UtilGadget {
         if (!isKnownKind(gadget.type)) return false;
         if (UtilGadget.hiddenForViewer(gadget, viewer)) return false;
         if (!(wide ? gadget.desktop : gadget.mobile)) return false;
+        if (!wide && DESKTOP_ONLY_KINDS.includes(gadget.type)) return false;
         return !UtilGadget.hiddenWhenEmpty(gadget);
     }
 
@@ -707,6 +718,47 @@ export default class UtilGadget {
                 return typeof r.id === 'string' && typeof r.title === 'string' && typeof d.dealPrice === 'number' && typeof d.view === 'string';
             })
             .slice(0, 10);
+    }
+
+    /**
+     * 한 줄 토크 가젯 `data`(irobit-talk-contract 「구현 계약」)를 읽는다 — 모르는 주제·같은 주제 두 번째·글 ID·제목·게시판이 없는 칸은 버리고, 칩 차례(커뮤니티 · AI·로봇 · 주식)로 둔다.
+     * 처음 칩(`initialTopic`)이 남은 주제에 없으면 첫 주제. 최근 아바타는 3개까지, 최근 답 본문은 80자까지.
+     * @param {unknown} data - 가젯 `data`.
+     * @returns {IrobitTalkData | null} 읽은 값. 남는 주제가 없으면 null(가젯을 감춘다).
+     */
+    static irobitTalk(data: unknown): IrobitTalkData | null {
+        const d = obj(data);
+        const byKey = new Map<IrobitTalkTopicKey, IrobitTalkTopic>();
+        for (const raw of list(d.topics)) {
+            const v = obj(raw);
+            const key = IROBIT_TALK_TOPICS.find((k) => k === v.key);
+            const post = obj(v.post);
+            const board = obj(v.board);
+            const postId = typeof post.id === 'number' && Number.isFinite(post.id) ? String(post.id) : post.id;
+            if (!key || byKey.has(key) || typeof postId !== 'string' || postId === '' || typeof post.title !== 'string' || typeof board.slug !== 'string' || typeof board.name !== 'string') continue;
+            const latest = obj(v.latestComment);
+            byKey.set(key, {
+                key,
+                board: { slug: board.slug, name: board.name, nameEn: typeof board.nameEn === 'string' && board.nameEn.trim() !== '' ? board.nameEn : null },
+                post: { id: postId, title: text(post.title, '', 200), createdAt: text(post.createdAt, '', 40) },
+                commentCount: int(v.commentCount, 0, 0, 999_999),
+                recentAvatars: list(v.recentAvatars)
+                    .map((a): IrobitTalkAvatar | null => {
+                        const o = obj(a);
+                        return typeof o.nickname === 'string' ? { nickname: o.nickname.slice(0, 40), avatarUrl: typeof o.avatarUrl === 'string' && o.avatarUrl !== '' ? o.avatarUrl : null } : null;
+                    })
+                    .filter((a): a is IrobitTalkAvatar => a !== null)
+                    .slice(0, 3),
+                latestComment:
+                    typeof latest.body === 'string' && latest.body.trim() !== ''
+                        ? { nickname: text(latest.nickname, '', 40), body: latest.body.slice(0, 80), createdAt: text(latest.createdAt, '', 40) }
+                        : null,
+            });
+        }
+        const topics = IROBIT_TALK_TOPICS.map((k) => byKey.get(k)).filter((v): v is IrobitTalkTopic => v !== undefined);
+        if (topics.length === 0) return null;
+        const initial = topics.find((v) => v.key === d.initialTopic)?.key ?? topics[0]!.key;
+        return { initialTopic: initial, topics };
     }
 
     /**

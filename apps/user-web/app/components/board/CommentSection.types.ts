@@ -63,3 +63,17 @@ export interface CommentAnswerPick {
     /** 채택을 보내는 중 */
     busy: boolean;
 }
+
+/**
+ * IROBIT 한 줄 토크 질문 글(말머리 공통 키 IROBIT_TALK — irobit-talk-contract 「게시판 글·목록」)의 일반 댓글 구획 = 「답」 — 제목 「답 N」(주황), 입력칸을 목록 위로(한 줄 · 100자 · 주황 「답하기」),
+ * 그 아래 「✍️ 할 말이 많다면? {게시판}에 글로 쓰기 ›」, 답 목록 아래 「💡 회원 제안 중에서 아이로빗이 골라 올려요 · 질문 제안 ›」(`suggest` 이벤트 → 페이지 창).
+ * 답글·고치기 한도도 100자(서버가 같은 말머리 키로 검사한다)
+ */
+export interface CommentTalk {
+    /** 그 게시판 이름(언어에 맞춘 이름) */
+    boardName: string;
+    /** 그 게시판 글쓰기 주소 */
+    writeTo: string;
+    /** 「질문 제안」 단추를 보인다(회원만 — 손님은 누르면 로그인 안내라 늘 보인다, 부르는 쪽이 끌 수 있다) */
+    suggest: boolean;
+}

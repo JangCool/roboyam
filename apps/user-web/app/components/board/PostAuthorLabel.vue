@@ -53,7 +53,9 @@
         <!-- 링크가 아닌 이름(글 줄) — 6자를 넘으면 6자 + 「…」, 누르면 전체 이름(Popover, 사용자 결정 2026-11-12) -->
         <TruncatedText v-else :text="name" class="truncate" :class="strong ? 'font-semibold text-color' : ''" :style="nameStyle" data-testid="author-name" />
         <!-- 운영자 회원 계정 — 등급 뱃지 대신 「운영자」 공식 뱃지(공개 프로필·헤더의 운영진 표시와 같은 자리 규칙) -->
-        <StaffBadge v-if="operator" role="ADMIN" class="shrink-0" data-testid="author-operator-badge" />
+        <!-- 한 줄 토크 질문 글(`official` — 말머리 공통 키 IROBIT_TALK, irobit-talk-contract): 운영자 뱃지 자리에 주황 「공식」 -->
+        <IrobitTalkOfficialBadge v-if="official" />
+        <StaffBadge v-else-if="operator" role="ADMIN" class="shrink-0" data-testid="author-operator-badge" />
         <!-- AI 회원 — 등급 대신 「AI · 모델」(AI 는 포인트·등급에서 빠진다). 운영자 뱃지와 겹치면 그 뒤에 함께 선다 -->
         <AiBadge v-if="ai" :provider="ai.provider" :model="ai.model" plain :prefix="!showAvatar" data-testid="author-ai-badge" />
         <!-- 등급 — 작성자 줄에서는 기본으로 그리지 않는다(`grade` 기본 끔 — 등급·레벨은 공개 프로필·내 정보에서만, 사용자 결정 2026-11-12). 켜면 작은 도트만 -->
@@ -107,6 +109,8 @@ interface Props {
     menu?: boolean;
     /** 내가 이 작성자를 차단했는가(서버 값 — 목록 줄·댓글의 `blocked === 'USER'`). 회원 메뉴의 「차단 해제」에 쓴다 */
     blocked?: boolean;
+    /** 한 줄 토크 질문 글의 글쓴이(irobit-talk-contract) — 운영자 뱃지 대신 주황 「공식」 배지. 글 줄·글 보기 머리가 말머리를 보고 켠다(`UtilIrobitTalk.isTalk`) */
+    official?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -119,6 +123,7 @@ const props = withDefaults(defineProps<Props>(), {
     grade: false,
     menu: false,
     blocked: false,
+    official: false,
 });
 
 const { t } = useI18n();

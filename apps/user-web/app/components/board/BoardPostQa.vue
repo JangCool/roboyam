@@ -7,7 +7,7 @@
         칩 위치 설정(`chipPosition`)은 따르지 않는다(상태 칩은 늘 제목 앞, 말머리는 둘째 줄 글자). 상태가 없는 줄(옛 응답)은 칩 없이 제목만.
     -->
     <div>
-        <BoardPinnedList :rows="pinned" :global="globalPinned" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
+        <BoardPinnedList :rows="pinned" :global="globalPinned" :irobit-talk="irobitTalk" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
         <ul class="m-0 list-none p-0" data-testid="board-qa-list">
             <template v-for="(row, i) in rows" :key="row.id">
                 <li class="border-b border-surface" :class="row.id === activeId ? 'post-row-current' : ''">
@@ -62,7 +62,7 @@ import type { BoardPostListProps } from '~/components/board/BoardPostList.types'
 
 interface Props extends BoardPostListProps {}
 
-withDefaults(defineProps<Props>(), { globalPinned: () => [], feedAd: null, feedAdsense: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null });
+withDefaults(defineProps<Props>(), { globalPinned: () => [], feedAd: null, feedAdsense: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, irobitTalk: null });
 
 /**
  * 상태 칩 색 — 시안 ② `.chip.wait`(빨강 글자 + 45% 테두리) · `.chip.ok`(초록). 어두운 화면은 시안 값 그대로(red-400 · emerald-400),

@@ -19,6 +19,8 @@
         질문·답변(ai-robot-lab-contract — `answerPick` 을 받으면): 원댓글 작성자 줄 오른쪽 위 「채택하기」·「이 답으로 바꾸기」(글쓴이 · 보이는 남의 사람 답 — `answer-pick` 이벤트 → 페이지 확인창)·「채택됨」(+ 글쓴이에게 마감·「채택 취소」 — `answer-unpick`), 채택한 답은 초록 테두리 상자.
           답 카드(`answerCards` — 질문·답변형 게시판 글, 시안 maker-area-mockup ③): 제목 「답변 n」(n = 사람 원댓글 + `answerExtra` — AI 첫 답), 머리 아래 `lead` 슬롯(AI 첫 답 칸 — 페이지가 넣는다),
             원댓글 묶음마다 둥근 테두리 카드(채택한 답은 초록 테두리), 답글·추천·신고 등은 카드 안 그대로. 새 댓글 입력 위 「답변 쓰기」.
+        IROBIT 한 줄 토크 질문 글(`talk` — irobit-talk-contract, 시안 final-flow-irobit-asks.png ③④): 제목 「답 N」(주황) · 정렬 그대로 · 입력칸을 목록 위로(`CommentForm talk` — 한 줄 · 「한 줄로 답하기… (100자까지)」 · 「0 / 100」 · 주황 「답하기」) ·
+          그 아래 「✍️ 할 말이 많다면? {게시판}에 글로 쓰기 ›」 · 답 목록 · 「💡 회원 제안 중에서 아이로빗이 골라 올려요 · 질문 제안 ›」(`suggest` 이벤트 → 페이지 창). 답글·고치기 한도도 100자.
         스텝 처리(board-staff-action-contract): `commentDeleteEnabled`(`staffTools.abilities.commentDelete`)면 남의 보이는 댓글 ⋯ 에 「댓글 삭제」(`staff-delete` 이벤트 → 페이지 사유 시트).
     -->
     <section
@@ -91,12 +93,50 @@
 
         <!-- ── 일반 댓글 머리: 제목 · 정렬 — 위 여백은 다른 카드 머리(카드 첫 줄 `header` 의 14px)와 맞춘다 ── -->
         <div v-else class="flex items-center justify-between gap-2 border-b border-surface pt-3.5 pb-3">
-            <h2 :id="headingId" class="text-base font-semibold">
+            <h2 v-if="talk" :id="headingId" class="text-base font-semibold" data-testid="irobit-talk-answers-title">
+                {{ t('irobitTalk.answerHeading') }} <span class="tabular-nums" :class="UtilIrobitTalk.TEXT_CLASS">{{ generalCount }}</span>
+            </h2>
+            <h2 v-else :id="headingId" class="text-base font-semibold">
                 {{ answerCards ? t('lab.answersTitle') : counsel ? t('counsel.memberTitle') : t('comment.title') }} <span class="text-primary tabular-nums">{{ answerCards ? generalCount + answerExtra : generalCount }}</span>
             </h2>
             <div class="flex gap-1 text-xs" role="group" :aria-label="t('comment.sortLabel')">
                 <button v-for="s in SORTS" :key="s" type="button" :class="sortClass(s)" :aria-pressed="sort === s" @click="$emit('sort', s)">{{ t(s === 'OLDEST' ? 'comment.sortOldest' : 'comment.sortLatest') }}</button>
             </div>
+        </div>
+
+        <!-- 한 줄 토크 — 입력칸을 목록 위로(막혔으면 까닭) + 「할 말이 많다면? 게시판에 글로 쓰기 ›」 -->
+        <div v-if="talk && !isDebate" class="flex flex-col gap-3 border-b border-surface py-3.5" data-testid="irobit-talk-composer">
+            <AiCommentWarning v-if="!restriction && board.viewer.canComment && aiPost" />
+            <BoardWriteRestrictionNotice v-if="restriction" :restriction="restriction" compact />
+            <CommentForm
+                v-else-if="board.viewer.canComment"
+                :key="`new-${formSeq}`"
+                :board="board"
+                talk
+                :max-length="UtilIrobitTalk.ANSWER_MAX"
+                :placeholder="t('irobitTalk.answerPlaceholderMax', { max: UtilIrobitTalk.ANSWER_MAX })"
+                :aria-label="t('irobitTalk.answerPlaceholder')"
+                :submit-label="t('irobitTalk.answerSubmit')"
+                :guest-mode="board.viewer.guest"
+                :guest-rules="board.viewer.guest"
+                :submitting="busy === 'new'"
+                :field-errors="active === 'new' ? fieldErrors : {}"
+                :form-error="active === 'new' ? formError : ''"
+                @submit="submitNew($event, null)"
+            />
+            <div v-else class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-100 px-4 py-3 text-sm text-muted-color dark:bg-surface-800/60" data-testid="comment-blocked">
+                <span><i class="pi pi-comment mr-1.5" aria-hidden="true" />{{ blockedText }}</span>
+                <Button v-if="board.viewer.commentBlockedReason === 'LOGIN_REQUIRED'" type="button" :label="t('common.login')" size="small" @click="prompt('comment')" />
+            </div>
+            <NuxtLink
+                :to="talk.writeTo"
+                class="irobit-talk-soft flex items-center gap-2 rounded-lg px-3 py-2.5 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                data-testid="irobit-talk-write-more"
+            >
+                <span aria-hidden="true">✍️</span>
+                <span class="min-w-0 flex-1 text-muted-color">{{ t('irobitTalk.writeMoreLead') }}</span>
+                <span class="shrink-0 font-semibold" :class="UtilIrobitTalk.TEXT_CLASS">{{ t('irobitTalk.writeMoreLink', { board: talk.boardName }) }} ›</span>
+            </NuxtLink>
         </div>
 
         <!-- 답 카드 — 사람 답 위에 AI 첫 답 칸(페이지가 넣는다) -->
@@ -269,6 +309,21 @@
             </div>
         </template>
 
+        <!-- 한 줄 토크 — 답 목록 아래 「회원 제안 중에서 아이로빗이 골라 올려요 · 질문 제안 ›」 -->
+        <div v-if="talk && !isDebate && talk.suggest && state !== 'loading'" class="irobit-talk-soft-border mt-4 flex items-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-[0.8125rem]" data-testid="irobit-talk-suggest-row">
+            <span aria-hidden="true">💡</span>
+            <span class="min-w-0 flex-1 text-muted-color">{{ t('irobitTalk.suggestNote') }}</span>
+            <button
+                type="button"
+                class="shrink-0 cursor-pointer rounded font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                :class="UtilIrobitTalk.TEXT_CLASS"
+                data-testid="irobit-talk-suggest-open"
+                @click="$emit('suggest')"
+            >
+                {{ t('irobitTalk.suggestOpen') }} ›
+            </button>
+        </div>
+
         <!-- 토론: 이 게시판에서 쓰기 제한 중이면 의견 쓰기 자리에 안내(게시판 제재) -->
         <BoardWriteRestrictionNotice v-if="isDebate && debateOpen && restriction && !board.viewer.guest" :restriction="restriction" compact />
 
@@ -325,7 +380,7 @@
         </div>
 
         <!-- ── 일반 댓글: 새 댓글 — 막혔으면 까닭(댓글 받지 않음·로그인 필요·등급 미달·잠금) ── -->
-        <div v-if="!isDebate" class="mt-4 border-t border-surface pt-4">
+        <div v-if="!isDebate && !talk" class="mt-4 border-t border-surface pt-4">
             <!-- AI 회원 글에 댓글을 쓸 때마다 — 해외 AI 제공사로 보내지니 개인정보는 적지 말라는 경고(닫지 않는다) -->
             <AiCommentWarning v-if="!restriction && board.viewer.canComment && aiPost" />
             <!-- AI 연애상담소 글 — 회원 답변을 쓰는 자리 위 상담 경고(전문 상담 아님 · 해외 AI 제공사 · 이름·연락처 금지) -->
@@ -373,7 +428,7 @@ import type { CommentListResponse, CommentSort, CommentView } from '~/composable
 import type { Commenter, CommentKind, DebateStance, OpinionKind } from '~/composables/board/api/useDebateApi.types';
 import type { AuthorAi, ContentFormat, GuestCredentials } from '~/composables/board/api/usePostApi.types';
 import type { CommentLoadState } from '~/composables/board/usePostComments';
-import type { CommentActions, CommentAnswerPick, CommentCounselPick, DebateActions } from '~/components/board/CommentSection.types';
+import type { CommentActions, CommentAnswerPick, CommentCounselPick, CommentTalk, DebateActions } from '~/components/board/CommentSection.types';
 import type { BoardWriteRestriction } from '~/composables/board/api/useBoardStaffApi.types';
 import UtilAnonymousMessages from '~/utils/util-anonymous-messages';
 import UtilBoardMessages from '~/utils/util-board-messages';
@@ -384,6 +439,7 @@ import UtilBoardSanction from '~/utils/util-board-sanction';
 import UtilBoardStaffAction from '~/utils/util-board-staff-action';
 import UtilLab from '~/utils/util-lab';
 import UtilDebate from '~/utils/util-debate';
+import UtilIrobitTalk from '~/utils/util-irobit-talk';
 import UtilPost from '~/utils/util-post';
 
 interface Props {
@@ -413,6 +469,8 @@ interface Props {
     answerCards?: boolean;
     /** 「답변 n」 에 더할 수 — AI 첫 답(사람 답 목록 밖)이 있으면 1 */
     answerExtra?: number;
+    /** IROBIT 한 줄 토크 질문 글이면 그 게시판 이름·글쓰기 주소(그 밖은 null) — 「답 N」 · 위 한 줄 입력칸 · 글로 쓰기 · 질문 제안. 일반 구획만 */
+    talk?: CommentTalk | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -427,6 +485,7 @@ const props = withDefaults(defineProps<Props>(), {
     answerPick: null,
     answerCards: false,
     answerExtra: 0,
+    talk: null,
 });
 
 const emit = defineEmits<{
@@ -440,6 +499,8 @@ const emit = defineEmits<{
     pick: [comment: CommentView];
     'answer-pick': [comment: CommentView];
     'answer-unpick': [];
+    /** 한 줄 토크 「질문 제안 ›」 — 페이지가 한 줄 입력 창을 연다 */
+    suggest: [];
 }>();
 
 const SORTS: readonly CommentSort[] = ['OLDEST', 'LATEST'];
@@ -543,9 +604,11 @@ const generalCount = computed(() => props.data?.debate?.counts.generalTotal ?? p
 
 /** 답글 단추 — 일반 구획은 댓글 쓰기 자격, 토론 구획은 열린 토론에서만(의견 답글 = 의견) */
 const canReply = computed(() => props.board.viewer.canComment && !restriction.value && (!isDebate.value || debateOpen.value));
-const replyMax = computed(() => (isDebate.value && debate.value ? debate.value.opinionMax : UtilPost.COMMENT_MAX));
+/** 한 줄 토크 질문 글의 댓글은 답글·고치기도 100자(서버가 글의 말머리 키로 검사한다) */
+const replyMax = computed(() => (isDebate.value && debate.value ? debate.value.opinionMax : props.talk ? UtilIrobitTalk.ANSWER_MAX : UtilPost.COMMENT_MAX));
 function editMax(comment: CommentView): number {
-    return comment.stance && debate.value ? debate.value.opinionMax : UtilPost.COMMENT_MAX;
+    if (comment.stance && debate.value) return debate.value.opinionMax;
+    return props.talk ? UtilIrobitTalk.ANSWER_MAX : UtilPost.COMMENT_MAX;
 }
 
 function stanceName(s: DebateStance): string {
@@ -972,3 +1035,16 @@ function viewDelayed(comment: CommentView): void {
     prompt('view', `${route.path}#comment-${comment.id}`, copy);
 }
 </script>
+
+<style scoped>
+/* 한 줄 토크 안내 줄 — 옅은 주황 바탕(「할 말이 많다면?」) · 주황 점선 테두리(「질문 제안」), 다크는 조금 진하게 */
+.irobit-talk-soft {
+    background: color-mix(in srgb, #d97706 8%, transparent);
+}
+.irobit-talk-soft-border {
+    border-color: color-mix(in srgb, #d97706 45%, transparent);
+}
+:global([data-color-scheme='dark']) .irobit-talk-soft {
+    background: color-mix(in srgb, #d97706 15%, transparent);
+}
+</style>
