@@ -16,10 +16,11 @@
         <ErrorState v-else-if="status === 'error'" :title="t('gadgetPage.loadFailed')" :description="errorMessage" retry @retry="load" />
 
         <!-- 모바일은 본문 위 여백(셸 `main` 의 py-4)을 지워 설명 카드를 메뉴에 붙인다(사용자 2026-12-10 「위의 여백 없애 메뉴랑 붙여」).
+             단, 공지 띠가 있으면 끌어올리지 않아 공지 띠와 떨어진다(사용자 2026-12-14 — 주식 시세 띠와 같은 방식, 공지 띠는 모바일에서 -mb-2 를 이미 당긴다).
              「PC 에서도 모바일 모양」 페이지는 폭은 그대로 다 쓰고 격자만 한 열(`stack` — 사용자 2026-12-11 「모바일하고 동일하게」·「폭은 데스크톱 폭 다 써야지」) -->
         <div
             v-else
-            class="flex flex-col gap-(--gadget-gap) max-md:-mt-4"
+            class="flex flex-col gap-(--gadget-gap) max-md:-mt-4 max-md:[body:has(.site-notice-bar)_&]:mt-0"
             :aria-busy="status === 'loading'"
             :data-mobile-look="mobileLook ? 'true' : undefined"
             data-cache-area="pages.layout"
