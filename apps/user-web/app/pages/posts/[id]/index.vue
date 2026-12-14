@@ -224,7 +224,7 @@
                         data-testid="post-folded"
                     >
                         <!-- 뉴스 글 핵심 포인트(AI 기자 뉴스 글만 — 서버 `keyPoints`) — 제목 아래·본문 위. 없으면 그리지 않는다 -->
-                        <PostKeyPoints :points="post.keyPoints" class="mt-4" />
+                        <PostKeyPoints :points="post.keyPoints?.length ? post.keyPoints : worldSummary?.points" class="mt-4" />
                         <!--
                             구입 경로 표시 상자(trial-group-contract 「광고 표시」·「구현 결정」 5) — 본문 맨 위. 체험단·협찬이면 서버 문구(`purchase.disclosure` — 글쓴이가 못 지운다),
                             그 밖은 구입 경로 한 줄. 내 돈으로 산 글은 구매 인증 상태 — 승인 「구매 인증된 글」 · 내 글이고 확인 대기 「확인 중」 · 내 글이고 없음 [구매 인증하기](대화상자)
@@ -1321,7 +1321,9 @@ async function onTalkSuggestSubmit(body: string): Promise<void> {
     if (!post.value) return;
     if (await talkPost.sendSuggest(body, post.value.id)) toast.success(t('irobitTalk.suggestSent'));
 }
-const paragraphs = computed(() => (post.value ? UtilPost.paragraphs(post.value.content) : []));
+/** 외신 속보 글의 5줄 요약 — 핵심 포인트 상자로 옮기고 본문에는 남은 것만(사용자 2026-12-14) */
+const worldSummary = computed(() => (post.value ? UtilPost.worldSummary(post.value) : null));
+const paragraphs = computed(() => (post.value ? UtilPost.paragraphs(worldSummary.value ? worldSummary.value.rest : post.value.content) : []));
 /** 접는 까닭 — 서버의 `blocked`(`USER|WORD|null`)에 이 기기에서 방금 바꾼 차단을 겹친다(게시판 글 목록과 같다). 내 글은 접지 않는다 */
 const foldReason = computed(() => (post.value && !post.value.mine ? overrides.blockedOf(post.value.author.memberId, post.value.blocked) : null));
 /** 지금 접혀 있다 — 제목·본문을 가린다 */

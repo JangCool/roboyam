@@ -392,10 +392,12 @@ async function loadBoard(): Promise<void> {
         if (!detail.allowAdult && form.value.adult) form.value = { ...form.value, adult: false };
         // 본문 형식은 게시판 글 에디터 설정을 따른다 — 다르면 쓰던 본문을 바꿔 들고 간다
         const format = UtilBoard.postFormat(detail);
-        // 글 양식(게시판 맨 위 양식 — 없으면 옛 `writeTemplate`) — 본문이 비었거나 앞 게시판의 양식 그대로면 이 게시판의 양식으로 바꿔 채운다(손댄 본문은 그대로 둔다)
+        // 글 양식 — 처음엔 채우지 않는다(사용자 2026-12-14: 말머리를 고르거나 「양식」에서 직접 고를 때만). 본문이 비었거나 앞 게시판의 양식 그대로면
+        // 고른 말머리의 기본 양식으로, 말머리가 없거나 기본 양식이 없으면 빈 본문으로 바꾼다(손댄 본문은 그대로 둔다)
         const untouched = !UtilPost.hasContent(form.value.content, form.value.contentFormat) || UtilPost.isUntouchedTemplate(form.value.content, appliedTemplate, form.value.contentFormat);
         if (untouched) {
-            appliedTemplate = UtilPost.templateContent(UtilPost.writeTemplates(detail)[0]?.content, format, UtilBoard.postEditor(detail) === 'ADVANCED');
+            const tpl = prefixTemplate(detail, form.value.prefixId);
+            appliedTemplate = tpl ? UtilPost.templateContent(tpl.content, format, UtilBoard.postEditor(detail) === 'ADVANCED') : '';
             form.value = { ...form.value, content: appliedTemplate, contentFormat: format };
         } else if (form.value.contentFormat !== format) {
             form.value = { ...form.value, content: UtilPost.convertContent(form.value.content, form.value.contentFormat, format), contentFormat: format };
@@ -412,8 +414,8 @@ async function loadBoard(): Promise<void> {
 /* ── 글 양식 여러 개(write-templates-contract) ── */
 /** 고른 게시판의 양식(여러 양식이 없으면 `writeTemplate` 하나) */
 const templates = computed<BoardWriteTemplate[]>(() => (board.value ? UtilPost.writeTemplates(board.value) : []));
-/** 「양식」 단추 — 양식이 둘 이상일 때만(하나면 처음에 이미 채워져 있다) */
-const templateMenuShown = computed(() => templates.value.length >= 2);
+/** 「양식」 단추 — 양식이 하나라도 있으면(처음엔 채우지 않으니 하나여도 고를 수 있어야 한다) */
+const templateMenuShown = computed(() => templates.value.length >= 1);
 /** PrimeVue `Menu` — 바깥 누름·Esc 로 닫는 것은 Menu 가 맡는다 */
 const templateMenu = ref<{ toggle: (event: Event) => void } | null>(null);
 const templateItems = computed(() => templates.value.map((tpl) => ({ key: tpl.key, label: tpl.name || t('post.templateDefault'), command: () => void pickTemplate(tpl) })));
@@ -442,14 +444,27 @@ async function pickTemplate(tpl: BoardWriteTemplate): Promise<void> {
     }
     applyTemplate(tpl);
 }
-/** 폼 값이 바뀌었다 — 말머리를 새로 골랐으면 그 말머리의 기본 양식으로(본문이 비었거나 양식 그대로일 때만, 묻지 않는다). 말머리 자동 고르기(`meta.auto`)가 바꾼 것은 양식을 채우지 않는다(prefix-auto-contract) */
+/** 말머리의 기본 양식 — 말머리가 없거나 기본 양식이 없으면 null */
+function prefixTemplate(b: BoardDetail, prefixId: string | null | undefined): BoardWriteTemplate | null {
+    if (!prefixId) return null;
+    const key = b.prefixes.find((p) => p.id === prefixId)?.templateKey;
+    return (key ? UtilPost.writeTemplates(b).find((x) => x.key === key) : undefined) ?? null;
+}
+/**
+ * 폼 값이 바뀌었다 — 말머리를 새로 골랐으면 그 말머리의 기본 양식으로, 말머리를 뺐거나 기본 양식이 없는 말머리면 빈 본문으로
+ * (본문이 비었거나 양식 그대로일 때만, 묻지 않는다 — 사용자 2026-12-14). 말머리 자동 고르기(`meta.auto`)가 바꾼 것은 양식을 건드리지 않는다(prefix-auto-contract)
+ */
 function onFormUpdate(next: PostFormValues, meta?: { auto: boolean }): void {
     const prefixChanged = next.prefixId !== form.value.prefixId;
     form.value = next;
-    if (meta?.auto || !prefixChanged || !next.prefixId || !board.value) return;
-    const key = board.value.prefixes.find((p) => p.id === next.prefixId)?.templateKey;
-    const tpl = key ? templates.value.find((x) => x.key === key) : undefined;
-    if (tpl && bodyUntouched()) applyTemplate(tpl);
+    if (meta?.auto || !prefixChanged || !board.value || !bodyUntouched()) return;
+    const tpl = prefixTemplate(board.value, next.prefixId);
+    if (tpl) {
+        applyTemplate(tpl);
+        return;
+    }
+    appliedTemplate = '';
+    form.value = { ...form.value, content: '' };
 }
 
 watch(selectedSlug, () => void loadBoard());

@@ -94,6 +94,24 @@ export default class UtilPost {
             .filter((lines) => lines.some((line) => line.trim() !== ''));
     }
 
+    /** 외신 속보 글 태그(서버 `AiNewsBreakingWriter.WORLD_TAG`) */
+    static readonly WORLD_TAG = '외신';
+
+    /**
+     * 외신 속보 글의 5줄 요약을 핵심 포인트 상자로 옮긴다(사용자 2026-12-14 — 뉴스 글은 「KEY POINTS」 상자 모양).
+     * 서버가 핵심 포인트를 주지 않은 평문 글 중 태그에 「외신」이 있고 본문 첫 문단이 「· 」 줄들(2줄 이상)이면 그 줄들을 상자로, 남은 본문(투자 안내 등)만 본문으로 그린다.
+     * 글 내용은 바꾸지 않는다(목록 미리보기·검색은 원래 본문 그대로).
+     * @param {{ content: string; contentFormat?: ContentFormat; tags?: string[]; keyPoints?: string[] | null }} post - 글.
+     * @returns {{ points: string[]; rest: string } | null} 옮길 게 없으면 null.
+     */
+    static worldSummary(post: { content: string; contentFormat?: ContentFormat; tags?: string[]; keyPoints?: string[] | null }): { points: string[]; rest: string } | null {
+        if ((post.contentFormat ?? 'TEXT') !== 'TEXT' || (post.keyPoints?.length ?? 0) > 0 || !(post.tags ?? []).includes(UtilPost.WORLD_TAG)) return null;
+        const [first = '', ...others] = post.content.replace(/\r\n?/g, '\n').trim().split(/\n{2,}/);
+        const lines = first.split('\n').map((line) => line.trim()).filter((line) => line !== '');
+        if (lines.length < 2 || !lines.every((line) => line.startsWith('· '))) return null;
+        return { points: lines.map((line) => line.slice(2).trim()), rest: others.join('\n\n') };
+    }
+
     /**
      * 한 줄을 글자·링크 조각으로 나눈다. `http(s)` 주소만 링크다(다른 스킴은 글자로 남는다)
      * @param {string} line - 한 줄.
