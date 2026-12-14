@@ -451,7 +451,7 @@ async function loadCurrent(): Promise<void> {
     currentBusy.value = true;
     currentError.value = '';
     try {
-        current.value = await api.current();
+        current.value = (await api.current()).filter((row) => row.board != null); // 주제에 게시판이 없으면 서버가 board null 을 준다 — 칸을 그리지 않는다
     } catch (e) {
         currentError.value = errorOf(e).message;
         if (current.value) toast.error(currentError.value, 8000);

@@ -23,6 +23,7 @@ export interface IrobitTalkBoardRef {
 /** `GET /current` 의 한 줄 — IROBIT_TALK 가젯 config 의 주제·게시판 기준으로 지금 홈에 걸린 질문 */
 export interface IrobitTalkCurrent {
     topic: IrobitTalkTopic;
+    /** 주제에 게시판이 하나도 없으면 null(화면은 그 칸을 거른다) */
     board: IrobitTalkBoardRef;
     /** 그 주제에 걸린 질문 글(없으면 null — 홈에서 그 칩이 숨는다) */
     post: { id: string; title: string; createdAt: string; authorNickname: string | null } | null;
