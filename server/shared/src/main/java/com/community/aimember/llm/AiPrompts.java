@@ -256,6 +256,8 @@ public final class AiPrompts {
     private static final Pattern NEWS_LABEL = Pattern.compile(
             "^\\s*[*#>\\-\\s]*(제목|말머리|태그|핵심\\s*포인트|핵심|본문|요약|title|prefix|category|tags?|key\\s*points?|body|summary)\\s*\\**\\s*[:：]\\s*\\**\\s*(.*)$",
             Pattern.CASE_INSENSITIVE);
+    /** 쌍점 없는 「핵심 포인트」 머리 줄 — 「[핵심 포인트]」「**핵심 포인트**」「## 핵심」「KEY POINTS」처럼 이름만 있는 줄(2026-12-14 — 이런 줄이면 핵심이 본문으로 새어 버려졌다) */
+    private static final Pattern KEY_HEADER = Pattern.compile("^\\s*[\\[【*#>\\-\\s]*(핵심\\s*포인트|핵심\\s*요약|핵심|key\\s*points?)\\s*[\\]】*]*\\s*$", Pattern.CASE_INSENSITIVE);
     /** 태그 나누기 — 쉼표 · 가운뎃점 · # · 줄바꿈 · 세미콜론 */
     private static final Pattern TAG_SPLIT = Pattern.compile("[,，、;；#\\n]+");
 
@@ -783,6 +785,11 @@ public final class AiPrompts {
         boolean inBody = false;
         boolean inKey = false; // 「핵심:」 아래 — 다음 머리 줄까지 줄마다 핵심 포인트 하나(V328)
         for (String line : lines) {
+            if (KEY_HEADER.matcher(line).matches()) {
+                inBody = false; // 「본문:」 뒤에 머리 줄만 둔 핵심도 핵심으로
+                inKey = true;
+                continue;
+            }
             var m = NEWS_LABEL.matcher(line);
             boolean labeled = m.matches();
             String label = labeled ? m.group(1).toLowerCase(java.util.Locale.ROOT) : "";

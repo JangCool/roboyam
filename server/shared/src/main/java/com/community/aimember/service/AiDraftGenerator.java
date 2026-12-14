@@ -677,6 +677,11 @@ public class AiDraftGenerator {
         AiDraftEntity d = AiDraftEntity.generated(id, a.getId(), task.target(), answer.title(), body, a.getProvider(), a.getModel(), result.inputTokens(), result.outputTokens(),
                 instant, now());
         d.news(m.itemId(), prefix == null ? null : prefix.name().strip(), board != null && board.tagsEnabled() ? tags : List.of(), sources);
+        if (!m.video() && split.keyPoints().isEmpty()) {
+            // 핵심 포인트를 못 읽었다 — 글은 그대로 올라간다. 원인을 보려고 답 앞부분을 남긴다(답 원문은 저장하지 않는다, 2026-12-14)
+            String head = result.text() == null ? "" : result.text().strip();
+            log.warn("AI 기자 답에 핵심 포인트가 없다 aiMemberId={} 답 앞부분={}", a.getId(), head.substring(0, Math.min(head.length(), 400)).replace('\n', '⏎'));
+        }
         if (!m.video()) {
             // 핵심 포인트(V328 — 같은 답의 「핵심:」 3줄). 없거나 3개가 안 되면 빈 값 — 글은 그대로 올라간다. 유튜브 영상 글은 제목·설명뿐이라 싣지 않는다
             d.keyPoints(answer.keyPoints());

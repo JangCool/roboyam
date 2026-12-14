@@ -63,7 +63,18 @@
                 </NuxtLink>
                 <span v-if="current.latestComment" class="min-w-0 flex-1 truncate text-muted-color" data-testid="home-irobit-talk-latest">
                     <span class="sr-only">{{ t('irobitTalk.latestAnswer', { nickname: current.latestComment.nickname, body: latestText }) }}</span>
-                    <span aria-hidden="true">“{{ latestText }}”</span>
+                    <!-- 로보티콘은 글자 높이 작은 그림(사용자 2026-12-14 — 「(로보티콘)」 글자 대신). 카탈로그에 없으면 「(로보티콘)」 -->
+                    <span aria-hidden="true"
+                        >“<template v-for="(seg, i) in latestSegments" :key="i"
+                            ><img
+                                v-if="seg.kind === 'emoticon' && emoticons.resolve(seg.id)"
+                                :src="emoticons.resolve(seg.id)!.url"
+                                alt=""
+                                class="mx-px inline-block size-[1.35em] object-contain align-[-0.3em]"
+                                loading="lazy"
+                                decoding="async" /><template v-else>{{ seg.kind === 'text' ? seg.text : t('emoticon.summaryWord') }}</template></template
+                        >”</span
+                    >
                 </span>
             </div>
             <form class="mt-2.5 flex items-center gap-2" data-testid="home-irobit-talk-form" @submit.prevent="submit">
@@ -120,6 +131,7 @@
 
 <script setup lang="ts">
 import UtilRichEmoticon from '#layers/rich-editor/utils/util-rich-emoticon';
+import UtilRichJjal from '#layers/rich-editor/utils/util-rich-jjal';
 import type { Gadget, IrobitTalkTopic, IrobitTalkTopicKey } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilAvatar from '~/utils/util-avatar';
 import UtilBoardMessages from '~/utils/util-board-messages';
@@ -226,6 +238,20 @@ const hasToken = computed(() => UtilRichEmoticon.has(draft.value));
 const leadPack = computed(() => (current.value?.key === 'STOCK' ? UtilEmoticon.STOCK_PACK_PATH : undefined));
 /** 최근 답 한 줄 — 로보티콘·짤 토큰은 「(이모티콘)」 같은 말로 */
 const latestText = computed(() => UtilEmoticonMessages.summary(t, current.value?.latestComment?.body));
+const emoticons = useEmoticonCatalog();
+/** 최근 답을 글자·로보티콘 조각으로 — 서버가 80자에서 잘라 끝에 남은 토큰 조각(`:emo-12`)은 지우고, 짤 토큰은 「(짤)」 글자로 */
+const latestSegments = computed(() => {
+    const body = (current.value?.latestComment?.body ?? '').replace(/:(?:emo|jjal)-\d*$/, '');
+    const text = UtilRichJjal.has(body) ? UtilRichJjal.summarize(body, t('jjal.summaryWord')) : body;
+    return UtilRichEmoticon.split(text);
+});
+watch(
+    latestSegments,
+    (segs) => {
+        if (import.meta.client && segs.some((seg) => seg.kind === 'emoticon')) void emoticons.ensureLoaded();
+    },
+    { immediate: true },
+);
 
 /** 고른 이모지를 커서 자리에 넣고 칸으로 돌아간다(커서는 넣은 글자 뒤) */
 function insertEmoji(value: string): void {
