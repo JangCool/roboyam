@@ -303,7 +303,7 @@ const rows = computed(() => fill.value.rows);
 
 /**
  * 칸 높이보다 줄이 많으면(뉴스를 9칸으로 줄여 두 열 → 한 열이 된 때 등) 끝 줄이 카드 바닥에 반쯤 잘려 붙는다.
- * 카드 안 여백(아래) 안에 다 들어가지 않는 줄은 보이지 않게(자리는 그대로 — 재는 값이 흔들리지 않게) 둔다. 한 열(모바일)은 칸 높이가 없어 재지 않는다
+ * 카드 바닥 테두리에 닿는 줄은 보이지 않게(자리는 그대로 — 재는 값이 흔들리지 않게) 둔다. 한 열(모바일)은 칸 높이가 없어 재지 않는다
  */
 const listEl = ref<HTMLUListElement | null>(null);
 const cutRows = ref<ReadonlySet<number>>(new Set());
@@ -315,7 +315,8 @@ function measureFit(): void {
         if (cutRows.value.size) cutRows.value = new Set();
         return;
     }
-    const limit = card.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(card).paddingBottom) || 0) + 1;
+    // 카드 테두리에 닿거나 넘는 줄만(테두리 6px 안쪽까지) — 안 여백에 조금 걸치는 줄(최신글 TIGHT 등)은 지금처럼 둔다
+    const limit = card.getBoundingClientRect().bottom - 6;
     const next = new Set<number>();
     Array.from(ul.children).forEach((li, i) => {
         if (li.getBoundingClientRect().bottom > limit) next.add(i);
