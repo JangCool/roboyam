@@ -39,7 +39,7 @@
                         <p class="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-color">
                             <span class="font-semibold" :class="tips.boardStyle(lead) ? '' : 'text-color'" :style="tips.boardStyle(lead)">{{ tips.boardName(lead) }}</span>
                             <span aria-hidden="true">·</span>
-                            <span>{{ t('board.likesShort', { n: lead.likeCount }) }}</span>
+                            <span>{{ t('board.likesShort', { n: lead.likeCount, like: likeLabel }) }}</span>
                             <span aria-hidden="true">·</span>
                             <span>{{ t('home.commentCount', { n: lead.commentCount }) }}</span>
                         </p>
@@ -69,7 +69,7 @@
                                     <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-color">
                                         <span class="font-semibold" :class="tips.boardStyle(row) ? '' : 'text-color'" :style="tips.boardStyle(row)">{{ tips.boardName(row) }}</span>
                                         <span aria-hidden="true">·</span>
-                                        <span>{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+                                        <span>{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                                     </p>
                                 </div>
                             </NuxtLink>
@@ -92,6 +92,10 @@ interface Props {
 withDefaults(defineProps<Props>(), {});
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const tips = useTipsShared();
 
 const lead = computed(() => tips?.headline.value[0] ?? null);

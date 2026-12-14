@@ -45,7 +45,7 @@
                                         <span aria-hidden="true">·</span>
                                         <span>{{ t('board.viewsShort', { n: row.viewCount }) }}</span>
                                         <span aria-hidden="true">·</span>
-                                        <span>{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+                                        <span>{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                                     </template>
                                     <!-- 「제목 위」 — 날짜만 닉네임(등급) 바로 뒤에(조회·추천은 윗줄 오른쪽 끝) -->
                                     <template v-if="dateInline">
@@ -76,7 +76,7 @@
                     <th scope="col" class="w-36 py-2 text-left font-medium">{{ t('board.colAuthor') }}</th>
                     <th scope="col" class="w-20 py-2 text-center font-medium">{{ t('board.colDate') }}</th>
                     <th scope="col" class="w-14 py-2 text-right font-medium">{{ t('board.colViews') }}</th>
-                    <th scope="col" class="w-14 py-2 pr-1 text-right font-medium">{{ t('board.colLikes') }}</th>
+                    <th scope="col" class="w-14 py-2 pr-1 text-right font-medium">{{ likeLabel }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -134,6 +134,10 @@ interface Props extends BoardPostListProps {}
 const props = withDefaults(defineProps<Props>(), { feedAd: null, feedAdsense: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, irobitTalk: null });
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const overrides = useBlockOverrides();
 const pinnedIds = computed(() => new Set(props.pinned.map((p) => p.id)));
 const all = computed(() => [...props.pinned, ...props.rows]);

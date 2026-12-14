@@ -14,9 +14,11 @@ package com.community.site.dto.response;
  *                         게시판 하나의 목록·글 보기는 게시판 응답의 {@code prefixStyle}(이미 푼 값)을 쓴다
  * @param commentDelayNotice 비회원 댓글 공개 지연 안내 문구 방식 TIME(남은 시간 — 댓글의 {@code visibleAt} 으로 센다) · LOGIN(로그인 안내)(관리자 게시판 기본 설정
  *                         {@code commentDelayNotice}, V199) — 사이트 전체 값 하나
+ * @param likeLabel        추천 이름(관리자 게시판 기본 설정 「추천 이름」 {@code commentLikeLabel}, 1~10자) — 댓글 단추와 같이 글 추천 단추·목록의 「추천 n」에도 쓴다
+ *                         (사용자 2026-12-14 「글 추천도 바꿔」 — 떡상). null = 화면 기본 이름(「추천」)
  */
 public record BoardDisplayView(String dateDisplay, int newPostHours, String listChipPosition, int likeHighlight, int viewHighlight, String highlightColor,
-                               String listPrefixStyle, String commentDelayNotice) {
+                               String listPrefixStyle, String commentDelayNotice, String likeLabel) {
 
     public static final int NEW_POST_HOURS = 24;
 }

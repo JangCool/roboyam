@@ -46,7 +46,7 @@
                                         <span aria-hidden="true">·</span>
                                         <span>{{ t('board.viewsShort', { n: row.viewCount }) }}</span>
                                         <span aria-hidden="true">·</span>
-                                        <span>{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+                                        <span>{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                                     </template>
                                     <!-- 「제목 위」 — 날짜만 닉네임(등급) 바로 뒤에(조회·추천은 윗줄 오른쪽 끝) -->
                                     <template v-if="dateInline">
@@ -83,6 +83,10 @@ interface Props extends BoardPostListProps {}
 withDefaults(defineProps<Props>(), { feedAd: null, feedAdsense: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, irobitTalk: null });
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const overrides = useBlockOverrides();
 
 /** 접는 까닭 — 서버의 `blocked`(`USER|WORD|null`)에 이 기기에서 방금 바꾼 차단을 겹친다 */

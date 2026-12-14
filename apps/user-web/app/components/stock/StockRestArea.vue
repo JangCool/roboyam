@@ -89,7 +89,7 @@
                                         <span aria-hidden="true">·</span>
                                         <PostListDate :iso="item.createdAt" :mode="display.dateDisplay" class="shrink-0 tabular-nums" />
                                         <span class="ml-auto inline-flex shrink-0 items-center gap-0.5 pl-2 tabular-nums">
-                                            <i class="pi pi-thumbs-up text-[0.6875rem]" aria-hidden="true" /><span class="sr-only">{{ t('board.likesShort', { n: item.likeCount }) }}</span><span aria-hidden="true">{{ item.likeCount.toLocaleString() }}</span>
+                                            <i class="pi pi-thumbs-up text-[0.6875rem]" aria-hidden="true" /><span class="sr-only">{{ t('board.likesShort', { n: item.likeCount, like: likeLabel }) }}</span><span aria-hidden="true">{{ item.likeCount.toLocaleString() }}</span>
                                         </span>
                                     </span>
                                 </span>
@@ -132,6 +132,10 @@ const props = withDefaults(defineProps<Props>(), { errorMessage: '', lock: 'NONE
 const emit = defineEmits<{ retry: []; verify: []; quote: [ref: string] }>();
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const { localizedName } = useLocalizedName();
 const { display } = useBoardDisplay();
 /** 층마다 줄 수 */

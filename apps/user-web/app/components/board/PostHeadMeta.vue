@@ -24,7 +24,7 @@
         <span aria-hidden="true">·</span>
         <span>{{ t('post.views', { n: post.viewCount.toLocaleString() }) }}</span>
         <span aria-hidden="true">·</span>
-        <span>{{ t('post.likes', { n: post.likeCount.toLocaleString() }) }}</span>
+        <span>{{ t('post.likes', { n: post.likeCount.toLocaleString(), like: likeLabel }) }}</span>
     </div>
 </template>
 
@@ -41,6 +41,10 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {});
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const time = useDisplayTime();
 const decorations = useMyDecoration();
 

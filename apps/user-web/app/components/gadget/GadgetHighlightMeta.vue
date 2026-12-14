@@ -15,7 +15,7 @@
             <FeedDebateCounts v-if="debate && post.debate" :debate="post.debate" class="shrink-0" />
             <PostAuthorLabel v-if="author" :author="post.author" avatar menu class="min-w-0" data-testid="home-highlight-byline" />
             <span v-if="likes" class="inline-flex shrink-0 items-center gap-0.5 tabular-nums" :class="hotLikes ? 'font-semibold' : ''" :style="hotLikes ? hotStyle : undefined" :data-hot="hotLikes ? 'true' : undefined" data-testid="home-highlight-likes">
-                <i :class="hotLikes ? 'pi pi-thumbs-up-fill' : 'pi pi-thumbs-up'" class="text-[0.6875rem]" aria-hidden="true" /><span class="sr-only">{{ t('board.likesShort', { n: post.likeCount }) }}</span><span aria-hidden="true">{{ post.likeCount.toLocaleString() }}</span>
+                <i :class="hotLikes ? 'pi pi-thumbs-up-fill' : 'pi pi-thumbs-up'" class="text-[0.6875rem]" aria-hidden="true" /><span class="sr-only">{{ t('board.likesShort', { n: post.likeCount, like: likeLabel }) }}</span><span aria-hidden="true">{{ post.likeCount.toLocaleString() }}</span>
             </span>
             <span v-if="comments" class="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
                 <i class="pi pi-comment text-[0.6875rem]" aria-hidden="true" /><span class="sr-only">{{ t('home.commentCount', { n: post.commentCount }) }}</span><span aria-hidden="true">{{ post.commentCount.toLocaleString() }}</span>
@@ -26,7 +26,7 @@
             <span v-if="board" class="font-semibold" :class="boardStyle ? '' : 'text-color'" :style="boardStyle">{{ localizedName(post.board.name, post.board.nameEn) }}</span>
             <FeedDebateCounts v-if="debate && post.debate" :debate="post.debate" />
             <span v-if="likes" class="inline-flex items-center gap-0.5 tabular-nums" :class="hotLikes ? 'font-semibold' : ''" :style="hotLikes ? hotStyle : undefined" :data-hot="hotLikes ? 'true' : undefined">
-                <i :class="hotLikes ? 'pi pi-thumbs-up-fill' : 'pi pi-thumbs-up'" class="text-[0.6875rem]" aria-hidden="true" /><span class="sr-only">{{ t('board.likesShort', { n: post.likeCount }) }}</span><span aria-hidden="true">{{ post.likeCount.toLocaleString() }}</span>
+                <i :class="hotLikes ? 'pi pi-thumbs-up-fill' : 'pi pi-thumbs-up'" class="text-[0.6875rem]" aria-hidden="true" /><span class="sr-only">{{ t('board.likesShort', { n: post.likeCount, like: likeLabel }) }}</span><span aria-hidden="true">{{ post.likeCount.toLocaleString() }}</span>
             </span>
             <span class="inline-flex items-center gap-0.5 tabular-nums">
                 <i class="pi pi-comment text-[0.6875rem]" aria-hidden="true" /><span class="sr-only">{{ t('home.commentCount', { n: post.commentCount }) }}</span><span aria-hidden="true">{{ post.commentCount.toLocaleString() }}</span>
@@ -70,6 +70,10 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { order: 'board', board: true, likes: true, comments: true, debate: false, author: true, date: true, tag: 'p' });
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const { display } = useBoardDisplay();
 const { localizedName } = useLocalizedName();
 const boardStyle = computed(() => UtilBoard.textStyle(props.post.board.color));

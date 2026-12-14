@@ -301,7 +301,7 @@
                                 <p class="mt-1 flex items-center gap-1 text-xs text-muted-color">
                                     <span class="min-w-0 truncate">{{ t('profile.commentMeta', { board: localizedName(item.board.name, item.board.nameEn), title: item.postTitle }) }}</span>
                                     <span class="shrink-0" aria-hidden="true">·</span>
-                                    <span class="shrink-0">{{ t('board.likesShort', { n: item.likeCount }) }}</span>
+                                    <span class="shrink-0">{{ t('board.likesShort', { n: item.likeCount, like: likeLabel }) }}</span>
                                     <span class="shrink-0" aria-hidden="true">·</span>
                                     <time class="shrink-0" :datetime="item.createdAt" :title="time.full(item.createdAt)">{{ time.listLabel(item.createdAt) }}</time>
                                 </p>
@@ -395,6 +395,8 @@ import UtilProfile from '~/utils/util-profile';
 // 내 프로필이면 내 정보 메뉴 틀 안에(`MeFrame`) — 남의 프로필은 그대로
 definePageMeta({ meMenu: 'self' });
 const { t } = useI18n();
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+const likeLabel = usePostLikeLabel();
 const route = useRoute();
 const router = useRouter();
 const time = useDisplayTime();

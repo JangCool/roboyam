@@ -89,7 +89,7 @@
                         text
                         class="ml-auto shrink-0 tabular-nums"
                         :class="commentCount === null ? '-mr-2.5' : ''"
-                        :aria-label="t('board.likesShort', { n: likeCount })"
+                        :aria-label="t('board.likesShort', { n: likeCount, like: likeLabel })"
                         :aria-pressed="liked"
                         data-testid="home-post-news-likes"
                         @click="toggleLike"
@@ -158,6 +158,10 @@ const props = withDefaults(defineProps<Props>(), { newHours: 0, flat: false, fea
 const FEATURED_BORDER = { borderColor: 'color-mix(in srgb, var(--p-primary-color) 55%, var(--gadget-card-border))' };
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const uid = useId();
 const { now } = useGadgetShared();
 const { display } = useBoardDisplay();

@@ -6,7 +6,7 @@
     <span v-if="views || likes" class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-xs leading-none text-muted-color tabular-nums" data-testid="post-row-stats">
         <span v-if="likes" class="inline-flex items-center gap-0.5" :style="hotLikes ? hotStyle : undefined" :data-hot="hotLikes ? 'true' : undefined">
             <i :class="hotLikes ? 'pi pi-thumbs-up-fill' : 'pi pi-thumbs-up'" class="text-[0.6875rem]" aria-hidden="true" />
-            <span class="sr-only">{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+            <span class="sr-only">{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
             <span aria-hidden="true">{{ likesText }}</span>
         </span>
         <span v-if="views" class="inline-flex items-center gap-0.5" :style="hotViews ? hotStyle : undefined" :data-hot="hotViews ? 'true' : undefined">
@@ -36,6 +36,10 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const { display } = useBoardDisplay();
 
 /** 추천이 강조 기준 이상인가(기준 0 = 끔) */

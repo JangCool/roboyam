@@ -54,7 +54,7 @@
                                         <FeedDebateCounts :debate="row.debate" />
                                     </template>
                                     <span aria-hidden="true">·</span>
-                                    <span>{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+                                    <span>{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                                     <span aria-hidden="true">·</span>
                                     <span>{{ t('board.viewsShort', { n: row.viewCount }) }}</span>
                                     <span aria-hidden="true">·</span>
@@ -122,6 +122,10 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const overrides = useBlockOverrides();
 const ranked = computed(() => props.rank > 0);
 /** 줄 좌우 여백 — 순위 칸이 있으면 왼쪽을 줄인다(접힌 줄·「다시 숨기기」도 같은 여백) */

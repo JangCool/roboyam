@@ -220,6 +220,8 @@ export default class UtilSiteInfo {
             viewHighlight: UtilBoard.highlightThreshold(raw.viewHighlight, UtilBoard.VIEWS_HIGHLIGHT),
             highlightColor: UtilColor.isHex(raw.highlightColor) ? (raw.highlightColor as string).toLowerCase() : UtilBoard.HIGHLIGHT_COLOR,
             commentDelayNotice: raw.commentDelayNotice === 'LOGIN' ? 'LOGIN' : 'TIME',
+            // 추천 이름 — 1~10자 글자만(옛 서버·빈 값·틀린 값이면 null = 기본 이름)
+            likeLabel: typeof raw.likeLabel === 'string' && raw.likeLabel.trim().length >= 1 && raw.likeLabel.trim().length <= 10 ? raw.likeLabel.trim() : null,
         };
     }
 

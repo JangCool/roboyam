@@ -5,6 +5,6 @@
 export default {
     label: '추천 글',
     picked: '운영자 추천',
-    likes: '추천 {n}',
-    likesPrefix: '추천 {n} · {prefix}',
+    likes: '{like} {n}',
+    likesPrefix: '{like} {n} · {prefix}',
 };

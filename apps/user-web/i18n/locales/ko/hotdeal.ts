@@ -26,7 +26,7 @@ export default {
     badgeHot: 'HOT',
     badgeLinkChanged: '링크 바뀜',
     badgePriceEdited: '가격 수정 {n}회',
-    likesShort: '추천 {n}',
+    likesShort: '{like} {n}',
     commentsShort: '댓글 {n}',
     viewsShort: '조회 {n}',
     noImage: '상품 이미지 없음',

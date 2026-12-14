@@ -9,11 +9,12 @@ export default class UtilBoardRecommendMessages {
      * 카드의 작은 글자 한 줄 — 고른 글은 하이라이트 요약(비면 「운영자 추천」), 자동 글은 「추천 n」(+ 말머리가 있으면 「· 말머리」)
      * @param {Translate} t - 번역 함수.
      * @param {BoardRecommendItem} item - 카드 하나.
+     * @param {string} like - 추천 이름(`usePostLikeLabel`).
      * @returns {string} 작은 글자.
      */
-    static label(t: Translate, item: BoardRecommendItem): string {
+    static label(t: Translate, item: BoardRecommendItem, like: string): string {
         if (item.kind === 'PICKED') return item.label?.trim() || t('boardRecommend.picked');
         const prefix = item.prefix?.trim();
-        return prefix ? t('boardRecommend.likesPrefix', { n: item.likeCount, prefix }) : t('boardRecommend.likes', { n: item.likeCount });
+        return prefix ? t('boardRecommend.likesPrefix', { n: item.likeCount, prefix, like }) : t('boardRecommend.likes', { n: item.likeCount, like });
     }
 }

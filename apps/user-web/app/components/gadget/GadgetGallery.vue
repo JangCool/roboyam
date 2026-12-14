@@ -50,7 +50,7 @@
                     <span class="mt-px flex items-center gap-1 text-xs text-muted-color">
                         <span v-if="item.board.name" class="min-w-0 truncate font-semibold">{{ localizedName(item.board.name, item.board.nameEn) }}</span>
                         <span v-if="item.board.name" aria-hidden="true">·</span>
-                        <span class="shrink-0">{{ t('board.likesShort', { n: item.likeCount }) }}</span>
+                        <span class="shrink-0">{{ t('board.likesShort', { n: item.likeCount, like: likeLabel }) }}</span>
                     </span>
                 </NuxtLink>
             </li>
@@ -72,6 +72,10 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {});
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const { localizedName } = useLocalizedName();
 /** 받은 칸 */
 const real = computed(() => UtilGadget.galleryItems(props.gadget.data));

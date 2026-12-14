@@ -18,7 +18,7 @@
                         :data-kind="item.kind"
                         data-testid="board-recommend-card"
                     >
-                        <span class="truncate text-xs" :class="labelStyle ? '' : 'text-muted-color'" :style="labelStyle">{{ UtilBoardRecommendMessages.label(t, item) }}</span>
+                        <span class="truncate text-xs" :class="labelStyle ? '' : 'text-muted-color'" :style="labelStyle">{{ UtilBoardRecommendMessages.label(t, item, likeLabel) }}</span>
                         <span class="truncate text-[0.9375rem] font-semibold leading-snug text-color">{{ item.title }}</span>
                     </NuxtLink>
                 </li>
@@ -46,6 +46,10 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { items: () => [], color: null });
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 
 const shown = computed(() => props.items.slice(0, MAX));
 

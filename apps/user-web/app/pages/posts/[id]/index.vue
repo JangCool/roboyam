@@ -399,7 +399,7 @@
                             <Button
                                 type="button"
                                 :icon="post.liked ? 'pi pi-thumbs-up-fill' : 'pi pi-thumbs-up'"
-                                :label="`${t('post.like')} ${post.likeCount.toLocaleString()}`"
+                                :label="`${likeLabel} ${post.likeCount.toLocaleString()}`"
                                 :variant="post.liked ? undefined : 'outlined'"
                                 :aria-pressed="post.liked"
                                 :disabled="post.mine"
@@ -697,6 +697,10 @@ import UtilPostGroupPanel, { type PostGroupPatch } from '~/utils/util-post-group
 definePageMeta({ shell: 'inner' });
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const route = useRoute();
 const router = useRouter();
 const postApi = usePostApi();
@@ -1533,7 +1537,7 @@ async function onLike(): Promise<void> {
     const p = post.value;
     if (!p || liking.value) return;
     if (board.value?.viewer.guest) return prompt('like');
-    if (p.liked) return toast.show(t('post.alreadyLiked'));
+    if (p.liked) return toast.show(t('post.alreadyLiked', { like: likeLabel.value }));
     liking.value = true;
     try {
         const result = await postApi.like(p.id);

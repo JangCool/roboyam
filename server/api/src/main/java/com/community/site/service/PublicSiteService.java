@@ -181,7 +181,9 @@ public class PublicSiteService implements CacheReloader {
         // 비회원 댓글 공개 지연 안내 문구 방식(V199) — 사이트 전체 값 하나
         String commentDelayNotice = boardValues.map(BoardDefaultsValues::commentDelayNotice).orElse(BoardFields.DELAY_NOTICE_TIME);
         BoardDisplayView boardDisplay = new BoardDisplayView(dateDisplay, BoardDisplayView.NEW_POST_HOURS, listChipPosition, likeHighlight, viewHighlight,
-                highlightColor, listPrefixStyle, commentDelayNotice);
+                highlightColor, listPrefixStyle, commentDelayNotice,
+                // 추천 이름(V78 게시판 기본 설정) — 글 추천 단추·목록 「추천 n」도 이 이름(댓글 단추와 같은 값). 이 사본(20초)과 지문(ETag)에 함께 든다
+                boardValues.map(BoardDefaultsValues::commentLikeLabel).orElse(null));
         String theme = SiteThemes.normalize(found.map(SiteSettingEntity::getTheme).orElse(null));
         // 사이트 소개(V203) — 관리자가 저장할 때 소독했다. 본문은 사본에만 두고 info 에는 있는지만 싣는다
         String aboutHtml = found.map(SiteSettingEntity::getAboutHtml).filter(SiteAbouts::present).orElse(null);

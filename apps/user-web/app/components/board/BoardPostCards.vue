@@ -31,7 +31,7 @@
                                         <span aria-hidden="true">·</span>
                                         <PostListDate :iso="row.createdAt" :mode="dateDisplay" />
                                         <span aria-hidden="true">·</span>
-                                        <span>{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+                                        <span>{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                                     </template>
                                     <!-- 「제목 위」 — 날짜만 닉네임(등급) 바로 뒤에(조회·추천은 윗줄 오른쪽 끝) -->
                                     <template v-if="dateInline">
@@ -61,6 +61,10 @@ interface Props extends BoardPostListProps {}
 const props = withDefaults(defineProps<Props>(), { feedAd: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, irobitTalk: null });
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 /** 차단한 회원·단어의 글은 접힌 칸 — 서버의 `blocked`(서버 후보)에 이 기기에서 방금 바꾼 것을 겹친다 */
 const overrides = useBlockOverrides();
 </script>

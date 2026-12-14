@@ -30,7 +30,7 @@
                                     <HotdealPriceLine :deal="row.deal" :size="variant === 'CARD' ? 'md' : 'sm'" shipping :compact="variant === 'GALLERY'" />
                                 </template>
                                 <p class="flex flex-wrap items-center gap-x-1.5 pt-1 text-xs text-muted-color" :class="variant === 'CARD' ? 'mt-auto' : ''">
-                                    <span>{{ t('hotdeal.likesShort', { n: row.likeCount }) }}</span>
+                                    <span>{{ t('hotdeal.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                                     <span aria-hidden="true">·</span>
                                     <span>{{ t('hotdeal.viewsShort', { n: row.viewCount.toLocaleString() }) }}</span>
                                     <span aria-hidden="true">·</span>
@@ -62,5 +62,9 @@ interface Props extends BoardPostListProps {
 withDefaults(defineProps<Props>(), { feedAd: null, variant: 'CARD', chipPosition: 'ABOVE', linkQuery: null, activeId: null, irobitTalk: null });
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const overrides = useBlockOverrides();
 </script>

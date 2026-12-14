@@ -15,6 +15,7 @@ const FALLBACK: BoardDisplaySettings = {
     viewHighlight: UtilBoard.VIEWS_HIGHLIGHT,
     highlightColor: UtilBoard.HIGHLIGHT_COLOR,
     commentDelayNotice: 'TIME',
+    likeLabel: null,
 };
 
 export function useBoardDisplay() {

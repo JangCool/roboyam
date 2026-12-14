@@ -35,7 +35,7 @@
                             <span v-if="part === 'board'" class="font-semibold" :class="boardClass" :style="boardStyle">{{ boardName }}</span>
                             <PostAuthorLabel v-else-if="part === 'author'" :author="row.author" avatar menu />
                             <GadgetHighlightMeta v-else-if="part === 'likes' && likesIcon" tag="span" :post="row" order="author" :board="false" :comments="false" :author="false" :date="false" />
-                            <span v-else-if="part === 'likes'">{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+                            <span v-else-if="part === 'likes'">{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                             <span v-else-if="part === 'comments'">{{ t('home.commentCount', { n: row.commentCount }) }}</span>
                             <PostListDate v-else-if="part === 'time'" :iso="row.createdAt" :mode="display.dateDisplay" />
                         </template>
@@ -73,7 +73,7 @@
                             <span v-if="commentNumber" class="-ml-1 shrink-0 text-xs font-semibold text-primary"><span class="sr-only">{{ t('home.commentCount', { n: row.commentCount }) }}</span><span aria-hidden="true">{{ row.commentCount }}</span></span>
                             <span v-if="showLikes || timeShown" class="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-color">
                                 <GadgetHighlightMeta v-if="showLikes && likesShape !== 'TEXT'" tag="span" :post="row" order="author" :board="false" :comments="false" :author="false" :date="false" />
-                                <span v-else-if="showLikes">{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+                                <span v-else-if="showLikes">{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                                 <PostListDate v-if="timeShown" :iso="row.createdAt" :mode="display.dateDisplay" />
                             </span>
                         </div>
@@ -97,7 +97,7 @@
                                 <span v-if="part === 'board'" class="font-semibold" :class="boardClass" :style="boardStyle">{{ boardName }}</span>
                                 <PostAuthorLabel v-else-if="part === 'author'" :author="row.author" menu />
                                 <GadgetHighlightMeta v-else-if="part === 'likes' && likesIcon" tag="span" :post="row" order="author" :board="false" :comments="false" :author="false" :date="false" />
-                                <span v-else-if="part === 'likes'">{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+                                <span v-else-if="part === 'likes'">{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                                 <PostListDate v-else-if="part === 'time'" :iso="row.createdAt" :mode="display.dateDisplay" />
                             </template>
                         </p>
@@ -127,7 +127,7 @@
                     <span v-if="commentNumber" class="-ml-1 shrink-0 text-xs font-semibold text-primary"><span class="sr-only">{{ t('home.commentCount', { n: row.commentCount }) }}</span><span aria-hidden="true">{{ look === 'card' ? row.commentCount : `[${row.commentCount}]` }}</span></span>
                     <span v-if="(showLikes && !likesLead) || timeShown" class="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-color">
                         <GadgetHighlightMeta v-if="showLikes && !likesLead && likesIcon" tag="span" :post="row" order="author" :board="false" :comments="false" :author="false" :date="false" class="w-10 justify-end" />
-                        <span v-else-if="showLikes && !likesLead">{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+                        <span v-else-if="showLikes && !likesLead">{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                         <PostListDate v-if="timeShown" :iso="row.createdAt" :mode="display.dateDisplay" class="min-w-11 text-right" />
                     </span>
                 </NuxtLink>
@@ -170,7 +170,7 @@
                                 <span v-else-if="part === 'board'" class="shrink-0 font-semibold" :class="boardClass" :style="boardStyle">{{ boardName }}</span>
                                 <PostAuthorLabel v-else-if="part === 'author'" :author="row.author" :avatar="rowStyle !== 'COMPACT'" menu />
                                 <GadgetHighlightMeta v-else-if="part === 'likes' && likesIcon" tag="span" :post="row" order="author" :board="false" :comments="false" :author="false" :date="false" class="shrink-0" />
-                                <span v-else-if="part === 'likes'" class="shrink-0">{{ t('board.likesShort', { n: row.likeCount }) }}</span>
+                                <span v-else-if="part === 'likes'" class="shrink-0">{{ t('board.likesShort', { n: row.likeCount, like: likeLabel }) }}</span>
                                 <PostListDate v-else-if="part === 'time'" :iso="row.createdAt" :mode="display.dateDisplay" class="shrink-0" />
                             </template>
                             <!-- 목록형 — 추천은 정보 줄 오른쪽 끝, 함께 보는 글 줄과 같은 크기·모양(`PostRowStats`, 사용자 2026-11-19) -->
@@ -212,6 +212,10 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { rank: null, hero: false, dense: false, leadThumb: false });
 
 const { t } = useI18n();
+
+/** 추천 이름(게시판 기본 설정 「추천 이름」 — 떡상 등) */
+
+const likeLabel = usePostLikeLabel();
 const look = useGadgetLook();
 const { now } = useGadgetShared();
 const { display } = useBoardDisplay();

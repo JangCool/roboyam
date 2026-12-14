@@ -37,7 +37,7 @@ export default {
     newsCommentsRetry: '다시 시도',
     newsCommentsEmpty: '아직 댓글이 없어요',
     viewsShort: '조회 {n}',
-    likesShort: '추천 {n}',
+    likesShort: '{like} {n}',
     /** 칩 위치 「제목 위」 윗줄 — 말머리가 없는 글의 흐린 자리 칩(post-chip-position-contract) */
     prefixNone: '일반',
 

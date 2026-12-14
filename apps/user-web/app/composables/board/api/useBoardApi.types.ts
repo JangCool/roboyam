@@ -250,6 +250,8 @@ export interface BoardDisplaySettings {
     highlightColor: string;
     /** 비회원에게 가려진 댓글 자리의 안내 방식(관리자 기본 설정 `commentDelayNotice`) — 옛 응답·틀린 값이면 `TIME`(`UtilSiteInfo.cleanBoardDisplay`) */
     commentDelayNotice: CommentDelayNotice;
+    /** 추천 이름(관리자 게시판 기본 설정 「추천 이름」, 1~10자) — 글·댓글 추천 단추와 목록의 「추천 n」. null = 화면 기본 이름(`usePostLikeLabel`) */
+    likeLabel: string | null;
 }
 
 /** 공개 화면이 쓰는 정책 유효값(게시판 값 ?? 기본값) — 관리자 `BoardDefaults` 의 같은 이름 칸 */
