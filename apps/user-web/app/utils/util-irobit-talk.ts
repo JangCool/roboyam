@@ -1,4 +1,5 @@
 import { assetUrl } from 'virtual:static-assets/core';
+import type { Translate } from '#layers/i18n/utils/util-i18n';
 import type { PostPrefixRef } from '~/composables/board/api/usePostApi.types';
 
 /**
@@ -56,5 +57,15 @@ export default class UtilIrobitTalk {
     static sendable(value: string, max: number): boolean {
         const n = UtilIrobitTalk.length(value.trim());
         return n >= 1 && n <= max;
+    }
+
+    /**
+     * 비회원 답 공개 지연을 짧은 말로 — 60분 단위면 「N시간」, 아니면 「N분」.
+     * @param {Translate} t - 번역 함수.
+     * @param {number} minutes - 지연(분, 1 이상).
+     * @returns {string} 예: 「3시간」.
+     */
+    static delayText(t: Translate, minutes: number): string {
+        return minutes % 60 === 0 ? t('irobitTalk.delayHours', { n: minutes / 60 }) : t('irobitTalk.delayMinutes', { n: minutes });
     }
 }

@@ -26,6 +26,13 @@ export default {
     emptyHint: 'IROBIT will post a new question soon.',
     answerSubmit: 'Answer',
     answerSent: 'Answer posted',
+    /** Guest answer — note under the opened fields (with / without a public delay) */
+    guestDelayNote: 'Guest answers become visible to everyone after {time}. The password is for editing or deleting.',
+    guestNote: 'The password is for editing or deleting.',
+    /** After a guest answer */
+    guestSentDelayed: 'Answer posted. Visible to everyone after {time}',
+    delayHours: '{n} h',
+    delayMinutes: '{n} min',
     answerTooLong: 'Up to {max} characters',
 
     // ── Board list pinned row ─

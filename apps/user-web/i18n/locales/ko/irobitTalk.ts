@@ -34,6 +34,13 @@ export default {
     emptyHint: '아이로빗이 곧 새 질문을 올려요.',
     answerSubmit: '답하기',
     answerSent: '답을 달았어요',
+    /** 비회원 답 — 펼친 칸 아래 안내(공개 지연이 있을 때 · 없을 때) */
+    guestDelayNote: '비회원 답은 {time} 뒤에 모두에게 보여요. 비밀번호는 고치거나 지울 때 써요.',
+    guestNote: '비밀번호는 고치거나 지울 때 써요.',
+    /** 비회원 답을 올린 뒤 */
+    guestSentDelayed: '답을 올렸어요. {time} 뒤에 모두에게 보여요',
+    delayHours: '{n}시간',
+    delayMinutes: '{n}분',
     answerTooLong: '{max}자까지 쓸 수 있어요',
 
     // ── 게시판 목록 고정 줄 ─

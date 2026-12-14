@@ -6,7 +6,9 @@
             칩을 누르면(PC 는 마우스를 올려도) 그 주제 질문으로 바뀐다. 질문 없는 주제의 칩은 없다(서버가 빼고 `UtilGadget.irobitTalk` 가 한 번 더 거른다). 셋 다 없어도 자리는 두고 「아직 올라온 질문이 없어요」를 보인다.
           · 본문: 「{게시판} · 답은 댓글로 달려요」 → 굵은 질문(16px, 누르면 질문 글) → 최근 답한 회원 아바타 3 + 「답 N」(주황) + 최근 답 한 줄(“…”) → 「한 줄로 답하기…」 칸 + 주황 「답하기」.
             본문에 「아이로빗이 묻습니다」 같은 문구·로봇 말풍선은 넣지 않는다.
-          · 답하기: 회원만 — 손님이 칸·단추를 누르면 로그인 안내 시트(`useLoginPrompt('comment')`). 홈에서 바로 그 글의 댓글(`POST /api/posts/{postId}/comments`, 100자 — 서버가 다시 검사)로 달고,
+          · 답하기: 회원은 바로, 비회원도 그 게시판이 비회원 댓글을 받으면 칸을 누를 때 아래에 이름·비밀번호(+ 자동입력 방지)가 펼쳐져 거기서 단다(사용자 2026-12-14 「가젯 안에 펼치기」).
+            비회원 답은 게시판의 공개 지연(기본 180분)을 그대로 따른다 — 올린 뒤 「N시간 뒤에 보여요」 안내, 답 수·최근 답은 덮지 않는다. 게시판이 비회원 댓글을 막으면 지금처럼 로그인 안내(`useLoginPrompt('comment')`).
+            이모지·로보티콘 단추는 회원만(비회원은 로그인 안내). 홈에서 바로 그 글의 댓글(`POST /api/posts/{postId}/comments`, 100자 — 서버가 다시 검사)로 달고,
             성공하면 답 수 +1 · 최근 답을 내 답으로 바꾼다(다음 가젯 응답이 정본). 실패는 서버 문구로 알린다.
           · 한 열(모바일): 머리는 카드 밖, 본문은 글 카드와 같은 면(`gadget-news-card`) 한 장 — 일정 가젯과 같은 모양.
         색은 주황 `#d97706`(공지 파랑과 구분) — 글자는 다크 모드에서 amber-400(`UtilIrobitTalk.TEXT_CLASS`).
@@ -103,7 +105,7 @@
                         autocomplete="off"
                         :maxlength="UtilIrobitTalk.ANSWER_MAX"
                         :placeholder="t('irobitTalk.answerPlaceholder')"
-                        :readonly="!user"
+                        :readonly="!user && !guestOpen"
                         :aria-invalid="tooLong || undefined"
                         class="irobit-talk-input h-10 w-full min-w-0 rounded-full border bg-transparent pl-10 pr-4 text-sm text-color placeholder:text-muted-color focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-amber-600"
                         data-testid="home-irobit-talk-input"
@@ -119,6 +121,22 @@
                     {{ t('irobitTalk.answerSubmit') }}
                 </button>
             </form>
+            <!-- 비회원 칸 — 이름 · 비밀번호(수정·삭제용) · 자동입력 방지. 댓글 폼과 같은 부품(`BoardGuestFields` 의 `comment` 배치)을 위아래로 -->
+            <div v-if="!user && guestOpen && guestBoard" class="talk-guest-grid mt-2 grid gap-1.5" data-testid="home-irobit-talk-guest">
+                <BoardGuestFields
+                    v-model:name="guestName"
+                    v-model:password="guestPassword"
+                    v-model:captcha-token="captchaToken"
+                    :rules="guestBoard.guestRules"
+                    :name-error="nameError"
+                    :password-error="passwordError"
+                    :captcha-error="captchaError"
+                    :submitting="busy"
+                    layout="comment"
+                    @update:captcha-problem="captchaProblem = $event"
+                />
+                <p class="m-0 px-1 text-xs text-muted-color [grid-area:note]">{{ guestNote }}</p>
+            </div>
             <LazyEmoticonTokenPreview v-if="hasToken" :text="draft" class="mt-1.5" @remove="draft = UtilRichEmoticon.removeAt(draft, $event)" />
             <p v-if="tooLong" class="m-0 mt-1 px-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ t('irobitTalk.answerTooLong', { max: UtilIrobitTalk.ANSWER_MAX }) }}</p>
         </div>
@@ -139,6 +157,10 @@ import UtilEmoticon from '~/utils/util-emoticon';
 import UtilEmoticonMessages from '~/utils/util-emoticon-messages';
 import UtilGadget from '~/utils/util-gadget';
 import UtilIrobitTalk from '~/utils/util-irobit-talk';
+import UtilPost from '~/utils/util-post';
+import UtilPostMessages from '~/utils/util-post-messages';
+import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
+import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 
 interface Props {
     gadget: Gadget;
@@ -267,20 +289,115 @@ function insertEmoji(value: string): void {
     });
 }
 
-/** 손님이 칸을 누르거나 키보드로 들어오면 로그인 안내 — 시트가 뜨면 칸에서 나온다(칸은 읽기 전용) */
+/* ── 비회원 답(사용자 2026-12-14) — 그 게시판이 비회원 댓글을 받으면 이름·비밀번호를 펼쳐 바로 단다 ── */
+
+const boardApi = useBoardApi();
+/** 질문 글 게시판 정보(비회원 규칙·댓글 가능 여부·공개 지연) — 게시판별로 한 번 받는다 */
+const boardCache = new Map<string, BoardDetail>();
+const guestBoard = ref<BoardDetail | null>(null);
+const guestOpen = ref(false);
+const guestNameMemory = useGuestNameMemory();
+const guestName = ref(guestNameMemory.defaultName.value);
+const guestPassword = ref('');
+const captchaToken = ref('');
+const captchaProblem = ref<GuestCaptchaProblem | null>(null);
+const guestTried = ref(false);
+
+const guestRules = computed(() => guestBoard.value?.guestRules ?? null);
+const nameProblem = computed(() => (guestRules.value ? UtilPost.guestNameProblem(guestName.value, guestRules.value) : null));
+const passwordProblem = computed(() => (guestRules.value ? UtilPost.guestPasswordProblem(guestPassword.value, guestRules.value) : null));
+const captchaMissing = computed(() => !!guestRules.value?.captchaRequired && (captchaProblem.value !== null || !captchaToken.value));
+const nameError = computed(() => (guestTried.value && guestRules.value ? UtilPostMessages.guestName(t, nameProblem.value, guestRules.value) : ''));
+const passwordError = computed(() => (guestTried.value && guestRules.value ? UtilPostMessages.guestPassword(t, passwordProblem.value, guestRules.value) : ''));
+const captchaError = computed(() => (guestTried.value && captchaMissing.value ? UtilPostMessages.guestCaptcha(t, captchaProblem.value ?? 'PENDING') : ''));
+/** 공개 지연 안내 — 0 이면 바로 보인다 */
+const delayMinutes = computed(() => guestBoard.value?.policy.commentGuestDelayMinutes ?? 0);
+const guestNote = computed(() => (delayMinutes.value > 0 ? t('irobitTalk.guestDelayNote', { time: UtilIrobitTalk.delayText(t, delayMinutes.value) }) : t('irobitTalk.guestNote')));
+
+/** 주제를 바꾸면 그 게시판 규칙으로 다시(펼친 칸은 접는다) */
+watch(
+    () => current.value?.board.slug,
+    () => {
+        guestOpen.value = false;
+        guestBoard.value = null;
+    },
+);
+
+/** 비회원이 칸을 열 때 — 게시판이 비회원 댓글을 받으면 칸을 펼치고 true, 아니면 로그인 안내 후 false */
+async function openGuest(): Promise<boolean> {
+    const topic = current.value;
+    if (!topic) return false;
+    if (guestOpen.value && guestBoard.value) return true;
+    let board = boardCache.get(topic.board.slug) ?? null;
+    if (!board) {
+        try {
+            board = await boardApi.board(topic.board.slug);
+            boardCache.set(topic.board.slug, board);
+        } catch {
+            board = null;
+        }
+    }
+    if (!board || !board.viewer.canComment) {
+        prompt('comment');
+        return false;
+    }
+    guestBoard.value = board;
+    captchaProblem.value = board.guestRules.captchaRequired ? 'PENDING' : null;
+    guestName.value = guestNameMemory.initial();
+    guestOpen.value = true;
+    return true;
+}
+
+/** 손님이 칸을 누르면 — 비회원 댓글을 받는 게시판이면 이름·비밀번호를 펼치고, 아니면 로그인 안내(시트가 뜨면 칸에서 나온다) */
 function guardFocus(e: FocusEvent): void {
-    if (user.value) return;
-    (e.target as HTMLInputElement | null)?.blur();
-    prompt('comment');
+    if (user.value || guestOpen.value) return;
+    const el = e.target as HTMLInputElement | null;
+    void openGuest().then((ok) => {
+        if (ok) void nextTick(() => el?.focus());
+        else el?.blur();
+    });
+}
+
+async function submitGuest(topic: IrobitTalkTopic, body: string): Promise<void> {
+    if (!(await openGuest())) return;
+    guestTried.value = true;
+    if (nameProblem.value || passwordProblem.value || captchaMissing.value) return;
+    busy.value = true;
+    try {
+        guestNameMemory.remember(guestName.value);
+        await commentApi.create(topic.post.id, {
+            content: body,
+            contentFormat: 'TEXT',
+            parentId: null,
+            replyToId: null,
+            guest: { name: guestName.value.trim(), password: guestPassword.value, captchaToken: guestRules.value?.captchaRequired ? captchaToken.value : '' },
+        });
+        draft.value = '';
+        guestPassword.value = '';
+        guestTried.value = false;
+        guestOpen.value = false;
+        // 비회원 답은 공개 지연 뒤에 보인다 — 답 수·최근 답은 덮지 않는다
+        toast.success(delayMinutes.value > 0 ? t('irobitTalk.guestSentDelayed', { time: UtilIrobitTalk.delayText(t, delayMinutes.value) }) : t('irobitTalk.answerSent'));
+    } catch (e) {
+        toast.error(UtilBoardMessages.of(t, e));
+    } finally {
+        busy.value = false;
+    }
 }
 
 async function submit(): Promise<void> {
-    if (!user.value) {
-        prompt('comment');
-        return;
-    }
     const topic = current.value;
     const body = draft.value.trim();
+    if (!user.value) {
+        if (!topic || busy.value) return;
+        if (!guestOpen.value) {
+            await openGuest();
+            return;
+        }
+        if (!UtilIrobitTalk.sendable(body, UtilIrobitTalk.ANSWER_MAX)) return;
+        await submitGuest(topic, body);
+        return;
+    }
     if (!topic || busy.value || !UtilIrobitTalk.sendable(body, UtilIrobitTalk.ANSWER_MAX)) return;
     busy.value = true;
     try {
@@ -317,6 +434,10 @@ async function submit(): Promise<void> {
     content: '';
     position: absolute;
     inset: -13px -1px;
+}
+/* 비회원 칸 — 이름·비밀번호 한 줄(`cred`) · 자동입력 방지(`captcha`) · 공개 안내(`note`)를 위아래로 */
+.talk-guest-grid {
+    grid-template-areas: 'cred' 'captcha' 'note';
 }
 /* 한 줄 답 칸 — 옅은 주황 테두리, 다크에서도 보이게 */
 .irobit-talk-input {
