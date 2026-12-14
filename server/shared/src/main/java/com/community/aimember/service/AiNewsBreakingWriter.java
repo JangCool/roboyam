@@ -67,6 +67,8 @@ public class AiNewsBreakingWriter {
     static final int FRESH_HOURS = 6;
     /** 속보 글에 늘 다는 태그 — 뉴스 가젯 태그 탭·게시판 태그 목록으로 속보만 모아 본다 */
     public static final String BREAKING_TAG = "속보";
+    /** 주식과 무관한 언론 속보를 건너뛴 생성 줄의 사유(기록 화면에 그대로 보인다) */
+    static final String NOT_MARKET = "NOT_MARKET";
     /** 외신 속보 글에 더 다는 태그 */
     public static final String WORLD_TAG = "외신";
     /** 외신 속보 — 시간당 최대 글 수(사용자 2026-12-11) */
@@ -260,13 +262,23 @@ public class AiNewsBreakingWriter {
         }
         List<String> prefixes = AiNewsSources.topicPrefixes(board).stream().map(p -> p.name().strip()).toList();
         String published = item.getPublishedAt() == null ? null : PUBLISHED.format(item.getPublishedAt());
+        // 언론 속보(연합뉴스 — 모든 분야가 섞인다)는 주식 영향을 같이 판단해 무관하면 쓰지 않는다(사용자 2026-12-14). 공식 발표·외신(고르기 거침)은 그대로
+        boolean marketCheck = !world && item.getSourceId() != null
+                && sources.findById(item.getSourceId()).map(src -> AiNewsFeeds.headlineBreakingOnly(src.getAddress())).orElse(false);
         AiPrompts.Prompt prompt = world
                 ? AiPrompts.world(siteName, prefixes, item.getTitle(), item.getSummary(), item.getSourceName(), published, articles.read(item.getLink()).text())
-                : AiPrompts.breaking(siteName, prefixes, item.getTitle(), item.getSummary(), item.getSourceName(), published);
+                : AiPrompts.breaking(siteName, prefixes, item.getTitle(), item.getSummary(), item.getSourceName(), published, marketCheck);
         try {
             AiLlmResult result = llm.generate(new AiLlmRequest(a.getProvider(), a.getModel(), prompt.system(), prompt.user(), properties.maxOutputTokens()), key.get().value());
-            AiPrompts.NewsAnswer answer = world ? AiPrompts.splitNews(result.text(), config, AiPrompts.WORLD_BODY_MAX, false)
-                    : AiPrompts.splitNews(result.text(), config, AiPrompts.BREAKING_BODY_MAX);
+            if (marketCheck && AiPrompts.marketIrrelevant(result.text())) {
+                // 주식과 무관한 속보 — 글을 쓰지 않는다(호출은 하루 상한에 세도록 실패 줄로 남긴다, 기록 「NOT_MARKET」)
+                finish(AiDraftEntity.failed(id, a.getId(), target, a.getProvider(), a.getModel(), result.inputTokens(), result.outputTokens(), NOT_MARKET,
+                        notMarketDetail(item.getTitle()), now()), item.getId(), false);
+                return true;
+            }
+            String text = marketCheck ? AiPrompts.withoutMarketLine(result.text()) : result.text();
+            AiPrompts.NewsAnswer answer = world ? AiPrompts.splitNews(text, config, AiPrompts.WORLD_BODY_MAX, false)
+                    : AiPrompts.splitNews(text, config, AiPrompts.BREAKING_BODY_MAX);
             String body = world ? AiPrompts.worldLines(answer.body()) // 5줄 — 줄마다 「· 」
                     : answer.body().replaceAll("\\s*\\n+\\s*", " ").strip(); // 한 줄 요약 — 문단 나누기를 되돌린다
             if (body.isBlank() || answer.title().isBlank()) {
@@ -313,6 +325,12 @@ public class AiNewsBreakingWriter {
             news.markUsed(itemId, d.getId(), now());
         });
         log.info("AI 속보 생성물 aiMemberId={} status={} provider={} model={} generated={}", d.getAiMemberId(), d.getStatus(), d.getProvider(), d.getModel(), generated);
+    }
+
+    /** 건너뛴 까닭 글(제공사 메시지 칸 — 300자) */
+    private static String notMarketDetail(String title) {
+        String d = "주식 영향 없음 — 쓰지 않음: " + (title == null ? "" : title);
+        return d.length() > 300 ? d.substring(0, 300) : d;
     }
 
     private static Instant now() {

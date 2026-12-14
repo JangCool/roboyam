@@ -358,11 +358,58 @@ public final class AiPrompts {
             요약: <한 문장>""";
 
     /**
+     * 언론 속보(연합뉴스 — 정치·사건 등 모든 분야가 섞인다)에 붙이는 주식 영향 판단(사용자 2026-12-14 「주식에서 속보는 주식과 관련된 내용」 · 무관하면 아예 올리지 않음).
+     * 같은 호출 안에서 첫 줄 「주식: 예/아니오」로 답하게 한다 — 아니오면 그 한 줄만(출력이 짧다).
+     */
+    static final String MARKET_CHECK = """
+
+            [주식 영향 판단 — 먼저 한다]
+            이 속보가 국내외 주식시장이나 상장 기업 주가에 영향을 줄 만한지 판단한다.
+            - 영향 있음: 금리·통화정책(연준·한국은행 등), 물가·고용·성장률·무역수지 같은 경제 지표, 환율·유가·원자재, 무역·관세·수출 규제·제재, 기업 실적·공시·인수합병·대형 계약·대형 사고·소송, 산업 정책·규제·세제·증시 제도(공매도·세금 등), 반도체·AI·자동차·배터리·바이오 같은 주력 산업, 전쟁·분쟁·정상회담·북한 도발 같은 지정학, 지수 급등락·외국인 매매·서킷브레이커 같은 증시 자체, 부동산·가계부채 대책처럼 금융시장에 닿는 정책.
+            - 영향 없음: 여야 공방·인사·청문회·선거 같은 정치(경제 정책이 아닌 것), 기업·시장과 무관한 사건·사고·재판, 연예·스포츠·날씨·생활·문화.
+            - 영향이 없으면 다른 말 없이 「주식: 아니오」 한 줄만 답한다.
+            - 영향이 있으면 맨 첫 줄에 「주식: 예」를 쓰고, 그 아래에 위 형식(제목·말머리·태그·요약)으로 이어 쓴다.""";
+
+    /** 첫 줄 「주식: 아니오」 — 주식 영향 판단에서 무관 */
+    private static final Pattern MARKET_NO = Pattern.compile("^\\s*주식\\s*[:：]\\s*(아니오|아니요|없음|무관|no)(?![가-힣A-Za-z]).*", Pattern.CASE_INSENSITIVE);
+    /** 「주식: …」 판단 줄(답을 나누기 전에 뗀다) */
+    private static final Pattern MARKET_LINE = Pattern.compile("(?m)^\\s*주식\\s*[:：].*$\\R?");
+
+    /**
+     * 주식 영향 판단 답 — 무관이면 true. 판단 줄이 없으면(형식을 어김) 무관으로 보지 않는다(예전처럼 쓴다).
+     *
+     * @param raw 모델 답 전체
+     */
+    public static boolean marketIrrelevant(String raw) {
+        if (raw == null) {
+            return false;
+        }
+        for (String line : raw.strip().split("\\R")) {
+            if (!line.isBlank()) {
+                return MARKET_NO.matcher(line).matches();
+            }
+        }
+        return false;
+    }
+
+    /** 답에서 「주식: …」 판단 줄을 뗀다 — {@link #splitNews} 앞에 */
+    public static String withoutMarketLine(String raw) {
+        return raw == null ? null : MARKET_LINE.matcher(raw).replaceAll("");
+    }
+
+    /**
      * 속보 글 메시지 — 시스템 = {@link #BREAKING_SYSTEM}, 사용자 = 자료 인용 블록(제목 · 짧은 요약 · 출처 · 발행 시각). 답은 {@link #splitNews} 로 나눈다(「요약:」 뒤가 본문).
      *
      * @param prefixes 고를 수 있는 말머리 이름(비면 「없음」)
      */
     public static Prompt breaking(String siteName, List<String> prefixes, String title, String summary, String sourceName, String publishedAt) {
+        return breaking(siteName, prefixes, title, summary, sourceName, publishedAt, false);
+    }
+
+    /**
+     * 속보 글 메시지 — {@code marketCheck} 면 {@link #MARKET_CHECK}(주식 영향 판단)를 지시 끝에 붙인다(언론 속보 — 연합뉴스).
+     */
+    public static Prompt breaking(String siteName, List<String> prefixes, String title, String summary, String sourceName, String publishedAt, boolean marketCheck) {
         StringBuilder m = new StringBuilder();
         m.append("제목: ").append(oneLine(title == null ? "" : title)).append('\n');
         if (summary != null && !summary.isBlank()) {
@@ -376,7 +423,8 @@ public final class AiPrompts {
         }
         String site = siteName == null || siteName.isBlank() ? "커뮤니티" : siteName;
         String list = prefixes == null || prefixes.isEmpty() ? "없음(빈칸)" : String.join(" · ", prefixes);
-        return new Prompt(BREAKING_SYSTEM.formatted(site, list) + "\n\n" + String.join("\n", NEWS_FIXED_RULES), quote(new Quote("속보 자료", m.toString()), 1500));
+        return new Prompt(BREAKING_SYSTEM.formatted(site, list) + (marketCheck ? MARKET_CHECK : "") + "\n\n" + String.join("\n", NEWS_FIXED_RULES),
+                quote(new Quote("속보 자료", m.toString()), 1500));
     }
 
     /** 외신 속보 본문(5줄 요약) 최대 글자 */
