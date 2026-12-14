@@ -225,10 +225,6 @@ async function submit(): Promise<void> {
 </script>
 
 <style scoped>
-/* 다크 모드: 머리 아이콘 로봇을 어두운 바탕용 그림으로(틀이 그리는 그림이라 주소 대신 content 로 바꾼다 — 주소는 `robotDarkStyle`) */
-:global(html[data-color-scheme='dark']) .irobit-talk :deep(img[src*='irobit-logo-ko-light']) {
-    content: var(--irobit-robot-dark);
-}
 /* 머리 제목 자간 — 폭 360 에서도 「IROBIT 한 줄 토크」가 칩과 함께 한 줄에 들어간다(더 좁으면 틀의 말줄임) */
 .irobit-talk :deep(.gadget-head h2) {
     letter-spacing: -0.02em;
@@ -250,5 +246,12 @@ async function submit(): Promise<void> {
 .irobit-talk-input {
     border-color: color-mix(in srgb, #d97706 40%, transparent);
     background: color-mix(in srgb, #d97706 3%, transparent);
+}
+</style>
+
+<style>
+/* 다크 모드: 머리 아이콘 로봇을 어두운 바탕용 그림으로(틀이 그리는 그림이라 주소 대신 content 로 바꾼다 — 주소는 `robotDarkStyle`, scoped 의 :global 은 뒤 선택자를 버려 따로 둔다) */
+html[data-color-scheme='dark'] .irobit-talk .gadget-icon img[src*='irobit-logo-ko-light'] {
+    content: var(--irobit-robot-dark);
 }
 </style>
