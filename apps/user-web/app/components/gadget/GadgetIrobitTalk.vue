@@ -2,7 +2,7 @@
     <!--
         IROBIT 한 줄 토크 가젯(`IROBIT_TALK` — irobit-talk-contract 「홈 가젯」, 시안 talk-irobit-en.png · talk-chip-sizes.png 가운데 · desktop-talk-lower-abc.png B). 휴대폰·PC 같은 모양.
           · 머리: 로봇 아이콘(사이트 로고 로봇 — 꾸미기 아이콘 자리를 이 그림으로) + 「IROBIT 한 줄 토크」(자간 -0.02em, 좁으면 말줄임) + 오른쪽 주제 칩(커뮤니티 · AI·로봇 · 주식).
-            칩은 글자 10.5px · 안 여백 2/5px · 간격 2px · 높이 18px, 누르는 영역은 보이지 않게 위아래로 넓힌다(44px). 처음 칩 = 가장 최근에 올라온 질문의 주제(`data.initialTopic`).
+            칩은 글자 10.5px · 안 여백 2/5px · 간격 2px · 높이 18px, 누르는 영역은 보이지 않게 위아래로 넓힌다(44px). 처음 칩 = 올라온 주제 중 무작위(사용자 2026-12-14 — 볼 때마다 셋 중 하나, `data.initialTopic` 은 고를 수 없을 때만).
             칩을 누르면(PC 는 마우스를 올려도) 그 주제 질문으로 바뀐다. 질문 없는 주제의 칩은 없다(서버가 빼고 `UtilGadget.irobitTalk` 가 한 번 더 거른다). 셋 다 없어도 자리는 두고 「아직 올라온 질문이 없어요」를 보인다.
           · 본문: 「{게시판} · 답은 댓글로 달려요」 → 굵은 질문(16px, 누르면 질문 글) → 최근 답한 회원 아바타 3 + 「답 N」(주황) + 최근 답 한 줄(“…”) → 「한 줄로 답하기…」 칸 + 주황 「답하기」.
             본문에 「아이로빗이 묻습니다」 같은 문구·로봇 말풍선은 넣지 않는다.
@@ -40,7 +40,7 @@
             <p class="m-0 truncate text-xs text-muted-color" data-testid="home-irobit-talk-board">{{ t('irobitTalk.boardLine', { board: boardName }) }}</p>
             <NuxtLink
                 :to="postPath"
-                class="mt-1 line-clamp-2 block text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                class="mt-1 line-clamp-2 text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                 data-testid="home-irobit-talk-question"
             >
                 {{ current.post.title }}
@@ -68,20 +68,37 @@
             </div>
             <form class="mt-2.5 flex items-center gap-2" data-testid="home-irobit-talk-form" @submit.prevent="submit">
                 <label :for="inputId" class="sr-only">{{ t('irobitTalk.answerPlaceholder') }}</label>
-                <input
-                    :id="inputId"
-                    v-model="draft"
-                    type="text"
-                    enterkeyhint="send"
-                    autocomplete="off"
-                    :maxlength="UtilIrobitTalk.ANSWER_MAX"
-                    :placeholder="t('irobitTalk.answerPlaceholder')"
-                    :readonly="!user"
-                    :aria-invalid="tooLong || undefined"
-                    class="irobit-talk-input h-10 min-w-0 flex-1 rounded-full border bg-transparent px-4 text-sm text-color placeholder:text-muted-color focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-amber-600"
-                    data-testid="home-irobit-talk-input"
-                    @focus="guardFocus"
-                />
+                <!-- 이모지 고르기(사용자 2026-12-14 — 「이모지 하나로」 같은 질문에 답할 수 있게) — 칸 안 왼쪽 앞. 답은 글자만 받아 로보티콘·짤 없는 이모지 창, 손님은 로그인 안내 -->
+                <div class="relative min-w-0 flex-1">
+                    <span class="absolute left-1 top-1/2 z-[1] -translate-y-1/2">
+                        <LazyEmoticonPicker v-if="user" icon emoji-only :disabled="busy" button-class="size-8! p-0! rounded-full!" @emoji="insertEmoji" />
+                        <button
+                            v-else
+                            type="button"
+                            class="grid size-8 cursor-pointer place-items-center rounded-full text-muted-color hover:text-color focus-visible:outline-2 focus-visible:outline-amber-600"
+                            :aria-label="t('emoticon.pickerButton')"
+                            data-testid="home-irobit-talk-emoji-guest"
+                            @click="prompt('comment')"
+                        >
+                            <i class="pi pi-face-smile" aria-hidden="true" />
+                        </button>
+                    </span>
+                    <input
+                        :id="inputId"
+                        ref="inputEl"
+                        v-model="draft"
+                        type="text"
+                        enterkeyhint="send"
+                        autocomplete="off"
+                        :maxlength="UtilIrobitTalk.ANSWER_MAX"
+                        :placeholder="t('irobitTalk.answerPlaceholder')"
+                        :readonly="!user"
+                        :aria-invalid="tooLong || undefined"
+                        class="irobit-talk-input h-10 w-full min-w-0 rounded-full border bg-transparent pl-10 pr-4 text-sm text-color placeholder:text-muted-color focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-amber-600"
+                        data-testid="home-irobit-talk-input"
+                        @focus="guardFocus"
+                    />
+                </div>
                 <button
                     type="submit"
                     :disabled="busy"
@@ -150,8 +167,15 @@ const frameGadget = computed<Gadget>(() => ({
 /** 다크 모드 머리 로봇 그림 주소(아래 `<style>` 이 쓴다) */
 const robotDarkStyle = { '--irobit-robot-dark': `url('${UtilIrobitTalk.ROBOT_DARK_URL}')` };
 
-/** 고른 주제 — 처음은 가장 최근 질문의 주제. 가젯 응답이 바뀌어 그 주제가 없어지면 처음 주제로 */
-const picked = ref<IrobitTalkTopicKey | null>(null);
+/**
+ * 고른 주제 — 처음은 올라온 주제 중 무작위(볼 때마다 다르게). 서버에서 그린 값을 화면이 이어받아야 깜빡이지 않아 `useState` 에 두고,
+ * 서버 렌더 · 화면 안에서 홈으로 다시 올 때만 새로 뽑는다(이어받는 중엔 그대로). 가젯 응답이 바뀌어 그 주제가 없어지면 가장 최근 질문의 주제로
+ */
+const picked = useState<IrobitTalkTopicKey | null>(`irobit-talk-pick-${props.gadget.id}`, () => null);
+if (import.meta.server || !useNuxtApp().isHydrating) {
+    const topics = talk.value?.topics ?? [];
+    picked.value = topics.length ? topics[Math.floor(Math.random() * topics.length)]!.key : null;
+}
 /** 내가 방금 단 답 — 글 ID 별로 답 수 · 최근 답을 덮는다(다음 가젯 응답이 정본) */
 const localAnswers = ref<Record<string, { added: number; nickname: string; body: string; createdAt: string }>>({});
 
@@ -190,6 +214,22 @@ function step(delta: number): void {
 const draft = ref('');
 const busy = ref(false);
 const tooLong = computed(() => UtilIrobitTalk.length(draft.value.trim()) > UtilIrobitTalk.ANSWER_MAX);
+
+const inputEl = ref<HTMLInputElement | null>(null);
+
+/** 고른 이모지를 커서 자리에 넣고 칸으로 돌아간다(커서는 넣은 글자 뒤) */
+function insertEmoji(value: string): void {
+    const el = inputEl.value;
+    const start = el?.selectionStart ?? draft.value.length;
+    const end = el?.selectionEnd ?? start;
+    draft.value = draft.value.slice(0, start) + value + draft.value.slice(end);
+    void nextTick(() => {
+        if (!el) return;
+        el.focus();
+        const at = start + value.length;
+        el.setSelectionRange(at, at);
+    });
+}
 
 /** 손님이 칸을 누르거나 키보드로 들어오면 로그인 안내 — 시트가 뜨면 칸에서 나온다(칸은 읽기 전용) */
 function guardFocus(e: FocusEvent): void {

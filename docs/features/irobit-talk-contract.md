@@ -48,7 +48,7 @@
 
 **가젯 `IROBIT_TALK`** (홈, 휴대폰·PC)
 - config `{ topics: [{ key: "COMMUNITY"|"AI_ROBOT"|"STOCK", boardIds: [long] }] }`. 기본: COMMUNITY=자유 게시판, AI_ROBOT=AI·로봇 게시판, STOCK=개미 광장. 관리자 가젯 설정 창에서 주제마다 게시판 여러 개 고르기.
-- `data`: `{ initialTopic, topics: [{ key, board: { slug, name, nameEn }, post: { id, title, createdAt }, commentCount, recentAvatars: [{ nickname, avatarUrl }] (최근 댓글 쓴 회원 최대 3, 겹치지 않게), latestComment: null | { nickname, body(앞 80자), createdAt } }] }`. 질문 없는 주제는 빠짐, 하나도 없으면 `empty:true`. `initialTopic` = 가장 최근 글의 주제. 금지어 가림·차단 회원 가림은 기존 규칙대로. 캐시 `gadget.IROBIT_TALK` 60초(글·댓글 생길 때 비움은 선택).
+- `data`: `{ initialTopic, topics: [{ key, board: { slug, name, nameEn }, post: { id, title, createdAt }, commentCount, recentAvatars: [{ nickname, avatarUrl }] (최근 댓글 쓴 회원 최대 3, 겹치지 않게), latestComment: null | { nickname, body(앞 80자), createdAt } }] }`. 질문 없는 주제는 빠짐, 하나도 없으면 `empty:true`. `initialTopic` = 가장 최근 글의 주제(화면은 처음 칩을 올라온 주제 중 무작위로 고르고, 이 값은 고를 수 없을 때만 쓴다 — 사용자 2026-12-14). 금지어 가림·차단 회원 가림은 기존 규칙대로. 캐시 `gadget.IROBIT_TALK` 60초(글·댓글 생길 때 비움은 선택).
 - 답하기 = 기존 `POST /api/posts/{postId}/comments`(회원만, 100자).
 - 기본 크기: 24칸 `w9 h7`, 12칸 최소는 기존 일정 가젯 수준.
 
@@ -97,3 +97,7 @@
 
 ## 미확정
 - 없음(구현하며 생기면 여기 적는다).
+
+## 사용자 결정 2026-12-14
+- 홈 가젯 처음 칩 = 올라온 주제 중 무작위(볼 때마다), 질문 제목은 두 줄까지 말줄임.
+- 답 칸 왼쪽 앞에 이모지 단추(이모지만 — 로보티콘·짤 없음, 답은 글자만). 질문 글 상세의 한 줄 답 칸도 같은 이모지 단추. 손님은 누르면 로그인 안내.

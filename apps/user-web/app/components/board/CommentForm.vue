@@ -1,7 +1,7 @@
 <template>
     <!-- 댓글 입력 — 새 댓글·답글·고치기가 같이 쓴다. 비회원(댓글 자격 GUEST 게시판)은 이름·비밀번호·자동입력 방지를 함께 받는다. 링크·이미지 규칙은 미리 알리고 판정은 서버.
          본문은 게시판 댓글 에디터 설정(`commentEditor` 유효값)을 따른다: 평문은 Textarea(`TEXT`), 간단은 서식 에디터(`HTML` — 이미지 없음). 글자 수는 보이는 글자 기준
-         한 줄 답(`talk` — IROBIT 한 줄 토크 질문 글, irobit-talk-contract): 게시판 설정과 관계없이 평문 한 줄 칸(편집기 도구·로보티콘 고르개 없음) · 글자 수 「0 / 100」 · 주황 「답하기」 -->
+         한 줄 답(`talk` — IROBIT 한 줄 토크 질문 글, irobit-talk-contract): 게시판 설정과 관계없이 평문 한 줄 칸(편집기 도구·로보티콘 없음, 이모지만 고르는 단추) · 글자 수 「0 / 100」 · 주황 「답하기」 -->
     <!-- `--rt-video-max`: 붙여 넣은 영상 카드는 넓은 화면에서도 30rem 까지만(보이는 댓글과 같은 크기) -->
     <form class="flex flex-col gap-2 [--rt-video-max:30rem]" novalidate @submit.prevent="submit">
         <p v-if="replyToName" class="text-xs text-muted-color">{{ t('comment.replyingTo', { name: replyToName }) }}</p>
@@ -97,7 +97,9 @@
             <!-- 아래 줄 — 평문 게시판 로보티콘 · 글자 수 · 취소 · 등록. 비회원은 줄 상자 없이 격자의 `count`·`actions` 자리에 -->
             <div class="flex items-center justify-between gap-2" :class="guestMode ? 'contents' : ''">
                 <div class="flex min-w-0 items-center gap-2" :class="guestMode ? '[grid-area:count]' : 'mr-auto'">
-                    <EmoticonPicker v-if="format !== 'HTML' && !talk" :jjal="jjalAllowed" :disabled="submitting" @emoji="insertAtCursor" @emoticon="insertAtCursor(UtilRichEmoticon.token($event))" @jjal="insertJjal" />
+                    <!-- 한 줄 답(`talk`)은 글자만 받아 이모지만 고르는 창(사용자 2026-12-14) -->
+                    <EmoticonPicker v-if="talk" icon emoji-only :disabled="submitting" @emoji="insertAtCursor" />
+                    <EmoticonPicker v-else-if="format !== 'HTML'" :jjal="jjalAllowed" :disabled="submitting" @emoji="insertAtCursor" @emoticon="insertAtCursor(UtilRichEmoticon.token($event))" @jjal="insertJjal" />
                     <span class="text-xs tabular-nums" :class="[length > maxLength ? 'text-red-600 dark:text-red-400' : 'text-muted-color', guestMode ? 'md:ml-auto' : '']">{{ length.toLocaleString() }} / {{ maxLength.toLocaleString() }}</span>
                 </div>
                 <div class="flex items-center justify-end gap-2" :class="guestMode ? '[grid-area:actions]' : ''">
