@@ -3,9 +3,12 @@ package com.community.aimember.repository.master;
 import com.community.aimember.entity.AiDraftEntity;
 import com.community.aimember.entity.AiDraftKind;
 import com.community.aimember.entity.AiDraftStatus;
+import com.community.aimember.entity.AiNewsSourceKind;
 import com.community.aimember.entity.AiProvider;
 import com.community.aimember.entity.QAiDraftEntity;
 import com.community.aimember.entity.QAiMemberProfileEntity;
+import com.community.aimember.entity.QAiNewsItemEntity;
+import com.community.aimember.entity.QAiNewsSourceEntity;
 import com.community.aimember.entity.QMemberAiOptOutEntity;
 import com.community.comment.entity.QCommentEntity;
 import com.community.operator.entity.QOperatorEntity;
@@ -20,6 +23,7 @@ import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
@@ -37,6 +41,12 @@ public class AiMemberQueries extends IrobitRepositoryQDSL {
 
     private static final QAiMemberProfileEntity A = QAiMemberProfileEntity.aiMemberProfileEntity;
     private static final QAiDraftEntity D = QAiDraftEntity.aiDraftEntity;
+    private static final QAiNewsItemEntity NI = QAiNewsItemEntity.aiNewsItemEntity;
+    private static final QAiNewsSourceEntity NS = QAiNewsSourceEntity.aiNewsSourceEntity;
+    /** 속보 생성 줄을 찾을 때 앞뒤 여유 — 항목의 「쓴 시각」은 생성 줄을 저장한 바로 뒤에 찍힌다 */
+    private static final Duration BREAKING_MARGIN = Duration.ofMinutes(10);
+    /** 마지막 새 글 시도를 찾는 창 — 계정 간격(활동 창 ÷ 하루 상한)은 하루를 넘지 않는다 */
+    private static final Duration LAST_POST_WINDOW = Duration.ofDays(2);
     private static final QPostEntity P = QPostEntity.postEntity;
     private static final QCommentEntity C = QCommentEntity.commentEntity;
     private static final QOperatorEntity O = QOperatorEntity.operatorEntity;
@@ -109,10 +119,18 @@ public class AiMemberQueries extends IrobitRepositoryQDSL {
         return n == null ? 0 : n;
     }
 
-    /** 계정별 그 시각 뒤 종류별 생성물 수(실패 포함 — 시도 수) */
+    /**
+     * 계정별 그 시각 뒤 종류별 생성물 수(실패 포함 — 시도 수). 속보 글(공식 발표·외신 — {@code AiNewsBreakingWriter})은 뺀다 — 속보는 자기 한도(외신 시간당 3건 등)로 따로 쓰고,
+     * 기자 계정의 「하루 새 글 상한」·간격은 일반 뉴스 글 몫이다(사용자 2026-12-14 「AI·로봇 뉴스가 별로 없다」 — 외신 속보가 상한을 다 써서 일반 뉴스가 거의 안 올라갔다).
+     */
     public Map<Long, Map<AiDraftKind, Long>> attemptsSince(Instant since) {
         Map<Long, Map<AiDraftKind, Long>> out = new HashMap<>();
-        for (Tuple t : query.select(D.aiMemberId, D.kind, D.id.count()).from(D).where(D.createdAt.goe(since)).groupBy(D.aiMemberId, D.kind).fetch()) {
+        BooleanExpression where = D.createdAt.goe(since);
+        Set<Long> breaking = breakingDraftIds(since);
+        if (!breaking.isEmpty()) {
+            where = where.and(D.id.notIn(breaking));
+        }
+        for (Tuple t : query.select(D.aiMemberId, D.kind, D.id.count()).from(D).where(where).groupBy(D.aiMemberId, D.kind).fetch()) {
             out.computeIfAbsent(t.get(D.aiMemberId), k -> new HashMap<>()).put(t.get(D.kind), t.get(D.id.count()));
         }
         return out;
@@ -203,16 +221,32 @@ public class AiMemberQueries extends IrobitRepositoryQDSL {
         return new BusyPlaces(boards, groups);
     }
 
-    /** 계정별 마지막 새 글 시도 시각(어느 상태든 — 없으면 빠진다). 「가장 오래 글을 안 쓴 계정」 고르기 */
+    /**
+     * 계정별 마지막 새 글 시도 시각(어느 상태든 — 최근 {@link #LAST_POST_WINDOW} 안에 없으면 빠진다 — 「오래 안 씀」과 같다). 「가장 오래 글을 안 쓴 계정」 고르기 · 계정 간격.
+     * 속보 글은 뺀다({@link #attemptsSince} 와 같은 까닭).
+     */
     public Map<Long, Instant> lastPostAttempts(Collection<Long> aiMemberIds) {
         Map<Long, Instant> out = new HashMap<>();
         if (aiMemberIds == null || aiMemberIds.isEmpty()) {
             return out;
         }
-        for (Tuple t : query.select(D.aiMemberId, D.createdAt.max()).from(D).where(D.aiMemberId.in(aiMemberIds), D.kind.eq(AiDraftKind.POST)).groupBy(D.aiMemberId).fetch()) {
+        Instant since = Instant.now().minus(LAST_POST_WINDOW);
+        BooleanExpression where = D.aiMemberId.in(aiMemberIds).and(D.kind.eq(AiDraftKind.POST)).and(D.createdAt.goe(since));
+        Set<Long> breaking = breakingDraftIds(since);
+        if (!breaking.isEmpty()) {
+            where = where.and(D.id.notIn(breaking));
+        }
+        for (Tuple t : query.select(D.aiMemberId, D.createdAt.max()).from(D).where(where).groupBy(D.aiMemberId).fetch()) {
             out.put(t.get(D.aiMemberId), t.get(D.createdAt.max()));
         }
         return out;
+    }
+
+    /** 그 시각 뒤 속보 출처(공식 발표 · 외신) 항목을 써서 만든 생성 줄 ID — 실패한 줄도(속보 쓰기는 실패해도 항목에 생성 줄을 단다) */
+    private Set<Long> breakingDraftIds(Instant since) {
+        List<AiNewsSourceKind> kinds = java.util.Arrays.stream(AiNewsSourceKind.values()).filter(AiNewsSourceKind::breaking).toList();
+        return new HashSet<>(query.select(NI.usedDraftId).from(NI).join(NS).on(NS.id.eq(NI.sourceId))
+                .where(NI.usedAt.goe(since.minus(BREAKING_MARGIN)), NI.usedDraftId.isNotNull(), NS.kind.in(kinds)).fetch());
     }
 
     // ── 대기함 · 기록 ────────────────────────────────────────────────────────
