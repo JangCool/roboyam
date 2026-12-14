@@ -39,6 +39,7 @@ import com.community.hotdeal.service.DealWriter;
 import com.community.home.dto.response.gadget.HighlightPickView;
 import com.community.home.dto.response.gadget.IrobitTalkDataView;
 import com.community.home.dto.response.gadget.ItemsDataView;
+import com.community.irobittalk.service.IrobitTalk;
 import com.community.irobittalk.service.IrobitTalkGadgetReader;
 import com.community.home.dto.response.gadget.NoticeTextDataView;
 import com.community.home.dto.response.gadget.PostListDataView;
@@ -692,15 +693,16 @@ public class GadgetService {
                     ids = ids.stream().filter(id -> !drop.contains(id)).toList();
                 }
                 List<Long> prefixIds = prefixIds(ids, prefixKeys, ctx); // null = 거르지 않음 · 빈 목록 = 맞는 말머리가 없어 글 없음
+                List<Long> talkIds = talkPrefixIds(ids, ctx); // 한 줄 토크 질문 글은 최신글에서 뺀다(홈 한 줄 토크 가젯이 따로 보인다, 사용자 2026-12-14)
                 Map<String, List<PostFeedRowView>> tagged = null;
                 if (!tabs.isEmpty()) {
                     tagged = new LinkedHashMap<>();
                     for (String tab : tabs) {
-                        List<PostRowData> found = feeds.latestTagged(ids, PostTags.key(tab), prefixIds, count, false, ctx.now()); // 19금 글은 성인이어도 뺀다
+                        List<PostRowData> found = feeds.latestTagged(ids, PostTags.key(tab), prefixIds, talkIds, count, false, ctx.now()); // 19금 글은 성인이어도 뺀다
                         tagged.put(tab, rows.of(found, ctx.s(), ctx.now(), ctx.viewerId()));
                     }
                 }
-                List<PostRowData> found = feeds.latestWithPrefixes(ids, prefixIds, count, false, ctx.now()); // 말머리로 거르지 않으면 최신글(latest)과 같다
+                List<PostRowData> found = feeds.latestWithPrefixes(ids, prefixIds, talkIds, count, false, ctx.now()); // 말머리로 거르지 않으면 최신글(latest)과 같다
                 yield new PostListDataView(rows.of(found, ctx.s(), ctx.now(), ctx.viewerId()), null, tagged);
             }
         };
@@ -722,6 +724,14 @@ public class GadgetService {
                     .limit(count).toList());
         }
         return out;
+    }
+
+    /** 대상 게시판의 IROBIT 한 줄 토크 말머리 id(꺼진 것 포함 — 예전 질문도 뺀다) */
+    private static List<Long> talkPrefixIds(List<Long> boardIds, Ctx ctx) {
+        return boardIds.stream().map(id -> ctx.s().board(id).orElse(null)).filter(Objects::nonNull)
+                .flatMap(b -> b.prefixes().stream())
+                .filter(p -> IrobitTalk.PREFIX.equals(p.commonKey()))
+                .map(BoardPrefixInfo::id).toList();
     }
 
     /**

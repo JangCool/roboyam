@@ -63,14 +63,28 @@ public class PostFeedRepositoryQDSL extends IrobitRepositoryQDSL {
      * @param prefixIds 이 말머리를 고른 글만 — null 이면 거르지 않음({@link #latest} 와 같다), 비었으면 빈 목록
      */
     public List<PostRowData> latestWithPrefixes(Collection<Long> boardIds, Collection<Long> prefixIds, int limit, boolean adultViewer, Instant now) {
-        if (prefixIds == null) {
-            return latest(boardIds, null, limit, adultViewer, now);
-        }
-        if (boardIds.isEmpty() || prefixIds.isEmpty()) {
+        return latestWithPrefixes(boardIds, prefixIds, List.of(), limit, adultViewer, now);
+    }
+
+    /**
+     * 말머리를 고르고 뺄 말머리를 덜어낸 최신글 — 글 목록 가젯 최신글은 IROBIT 한 줄 토크 질문 글을 뺀다(irobit-talk-contract, 사용자 2026-12-14).
+     *
+     * @param prefixIds        이 말머리를 고른 글만 — null 이면 거르지 않음, 비었으면 빈 목록
+     * @param excludePrefixIds 이 말머리를 고른 글은 뺀다(말머리 없는 글은 남는다) — 비었으면 빼지 않음
+     */
+    public List<PostRowData> latestWithPrefixes(Collection<Long> boardIds, Collection<Long> prefixIds, Collection<Long> excludePrefixIds, int limit, boolean adultViewer,
+            Instant now) {
+        if (boardIds.isEmpty() || prefixIds != null && prefixIds.isEmpty()) {
             return List.of();
         }
-        BooleanExpression where = POST.boardId.in(boardIds).and(POST.prefixId.in(prefixIds)).and(PostRepositoryQDSL.alive(POST, now))
-                .and(PostRepositoryQDSL.notHidden(POST, now)).and(PostRepositoryQDSL.feedVisible(POST)).and(PostRepositoryQDSL.adultVisible(POST, adultViewer));
+        BooleanExpression where = POST.boardId.in(boardIds).and(PostRepositoryQDSL.alive(POST, now)).and(PostRepositoryQDSL.notHidden(POST, now))
+                .and(PostRepositoryQDSL.feedVisible(POST)).and(PostRepositoryQDSL.adultVisible(POST, adultViewer));
+        if (prefixIds != null) {
+            where = where.and(POST.prefixId.in(prefixIds));
+        }
+        if (!excludePrefixIds.isEmpty()) {
+            where = where.and(POST.prefixId.isNull().or(POST.prefixId.notIn(excludePrefixIds)));
+        }
         return query.select(row()).from(POST).where(where).orderBy(POST.id.desc()).limit(limit).fetch();
     }
 
@@ -90,6 +104,14 @@ public class PostFeedRepositoryQDSL extends IrobitRepositoryQDSL {
      * @param prefixIds 이 말머리를 고른 글만 — null 이면 거르지 않음, 비었으면 빈 목록
      */
     public List<PostRowData> latestTagged(Collection<Long> boardIds, String tagKey, Collection<Long> prefixIds, int limit, boolean adultViewer, Instant now) {
+        return latestTagged(boardIds, tagKey, prefixIds, List.of(), limit, adultViewer, now);
+    }
+
+    /**
+     * 태그가 달린 최신글 — 말머리 거름 + 뺄 말머리({@link #latestWithPrefixes(Collection, Collection, Collection, int, boolean, Instant)} 와 같은 거름).
+     */
+    public List<PostRowData> latestTagged(Collection<Long> boardIds, String tagKey, Collection<Long> prefixIds, Collection<Long> excludePrefixIds, int limit,
+            boolean adultViewer, Instant now) {
         if (boardIds.isEmpty() || tagKey == null || tagKey.isEmpty() || prefixIds != null && prefixIds.isEmpty()) {
             return List.of();
         }
@@ -98,6 +120,9 @@ public class PostFeedRepositoryQDSL extends IrobitRepositoryQDSL {
                 .and(PostRepositoryQDSL.feedVisible(POST)).and(PostRepositoryQDSL.adultVisible(POST, adultViewer));
         if (prefixIds != null) {
             where = where.and(POST.prefixId.in(prefixIds));
+        }
+        if (!excludePrefixIds.isEmpty()) {
+            where = where.and(POST.prefixId.isNull().or(POST.prefixId.notIn(excludePrefixIds)));
         }
         return query.select(row()).from(tag).join(POST).on(POST.id.eq(tag.postId)).where(where).orderBy(tag.postId.desc()).limit(limit).fetch();
     }
