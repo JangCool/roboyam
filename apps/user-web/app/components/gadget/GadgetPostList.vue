@@ -136,6 +136,7 @@
         <!-- 격자 모양에서는 모자란 줄을 보이지 않는 자리 줄로 채워 `count` 줄이 다 찼을 때의 높이를 지킨다(사용자 2026-12-02) — 고른 탭이 비었으면 안내를 그 위 가운데에 겹친다 -->
         <div v-else class="relative min-w-0" :class="oneBox ? 'px-3.5 py-1' : ''">
             <ul
+                ref="listEl"
                 :id="tabbed ? `${uid}-panel` : undefined"
                 :role="tabbed ? 'tabpanel' : undefined"
                 :aria-labelledby="tabbed ? selectedTabId : undefined"
@@ -153,7 +154,7 @@
                         :hero="hero && i === 0"
                         :lead-thumb="leadThumb && i === 0"
                         :dense="!!periods"
-                        :class="[(hero || leadThumb) && i === 0 ? 'col-span-full' : '', leadThumb && i === 0 ? leadThumbClass : '', i === leftColumnEnd ? '@min-[28rem]:border-b-0!' : '']"
+                        :class="[(hero || leadThumb) && i === 0 ? 'col-span-full' : '', leadThumb && i === 0 ? leadThumbClass : '', i === leftColumnEnd ? '@min-[28rem]:border-b-0!' : '', cutRows.has(i) ? 'invisible' : '']"
                     />
                 </GadgetGhost>
             </ul>
@@ -297,6 +298,47 @@ const fill = computed(() => {
     return UtilGadgetGhost.fill(shown.value, full, fillOn.value, UtilGadgetGhost.post);
 });
 const rows = computed(() => fill.value.rows);
+
+/* ── 칸 안에 다 들어가는 줄만(사용자 2026-12-14 「뉴스 목록이 바닥선과 붙어 있다」) ── */
+
+/**
+ * 칸 높이보다 줄이 많으면(뉴스를 9칸으로 줄여 두 열 → 한 열이 된 때 등) 끝 줄이 카드 바닥에 반쯤 잘려 붙는다.
+ * 카드 안 여백(아래) 안에 다 들어가지 않는 줄은 보이지 않게(자리는 그대로 — 재는 값이 흔들리지 않게) 둔다. 한 열(모바일)은 칸 높이가 없어 재지 않는다
+ */
+const listEl = ref<HTMLUListElement | null>(null);
+const cutRows = ref<ReadonlySet<number>>(new Set());
+let fitObserver: ResizeObserver | null = null;
+function measureFit(): void {
+    const ul = listEl.value;
+    const card = ul?.closest<HTMLElement>('.gadget-card');
+    if (!ul || !card || stacked.value) {
+        if (cutRows.value.size) cutRows.value = new Set();
+        return;
+    }
+    const limit = card.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(card).paddingBottom) || 0) + 1;
+    const next = new Set<number>();
+    Array.from(ul.children).forEach((li, i) => {
+        if (li.getBoundingClientRect().bottom > limit) next.add(i);
+    });
+    if (next.size !== cutRows.value.size || [...next].some((i) => !cutRows.value.has(i))) cutRows.value = next;
+}
+onMounted(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    fitObserver = new ResizeObserver(() => measureFit());
+    watch(
+        listEl,
+        (ul) => {
+            fitObserver?.disconnect();
+            const card = ul?.closest<HTMLElement>('.gadget-card');
+            if (ul) fitObserver?.observe(ul);
+            if (card) fitObserver?.observe(card);
+            measureFit();
+        },
+        { immediate: true },
+    );
+});
+watch([rows, stacked], () => nextTick(measureFit));
+onBeforeUnmount(() => fitObserver?.disconnect());
 
 const hero = computed(() => cfg.value.lead === 'HERO' && rows.value.length > 0);
 /** 첫 글만 작은 사진 줄(`lead: THUMB` — 왼쪽 작은 사진 + 제목 + 메타) — 나머지 줄은 설정 그대로 */

@@ -144,12 +144,13 @@ public final class HomeLayoutDefaults {
 
     private static Home irobit() {
         Builder b = new Builder("irobit", 24, true);
+        // PC 왼쪽 열은 아추!(위) → 뉴스(아래) — 사용자 2026-12-14 자리 바꿈(이미 저장한 설치는 shared V350)
         String news = b.add("POST_LIST", "뉴스", true, true, plain("pi-megaphone"),
                 cfg().put("boardScope", GadgetConfigs.PICK).<ObjectNode>set("boardIds", meta(BoardFields.NEWS_SLUG)).put("sort", "LATEST").put("rowStyle", "LINE")
                         .put("lead", GadgetConfigs.LEAD_THUMB).put("thumbnail", "NONE").put("titleLines", 1).put("columns", 2).put("count", 17).put("dividers", false)
                         .put("mobilePages", 3).put("mobilePageSize", 5).<ObjectNode>set("meta", meta("PREFIX", "COMMENTS", "TIME"))
                         .set("tagTabs", meta(IROBIT_NEWS_TAG_TABS.toArray(String[]::new))),
-                null, "/boards/" + BoardFields.NEWS_SLUG, 0, 0, 9, 13);
+                null, "/boards/" + BoardFields.NEWS_SLUG, 0, 13, 9, 13);
         // 뉴스 오른쪽 — IROBIT 한 줄 토크(PC·휴대폰) + 그 아래 지금 채팅 중(PC 전용) (irobit-talk-contract — 이미 저장한 설치는 shared V349, 설치 프리셋도 같은 자리).
         // 한 줄 토크 설정 topics 는 비워 둔다 — 기본 게시판(IrobitTalk.DEFAULT_SLUGS: 자유 · AI·로봇 · 개미 광장)을 읽는다(시드는 게시판 ID 를 모른다)
         String talk = b.add(GadgetKinds.IROBIT_TALK, "IROBIT 한 줄 토크", true, true, plain("pi-comments"), cfg(), null, null, 9, 0, 9, 7);
@@ -159,7 +160,7 @@ public final class HomeLayoutDefaults {
                         .set("meta", meta("COMMENTS")),
                 null, "/popular", 18, 0, 6, 13);
         b.add("HIGHLIGHT", "아추!", true, false, plain("pi-sparkles").put("subtitle", ACHU_SUBTITLE).put("bottomSpace", "TIGHT"),
-                cfg().put("lead", "HERO").put("thumbs", "ALL").put("count", 5).put("narrow", "LIST"), null, null, 0, 13, 9, 13);
+                cfg().put("lead", "HERO").put("thumbs", "ALL").put("count", 5).put("narrow", "LIST"), null, null, 0, 0, 9, 13);
         // 최신글(PC) — 모바일 최신글과 같은 두 줄 모양(제목 / 게시판 · 시간 …… 추천), 한 열, 핫딜 끝까지 길게(행 29 = 아추 13 + 상단 띠 배너 3 + 핫딜 13 — 칸 높이는 행 수 그대로, 2026-12-02 shared V288)
         b.add("POST_LIST", "최신글", true, false, plain("pi-clock").put("bottomSpace", "TIGHT"), latestTwoLine(1, IROBIT_PC_LATEST_COUNT), null, "/latest", 9, 13, 9, 29);
         // 상단 띠 배너 — 반 폭 자리라 반 폭 배너(HALF_BANNER 600×100 · 6:1, 사용자 2026-11-15 — 띠 배너 12:1 은 반 폭에서 너무 낮다)
