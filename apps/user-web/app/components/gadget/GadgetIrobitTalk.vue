@@ -8,7 +8,7 @@
             본문에 「아이로빗이 묻습니다」 같은 문구·로봇 말풍선은 넣지 않는다.
           · 답하기: 회원은 바로, 비회원도 그 게시판이 비회원 댓글을 받으면 칸을 누를 때 아래에 이름·비밀번호(+ 자동입력 방지)가 펼쳐져 거기서 단다(사용자 2026-12-14 「가젯 안에 펼치기」).
             비회원 답은 게시판의 공개 지연(기본 180분)을 그대로 따른다 — 올린 뒤 「N시간 뒤에 보여요」 안내, 답 수·최근 답은 덮지 않는다. 게시판이 비회원 댓글을 막으면 지금처럼 로그인 안내(`useLoginPrompt('comment')`).
-            이모지·로보티콘 단추는 회원만(비회원은 로그인 안내). 홈에서 바로 그 글의 댓글(`POST /api/posts/{postId}/comments`, 100자 — 서버가 다시 검사)로 달고,
+            이모지 단추는 비회원도 연다(이모지만 — 로보티콘 팩은 회원 것). 홈에서 바로 그 글의 댓글(`POST /api/posts/{postId}/comments`, 100자 — 서버가 다시 검사)로 달고,
             성공하면 답 수 +1 · 최근 답을 내 답으로 바꾼다(다음 가젯 응답이 정본). 실패는 서버 문구로 알린다.
           · 한 열(모바일): 머리는 카드 밖, 본문은 글 카드와 같은 면(`gadget-news-card`) 한 장 — 일정 가젯과 같은 모양.
         색은 주황 `#d97706`(공지 파랑과 구분) — 글자는 다크 모드에서 amber-400(`UtilIrobitTalk.TEXT_CLASS`).
@@ -81,20 +81,10 @@
             </div>
             <form class="mt-2.5 flex items-center gap-2" data-testid="home-irobit-talk-form" @submit.prevent="submit">
                 <label :for="inputId" class="sr-only">{{ t('irobitTalk.answerPlaceholder') }}</label>
-                <!-- 이모지·로보티콘 고르기(사용자 2026-12-14) — 칸 안 왼쪽 앞. 로보티콘은 토큰 글자(`:emo-ID:`)로 들어가 아래 칩으로 미리 보인다(짤은 없음). 주식 칩이면 불장콘이 이모지 바로 옆. 손님은 로그인 안내 -->
+                <!-- 이모지·로보티콘 고르기(사용자 2026-12-14) — 칸 안 왼쪽 앞. 로보티콘은 토큰 글자(`:emo-ID:`)로 들어가 아래 칩으로 미리 보인다(짤은 없음). 주식 칩이면 불장콘이 이모지 바로 옆. 비회원도 연다 — 이모지만(로보티콘 팩은 회원 것이라 고르개가 「로그인하면…」 안내만, 사용자 2026-12-14) -->
                 <div class="relative min-w-0 flex-1">
                     <span class="absolute left-1 top-1/2 z-[1] -translate-y-1/2">
-                        <LazyEmoticonPicker v-if="user" icon :lead-pack="leadPack" :disabled="busy" button-class="size-8! p-0! rounded-full!" @emoji="insertEmoji" @emoticon="insertEmoji(UtilRichEmoticon.token($event))" />
-                        <button
-                            v-else
-                            type="button"
-                            class="grid size-8 cursor-pointer place-items-center rounded-full text-muted-color hover:text-color focus-visible:outline-2 focus-visible:outline-amber-600"
-                            :aria-label="t('emoticon.pickerButton')"
-                            data-testid="home-irobit-talk-emoji-guest"
-                            @click="prompt('comment')"
-                        >
-                            <i class="pi pi-face-smile" aria-hidden="true" />
-                        </button>
+                        <LazyEmoticonPicker icon :lead-pack="leadPack" :disabled="busy" button-class="size-8! p-0! rounded-full!" @emoji="insertEmoji" @emoticon="insertEmoji(UtilRichEmoticon.token($event))" />
                     </span>
                     <input
                         :id="inputId"
