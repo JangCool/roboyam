@@ -156,7 +156,7 @@ public class AiNewsCollector {
                 if (body.length > MAX_BYTES) {
                     return new Fetched(List.of(), "TOO_LARGE");
                 }
-                return new Fetched(AiNewsFeeds.parse(body, s.getKind(), s.getName()), null);
+                return new Fetched(AiNewsFeeds.parse(body, s.getKind(), s.getName(), s.getKind() == AiNewsSourceKind.BREAKING && AiNewsFeeds.headlineBreakingOnly(s.getAddress())), null);
             }
         } catch (AiNewsFeeds.FeedException e) {
             return new Fetched(List.of(), e.code());

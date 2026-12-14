@@ -143,13 +143,19 @@ public final class AiNewsFeeds {
         }
     }
 
+    /** 피드 읽기 — {@link #parse(byte[], AiNewsSourceKind, String, boolean)} 의 거르지 않는 쪽 */
+    public static List<FeedItem> parse(byte[] xml, AiNewsSourceKind kind, String defaultSourceName) throws FeedException {
+        return parse(xml, kind, defaultSourceName, false);
+    }
+
     /**
      * 피드 읽기 — 앞에서부터 최대 {@value #ITEMS_PER_SOURCE}개. 제목·링크가 없는 항목은 버린다.
+     * {@code headlineOnly}(언론사 전체 기사 피드를 속보 출처로 — {@link #headlineBreakingOnly})면 「[속보]」 제목만 세어 피드 전체에서 고른다(연합뉴스는 한 피드에 120개, 5분이면 10개가 넘게 지나간다).
      *
      * @param defaultSourceName 출처 이름(KEYWORD 는 항목의 원 언론사가 없을 때만)
      * @throws FeedException XML 이 아니거나(PARSE_ERROR) RSS·Atom 이 아니다(NOT_FEED)
      */
-    public static List<FeedItem> parse(byte[] xml, AiNewsSourceKind kind, String defaultSourceName) throws FeedException {
+    public static List<FeedItem> parse(byte[] xml, AiNewsSourceKind kind, String defaultSourceName, boolean headlineOnly) throws FeedException {
         Document doc;
         try {
             DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
@@ -184,7 +190,7 @@ public final class AiNewsFeeds {
                 break;
             }
             FeedItem item = atom ? atomItem(e, kind, defaultSourceName) : rssItem(e, kind, defaultSourceName);
-            if (item != null) {
+            if (item != null && (!headlineOnly || headlineBreaking(item))) {
                 out.add(item);
             }
         }
