@@ -331,14 +331,17 @@ onMounted(() => {
         (ul) => {
             fitObserver?.disconnect();
             const card = ul?.closest<HTMLElement>('.gadget-card');
-            if (ul) fitObserver?.observe(ul);
-            if (card) fitObserver?.observe(card);
+            // 목록 위 칸(머리·탭·첫 글)의 키가 바뀌면 목록이 크기는 그대로 위아래로만 움직인다 — 카드의 자식·목록의 형제도 본다
+            const watched = new Set<Element>([...(card ? [card, ...Array.from(card.children)] : []), ...(ul?.parentElement ? Array.from(ul.parentElement.children) : [])]);
+            if (ul) watched.add(ul);
+            watched.forEach((el) => fitObserver?.observe(el));
             measureFit();
         },
         { immediate: true },
     );
 });
 watch([rows, stacked], () => nextTick(measureFit));
+if (import.meta.client) void document.fonts?.ready.then(() => measureFit());
 onBeforeUnmount(() => fitObserver?.disconnect());
 
 const hero = computed(() => cfg.value.lead === 'HERO' && rows.value.length > 0);
