@@ -775,8 +775,8 @@
     },
     {
       "slug": "free",
-      "name": "자유 게시판",
-      "nameEn": "Free board",
+      "name": "자유",
+      "nameEn": "Free",
       "kind": "GENERAL",
       "sortOrder": 90,
       "description": "주제 없이 자유롭게 이야기를 나누는 공간",
@@ -2105,7 +2105,7 @@
     },
     {
       "slug": "anonymous",
-      "name": "익명 게시판",
+      "name": "익명",
       "nameEn": "Anonymous",
       "kind": "GENERAL",
       "sortOrder": 320,
