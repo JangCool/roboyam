@@ -68,7 +68,7 @@
                         <li v-for="item in floor.items.slice(0, ROWS)" :key="item.id" class="relative min-w-0 border-b border-surface last:border-b-0 @lg:border-b-0">
                             <NuxtLink
                                 :to="`/posts/${item.id}`"
-                                class="gadget-hover flex min-w-0 items-center gap-3 py-2.5 pr-7 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary @lg:flex-col @lg:items-stretch @lg:gap-2 @lg:py-0 @lg:pr-0"
+                                class="gadget-hover flex min-w-0 items-center gap-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary @lg:flex-col @lg:items-stretch @lg:gap-2 @lg:py-0 @lg:pr-0"
                                 data-testid="stock-rest-item"
                             >
                                 <span class="relative block aspect-[16/10] w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-surface-200 @lg:w-full dark:bg-surface-700">
@@ -77,7 +77,13 @@
                                     <EmptyThumb v-else class="absolute inset-0" data-testid="stock-rest-empty-thumb" />
                                 </span>
                                 <span class="flex min-w-0 flex-1 flex-col">
-                                    <span class="gadget-hover-title truncate text-[0.9375rem] font-bold leading-snug @lg:line-clamp-2 @lg:whitespace-normal @lg:text-sm">{{ item.title }}</span>
+                                    <!-- 휴대폰: 「채팅에 인용」 단추를 제목 바로 옆에 — 제목이 잘려도 단추는 보인다(예전엔 줄 오른쪽 아래에 떠 추천 수와 겹쳤다, 사용자 2026-12-14) -->
+                                    <span class="flex min-w-0 items-center gap-0.5">
+                                        <span class="gadget-hover-title min-w-0 truncate text-[0.9375rem] font-bold leading-snug @lg:line-clamp-2 @lg:whitespace-normal @lg:text-sm">{{ item.title }}</span>
+                                        <span v-if="!locked" class="inline-flex shrink-0 @lg:hidden">
+                                            <StockChatQuoteButton small :label="item.title" class="-my-1" data-testid="stock-rest-quote" @quote="emit('quote', `post:${item.id}`)" />
+                                        </span>
+                                    </span>
                                     <span class="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-color">
                                         <span class="min-w-0 truncate font-semibold text-primary">{{ localizedName(item.boardName, item.boardNameEn) }}</span>
                                         <span aria-hidden="true">·</span>
@@ -88,14 +94,10 @@
                                     </span>
                                 </span>
                             </NuxtLink>
-                            <StockChatQuoteButton
-                                v-if="!locked"
-                                small
-                                :label="item.title"
-                                class="absolute bottom-2 right-0 @lg:bottom-auto @lg:right-1 @lg:top-1 @lg:bg-card/85 @lg:shadow-sm @lg:backdrop-blur-sm"
-                                data-testid="stock-rest-quote"
-                                @quote="emit('quote', `post:${item.id}`)"
-                            />
+                            <!-- 넓은 화면(4칸 카드): 그림 오른쪽 위에 그대로 -->
+                            <span v-if="!locked" class="absolute right-1 top-1 hidden @lg:block">
+                                <StockChatQuoteButton small :label="item.title" class="bg-card/85 shadow-sm backdrop-blur-sm" data-testid="stock-rest-quote-wide" @quote="emit('quote', `post:${item.id}`)" />
+                            </span>
                         </li>
                     </ul>
                 </section>
