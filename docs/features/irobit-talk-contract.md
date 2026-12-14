@@ -41,6 +41,38 @@
 - ③ **AI 초안 만들기**: 주제 · 게시판 · 기간(**기본 어제 하루** — 그때그때 이슈를 담으려고, 넓혀도 **최대 7일**) · 근거 글 수(조회수 순 상위 N, 기본 5) · 만들 질문 수(기본 3) → 후보함에 넣는다. **자동 게시 금지**(사람이 고른 것만 올라감). 규칙: 「내 경험」을 묻기 · 정치·사람·정당 찬반 금지 · 100자 한 줄로 답할 수 있게 · 최근 30일 질문과 겹치지 않게 · 원글 내용·작성자가 드러나지 않게(주제만). 근거 글에서 공지·비밀글·가려진 글·성인·익명 게시판은 뺀다.
 - 「매일 아침 자동으로 초안 만들기」 스위치 — 1차는 꺼진 채(배치는 admin 서버). 예약 올리기(날짜별 자동 게시)는 운영해 본 뒤.
 
+## 구현 계약 (2026-12-14 — 서버·화면 동시 구현의 정본, 아래 「API 후보」보다 우선)
+**말머리**: 공통 말머리 키 `IROBIT_TALK`(이름 「IROBIT 한 줄 토크」/ en 「IROBIT One-line Talk」, 운영진 전용 `staffOnly=true`, 정렬은 말머리 맨 앞). `BoardPrefixEntity.common` 에서 NOTICE 와 같이 staffOnly. 모든 새 게시판에 붙이지는 않는다(`COMMON_PREFIXES` 기본 목록에 넣지 않음) — shared 마이그레이션이 자유 게시판·AI 게시판·로봇 게시판·개미 광장(slug 로 찾고 없으면 건너뜀)에만 넣는다.
+**댓글 100자**: 글의 말머리 공통 키가 `IROBIT_TALK` 이면 댓글 쓰기·고치기 한도 100자(그 외 지금 그대로). 오류 칸은 기존 본문 길이 오류와 같은 모양.
+**글 응답**: 글 상세와 목록 줄에 말머리 `commonKey` 를 낸다(이미 있으면 그대로). 게시판 글 목록 응답에 `irobitTalk: null | { postId, title, commentCount, createdAt }` — 그 게시판의 가장 최근 IROBIT_TALK 글(고정 줄용).
+
+**가젯 `IROBIT_TALK`** (홈, 휴대폰·PC)
+- config `{ topics: [{ key: "COMMUNITY"|"AI_ROBOT"|"STOCK", boardIds: [long] }] }`. 기본: COMMUNITY=자유 게시판, AI_ROBOT=AI·로봇 게시판, STOCK=개미 광장. 관리자 가젯 설정 창에서 주제마다 게시판 여러 개 고르기.
+- `data`: `{ initialTopic, topics: [{ key, board: { slug, name, nameEn }, post: { id, title, createdAt }, commentCount, recentAvatars: [{ nickname, avatarUrl }] (최근 댓글 쓴 회원 최대 3, 겹치지 않게), latestComment: null | { nickname, body(앞 80자), createdAt } }] }`. 질문 없는 주제는 빠짐, 하나도 없으면 `empty:true`. `initialTopic` = 가장 최근 글의 주제. 금지어 가림·차단 회원 가림은 기존 규칙대로. 캐시 `gadget.IROBIT_TALK` 60초(글·댓글 생길 때 비움은 선택).
+- 답하기 = 기존 `POST /api/posts/{postId}/comments`(회원만, 100자).
+- 기본 크기: 24칸 `w9 h7`, 12칸 최소는 기존 일정 가젯 수준.
+
+**가젯 `STOCK_CHAT`** (PC 전용 — `mobile:false`)
+- `data:null`(일정 가젯처럼 화면이 공개 API 직접): `GET /api/stock/chat/summary`(접속자 `online`·마지막 대화 시각) + 최근 메시지 3개(기존 `/api/stock/chat` 목록). config 없음. 기본 크기 `w9 h6`.
+
+**홈 배치 마이그레이션**(shared V348~, 설치된 irobit 홈 · `HomeLayoutDefaults.irobit()` · 설치 프리셋 같은 값)
+- PC: 뉴스 POST_LIST `x0 y3 w18` → `w9` · IROBIT_TALK `x9 y3 w9 h7` · STOCK_CHAT `x9 y10 w9 h6` · 인기글 그대로 `x18`.
+- 휴대폰 `mobileOrder`: STOCK_STRIP → ECONOMY_SCHEDULE → IROBIT_TALK → 최신글 POST_LIST → GALLERY → 나머지 지금 순서(STOCK_CHAT 은 넣지 않음).
+- 이미 같은 종류가 있으면 건너뛴다(다시 돌려도 안전).
+
+**질문 후보** (shared 표 `irobit_talk_candidates`: id · source `AI`|`MEMBER` · topic(null 가능) · body(1~100자) · board_id(null 가능) · evidence jsonb(`[{postId,title,views}]`) · member_id(null 가능) · status `PENDING`|`HIDDEN`|`PUBLISHED` · post_id · created_at · updated_at)
+- 공개 `POST /api/irobit-talk/suggestions` `{ body(1~100), postId? }` — 회원만, 하루 5개, `postId` 가 IROBIT_TALK 글이면 그 글의 주제·게시판을 붙인다. 201 `{ id }`.
+
+**관리자** (`/api/admin/irobit-talk`, 권한 새 `IROBIT_TALK_READ`·`IROBIT_TALK_MANAGE`, 하이라이트와 같은 묶음 · 화면 `/content/irobit-talk` 메뉴 키 `irobitTalk` 하이라이트 아래 · admin 마이그레이션으로 저장 메뉴에 추가)
+- `GET /current` → `[{ topic, board{id,slug,name}, post{id,title,createdAt,authorNickname} | null, commentCount, days }]`(IROBIT_TALK 가젯 config 의 주제·게시판 기준, `days` = 올린 지 날 수).
+- `GET /candidates?source=ALL|AI|MEMBER&topic=&status=PENDING|HIDDEN&page=` → `{ items:[{ id, source, topic, body, board{id,slug,name}|null, evidence[], member{id,nickname}|null, createdAt }], total, counts{ all, ai, member } }`.
+- `POST /candidates/{id}/publish` `{ body(1~100), boardId }` → 로그인한 운영자에 연결된 운영자 회원 계정 이름으로 그 게시판에 IROBIT_TALK 말머리 글 생성(제목=body, 본문=안내 문단), 후보 PUBLISHED · post_id 기록 → `{ postId }`. 연결 계정이 없으면 400. 게시판에 IROBIT_TALK 말머리가 없으면 400.
+- `POST /publish` `{ topic, boardId, body }` — 후보 없이 바로 올리기(같은 규칙).
+- `POST /candidates/{id}/hide` · `/unhide`.
+- `POST /ai-drafts` `{ topic, boardId, days(1~7, 기본 1=어제 하루), sourceCount(1~10, 기본 5), count(1~5, 기본 3) }` → 기간(KST 어제 0시부터 오늘 0시까지, days 만큼 뒤로) 그 게시판 조회수 상위 글(공지·비밀·가려진 글·IROBIT_TALK 글 제외, 성인·익명 게시판은 400)을 근거로 기존 `AiLlmClient`(기본 모델·저장된 키)로 질문 후보를 만들어 PENDING 으로 넣고 돌려준다. 규칙은 이 문서 「관리자」 ③. 최근 30일 IROBIT_TALK 글 제목을 프롬프트에 넣어 겹치지 않게. 키·모델 없으면 400.
+- `GET /history?page=` → 지난 IROBIT_TALK 글 `{ items:[{ post{id,title,createdAt}, board{slug,name}, topic, commentCount }], total }`.
+- 매일 자동 초안 배치는 이번에 만들지 않는다(화면 스위치는 잠김 「나중에」).
+
 ## API 후보
 - 공개: 홈 가젯 응답의 새 종류 `data` — 칩별 `{ topic, board {slug,name}, post {id,title,createdAt}, commentCount, recentAvatars[3], latestComment }`, 처음 칩. 홈 답하기 = 기존 댓글 쓰기 API(100자 검사는 서버). 질문 제안 `POST` (회원, 1~100자). 채팅 가젯 `data` — `{ online, lastMessageAt, messages[3] }`.
 - 관리자: 지금 걸린 질문 3칸 조회 · 후보 목록/숨기기 · 후보 올리기(운영자 계정으로 글 생성) · AI 초안 만들기(동기 또는 작업) · 지난 질문 목록. 권한은 서버 `Permission`·`AdminScreenRegistry` 에서 하이라이트와 같은 묶음 후보.
