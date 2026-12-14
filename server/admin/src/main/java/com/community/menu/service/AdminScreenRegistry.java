@@ -93,6 +93,7 @@ public final class AdminScreenRegistry {
                     // 공지 관리(docs/features/notice-admin-contract.md) — 공지 게시판 글 쓰기·고치기·고정·삭제, 보기 post.read(화면 안에서 쓰기 post.manage)
                     leaf(s("notices", "/notices", "menu.notices", "pi pi-megaphone", Permission.POST_READ)),
                     leaf(s("highlights", "/content/highlights", "menu.highlights", "pi pi-sparkles", Permission.HIGHLIGHT_READ)),
+                    leaf(s("irobitTalk", "/content/irobit-talk", "menu.irobitTalk", "pi pi-comments", Permission.IROBIT_TALK_READ)),
                     folder("menu.popular", "pi pi-thumbs-up",
                             s("popularPosts", "/content/popular", "menu.popularPosts", "pi pi-thumbs-up", Permission.POPULAR_READ),
                             s("popularSettings", "/content/popular/settings", "menu.popularSettings", "pi pi-sliders-h", Permission.POPULAR_READ)),

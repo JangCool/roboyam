@@ -27,6 +27,10 @@ public enum Permission {
     HIGHLIGHT_READ("highlight.read", NOTICE, READ, true),
     /** 하이라이트 만들기·고치기·순서·노출·지우기·대표 이미지 올리기(폼의 토론 칸은 글의 토론을 연다·바꾼다·닫는다) */
     HIGHLIGHT_MANAGE("highlight.manage", NOTICE, MANAGE, true),
+    /** IROBIT 한 줄 토크 — 지금 걸린 질문 · 질문 후보 · 지난 질문 조회(docs/features/irobit-talk-contract.md, 하이라이트와 같은 묶음 — V348 이 highlight.read 역할에 준다) */
+    IROBIT_TALK_READ("irobit-talk.read", NOTICE, READ, true),
+    /** IROBIT 한 줄 토크 — 질문 올리기(운영자 회원 계정 이름) · 후보 숨기기·되살리기 · AI 초안 만들기(V348 이 highlight.manage 역할에 준다) */
+    IROBIT_TALK_MANAGE("irobit-talk.manage", NOTICE, MANAGE, true),
     /** 인기글 관리(기간별 순위·뺀 글) 조회, 인기글 설정 조회 */
     POPULAR_READ("popular.read", NOTICE, READ, true),
     /** 인기글에서 빼기·다시 넣기 */

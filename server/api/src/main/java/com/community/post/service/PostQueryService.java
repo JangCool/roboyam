@@ -27,6 +27,7 @@ import com.community.notice.dto.response.GlobalNoticeView;
 import com.community.notice.service.GlobalNoticeReader;
 import java.util.Map;
 import com.community.post.dto.response.PostGroupView;
+import com.community.post.dto.response.PostIrobitTalkView;
 import com.community.poll.repository.master.PollQueries;
 import com.community.poll.service.PollReader;
 import com.community.post.dto.PostNeighborData;
@@ -65,6 +66,8 @@ import com.community.trial.service.TrialPostLinker;
 import com.community.sanction.service.BoardStaffActionService;
 import com.community.zconfiguration.crypto.Digests;
 import java.time.Duration;
+import com.community.irobittalk.repository.master.IrobitTalkQueries;
+import com.community.irobittalk.service.IrobitTalk;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -122,6 +125,8 @@ public class PostQueryService {
     private final BlockedWordDisplay blockedWords;
     /** 개척자 깃발·강조(pioneer-history-contract) — 게시판 목록·글 상세만 */
     private final PioneerBadges pioneerBadges;
+    /** IROBIT 한 줄 토크 고정 줄(irobit-talk-contract) — 게시판 목록만 */
+    private final IrobitTalkQueries talkQueries;
 
     public PostQueryService(BoardCatalog catalog, PostRepository posts, PostRepositoryQDSL postQueries, PostCounterQueries counters, AuthorViews authors,
                             ViewerBlocks viewerBlocks, DebateReader debate, PollReader pollReader, PollQueries pollQueries, GroupPostGate groupGate,
@@ -129,7 +134,9 @@ public class PostQueryService {
                             BoardStaffActionService staffActions, AdultContentGate adultGate, PostThumbnails thumbnails, SecretPostGate secretGate,
                             PostProcessStatusChanger statusChanger, GlobalNoticeReader globalNotices, PostFeedRows feedRows,
                             PostThumbnailChoices thumbnailChoices, PostTagStore tagStore, TrialPostLinker purchases, AdultBoardGate adultBoards,
-                            CounselRowReader counselRows, BlockedWordDisplay blockedWords, QaRowReader qaRows, PioneerBadges pioneerBadges) {
+                            CounselRowReader counselRows, BlockedWordDisplay blockedWords, QaRowReader qaRows, PioneerBadges pioneerBadges,
+                            IrobitTalkQueries talkQueries) {
+        this.talkQueries = talkQueries;
         this.pioneerBadges = pioneerBadges;
         this.qaRows = qaRows;
         this.blockedWords = blockedWords;
@@ -377,7 +384,7 @@ public class PostQueryService {
                         .withNews(news.get(r.id())).withQa(qas.get(r.id())).withPioneerHighlight(pioneerHighlights.contains(r.id()))).toList(),
                 result.items().stream().map(r -> row(r, b, s, members, now, lens, polls, deals, thumbs, debates, sealed.contains(r.id()), purchaseInfo, counsels, staffAuthors, pioneerFlags)
                         .withNews(news.get(r.id())).withQa(qas.get(r.id())).withPioneerHighlight(pioneerHighlights.contains(r.id()))).toList(),
-                current, totalPages, result.total(), stores);
+                current, totalPages, result.total(), stores, irobitTalk(b, s, now));
     }
 
     /**
@@ -595,9 +602,20 @@ public class PostQueryService {
         return post;
     }
 
+    /**
+     * 게시판 목록의 「IROBIT 한 줄 토크」 고정 줄(irobit-talk-contract) — 게시판에 한 줄 토크 말머리가 있을 때만 가장 최근 보이는 질문 글을 읽는다(질의 한 번).
+     * 쪽·말머리·검색 거르기와 무관하다. 질문 글 노출은 {@link IrobitTalkQueries#latest} (지우지 않음 · 숨기지 않음 · 비밀·19금·소모임 글 아님).
+     */
+    private PostIrobitTalkView irobitTalk(EffectiveBoard b, BoardCatalogSnapshot s, Instant now) {
+        return IrobitTalk.prefixOf(b)
+                .flatMap(p -> talkQueries.latest(List.of(p.id()), now))
+                .map(t -> new PostIrobitTalkView(Long.toString(t.id()), blockedWords.forPost(s, b.id()).text(t.title()), t.comments(), t.createdAt()))
+                .orElse(null);
+    }
+
     static PostPrefixRefView prefixRef(EffectiveBoard b, Long prefixId) {
         Optional<BoardPrefixInfo> prefix = b.prefix(prefixId);
-        return prefix.map(p -> new PostPrefixRefView(Long.toString(p.id()), p.name(), p.staffOnly(), p.color(), p.counsel())).orElse(null);
+        return prefix.map(p -> new PostPrefixRefView(Long.toString(p.id()), p.name(), p.staffOnly(), p.color(), p.counsel(), p.commonKey())).orElse(null);
     }
 
     /** 문자열 ID → long. 형식이 틀리면 null */

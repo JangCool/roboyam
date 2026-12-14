@@ -2,6 +2,7 @@ package com.community.home.service;
 
 import com.community.board.service.BoardFields;
 import com.community.highlight.service.HighlightPlaces;
+import com.community.irobittalk.service.IrobitTalk;
 import com.community.menu.service.MenuRules;
 import com.community.post.service.PostTags;
 import java.util.ArrayList;
@@ -363,6 +364,17 @@ public final class GadgetConfigs {
             case GadgetKinds.ADULT_POSTS -> {
                 ArrayNode boards = out.putArray("boards"); // 성인 전용 게시판 slug(비면 모두 — adult-board-contract)
                 GadgetKinds.adultPostsBoards(config).forEach(boards::add);
+            }
+            case GadgetKinds.IROBIT_TALK -> {
+                // 주제마다 볼 게시판 ID(irobit-talk-contract) — 적힌 주제 줄만 주제 차례로. topics 가 없으면 칸도 없다(기본 게시판 — IrobitTalk.DEFAULT_SLUGS)
+                Map<String, List<Long>> topics = IrobitTalk.configuredTopics(config);
+                if (config != null && config.has("topics")) {
+                    ArrayNode arr = out.putArray("topics");
+                    IrobitTalk.TOPICS.stream().filter(topics::containsKey).forEach(key -> {
+                        ArrayNode ids = arr.addObject().put("key", key).putArray("boardIds");
+                        topics.get(key).forEach(id -> ids.add(Long.toString(id)));
+                    });
+                }
             }
             default -> {
             }

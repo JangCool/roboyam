@@ -37,7 +37,9 @@ import com.community.hotdeal.repository.master.DealQueries;
 import com.community.hotdeal.service.DealSettingsReader;
 import com.community.hotdeal.service.DealWriter;
 import com.community.home.dto.response.gadget.HighlightPickView;
+import com.community.home.dto.response.gadget.IrobitTalkDataView;
 import com.community.home.dto.response.gadget.ItemsDataView;
+import com.community.irobittalk.service.IrobitTalkGadgetReader;
 import com.community.home.dto.response.gadget.NoticeTextDataView;
 import com.community.home.dto.response.gadget.PostListDataView;
 import com.community.home.entity.BoardLayoutEntity;
@@ -148,13 +150,17 @@ public class GadgetService {
     private final PostTagStore tagStore;
     /** 보여 줄 때의 금지어 가림(대표 글 본문 앞부분 — 제목은 줄 만들기가 가린다, board-contract 「금지어」) */
     private final BlockedWordDisplay blockedWords;
+    /** IROBIT 한 줄 토크 가젯 데이터(irobit-talk-contract) */
+    private final IrobitTalkGadgetReader irobitTalk;
 
     public GadgetService(PublicSiteService site, HomeLayoutRepository layouts, GadgetRepository gadgets, BoardCatalog catalog,
                              PostFeedRepositoryQDSL feeds, PostFeedRows rows, PopularService popular, HighlightPicks highlightPicks,
                              GroupQueryService groups, GroupBuyMemberService groupBuys, GroupBuySalesSwitch sales,
                              GadgetPageRepository pages, GadgetPageLayoutRepository pageLayouts, GadgetPageFolders folders,
                              BoardLayoutRepository boardLayouts, DealQueries dealQueries, DealSettingsReader dealSettings, AdultBoardGate adultBoards,
-                             CacheManager caches, PostRepository posts, PostTagStore tagStore, BlockedWordDisplay blockedWords) {
+                             CacheManager caches, PostRepository posts, PostTagStore tagStore, BlockedWordDisplay blockedWords,
+                             IrobitTalkGadgetReader irobitTalk) {
+        this.irobitTalk = irobitTalk;
         this.blockedWords = blockedWords;
         this.tagStore = tagStore;
         this.caches = caches;
@@ -364,6 +370,7 @@ public class GadgetService {
                 yield new BoardCardsDataView(d.cards().stream().map(c -> new BoardCardView(c.board(), o.apply(c.lead()), o.apply(c.items()))).toList());
             }
             case HotDealsDataView d -> new HotDealsDataView(rows.forViewer(d.items(), viewerId), d.more());
+            case IrobitTalkDataView d -> irobitTalk.forViewer(d, viewerId); // 차단한 회원의 아바타·답 빼기
             case ItemsDataView d when built.leaders() != null -> {
                 @SuppressWarnings("unchecked")
                 List<GroupRowView> items = (List<GroupRowView>) d.items();
@@ -387,16 +394,23 @@ public class GadgetService {
             }
             case GadgetKinds.BOARD_BODY, GadgetKinds.AD_TEXT_LINE, GadgetKinds.TIPS_HEADLINE, GadgetKinds.TIPS_LATEST, GadgetKinds.TIPS_POPULAR,
                  GadgetKinds.TIPS_TAGS, GadgetKinds.POINT_GAMES, GadgetKinds.STOCK_STRIP, GadgetKinds.LAB_SCHEDULE, GadgetKinds.AI_VERIFY,
-                 GadgetKinds.PIONEER_RECRUIT, GadgetKinds.ECONOMY_SCHEDULE -> {
+                 GadgetKinds.PIONEER_RECRUIT, GadgetKinds.ECONOMY_SCHEDULE, GadgetKinds.STOCK_CHAT -> {
                 // 본문: 화면이 그 자리에 게시판 목록·글 보기를 그린다 · 광고: 화면이 GET /api/ads 로 채우고 비었는지도 화면이 정한다
                 // 매거진 4종(/tips 시스템 페이지): 화면이 GET /api/tips · /api/tips/posts 로 채운다
                 // 포인트 게임: 두 입구는 고정이고 오늘 남은 룰렛 횟수는 회원마다 달라 화면이 GET /api/me/point-games/roulette 로 받는다(point-games-contract)
                 // 주식 띠: 화면이 공개 API GET /api/stock/night · /api/stock/day · /api/stock/sentiment 로 직접 받는다
                 // 개척자 모집 중: 화면이 GET /api/pioneers/recruiting 을 직접 부른다(pioneer-history-contract)
                 // 경제 일정: 화면이 공개 API GET /api/stock/events 를 직접 부른다
+                // 지금 채팅 중(PC 전용): 화면이 GET /api/stock/chat/summary · /api/stock/chat 을 직접 부른다(irobit-talk-contract)
                 // AI·로봇 연구소 2종(마감 일정·AI 답 검증소): 서버 데이터 없음 — 일정은 화면의 정적 목록, 검증소는 서버 API 전까지 빈 상태(개발 서버만 목업)
                 data = null;
                 empty = false;
+            }
+            case GadgetKinds.IROBIT_TALK -> {
+                // IROBIT 한 줄 토크: 주제마다 지금 걸린 질문(질문 없는 주제는 빠지고, 하나도 없으면 비었다)
+                IrobitTalkDataView d = irobitTalk.build(config, ctx.s(), ctx.now());
+                data = d;
+                empty = d.topics().isEmpty();
             }
             case "POST_LIST" -> {
                 PostListDataView d = postList(config, ctx);

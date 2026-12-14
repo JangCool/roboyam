@@ -128,8 +128,9 @@ public final class HomeLayoutDefaults {
      *        [띠 배너                                                         ]
      *        [팁] [강좌] → [영상·짤]                                             [공동구매(PC 전용)]
      *        [아추!(모바일 전용)] [최신글(모바일 전용)] — PC 에서는 숨어 자리가 없다(배치표 맨 아래)
-     *   모바일(배치의 모바일 순서 mobileOrder — PC 배치와 따로) 새소식 → 상단 띠 배너 → 인기글 → 최신글(모바일 전용) → 아추!(모바일 전용) → 광고
-     *        → 포인트 게임 → 팁 → 강좌 → 인기 소모임 → 영상·짤 → 띠 배너
+     *   첫 줄(2026-12-14 irobit-talk-contract): 새소식 x0 w9 · IROBIT 한 줄 토크 x9 w9 h7 + 그 아래 지금 채팅 중(PC 전용) x9 w9 h6 · 인기글 x18 (주식 띠 아래)
+     *   모바일(배치의 모바일 순서 mobileOrder — PC 배치와 따로) 주식 띠 → IROBIT 한 줄 토크 → 최신글(모바일 전용) → 영상·짤 → 새소식 → 상단 띠 배너 → 인기글 → 아추!(모바일 전용)
+     *        → 광고 → 포인트 게임 → 팁 → 강좌 → 인기 소모임 → 띠 배너(모바일에 숨는 가젯은 빠진다)
      * </pre>
      * 모바일 순서는 home-news-contract 「모바일 순서」(이미 설치된 곳은 shared V213 이 같은 순서를 넣는다). 아래 자리의 한 열 계산 차례는 모바일 순서가 없을 때(운영자가 「PC 배치 따르기」)만 쓰인다.
      * 자리는 겹치지 않고 위로 당겨 정리된 모양이다(관리자 저장이 겹침을 400 으로 막고 저장 때 위로 당긴다 — 저장해도 차례가 그대로). PC 첫 줄 아래(2026-11-15 사용자): 최신글(PC)을 핫딜 끝까지 길게(13개 — 2026-11-19),
@@ -148,7 +149,11 @@ public final class HomeLayoutDefaults {
                         .put("lead", GadgetConfigs.LEAD_THUMB).put("thumbnail", "NONE").put("titleLines", 1).put("columns", 2).put("count", 17).put("dividers", false)
                         .put("mobilePages", 3).put("mobilePageSize", 5).<ObjectNode>set("meta", meta("PREFIX", "COMMENTS", "TIME"))
                         .set("tagTabs", meta(IROBIT_NEWS_TAG_TABS.toArray(String[]::new))),
-                null, "/boards/" + BoardFields.NEWS_SLUG, 0, 0, 18, 13);
+                null, "/boards/" + BoardFields.NEWS_SLUG, 0, 0, 9, 13);
+        // 뉴스 오른쪽 — IROBIT 한 줄 토크(PC·휴대폰) + 그 아래 지금 채팅 중(PC 전용) (irobit-talk-contract — 이미 저장한 설치는 shared V349, 설치 프리셋도 같은 자리).
+        // 한 줄 토크 설정 topics 는 비워 둔다 — 기본 게시판(IrobitTalk.DEFAULT_SLUGS: 자유 · AI·로봇 · 개미 광장)을 읽는다(시드는 게시판 ID 를 모른다)
+        String talk = b.add(GadgetKinds.IROBIT_TALK, "IROBIT 한 줄 토크", true, true, plain("pi-comments"), cfg(), null, null, 9, 0, 9, 7);
+        b.add(GadgetKinds.STOCK_CHAT, "지금 채팅 중", true, false, plain("pi-comment"), cfg(), null, null, 9, 7, 9, 6);
         String popular = b.add("POST_LIST", "인기글", true, true, tabler("pi-chart-line", GadgetTablerIcons.FLAME),
                 cfg().put("sort", "POPULAR").put("rowStyle", "COMPACT").put("columns", 1).put("count", 20).put("dividers", false).put("periodTabs", true)
                         .set("meta", meta("COMMENTS")),
@@ -181,7 +186,8 @@ public final class HomeLayoutDefaults {
                 cfg().put("lead", "HERO").put("thumbs", "ALL").put("count", 5).put("narrow", "DEFAULT"), null, null, 0, 77, 9, 8);
         String latestMobile = b.add("POST_LIST", "최신글", false, true, plain("pi-clock"), latestTwoLine(2, 10), null, "/latest", 9, 77, 9, 9);
         // 모바일 한 열 순서(home-news-contract 「모바일 순서」 — 2026-11-19 인기글 → 최신글 → 아추!) — PC 전용(아추!·최신글 PC · 공동구매)은 모바일에 안 보여 넣지 않는다
-        List<String> mobileOrder = new ArrayList<>(List.of(news, topStrip, popular, latestMobile, pickMobile, ad, games, tips, lectures, groups, gallery, strip));
+        // 2026-12-14 irobit-talk-contract: (주식 띠 →) 한 줄 토크 → 최신글 → 영상·짤 → 나머지 지금 차례(지금 채팅 중은 휴대폰에 없다)
+        List<String> mobileOrder = new ArrayList<>(List.of(talk, latestMobile, gallery, news, topStrip, popular, pickMobile, ad, games, tips, lectures, groups, strip));
         // 주식 띠(불장연구소) — 맨 위 전체 폭, 나머지는 그 높이만큼 아래로(모바일 순서도 맨 앞 — 이미 저장한 설치는 shared V320). 머리는 숨김(띠 안에 제목 — GadgetKinds.kindStyle)
         b.pushDown(IROBIT_STOCK_STRIP_H);
         mobileOrder.addFirst(b.add(GadgetKinds.STOCK_STRIP, IROBIT_STOCK_STRIP_TITLE, true, true, HomeLayoutJson.object().put("icon", "pi-chart-line"), cfg(), null, null,

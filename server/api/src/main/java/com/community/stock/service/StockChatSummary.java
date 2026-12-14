@@ -1,6 +1,7 @@
 package com.community.stock.service;
 
 import com.community.stock.dto.response.StockChatSummaryView;
+import com.community.zconfiguration.id.SnowflakeIdGenerator;
 import com.community.stock.repository.master.StockChatStore;
 import java.time.Clock;
 import java.time.Instant;
@@ -45,7 +46,9 @@ public class StockChatSummary {
     public StockChatSummaryView summary(String after) {
         Snapshot s = current();
         Long base = parseId(after);
-        return new StockChatSummaryView(s.online(), s.ids().isEmpty() ? null : Long.toString(s.ids().getFirst()), base == null ? null : newCount(s.ids(), base));
+        Long last = s.ids().isEmpty() ? null : s.ids().getFirst();
+        return new StockChatSummaryView(s.online(), last == null ? null : Long.toString(last), base == null ? null : newCount(s.ids(), base),
+                last == null ? null : SnowflakeIdGenerator.instantOf(last));
     }
 
     private Snapshot current() {
