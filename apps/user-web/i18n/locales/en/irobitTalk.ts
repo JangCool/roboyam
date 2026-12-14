@@ -20,6 +20,10 @@ export default {
     latestAnswer: 'Latest answer: {nickname} — {body}',
     recentAnswerers: 'Recent answerers',
     answerPlaceholder: 'Answer in one line…',
+    /** Home gadget — no question yet (the area stays) */
+    empty: 'No questions yet',
+    /** Line under the empty gadget */
+    emptyHint: 'IROBIT will post a new question soon.',
     answerSubmit: 'Answer',
     answerSent: 'Answer posted',
     answerTooLong: 'Up to {max} characters',

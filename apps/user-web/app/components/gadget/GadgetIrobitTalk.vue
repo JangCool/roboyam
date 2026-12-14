@@ -3,7 +3,7 @@
         IROBIT 한 줄 토크 가젯(`IROBIT_TALK` — irobit-talk-contract 「홈 가젯」, 시안 talk-irobit-en.png · talk-chip-sizes.png 가운데 · desktop-talk-lower-abc.png B). 휴대폰·PC 같은 모양.
           · 머리: 로봇 아이콘(사이트 로고 로봇 — 꾸미기 아이콘 자리를 이 그림으로) + 「IROBIT 한 줄 토크」(자간 -0.02em, 좁으면 말줄임) + 오른쪽 주제 칩(커뮤니티 · AI·로봇 · 주식).
             칩은 글자 10.5px · 안 여백 2/5px · 간격 2px · 높이 18px, 누르는 영역은 보이지 않게 위아래로 넓힌다(44px). 처음 칩 = 가장 최근에 올라온 질문의 주제(`data.initialTopic`).
-            칩을 누르면(PC 는 마우스를 올려도) 그 주제 질문으로 바뀐다. 질문 없는 주제의 칩은 없다(서버가 빼고 `UtilGadget.irobitTalk` 가 한 번 더 거른다 — 셋 다 없으면 가젯째 감춘다).
+            칩을 누르면(PC 는 마우스를 올려도) 그 주제 질문으로 바뀐다. 질문 없는 주제의 칩은 없다(서버가 빼고 `UtilGadget.irobitTalk` 가 한 번 더 거른다). 셋 다 없어도 자리는 두고 「아직 올라온 질문이 없어요」를 보인다.
           · 본문: 「{게시판} · 답은 댓글로 달려요」 → 굵은 질문(16px, 누르면 질문 글) → 최근 답한 회원 아바타 3 + 「답 N」(주황) + 최근 답 한 줄(“…”) → 「한 줄로 답하기…」 칸 + 주황 「답하기」.
             본문에 「아이로빗이 묻습니다」 같은 문구·로봇 말풍선은 넣지 않는다.
           · 답하기: 회원만 — 손님이 칸·단추를 누르면 로그인 안내 시트(`useLoginPrompt('comment')`). 홈에서 바로 그 글의 댓글(`POST /api/posts/{postId}/comments`, 100자 — 서버가 다시 검사)로 달고,
@@ -93,6 +93,10 @@
             </form>
             <p v-if="tooLong" class="m-0 mt-1 px-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ t('irobitTalk.answerTooLong', { max: UtilIrobitTalk.ANSWER_MAX }) }}</p>
         </div>
+        <div v-else :class="cards ? 'gadget-news-card mt-1 px-3.5 py-5' : 'py-5'" class="flex flex-col items-center justify-center gap-1 text-center" data-testid="home-irobit-talk-empty">
+            <p class="m-0 text-sm font-bold text-color">{{ t('irobitTalk.empty') }}</p>
+            <p class="m-0 text-xs text-muted-color">{{ t('irobitTalk.emptyHint') }}</p>
+        </div>
     </GadgetFrame>
 </template>
 
@@ -127,7 +131,7 @@ function tabId(key: IrobitTalkTopicKey): string {
     return `${uid}-tab-${key}`;
 }
 
-/** 읽은 데이터 — 없으면 null(그때는 `UtilGadget.hiddenForViewer` 가 이미 자리째 감췄다) */
+/** 읽은 데이터 — 없으면 null(질문이 하나도 없음 — 빈 안내를 보인다) */
 const talk = computed(() => UtilGadget.irobitTalk(props.gadget.data));
 
 /**

@@ -267,7 +267,6 @@ export default class UtilGadget {
      * 이 사람에게 자리째 감추는 가젯인가 — 서버 숨김 표시(`hidden` — 지금은 19금 전용 가젯 `ADULT_POSTS` 를 성인이 아닌 사람이 볼 때, adult-board-contract).
      * 19금 전용 가젯은 숨김 표시가 없는 옛 응답이어도 데이터가 없거나(null) 잠겼으면(비로그인) 자리도 남기지 않는다.
      * 포인트 게임 가젯(`POINT_GAMES`)은 사업자 전용 계정에게 감춘다(포인트가 없다 — 서버는 공용 응답이라 사람을 모른다, point-games-contract).
-     * 한 줄 토크(`IROBIT_TALK`)는 읽을 수 있는 질문이 하나도 없으면(빈 응답·옛 서버·틀린 모양) 자리째 감춘다(irobit-talk-contract 「셋 다 없으면 가젯 숨김」).
      * @param {Gadget} gadget - 가젯.
      * @param {GadgetViewer} [viewer] - 보는 사람(주지 않으면 사람에 따른 감춤은 하지 않는다).
      * @returns {boolean} 감추면 true.
@@ -275,7 +274,6 @@ export default class UtilGadget {
     static hiddenForViewer(gadget: Gadget, viewer?: GadgetViewer): boolean {
         if (gadget.hidden === true) return true;
         if (gadget.type === 'POINT_GAMES') return viewer?.businessAccount === true;
-        if (gadget.type === 'IROBIT_TALK') return !gadget.locked && UtilGadget.irobitTalk(gadget.data) === null;
         return gadget.type === 'ADULT_POSTS' && (gadget.locked || gadget.data === null);
     }
 
@@ -286,6 +284,8 @@ export default class UtilGadget {
      */
     static hiddenWhenEmpty(gadget: Gadget): boolean {
         if (gadget.locked || !gadget.empty) return false;
+        // 한 줄 토크는 질문이 없어도 자리를 두고 「아직 올라온 질문이 없어요」를 보인다(사용자 결정 2026-12-14)
+        if (gadget.type === 'IROBIT_TALK') return false;
         // 광고 배너의 「광고가 없을 때」 — 자리 비워 두기·대신 보일 내용이면 감추지 않는다(숨기기면 지금처럼 「비었을 때」 꾸미기를 따른다, ad-gadget-fallback-contract)
         if (UtilAdFallback.modeOf(gadget) !== 'HIDE') return false;
         return !gadget.style.empty.keep;

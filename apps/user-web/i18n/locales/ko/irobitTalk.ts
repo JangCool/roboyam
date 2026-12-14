@@ -28,6 +28,10 @@ export default {
     /** 최근 답한 회원 아바타 묶음(화면 읽기) */
     recentAnswerers: '최근 답한 회원',
     answerPlaceholder: '한 줄로 답하기…',
+    /** 홈 가젯 — 걸린 질문이 하나도 없을 때(자리는 그대로 둔다) */
+    empty: '아직 올라온 질문이 없어요',
+    /** 빈 가젯 아래 한 줄 */
+    emptyHint: '아이로빗이 곧 새 질문을 올려요.',
     answerSubmit: '답하기',
     answerSent: '답을 달았어요',
     answerTooLong: '{max}자까지 쓸 수 있어요',
