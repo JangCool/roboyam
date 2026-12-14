@@ -18,8 +18,9 @@
     <div data-testid="stock-page">
         <h1 class="sr-only">{{ t('stock.title') }}</h1>
 
-        <!-- 모바일 시세 띠 — 시세 목록을 흘려 보이는 꾸밈(같은 값이 시세 목록에 있다 · 움직임 줄이기 설정이면 멈춘다) -->
-        <div v-if="tape.length" class="-mx-4 -mt-4 flex h-8 items-center overflow-hidden bg-surface-900 text-xs text-surface-200 md:hidden dark:bg-surface-950" aria-hidden="true" data-testid="stock-ticker">
+        <!-- 모바일 시세 띠 — 시세 목록을 흘려 보이는 꾸밈(같은 값이 시세 목록에 있다 · 움직임 줄이기 설정이면 멈춘다).
+             평소엔 위 탭 줄에 붙이려고 본문 위 여백만큼 끌어올리지만(-mt-4), 공지 띠가 있으면 끌어올리지 않아 공지 띠와 떨어진다(사용자 2026-12-14 — 공지 띠는 모바일에서 아래로 -mb-2 를 이미 당긴다) -->
+        <div v-if="tape.length" class="-mx-4 -mt-4 [body:has(.site-notice-bar)_&]:mt-0 flex h-8 items-center overflow-hidden bg-surface-900 text-xs text-surface-200 md:hidden dark:bg-surface-950" aria-hidden="true" data-testid="stock-ticker">
             <div class="stock-tape flex shrink-0 whitespace-nowrap tabular-nums">
                 <span v-for="(item, i) in [...tape, ...tape]" :key="i" class="pl-5">
                     {{ item.name }} <b class="font-bold text-white">{{ item.value }}</b> <span :class="item.up ? 'text-red-300' : item.down ? 'text-blue-300' : ''">{{ item.pct }}</span>
