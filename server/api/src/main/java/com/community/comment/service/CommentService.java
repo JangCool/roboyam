@@ -76,6 +76,7 @@ import com.community.zconfiguration.exception.ValidationException;
 import com.community.zconfiguration.id.SnowflakeIdGenerator;
 import com.community.zconfiguration.message.MessageRef;
 import com.community.zconfiguration.message.Messages;
+import com.community.irobittalk.service.IrobitTalk;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -663,7 +664,8 @@ public class CommentService {
         }
         DebateReader.WriteStance stance = fields.containsKey("stance") || fields.containsKey("parentId") || actor.guest() ? DebateReader.WriteStance.GENERAL
                 : debate.resolveForWrite(post.getId(), actor.userId(), opinion, requested, start);
-        ContentBody content = checkContent(b, body.contentFormat(), body.content(), writer(actor, b, s), sec, stance.bodyMax(), fields);
+        // IROBIT 한 줄 토크 글의 답은 100자까지(irobit-talk-contract — 말머리 공통 키 IROBIT_TALK 로 판정)
+        ContentBody content = checkContent(b, body.contentFormat(), body.content(), writer(actor, b, s), sec, talkLimit(b, post, stance.bodyMax()), fields);
         String guestName = null;
         if (actor.guest()) {
             if (anonymous && guestIn != null) {
@@ -760,6 +762,11 @@ public class CommentService {
     // ── 고치기·지우기·추천 ─────────────────────────────────────────────────
 
     /** 댓글과 그 글 */
+    /** 댓글 글자 수 한도 — IROBIT 한 줄 토크 글(말머리 공통 키 IROBIT_TALK)이면 {@link IrobitTalk#COMMENT_MAX} 와 작은 쪽(irobit-talk-contract), 그 밖은 그대로 */
+    private static int talkLimit(EffectiveBoard b, PostEntity post, int max) {
+        return post != null && IrobitTalk.isTalkPrefix(b, post.getPrefixId()) ? Math.min(max, IrobitTalk.COMMENT_MAX) : max;
+    }
+
     private record Target(CommentEntity comment, PostEntity post) {
     }
 
@@ -807,7 +814,7 @@ public class CommentService {
         ContentRules.Writer writer = comment.isGuest() ? ContentRules.Writer.GUEST : writer(actor, b, s);
         BoardSecurityValues sec = s.security();
         Map<String, MessageRef> fields = new LinkedHashMap<>();
-        int max = comment.getStance() == null ? ContentRules.COMMENT_MAX : DebateReader.OPINION_MAX; // 의견이면 의견 한도 — 배지는 고칠 때 바뀌지 않는다
+        int max = talkLimit(b, target.post(), comment.getStance() == null ? ContentRules.COMMENT_MAX : DebateReader.OPINION_MAX); // 의견이면 의견 한도 — 배지는 고칠 때 바뀌지 않는다
         ContentBody content = checkContent(b, body.contentFormat(), body.content(), writer, sec, max, fields);
         EmoticonGuard.countInto(content.content(), "content", fields);
         jjals.countInto(content.content(), JjalGuard.Place.COMMENT, "content", fields);

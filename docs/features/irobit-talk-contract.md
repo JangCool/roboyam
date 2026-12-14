@@ -73,6 +73,18 @@
 - `GET /history?page=` → 지난 IROBIT_TALK 글 `{ items:[{ post{id,title,createdAt}, board{slug,name}, topic, commentCount }], total }`.
 - 매일 자동 초안 배치는 이번에 만들지 않는다(화면 스위치는 잠김 「나중에」).
 
+### 서버 구현 결과 (2026-12-14 — 위 계약을 구현하며 정한 것)
+- **말머리 칸**: `board_prefixes.common_key` 가 varchar(10)이라 `IROBIT_TALK`(11자)가 안 들어가 shared **V348** 이 varchar(20)으로 넓히고 CHECK 에 `IROBIT_TALK` 를 더했다. 관리자 게시판 저장은 TRIAL 처럼 켜고 끄기만(다시 넣기는 「unknown」).
+- **글 목록 `irobitTalk`**: 게시판에 IROBIT_TALK 말머리(꺼진 것 포함)가 있을 때만 읽는다. 쪽·말머리·검색 거르기와 무관하게 늘 그 게시판의 가장 최근 보이는 질문 글(지우지 않음·숨기지 않음·비밀·19금·소모임 글 아님), 제목은 금지어 가림. `prefix.commonKey` 는 글 상세·목록 줄·프로필 글 줄에 모두 나온다.
+- **가젯 config `topics`**: `boardIds` 는 게시판 ID **글자**로 저장·응답한다(글자·숫자 둘 다 받는다). 주제 줄이 없거나 빈 배열이면 기본 게시판(자유 · AI·로봇 · 개미 광장 — slug 로 찾음)을 쓴다. 관리자 홈 구성 저장은 IROBIT_TALK 가젯의 `topics` 가 없거나 비었으면 기본 게시판 ID 로 채워 저장한다(편집기에서 새로 넣은 가젯). 보낸 `topics` 는 통째로 바꾸며 주제 키 겹침·없는 게시판·질문을 둘 수 없는 게시판(성인 전용·익명·모든 글 비밀·꺼짐·일반 아님)은 400 `config.topics`. 기본 배치(`HomeLayoutDefaults`)는 게시판 ID 를 몰라 `topics` 없이 두고, 설치 프리셋·V349 는 실제 ID 를 적는다.
+- **가젯 data**: 질문 글은 그 주제 게시판들의 **켜진** IROBIT_TALK 말머리 글. `recentAvatars` 는 최근 댓글 30개에서 회원만(비회원 답 제외), `latestComment` 는 가장 최근 보이는 댓글(비회원이면 비회원 이름). 보는 사람이 차단한 회원의 아바타·답(또는 차단 단어가 든 답)은 회원 덧입힘이 뺀다. 질문 글을 새로 올려도 캐시(60초)는 비우지 않는다.
+- **`GET /api/stock/chat/summary`**: 선택 칸 `lastMessageAt`(가리지 않은 마지막 메시지가 올라온 시각 — 메시지 ID 의 시각, 없으면 null)을 더했다.
+- **홈 배치 마이그레이션**: shared **V349**(V348 은 말머리·후보 표·권한). 저장한 irobit 홈에 IROBIT_TALK·STOCK_CHAT 이 각각 없을 때만 넣는다. 뉴스가 `x0 w18`(24칸)이면 위 자리, 아니면 배치 맨 아래에 나란히. 휴대폰 차례는 IROBIT_TALK 을 이번에 넣었을 때만 고친다. 지금 채팅 중의 「더 보기」는 비워 둔다(화면이 정한다).
+- **제안 `POST /api/irobit-talk/suggestions`**: 비로그인 401, 1~100자 아니면 400 `VALIDATION`(fields.body), 하루(한국 시각) 5개 넘으면 429 `IROBIT_TALK_SUGGESTION_LIMIT`. `postId` 의 주제는 지금 홈 IROBIT_TALK 가젯 설정 기준(그 게시판이 든 첫 주제). `postId` 가 한 줄 토크 글이 아니면 무시한다(오류 아님).
+- **관리자 오류 코드**: 연결 계정 없음·멈춤 400 `IROBIT_TALK_WRITER_NOT_LINKED` · 게시판 틀림/말머리 없음·꺼짐 400 `VALIDATION`(fields.boardId) · 질문 길이 400 fields.body · 주제 400 fields.topic · 후보 없음 404 `IROBIT_TALK_CANDIDATE_NOT_FOUND` · 올린 후보 숨기기·숨긴 후보 올리기 등 409 `IROBIT_TALK_CANDIDATE_STATE`(이미 그 상태로 숨기기·되살리기는 그대로 204) · AI 키·모델 없음 400 `IROBIT_TALK_AI_UNAVAILABLE` · AI 호출 실패·쓸 만한 줄 없음 503 `IROBIT_TALK_AI_FAILED` · 그 기간 근거 글 없음 400 fields.days · days/sourceCount/count 범위 400 그 칸.
+- **관리자 응답**: 목록 `page` 는 0부터, 한 쪽 20줄. `/ai-drafts` 응답은 만든 후보 배열(후보 목록 `items` 줄과 같은 모양). `hide`·`unhide` 는 204. `/current` 의 `days` 는 한국 시각 날짜 차이(오늘 올렸으면 0), 질문이 없는 주제는 `post:null`·`board` = 그 주제 첫 게시판(없으면 null). `/history` 는 모든 게시판의 IROBIT_TALK 글(최신순), `topic` 은 지금 가젯 설정 기준(어느 주제에도 없는 게시판이면 null). 올린 글은 평문(TEXT), 제목 = 질문, 본문 = 「한 줄로 답을 남겨 주세요. 답은 댓글로 달리고 100자까지 쓸 수 있어요.」
+- **권한**: `irobit-talk.read`·`irobit-talk.manage`(축·종류는 하이라이트와 같음). V348 이 지금 `highlight.read`/`highlight.manage` 를 가진 운영자 역할에 함께 준다. 설치 프리셋의 운영자 역할 권한 줄(`role_permissions`)에는 더하지 않았다(V342 선례) — 새 설치의 프리셋 역할은 관리자 화면에서 켠다.
+
 ## API 후보
 - 공개: 홈 가젯 응답의 새 종류 `data` — 칩별 `{ topic, board {slug,name}, post {id,title,createdAt}, commentCount, recentAvatars[3], latestComment }`, 처음 칩. 홈 답하기 = 기존 댓글 쓰기 API(100자 검사는 서버). 질문 제안 `POST` (회원, 1~100자). 채팅 가젯 `data` — `{ online, lastMessageAt, messages[3] }`.
 - 관리자: 지금 걸린 질문 3칸 조회 · 후보 목록/숨기기 · 후보 올리기(운영자 계정으로 글 생성) · AI 초안 만들기(동기 또는 작업) · 지난 질문 목록. 권한은 서버 `Permission`·`AdminScreenRegistry` 에서 하이라이트와 같은 묶음 후보.

@@ -10,7 +10,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * 게시판 말머리 — V42__boards.sql 의 {@code board_prefixes}. 공통 말머리(질문·후기·잡담·공지)는 {@code commonKey} 가 있고 이름·운영진 전용이 고정이라 켜고 끄기만 한다.
+ * 게시판 말머리 — V42__boards.sql 의 {@code board_prefixes}. 공통 말머리(질문·후기·잡담·공지 · 체험단 TRIAL · IROBIT 한 줄 토크 IROBIT_TALK)는 {@code commonKey} 가 있고 이름·운영진 전용이 고정이라 켜고 끄기만 한다.
  * 고유 말머리는 {@code commonKey} 가 null 이다.
  */
 @Entity
@@ -48,7 +48,8 @@ public class BoardPrefixEntity {
         prefix.boardId = boardId;
         prefix.commonKey = commonKey;
         prefix.name = name;
-        prefix.staffOnly = "NOTICE".equals(commonKey);
+        // 운영진 전용 공통 말머리 — 공지 · IROBIT 한 줄 토크(V348 — irobit-talk-contract)
+        prefix.staffOnly = "NOTICE".equals(commonKey) || "IROBIT_TALK".equals(commonKey);
         prefix.active = active;
         prefix.sortOrder = sortOrder;
         prefix.createdAt = now;

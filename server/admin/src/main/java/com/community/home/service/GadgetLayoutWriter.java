@@ -10,6 +10,7 @@ import com.community.home.dto.request.HomeLayoutSaveRequest;
 import com.community.home.dto.response.HomeLayoutGadgetView;
 import com.community.home.entity.GadgetEntity;
 import com.community.home.repository.master.GadgetRepository;
+import com.community.irobittalk.service.IrobitTalk;
 import com.community.media.entity.FileEntity;
 import com.community.media.entity.FilePurpose;
 import com.community.media.repository.master.FileRepository;
@@ -123,6 +124,14 @@ public class GadgetLayoutWriter {
         Predicate<String> dealBoard = slug -> catalog.snapshot().board(slug).filter(b -> BoardFields.KIND_DEAL.equals(b.kind())).isPresent();
         // 19금 전용 가젯의 boards — 있는 성인 전용 게시판(V226 — adult-board-contract)만
         Predicate<String> adultBoard = slug -> catalog.snapshot().board(slug).filter(EffectiveBoard::adultOnly).isPresent();
+        // IROBIT 한 줄 토크 가젯의 topics[].boardIds — 있고 질문을 둘 수 있는 게시판(게시판 ID 글자 — irobit-talk-contract)
+        Predicate<String> talkBoard = idText -> {
+            try {
+                return catalog.snapshot().board(Long.parseLong(idText)).filter(IrobitTalk::topicBoard).isPresent();
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        };
         // 꾸미기 iconUpload 의 파일 — 용도 GADGET_ICON 인 것만, 주소·SVG 여부는 파일에서(보낸 값은 믿지 않는다). 쓰인 파일은 저장 때 IN_USE 로
         Map<Long, FileEntity> iconFiles = new HashMap<>();
         Function<String, Optional<ObjectNode>> iconFile = text -> {
@@ -202,8 +211,13 @@ public class GadgetLayoutWriter {
                 continue;
             }
             typeOf.put(id, base.type());
-            GadgetSpec next = edited(target, base, g, created, boardExists, GadgetKinds.ADULT_POSTS.equals(base.type()) ? adultBoard : dealBoard, iconFile, imageFile,
-                    path, fields);
+            base = withTalkTopics(base);
+            Predicate<String> kindBoard = switch (base.type()) {
+                case GadgetKinds.ADULT_POSTS -> adultBoard;
+                case GadgetKinds.IROBIT_TALK -> talkBoard;
+                default -> dealBoard;
+            };
+            GadgetSpec next = edited(target, base, g, created, boardExists, kindBoard, iconFile, imageFile, path, fields);
             if (next != null) {
                 plans.add(new Plan(id, keep, next));
             }
@@ -350,7 +364,22 @@ public class GadgetLayoutWriter {
         if (GadgetKinds.HOT_DEALS.equals(type) || GadgetKinds.ADULT_POSTS.equals(type)) {
             config.putArray("boards"); // 비우면 모든 핫딜 게시판 · 19금 전용 가젯은 모든 성인 전용 게시판
         }
-        return new GadgetSpec(id, type, title, true, true, GadgetKinds.baseStyle(target.theme(), type), config, null);
+        // 지금 채팅 중(STOCK_CHAT)은 PC 전용으로 시작한다 — 휴대폰은 하단 탭에 채팅이 있다(irobit-talk-contract)
+        return new GadgetSpec(id, type, title, true, !GadgetKinds.STOCK_CHAT.equals(type), GadgetKinds.baseStyle(target.theme(), type), config, null);
+    }
+
+    /**
+     * IROBIT 한 줄 토크 가젯의 설정에 주제 줄({@code topics})이 없거나 비었으면 기본 게시판(자유 · AI·로봇 · 개미 광장 — 지금 있는 것)의 ID 로 적어 둔다 — 새 가젯 · 시드 · topics 없이 저장된 가젯.
+     * 관리자 설정 창이 주제마다 고른 게시판을 보여 줄 수 있게(공개 읽기는 칸이 없어도 같은 기본을 쓴다). 다른 종류는 그대로.
+     */
+    private GadgetSpec withTalkTopics(GadgetSpec base) {
+        JsonNode stored = base.config() == null ? null : base.config().get("topics");
+        if (!GadgetKinds.IROBIT_TALK.equals(base.type()) || stored != null && stored.isArray() && !stored.isEmpty()) {
+            return base;
+        }
+        ObjectNode config = base.config() != null && base.config().isObject() ? (ObjectNode) base.config().deepCopy() : HomeLayoutJson.object();
+        config.set("topics", IrobitTalk.topicsJson(IrobitTalk.topics(null, catalog.snapshot())));
+        return new GadgetSpec(base.id(), base.type(), base.title(), base.desktop(), base.mobile(), base.style(), config, base.more());
     }
 
     /** 보낸 제목 · 노출 · 꾸미기 · 내용 설정을 덮은 값 — 틀리면 모으고 null */

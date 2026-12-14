@@ -860,6 +860,15 @@ public final class AuditActions {
     /** 질문·답변 AI 첫 답 설정 저장(V329 — 도우미 계정 · 하루 상한) — {@code before}/{@code after} */
     public static final String AI_QA_SETTINGS_UPDATE = "AI_QA_SETTINGS_UPDATE";
 
+    /** IROBIT 한 줄 토크 질문 올리기(irobit-talk-contract — 후보에서 · 바로) — 대상 POST + 새 글 ID, {@code boardId}·{@code topic}·{@code authorUserId}·{@code candidateId}(후보에서) */
+    public static final String IROBIT_TALK_PUBLISH = "IROBIT_TALK_PUBLISH";
+    /** IROBIT 한 줄 토크 질문 후보 숨기기 — 대상 IROBIT_TALK_CANDIDATE + 후보 ID */
+    public static final String IROBIT_TALK_CANDIDATE_HIDE = "IROBIT_TALK_CANDIDATE_HIDE";
+    /** IROBIT 한 줄 토크 질문 후보 되살리기(숨김 → 검토 대기) — 대상 IROBIT_TALK_CANDIDATE + 후보 ID */
+    public static final String IROBIT_TALK_CANDIDATE_UNHIDE = "IROBIT_TALK_CANDIDATE_UNHIDE";
+    /** IROBIT 한 줄 토크 AI 초안 만들기 — 대상 BOARD + 게시판 ID, {@code topic}·{@code days}·{@code sourceCount}·{@code created}(넣은 후보 수)·{@code provider}·{@code model} */
+    public static final String IROBIT_TALK_AI_DRAFTS = "IROBIT_TALK_AI_DRAFTS";
+
     /** 모든 행위 이름 — 선언한 차례. 감사 로그 조회의 거르기 선택지(작업)가 이 목록을 원천으로 한다(상수를 더하면 자동으로 따라온다) */
     private static final List<String> ALL = collect();
 

@@ -69,6 +69,11 @@ public class SnowflakeIdGenerator {
         return Math.max(0L, at.toEpochMilli() - EPOCH_MS) << (NODE_BITS + SEQUENCE_BITS);
     }
 
+    /** 그 ID 가 발급된 시각(밀리초) — {@link #floorIdAt} 의 거꾸로. 주식 채팅 요약의 마지막 메시지 시각처럼 ID 만 들고 있을 때 */
+    public static java.time.Instant instantOf(long id) {
+        return java.time.Instant.ofEpochMilli((id >>> (NODE_BITS + SEQUENCE_BITS)) + EPOCH_MS);
+    }
+
     private long waitNextMillis(long last) {
         long now = clock.millis();
         while (now <= last) {

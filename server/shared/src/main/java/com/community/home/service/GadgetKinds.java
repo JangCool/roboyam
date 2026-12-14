@@ -91,6 +91,18 @@ public final class GadgetKinds {
      */
     public static final String PIONEER_RECRUIT = "PIONEER_RECRUIT";
 
+    /**
+     * 「IROBIT 한 줄 토크」 가젯(irobit-talk-contract 「가젯 IROBIT_TALK」) — 주제(커뮤니티 · AI·로봇 · 주식)마다 지금 걸린 질문(한 줄 토크 말머리 글) · 답 수 · 최근 답한 회원 · 최근 답 한 줄.
+     * 내용 설정 {@code config.topics}({@link com.community.irobittalk.service.IrobitTalk}), 공개 데이터는 서버가 만든다(캐시 {@code gadget.IROBIT_TALK}). 휴대폰·PC. 최소 크기 12칸 기준 3×5.
+     */
+    public static final String IROBIT_TALK = "IROBIT_TALK";
+
+    /**
+     * 「지금 채팅 중」 가젯(irobit-talk-contract 「가젯 STOCK_CHAT」 — PC 전용, 처음 {@code mobile false}). 공개 응답의 {@code data} 는 늘 null(화면이 {@code GET /api/stock/chat/summary}·
+     * {@code /api/stock/chat} 을 직접 부른다). 내용 설정 없음. 최소 크기 12칸 기준 3×5.
+     */
+    public static final String STOCK_CHAT = "STOCK_CHAT";
+
     /** 광고 배너 가젯 — {@code config.adType}(배너 넷, 처음 {@code WIDE_BANNER} — 날개 배너는 가젯에 없다) */
     public static final String AD = "AD";
     /** 한 줄 광고 가젯 — {@code config.count} 1~5(처음 3) */
@@ -113,7 +125,8 @@ public final class GadgetKinds {
             Map.entry(AD_TEXT_LINE, "pi-bars"), Map.entry(TIPS_HEADLINE, "pi-star"), Map.entry(TIPS_LATEST, "pi-clock"), Map.entry(TIPS_POPULAR, "pi-eye"),
             Map.entry(TIPS_TAGS, "pi-hashtag"), Map.entry(ADULT_POSTS, "pi-eye-slash"), Map.entry(POINT_GAMES, "pi-gift"),
             Map.entry(STOCK_STRIP, "pi-chart-line"), Map.entry(LAB_SCHEDULE, "pi-calendar"), Map.entry(AI_VERIFY, "pi-check-square"),
-            Map.entry(PIONEER_RECRUIT, "pi-flag"), Map.entry(ECONOMY_SCHEDULE, "pi-calendar-clock"));
+            Map.entry(PIONEER_RECRUIT, "pi-flag"), Map.entry(ECONOMY_SCHEDULE, "pi-calendar-clock"), Map.entry(IROBIT_TALK, "pi-comments"),
+            Map.entry(STOCK_CHAT, "pi-comment"));
 
     /** 종류 → {minW, minH}(12칸 기준) */
     private static final Map<String, int[]> MIN = minSizes();
@@ -286,6 +299,8 @@ public final class GadgetKinds {
         min.put(ECONOMY_SCHEDULE, new int[]{3, 5});
         min.put(AI_VERIFY, new int[]{3, 5});
         min.put(PIONEER_RECRUIT, new int[]{3, 5});
+        min.put(IROBIT_TALK, new int[]{3, 5});
+        min.put(STOCK_CHAT, new int[]{3, 5});
         min.put(AD, new int[]{2, 2});
         min.put(AD_TEXT_LINE, new int[]{3, 2});
         return java.util.Collections.unmodifiableMap(min);

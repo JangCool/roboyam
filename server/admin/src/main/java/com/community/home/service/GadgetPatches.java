@@ -1,6 +1,7 @@
 package com.community.home.service;
 
 import com.community.highlight.service.HighlightPlaces;
+import com.community.irobittalk.service.IrobitTalk;
 import com.community.post.service.PostTags;
 import com.community.zconfiguration.message.MessageRef;
 import java.util.ArrayList;
@@ -365,10 +366,65 @@ final class GadgetPatches {
             case "GROUP_BUY" -> {
                 option(raw, out, "shape", GadgetConfigs.GROUP_BUY_SHAPES, at, opt, fields); // 한 장씩 넘기기 · 여러 장 나란히
             }
+            case GadgetKinds.IROBIT_TALK -> {
+                // IROBIT 한 줄 토크(irobit-talk-contract) — 주제마다 볼 게시판(통째로 바꾼다). dealBoard = 질문을 둘 수 있는 게시판인가(게시판 ID 글자)
+                // 빈 배열은 「보내지 않음」과 같다 — 저장 값(처음엔 기본 게시판)을 그대로 둔다(편집기에서 새로 넣은 가젯)
+                if (present(raw, "topics") && !(raw.get("topics").isArray() && raw.get("topics").isEmpty())) {
+                    irobitTalkTopics(raw.get("topics"), dealBoard, base, out, fields);
+                }
+            }
             default -> {
             }
         }
         return fields.size() > errors || out.isEmpty() ? null : out;
+    }
+
+    /**
+     * IROBIT 한 줄 토크 가젯의 {@code topics} — 배열(최대 3줄), 줄마다 {@code key}(COMMUNITY · AI_ROBOT · STOCK, 겹치지 않음) · {@code boardIds}(게시판 ID 글자 또는 정수 0~20개,
+     * 있고 질문을 둘 수 있는 게시판 — 켜진 일반 게시판 · 성인 전용·익명·모든 글 비밀 아님). 틀리면 {@code config.topics}. 저장은 주제 차례 · 겹침 없이 · ID 는 글자로.
+     * 빠진 주제는 기본 게시판({@link IrobitTalk#DEFAULT_SLUGS})을 읽고, {@code boardIds} 를 비운 주제는 질문을 보이지 않는다.
+     */
+    private static void irobitTalkTopics(JsonNode raw, Predicate<String> talkBoard, String base, ObjectNode out, Map<String, MessageRef> fields) {
+        MessageRef bad = new MessageRef("homeLayout.gadget.config.irobitTalkTopics", String.valueOf(IrobitTalk.TOPIC_BOARDS_MAX));
+        if (!raw.isArray() || raw.size() > IrobitTalk.TOPICS.size()) {
+            fields.put(base + "topics", bad);
+            return;
+        }
+        Map<String, List<String>> picked = new LinkedHashMap<>();
+        for (JsonNode t : raw) {
+            JsonNode keyNode = t == null || !t.isObject() ? null : t.get("key");
+            String key = keyNode != null && keyNode.isString() ? keyNode.asString().strip() : null;
+            if (!IrobitTalk.isTopic(key) || picked.containsKey(key)) {
+                fields.put(base + "topics", bad);
+                return;
+            }
+            JsonNode ids = t.get("boardIds");
+            Set<String> set = new LinkedHashSet<>();
+            if (ids != null && !ids.isNull()) {
+                if (!ids.isArray()) {
+                    fields.put(base + "topics", bad);
+                    return;
+                }
+                for (JsonNode v : ids) {
+                    Long id = IrobitTalk.boardId(v);
+                    if (id == null || !talkBoard.test(Long.toString(id))) {
+                        fields.put(base + "topics", bad);
+                        return;
+                    }
+                    set.add(Long.toString(id));
+                }
+            }
+            if (set.size() > IrobitTalk.TOPIC_BOARDS_MAX) {
+                fields.put(base + "topics", bad);
+                return;
+            }
+            picked.put(key, List.copyOf(set));
+        }
+        ArrayNode arr = out.putArray("topics");
+        IrobitTalk.TOPICS.stream().filter(picked::containsKey).forEach(key -> {
+            ArrayNode boardIds = arr.addObject().put("key", key).putArray("boardIds");
+            picked.get(key).forEach(boardIds::add);
+        });
     }
 
     /**

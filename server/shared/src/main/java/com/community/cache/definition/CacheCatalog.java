@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * 캐시 카탈로그 27개(공개 화면 7 · 가젯 7 · 설정 사본 8 · 내부 규칙 5) — 코드가 원천이다. 차례가 관리자 목록 차례다(docs/features/cache-admin-contract.md 「캐시 목록」).
+ * 캐시 카탈로그 28개(공개 화면 7 · 가젯 8 · 설정 사본 8 · 내부 규칙 5) — 코드가 원천이다. 차례가 관리자 목록 차례다(docs/features/cache-admin-contract.md 「캐시 목록」).
  * TTL·켜기/끄기·세대 번호는 DB({@code cache_settings})에 두고, 행이 없으면 이 정의의 기본값(TTL 기본값 · 켜짐 · 세대 0)이다.
  */
 public final class CacheCatalog {
@@ -49,6 +49,7 @@ public final class CacheCatalog {
     private static final AdminLink GROUPS = new AdminLink("groups", "/groups");
     private static final AdminLink GROUP_BUYS = new AdminLink("groupBuys", "/group-buys");
     private static final AdminLink HOTDEALS = new AdminLink("hotdeals", "/hotdeals");
+    private static final AdminLink IROBIT_TALK = new AdminLink("irobitTalk", "/content/irobit-talk");
 
     private static final List<CacheDefinition> ALL = List.of(
             // 공개 화면 — 배치 캐시에는 가젯 구성·위치·설정만(내용은 가젯 데이터 캐시). 바로가기·안내 글은 설정 값뿐이라 배치 캐시에 함께 담긴다
@@ -69,6 +70,8 @@ public final class CacheCatalog {
             gadget("GROUP_BUY", 60, SHARED, List.of(THEME, GROUP_BUYS)),
             gadget("HOT_DEALS", 60, SHARED_WITH_MEMBER_OVERLAY, List.of(THEME, HOTDEALS, HOTDEAL_SETTINGS)),
             gadget("AD", 120, SHARED, List.of(THEME, HIGHLIGHTS, NOTICES)),
+            // IROBIT 한 줄 토크(irobit-talk-contract) — 주제마다 지금 걸린 질문 · 답 수 · 최근 답. 차단한 회원의 아바타·답은 회원 덧입힘이 뺀다
+            gadget("IROBIT_TALK", 60, SHARED_WITH_MEMBER_OVERLAY, List.of(THEME, IROBIT_TALK)),
             // 설정 사본 — 예전에 서버마다 직접 만든 메모리 사본(TTL_SECONDS)을 옮긴 것(기본 TTL 은 그때 값)
             copy(CacheNames.SITE_INFO, SETTINGS_COPY, 20, true, API, List.of(area("/"), area("/"), server()), List.of(GENERAL, THEME)),
             copy(CacheNames.SITE_NOTICE_BAR, SETTINGS_COPY, 20, true, API, List.of(area("/")), List.of(GENERAL)),

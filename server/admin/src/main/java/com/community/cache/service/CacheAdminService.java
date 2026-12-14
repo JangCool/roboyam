@@ -104,7 +104,7 @@ public class CacheAdminService {
     private static final String NOTICE_TEXT = "NOTICE_TEXT";
     private static final List<String> UNCACHED = List.of(QUICK_LINKS, NOTICE_TEXT, GadgetKinds.AD, GadgetKinds.AD_TEXT_LINE,
             GadgetKinds.BOARD_BODY, GadgetKinds.ADULT_POSTS, GadgetKinds.POINT_GAMES, GadgetKinds.STOCK_STRIP,
-            GadgetKinds.LAB_SCHEDULE, GadgetKinds.AI_VERIFY, GadgetKinds.PIONEER_RECRUIT, GadgetKinds.ECONOMY_SCHEDULE);
+            GadgetKinds.LAB_SCHEDULE, GadgetKinds.AI_VERIFY, GadgetKinds.PIONEER_RECRUIT, GadgetKinds.ECONOMY_SCHEDULE, GadgetKinds.STOCK_CHAT);
     private static final List<String> LAYOUT_CACHES = List.of(CacheNames.HOME_LAYOUT, CacheNames.PAGES_LAYOUT, CacheNames.BOARDS_LAYOUT);
 
     private final CacheStateStore store;
