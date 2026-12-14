@@ -25,11 +25,11 @@
 
     <Popover v-if="desktop" ref="popover" :pt="{ content: { class: 'p-0!' } }" @show="open = true" @hide="open = false">
         <div class="w-[22rem]" role="dialog" :aria-label="t('emoticon.pickerTitle')">
-            <EmoticonPickerPanel :jjal="jjal" :lead-pack="leadPack" :emoji-only="emojiOnly" :initial-tab="initialTab" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
+            <EmoticonPickerPanel :jjal="jjal" :lead-pack="leadPack" :initial-tab="initialTab" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
         </div>
     </Popover>
     <AppSheet v-else v-model:visible="open" :title="t('emoticon.pickerTitle')">
-        <EmoticonPickerPanel :jjal="jjal" :lead-pack="leadPack" :emoji-only="emojiOnly" :initial-tab="initialTab" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
+        <EmoticonPickerPanel :jjal="jjal" :lead-pack="leadPack" :initial-tab="initialTab" @emoji="onEmoji" @emoticon="onEmoticon" @jjal="onJjal" @navigate="close" />
     </AppSheet>
 </template>
 
@@ -44,8 +44,6 @@ interface Props {
     buttonClass?: string;
     /** 이 팩을 「이모지」 탭 바로 옆(팩 탭 맨 앞)에 — 그림 경로 앞부분(예: 주식 채팅 = 불장콘 `UtilEmoticon.STOCK_PACK_PATH`). 고르기 창도 이 팩부터 연다 */
     leadPack?: string;
-    /** 이모지만 고르는 창(팩·짤 탭 없음) — 글자만 받는 칸(IROBIT 한 줄 토크 답) */
-    emojiOnly?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -54,7 +52,6 @@ const props = withDefaults(defineProps<Props>(), {
     jjal: false,
     buttonClass: undefined,
     leadPack: undefined,
-    emojiOnly: false,
 });
 
 const emit = defineEmits<{

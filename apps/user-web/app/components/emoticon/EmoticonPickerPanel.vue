@@ -8,7 +8,7 @@
     -->
     <div class="flex flex-col" data-testid="emoticon-picker-panel">
         <!-- 탭 줄 — 넘치면 옆으로 민다 -->
-        <div v-if="!emojiOnly" role="tablist" :aria-label="t('emoticon.pickerTabs')" class="no-scrollbar flex shrink-0 gap-1 overflow-x-auto border-b border-surface px-2 py-1.5">
+        <div role="tablist" :aria-label="t('emoticon.pickerTabs')" class="no-scrollbar flex shrink-0 gap-1 overflow-x-auto border-b border-surface px-2 py-1.5">
             <button
                 :id="`${uid}-tab-emoji`"
                 type="button"
@@ -76,7 +76,7 @@
             </NuxtLink>
         </div>
 
-        <div :id="`${uid}-panel`" :role="emojiOnly ? undefined : 'tabpanel'" :aria-labelledby="emojiOnly ? undefined : `${uid}-tab-${tab === EMOJI ? 'emoji' : tab === JJAL ? 'jjal' : tab}`" class="h-72 overflow-y-auto px-2 py-2">
+        <div :id="`${uid}-panel`" role="tabpanel" :aria-labelledby="`${uid}-tab-${tab === EMOJI ? 'emoji' : tab === JJAL ? 'jjal' : tab}`" class="h-72 overflow-y-auto px-2 py-2">
             <!-- 이모지 -->
             <template v-if="tab === EMOJI">
                 <section v-if="recentList.length" class="mb-2" :aria-labelledby="`${uid}-recent`">
@@ -91,8 +91,8 @@
                         <button v-for="e in group.items" :key="`${group.key}-${e}`" type="button" :class="EMOJI_CELL" :aria-label="e" @click="pickEmoji(e)">{{ e }}</button>
                     </div>
                 </section>
-                <p v-if="!emojiOnly && !loggedIn" class="m-0 px-1 pt-1 text-xs text-muted-color" data-testid="picker-login-hint">{{ t('emoticon.pickerLoginHint') }}</p>
-                <p v-else-if="!emojiOnly && packList.length === 0 && loaded" class="m-0 px-1 pt-1 text-xs text-muted-color" data-testid="picker-empty">
+                <p v-if="!loggedIn" class="m-0 px-1 pt-1 text-xs text-muted-color" data-testid="picker-login-hint">{{ t('emoticon.pickerLoginHint') }}</p>
+                <p v-else-if="packList.length === 0 && loaded" class="m-0 px-1 pt-1 text-xs text-muted-color" data-testid="picker-empty">
                     {{ t('emoticon.pickerEmpty') }}
                     <NuxtLink :to="UtilEmoticon.PATH" class="font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary" @click="$emit('navigate')">{{ t('emoticon.pickerEmptyLink') }}</NuxtLink>
                 </p>
@@ -148,15 +148,12 @@ interface Props {
     initialTab?: 'jjal' | null;
     /** 팩 탭 맨 앞에 둘 팩 — 대표 그림이나 로보티콘 그림 경로가 이 글자로 시작하면(팩 ID 는 설치마다 달라 경로로 찾는다) */
     leadPack?: string;
-    /** 이모지만(탭 줄·팩·짤·상점 없음) — 글자만 받는 칸(IROBIT 한 줄 토크 답, irobit-talk-contract) */
-    emojiOnly?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     jjal: false,
     initialTab: null,
     leadPack: undefined,
-    emojiOnly: false,
 });
 
 const emit = defineEmits<{
@@ -184,7 +181,7 @@ const EMOJI_CELL = 'grid aspect-square place-items-center rounded-lg text-[1.375
 
 const loggedIn = computed(() => Boolean(user.value));
 /** 짤 탭 — 회원이고 이 자리가 짤을 받을 때 */
-const jjalShown = computed(() => loggedIn.value && props.jjal && !props.emojiOnly);
+const jjalShown = computed(() => loggedIn.value && props.jjal);
 const jjalUi = useJjalUi();
 
 /** 짤 탭의 「올리기」 — 고르기 창을 닫고 올리기 창(처음이면 안내 창 먼저)을 연다 */
@@ -215,7 +212,6 @@ const operatorPacks = computed<PickerPack[]>(() => {
 
 /** 가진 팩 먼저(받은·산·내가 만든), 그다음 운영자 회원 계정의 나머지 판매 중 팩 — `leadPack` 이 맞는 팩은 맨 앞으로 */
 const packList = computed<PickerPack[]>(() => {
-    if (props.emojiOnly) return [];
     const list = [
         ...(mine.packs.value ?? []).map((p) => ({ id: p.id, name: p.name, coverUrl: p.coverUrl, emoticons: p.emoticons, operator: false })),
         ...operatorPacks.value,
@@ -234,7 +230,6 @@ const currentPack = computed(() => packList.value.find((p) => p.id === tab.value
 
 onMounted(() => {
     recent.ensureLoaded();
-    if (props.emojiOnly) return;
     void mine.ensureLoaded().then(() => {
         if (tab.value === EMOJI && packList.value[0]) tab.value = packList.value[0].id;
         // 운영자 회원 계정 — 판매 중 팩 목록과 그림(카탈로그)을 받아 가진 팩 뒤에 더한다

@@ -62,16 +62,16 @@
                     {{ t('irobitTalk.answers', { n: current.commentCount.toLocaleString() }) }}
                 </NuxtLink>
                 <span v-if="current.latestComment" class="min-w-0 flex-1 truncate text-muted-color" data-testid="home-irobit-talk-latest">
-                    <span class="sr-only">{{ t('irobitTalk.latestAnswer', { nickname: current.latestComment.nickname, body: current.latestComment.body }) }}</span>
-                    <span aria-hidden="true">“{{ current.latestComment.body }}”</span>
+                    <span class="sr-only">{{ t('irobitTalk.latestAnswer', { nickname: current.latestComment.nickname, body: latestText }) }}</span>
+                    <span aria-hidden="true">“{{ latestText }}”</span>
                 </span>
             </div>
             <form class="mt-2.5 flex items-center gap-2" data-testid="home-irobit-talk-form" @submit.prevent="submit">
                 <label :for="inputId" class="sr-only">{{ t('irobitTalk.answerPlaceholder') }}</label>
-                <!-- 이모지 고르기(사용자 2026-12-14 — 「이모지 하나로」 같은 질문에 답할 수 있게) — 칸 안 왼쪽 앞. 답은 글자만 받아 로보티콘·짤 없는 이모지 창, 손님은 로그인 안내 -->
+                <!-- 이모지·로보티콘 고르기(사용자 2026-12-14) — 칸 안 왼쪽 앞. 로보티콘은 토큰 글자(`:emo-ID:`)로 들어가 아래 칩으로 미리 보인다(짤은 없음). 주식 칩이면 불장콘이 이모지 바로 옆. 손님은 로그인 안내 -->
                 <div class="relative min-w-0 flex-1">
                     <span class="absolute left-1 top-1/2 z-[1] -translate-y-1/2">
-                        <LazyEmoticonPicker v-if="user" icon emoji-only :disabled="busy" button-class="size-8! p-0! rounded-full!" @emoji="insertEmoji" />
+                        <LazyEmoticonPicker v-if="user" icon :lead-pack="leadPack" :disabled="busy" button-class="size-8! p-0! rounded-full!" @emoji="insertEmoji" @emoticon="insertEmoji(UtilRichEmoticon.token($event))" />
                         <button
                             v-else
                             type="button"
@@ -108,6 +108,7 @@
                     {{ t('irobitTalk.answerSubmit') }}
                 </button>
             </form>
+            <LazyEmoticonTokenPreview v-if="hasToken" :text="draft" class="mt-1.5" @remove="draft = UtilRichEmoticon.removeAt(draft, $event)" />
             <p v-if="tooLong" class="m-0 mt-1 px-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ t('irobitTalk.answerTooLong', { max: UtilIrobitTalk.ANSWER_MAX }) }}</p>
         </div>
         <div v-else :class="cards ? 'gadget-news-card mt-1 px-3.5 py-5' : 'py-5'" class="flex flex-col items-center justify-center gap-1 text-center" data-testid="home-irobit-talk-empty">
@@ -118,9 +119,12 @@
 </template>
 
 <script setup lang="ts">
+import UtilRichEmoticon from '#layers/rich-editor/utils/util-rich-emoticon';
 import type { Gadget, IrobitTalkTopic, IrobitTalkTopicKey } from '~/composables/gadget/api/useGadgetApi.types';
 import UtilAvatar from '~/utils/util-avatar';
 import UtilBoardMessages from '~/utils/util-board-messages';
+import UtilEmoticon from '~/utils/util-emoticon';
+import UtilEmoticonMessages from '~/utils/util-emoticon-messages';
 import UtilGadget from '~/utils/util-gadget';
 import UtilIrobitTalk from '~/utils/util-irobit-talk';
 
@@ -216,6 +220,12 @@ const busy = ref(false);
 const tooLong = computed(() => UtilIrobitTalk.length(draft.value.trim()) > UtilIrobitTalk.ANSWER_MAX);
 
 const inputEl = ref<HTMLInputElement | null>(null);
+/** 넣은 로보티콘이 있으면 칸 아래 칩으로 보인다 */
+const hasToken = computed(() => UtilRichEmoticon.has(draft.value));
+/** 주식 칩이면 불장콘 팩을 고르기 창 맨 앞에 */
+const leadPack = computed(() => (current.value?.key === 'STOCK' ? UtilEmoticon.STOCK_PACK_PATH : undefined));
+/** 최근 답 한 줄 — 로보티콘·짤 토큰은 「(이모티콘)」 같은 말로 */
+const latestText = computed(() => UtilEmoticonMessages.summary(t, current.value?.latestComment?.body));
 
 /** 고른 이모지를 커서 자리에 넣고 칸으로 돌아간다(커서는 넣은 글자 뒤) */
 function insertEmoji(value: string): void {
