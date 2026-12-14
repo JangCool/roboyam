@@ -117,10 +117,22 @@ export default {
     pinFullHint: 'The pin limit of {max} is reached. Unpin another notice to pin this one.',
     pinNotPublic: 'Only public notices can be pinned.',
 
+    bulk: {
+        barLabel: 'Bulk actions on selected notices',
+        selected: '{n} selected',
+        hint: 'Only notices picked on this page · set every-board posting and exclusions on the edit screen',
+        pin: 'Pin ({n})',
+        unpin: 'Unpin ({n})',
+        clear: 'Clear selection',
+        pinned: 'Pinned {n} notices.',
+        unpinned: 'Unpinned {n} notices.',
+        partial: '{ok} done, {fail} failed. {reason}',
+    },
+
     // Site-wide notice (pin scope — 2026-11-08)
-    scopeLabel: 'Pin scope',
+    scopeLabel: 'Where to show',
     scopeNoticeOnly: 'Notice board only',
-    scopeAll: 'Also on top of every board',
+    scopeAll: 'Also on top of every board (turns on pinning)',
     globalChip: 'Site-wide',
     scopeAllHelp: 'All general and group boards · up to {max} site-wide notices (now {n}) · new boards get it automatically',
     globalFullHint: 'All {max} site-wide notices are in use. Take one down to choose this.',

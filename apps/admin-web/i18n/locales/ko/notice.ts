@@ -117,10 +117,23 @@ export default {
     pinFullHint: '고정 한도 {max}개가 찼어요. 다른 공지의 고정을 풀면 고정할 수 있어요.',
     pinNotPublic: '공개 중인 공지만 고정할 수 있어요.',
 
+    // 고른 공지 한 번에(2026-12-14)
+    bulk: {
+        barLabel: '고른 공지 한 번에 처리',
+        selected: '{n}개 선택',
+        hint: '이 쪽에서 고른 공지만 · 모든 게시판에 걸기와 뺄 게시판은 수정 화면에서',
+        pin: '고정 ({n})',
+        unpin: '고정 해제 ({n})',
+        clear: '선택 해제',
+        pinned: '공지 {n}개를 고정했어요.',
+        unpinned: '공지 {n}개의 고정을 풀었어요.',
+        partial: '{ok}개는 처리했고 {fail}개는 못 했어요. {reason}',
+    },
+
     // 전체 공지(고정 범위 — 2026-11-08)
-    scopeLabel: '고정 범위',
+    scopeLabel: '공지 위치',
     scopeNoticeOnly: '공지 게시판에만',
-    scopeAll: '모든 게시판 맨 위에도',
+    scopeAll: '모든 게시판 맨 위에도 (고르면 상단 고정이 같이 켜져요)',
     globalChip: '전체 공지',
     scopeAllHelp: '일반 게시판 · 소모임 게시판 모두 · 전체 공지 최대 {max}개 (지금 {n}) · 새로 만든 게시판에도 자동으로 걸림',
     globalFullHint: '전체 공지 {max}개가 다 걸려 있어요. 다른 전체 공지를 내리면 고를 수 있어요.',

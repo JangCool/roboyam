@@ -99,8 +99,20 @@
                     </p>
                 </div>
 
+                <!-- 고른 공지 한 번에 고정·해제(사용자 2026-12-14) — 이 쪽에서 고른 줄만, 쪽을 넘기거나 다시 불러오면 비운다 -->
+                <div v-if="canManage && checked.length" class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-primary bg-primary-50 px-3 py-2 dark:bg-primary-950" role="region" :aria-label="t('notice.bulk.barLabel')" data-testid="notice-bulk-bar">
+                    <span class="text-[13px] font-semibold" aria-live="polite">{{ t('notice.bulk.selected', { n: checked.length }) }}</span>
+                    <span class="text-xs text-muted-color max-sm:hidden">{{ t('notice.bulk.hint') }}</span>
+                    <div class="ml-auto flex flex-wrap items-center gap-2">
+                        <Button type="button" :label="t('notice.bulk.pin', { n: bulkPinTargets.length })" icon="pi pi-thumbtack" size="small" :disabled="acting || bulkPinTargets.length === 0" :loading="acting && bulkMode === 'pin'" @click="bulkPin" />
+                        <Button type="button" :label="t('notice.bulk.unpin', { n: bulkUnpinTargets.length })" icon="pi pi-times" size="small" severity="secondary" :disabled="acting || bulkUnpinTargets.length === 0" :loading="acting && bulkMode === 'unpin'" @click="bulkUnpin" />
+                        <Button type="button" :label="t('notice.bulk.clear')" size="small" severity="secondary" variant="text" :disabled="acting" @click="checked = []" />
+                    </div>
+                </div>
+
                 <div class="notice-table min-w-0 overflow-hidden rounded-xl border border-(--line) bg-(--p-content-background)">
                     <DataTable
+                        v-model:selection="checked"
                         :value="items"
                         data-key="id"
                         lazy
@@ -129,6 +141,7 @@
                             </EmptyState>
                         </template>
 
+                        <Column v-if="canManage" selection-mode="multiple" header-style="width: 3rem" body-style="width: 3rem" />
                         <Column style="width: 2.5rem">
                             <template #header><span class="sr-only">{{ t('notice.col.pinned') }}</span></template>
                             <template #body="{ data }">
@@ -365,6 +378,8 @@ async function load(silent = false): Promise<void> {
         const found = await api.list(UtilNotice.toApi(filters.value), abort.signal);
         if (mine !== seq) return;
         view.value = found;
+        // 고른 줄은 지금 쪽 기준 — 다른 쪽·새 조회면 비운다(조치 뒤 조용히 다시 읽을 때는 runBulk 가 이미 비웠다)
+        if (!silent) checked.value = [];
         loadError.value = null;
         // 건수는 있는데 이 쪽이 비었다(마지막 쪽의 글을 지움) — 마지막 쪽으로
         if (found.items.length === 0 && found.total > 0 && filters.value.page > 1) apply(UtilNotice.change(filters.value, { page: UtilNotice.pageCount(found.total, found.size || UtilNotice.PAGE_SIZE) }));
@@ -419,6 +434,50 @@ async function togglePin(item: NoticeItem): Promise<void> {
         acting.value = false;
     }
     await afterAct();
+}
+
+/* ── 고른 공지 한 번에 고정·해제 ── */
+
+const checked = ref<NoticeItem[]>([]);
+const bulkMode = ref<'pin' | 'unpin' | null>(null);
+/** 고정할 것 — 공개 중이고 아직 고정 안 된 글 */
+const bulkPinTargets = computed(() => checked.value.filter((n) => !n.pinned && n.state === 'PUBLIC'));
+const bulkUnpinTargets = computed(() => checked.value.filter((n) => n.pinned && n.state !== 'DELETED'));
+
+/** 하나씩 차례로 부른다(한도 `PIN_LIMIT`·`NOTICE_GLOBAL_LIMIT` 은 서버가 한 줄씩 판정). 하나가 실패해도 나머지는 계속 */
+async function runBulk(mode: 'pin' | 'unpin', targets: NoticeItem[]): Promise<void> {
+    if (acting.value || targets.length === 0) return;
+    acting.value = true;
+    bulkMode.value = mode;
+    let ok = 0;
+    const failed: string[] = [];
+    try {
+        for (const n of targets) {
+            try {
+                if (mode === 'pin') await api.pin(n.id);
+                else await api.unpin(n.id);
+                ok++;
+            } catch (e) {
+                failed.push(`「${n.title}」 ${errorOf(e).message}`);
+            }
+        }
+    } finally {
+        acting.value = false;
+        bulkMode.value = null;
+    }
+    if (failed.length === 0) toast.success(t(mode === 'pin' ? 'notice.bulk.pinned' : 'notice.bulk.unpinned', { n: ok }));
+    else toast.error(t('notice.bulk.partial', { ok, fail: failed.length, reason: failed.join(' · ') }), 10000);
+    checked.value = [];
+    await afterAct();
+}
+
+/** 목록 위에 있는 글이 맨 위에 오도록 아래 줄부터 고정한다(고정 순서 = 최근 고정이 위) */
+function bulkPin(): void {
+    const order = new Map(items.value.map((n, i) => [n.id, i]));
+    void runBulk('pin', [...bulkPinTargets.value].sort((a, b) => (order.get(b.id) ?? 0) - (order.get(a.id) ?? 0)));
+}
+function bulkUnpin(): void {
+    void runBulk('unpin', bulkUnpinTargets.value);
 }
 
 async function remove(item: NoticeItem): Promise<void> {

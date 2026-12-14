@@ -9,7 +9,7 @@
         - 저장: 바닥 줄 [취소] [저장](새 글은 「올리기」). 저장 중·이미지를 올리는 중·실패한 이미지가 있으면 막는다. 400 `fields.*` 는 그 칸 아래, 나머지는 줄 안 한 줄(서버 문구 그대로).
           성공하면 토스트 + 새 글은 목록으로, 수정은 그대로 머문다. 저장하지 않은 변경이 있으면 떠날 때 묻는다.
         - 권한: 보기 `post.read` · 쓰기·고치기 `post.manage`(없으면 읽기 전용 안내, 저장 줄 없음).
-        - 전체 공지(2026-11-08): 「상단 고정」을 켜면 아래에 고정 범위 · 뺄 게시판 · 걸어 둘 기간(`NoticeGlobalOptions`). 고정을 끄면 범위·제외·기간도 사라진다(보낼 때 NOTICE_ONLY).
+        - 전체 공지(2026-11-08): 「상단 고정」 아래에 공지 위치 · 뺄 게시판 · 걸어 둘 기간(`NoticeGlobalOptions`). 2026-12-14 부터 위치는 늘 보이고, 「모든 게시판 맨 위에도」를 고르면 고정이 켜지며, 고정을 끄면 「공지 게시판에만」으로 돌아간다(보낼 때 NOTICE_ONLY).
     -->
     <div class="flex min-w-0 flex-col gap-4">
         <PageTitle :title="pageTitle" :subtitle="isNew ? t('notice.newSubtitle') : t('notice.editSubtitle')">
@@ -136,8 +136,8 @@
                             {{ fe('pinned') || pinBlockedReason || t('notice.pinnedHelp', { n: context.board?.pinnedCount ?? 0, max: context.board?.pinnedMax ?? 0 }) }}
                         </p>
                     </div>
+                    <!-- 공지 위치는 고정을 켜지 않아도 늘 보인다(사용자 2026-12-14 — 고정 안에 숨어 있어 못 찾았다). 「모든 게시판 맨 위에도」를 고르면 상단 고정이 같이 켜지고, 고정을 끄면 「공지 게시판에만」으로 돌아간다 -->
                     <NoticeGlobalOptions
-                        v-if="form.pinned"
                         v-model:scope="form.scope"
                         v-model:excluded="form.excluded"
                         v-model:exclude-all-groups="form.excludeAllGroups"
@@ -375,6 +375,20 @@ function precheck(f: NoticeForm): Record<string, string> {
     if (f.pinned && f.scope === 'ALL' && f.period === 'DATE' && !f.periodDate) problems.expiresAt = t('notice.periodDateRequired');
     return problems;
 }
+
+// 「모든 게시판 맨 위에도」 = 고정이 있어야 걸린다 — 고르면 고정을 켜고, 고정을 끄면 공지 게시판에만으로
+watch(
+    () => form.value.scope,
+    (scope) => {
+        if (scope === 'ALL' && !form.value.pinned) form.value.pinned = true;
+    },
+);
+watch(
+    () => form.value.pinned,
+    (pinned) => {
+        if (!pinned && form.value.scope === 'ALL') form.value.scope = 'NOTICE_ONLY';
+    },
+);
 
 function toRequest(f: NoticeForm): NoticeSaveRequest {
     const all = f.pinned && f.scope === 'ALL';
