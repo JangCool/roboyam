@@ -77,9 +77,9 @@
                                     <EmptyThumb v-else class="absolute inset-0" data-testid="stock-rest-empty-thumb" />
                                 </span>
                                 <span class="flex min-w-0 flex-1 flex-col">
-                                    <!-- 휴대폰: 「채팅에 인용」 단추를 제목 바로 옆에 — 제목이 잘려도 단추는 보인다(예전엔 줄 오른쪽 아래에 떠 추천 수와 겹쳤다, 사용자 2026-12-14) -->
+                                    <!-- 휴대폰: 「채팅에 인용」 단추를 제목 줄 오른쪽 끝에 고정 — 제목이 잘려도 단추는 보인다(예전엔 줄 오른쪽 아래에 떠 추천 수와 겹쳤다, 사용자 2026-12-14) -->
                                     <span class="flex min-w-0 items-center gap-0.5">
-                                        <span class="gadget-hover-title min-w-0 truncate text-[0.9375rem] font-bold leading-snug @lg:line-clamp-2 @lg:whitespace-normal @lg:text-sm">{{ item.title }}</span>
+                                        <span class="gadget-hover-title min-w-0 flex-1 truncate text-[0.9375rem] font-bold leading-snug @lg:line-clamp-2 @lg:whitespace-normal @lg:text-sm">{{ item.title }}</span>
                                         <span v-if="!locked" class="inline-flex shrink-0 @lg:hidden">
                                             <StockChatQuoteButton small :label="item.title" class="-my-1" data-testid="stock-rest-quote" @quote="emit('quote', `post:${item.id}`)" />
                                         </span>
