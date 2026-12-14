@@ -218,6 +218,9 @@ export default class UtilAdminMenu {
                 // 서버 `AdminScreenRegistry` 와 같은 키·주소·권한. 관리자 메뉴를 이미 저장한 사이트는 메뉴 관리 › 「메뉴에 없는 화면」에서 넣는다.
                 { key: 'notices', to: '/notices', icon: 'pi pi-megaphone', labelKey: 'menu.notices', permission: 'post.read' },
                 { key: 'highlights', to: '/content/highlights', icon: 'pi pi-sparkles', labelKey: 'menu.highlights', permission: 'highlight.read' },
+                // IROBIT 한 줄 토크 — 홈에 걸 질문(지금 걸린 질문·후보함·AI 초안·지난 질문, docs/features/irobit-talk-contract.md).
+                // 서버 `AdminScreenRegistry` 와 같은 키·주소·권한(조회 `irobit-talk.read` — 서버 `Permission.IROBIT_TALK_READ`, 화면 안 쓰기 `irobit-talk.manage`)
+                { key: 'irobitTalk', to: '/content/irobit-talk', icon: 'pi pi-comment', labelKey: 'menu.irobitTalk', permission: 'irobit-talk.read' },
                 {
                     key: 'popular',
                     to: '/#menu-popular',

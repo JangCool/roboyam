@@ -9,7 +9,8 @@
               광고 배너 — 배너 유형(넓은·띠·네모·작은) · 광고가 없을 때(숨기기 · 자리 비워 두기 · 대신 보일 내용 — 사이트 소개 · 그림 배너 · 안내 문구 · 글 하나, ad-gadget-fallback-contract.
                 「숨기기」가 아니면 「노출」 탭의 옛 「비었을 때」 칸은 잠근다) / 한 줄 광고 — 줄 수(1~5) (광고 2종은 저장을 편집기가 막는다) /
               19금 전용(`ADULT_POSTS` — adult-board-contract) — 성인 전용 게시판(비우면 전체, 선택지는 게시판 목록의 `adultOnly`) · 보일 글 수(1~30), 목록형·본인인증 성인에게만 /
-              포인트 게임 — 가젯 유형 칸만(안내 줄 없음)
+              포인트 게임 — 가젯 유형 칸만(안내 줄 없음) /
+              IROBIT 한 줄 토크(`IROBIT_TALK` — irobit-talk-contract) — 주제 셋 각각 볼 게시판 여러 개(`config.topics`, 값은 게시판 ID). 지금 채팅 중(`STOCK_CHAT`)은 고칠 것이 없어 ⚙ 가 없다
           · 「모양」 제목(1~40자) · 부제 · 아이콘 · 머리 모양 · 제목 크기·색 · 카드 모양·색 · 카드 아래 여백(`style` — `UtilGadgetStyle`) · 마우스 올림 효과(항목이 있는 종류만 — 값은 `config.hover`, 기본 켬)
           · 「노출」 PC/모바일(둘 다 끌 수 없다) · 모바일 접기(머리 숨김이면 못 고름) · 비었을 때(자리 남기기 · 안내 · 안내 문구)
         대상 게시판: 전체 게시판(홈) · 「이 페이지가 연결된 폴더의 게시판 전체」(가젯 페이지) · 「지금 보는 게시판」(게시판 레이아웃) · 직접 고르기(여러 개, 고른 차례 — 20개까지). 게시판 카드의 「전체」는 서버가 켜진 일반 게시판 앞 6개.
@@ -146,6 +147,27 @@
                                 />
                                 <small class="text-xs leading-relaxed text-muted-color">{{ t('homeLayout.adultBoardsHint') }}</small>
                             </div>
+                            <!-- IROBIT 한 줄 토크 — 주제 셋(커뮤니티 · AI·로봇 · 주식) 각각 볼 게시판 여러 개(`config.topics`, irobit-talk-contract). 고른 게시판들에서 그 말머리의 가장 최근 글이 그 칩의 질문 -->
+                            <section v-if="gadget.type === 'IROBIT_TALK'" class="flex flex-col gap-3" data-testid="gadget-irobit-talk-topics">
+                                <div v-for="topic in draft.topics ?? []" :key="topic.key" class="flex flex-col gap-1.5">
+                                    <label :for="`${uid}-talk-${topic.key}`" class="text-sm font-medium">{{ t('homeLayout.irobitTalkTopicBoards', { topic: t(`irobitTalk.topic.${topic.key}`) }) }}</label>
+                                    <AppMultiSelect
+                                        :model-value="topic.boardIds"
+                                        :options="talkBoardOptions(topic.boardIds)"
+                                        :input-id="`${uid}-talk-${topic.key}`"
+                                        filter
+                                        :filter-placeholder="t('homeLayout.boardSearch')"
+                                        :placeholder="t('homeLayout.irobitTalkBoardsNone')"
+                                        :aria-label="t('homeLayout.irobitTalkTopicBoards', { topic: t(`irobitTalk.topic.${topic.key}`) })"
+                                        :max-selected-labels="3"
+                                        :selected-items-label="t('homeLayout.boardPicked')"
+                                        :empty-message="boardsLoading ? t('common.loading') : boardsError || t('homeLayout.boardEmpty')"
+                                        @update:model-value="(value: unknown[]) => setTalkBoards(topic.key, value)"
+                                    />
+                                </div>
+                                <small class="text-xs leading-relaxed text-muted-color">{{ t('homeLayout.irobitTalkBoardsHint') }}</small>
+                                <NuxtLink v-if="can('irobit-talk.read')" to="/content/irobit-talk" target="_blank" class="self-start text-xs text-primary hover:underline">{{ t('homeLayout.irobitTalkManage') }} ↗</NuxtLink>
+                            </section>
                             <!-- 핫딜 줄 사진 — 기본 켬(끄면 제목 / 쇼핑몰·가격 두 줄만) -->
                             <div v-if="gadget.type === 'HOT_DEALS'" class="flex flex-col gap-1">
                                 <div class="flex items-center gap-2">
@@ -1095,7 +1117,7 @@ watch(
         linkKeys.value = (draft.value?.items ?? []).map(() => ++linkSeq);
         tab.value = TABS.find((k) => serverTabs.value.has(k)) ?? 'content';
         submitted.value = false;
-        if (spec.value?.boards || g.type === 'QUICK_LINKS' || g.type === 'ADULT_POSTS') void loadBoards();
+        if (spec.value?.boards || g.type === 'QUICK_LINKS' || g.type === 'ADULT_POSTS' || g.type === 'IROBIT_TALK') void loadBoards();
         if (g.type === 'HOT_DEALS') void loadHotDealBoards();
         if (g.type === 'HIGHLIGHT') void loadHighlightPlaces();
     },
@@ -1137,6 +1159,21 @@ const adultBoardOptions = computed(() => {
     const missing = (draft.value?.boards ?? []).filter((slug) => !known.some((o) => o.value === slug)).map((slug) => ({ value: slug, label: slug }));
     return [...known, ...missing];
 });
+
+/* ── IROBIT 한 줄 토크(IROBIT_TALK) — 주제마다 볼 게시판 ── */
+
+/** 고를 게시판(값 = 게시판 ID) — 이미 고른 ID 가 목록에 없으면(꺼짐·지움) 그 ID 로 남겨 보인다 */
+function talkBoardOptions(picked: readonly string[]): { value: string; label: string }[] {
+    const known = boards.value.map((b) => ({ value: b.id, label: boardLabel(b) }));
+    const missing = picked.filter((id) => !known.some((o) => o.value === id)).map((id) => ({ value: id, label: id }));
+    return [...known, ...missing];
+}
+
+/** 한 주제의 게시판을 바꾼다(고른 차례, 20개까지) */
+function setTalkBoards(key: string, value: unknown[]): void {
+    const topic = draft.value?.topics?.find((it) => it.key === key);
+    if (topic) topic.boardIds = value.map(String).slice(0, UtilGadgetConfig.BOARD_PICK_MAX);
+}
 
 /** 핫딜 줄 사진 — 기본 켬 */
 const hotDealThumbsModel = computed<boolean>({
@@ -1639,6 +1676,7 @@ const contentNoteKey = computed<string | null>(() => {
     if (type === 'QUICK_LINKS' || type === 'NOTICE_TEXT') return 'homeLayout.settingsPreviewNoteDirect';
     if (type === 'AD' || type === 'AD_TEXT_LINE') return 'homeLayout.settingsPreviewNoteAd';
     if (type === 'HOT_DEALS') return 'homeLayout.settingsPreviewNoteHotDeals';
+    if (type === 'IROBIT_TALK') return 'homeLayout.settingsPreviewNoteIrobitTalk';
     return 'homeLayout.settingsPreviewNoteBoards';
 });
 
