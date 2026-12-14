@@ -1,7 +1,7 @@
 <template>
     <!-- 갤러리형(GALLERY) — 정사각 썸네일 격자(모바일 2열 · 데스크톱 4열) + 제목·작성자·날짜. 고정 공지는 위에 한 줄씩. 한 줄 광고(`feedAd`)는 그리지 않는다(이미지 격자에서 튄다) -->
     <div>
-        <BoardPinnedList :rows="pinned" :global="globalPinned" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
+        <BoardPinnedList :rows="pinned" :global="globalPinned" :irobit-talk="irobitTalk" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
         <ul class="m-0 mt-3 grid list-none grid-cols-2 gap-x-3 gap-y-4 p-0 md:grid-cols-4">
             <li v-for="row in rows" :key="row.id" class="min-w-0 rounded-lg" :class="row.id === activeId ? 'post-row-current outline-2 outline-offset-2 outline-primary' : ''">
                 <div v-if="row.hiddenReason" class="grid aspect-square place-items-center rounded-lg bg-surface-100 px-2 text-center text-xs text-muted-color dark:bg-surface-800">
@@ -42,7 +42,7 @@ import UtilPost from '~/utils/util-post';
 
 interface Props extends BoardPostListProps {}
 
-const props = withDefaults(defineProps<Props>(), { feedAd: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null });
+const props = withDefaults(defineProps<Props>(), { feedAd: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, irobitTalk: null });
 
 const { t } = useI18n();
 /** 차단한 회원·단어의 글은 접힌 칸 — 서버의 `blocked`(서버 후보)에 이 기기에서 방금 바꾼 것을 겹친다 */

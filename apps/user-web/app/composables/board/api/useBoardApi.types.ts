@@ -14,6 +14,11 @@ export interface PrefixView {
     staffOnly: boolean;
     /** 공통 말머리(질문·후기·잡담·공지) */
     common: boolean;
+    /**
+     * 공통 말머리 종류(서버 `BoardPrefixInfo.commonKey` — QUESTION·REVIEW·CHAT·NOTICE·IROBIT_TALK), 고유 말머리면 null.
+     * `IROBIT_TALK` 이면 한 줄 토크 질문 글(irobit-talk-contract — 주황 말머리 · 「공식」 배지 · 댓글 100자). 옛 응답에는 없다
+     */
+    commonKey?: string | null;
     /** 운영자가 고른 표시색의 프리셋 이름 또는 null(자동). 서버가 아직 안 주면(옛 응답) `undefined` — 자동으로 그린다. 운영진 전용 말머리는 값과 무관하게 회색 */
     color?: string | null;
     /** 성인 전용 — 고르면 서버가 글을 19금으로 저장한다(글쓰기 화면은 19금 체크를 켜고 잠근다, adult-content-contract). 옛 응답은 `undefined` = false */

@@ -58,7 +58,14 @@ export type GadgetKind =
     /** 개척자 모집 중(pioneer-history-contract) — `config.count` 1~10(기본 6), `data` 는 늘 null(화면이 `/api/pioneers/recruiting` 을 부른다) */
     | 'PIONEER_RECRUIT'
     /** 경제 일정(사용자 2026-12-14) — AI·로봇 일정과 같은 줄 모양, `config.count` 1~5(기본 5), `data` 는 늘 null(화면이 `/api/stock/events` 를 부른다) */
-    | 'ECONOMY_SCHEDULE';
+    | 'ECONOMY_SCHEDULE'
+    /**
+     * IROBIT 한 줄 토크(irobit-talk-contract 「홈 가젯」) — 휴대폰·PC. 주제 칩(커뮤니티·AI·로봇·주식)마다 그 게시판들의 가장 최근 한 줄 토크 질문 글 + 답 수·최근 답(`IrobitTalkData`).
+     * 질문 없는 주제는 빠지고, 하나도 없으면 `empty: true`(자리째 감춘다)
+     */
+    | 'IROBIT_TALK'
+    /** 지금 채팅 중(irobit-talk-contract 「지금 채팅 중」) — PC 전용(`mobile: false`), `data` 는 늘 null(화면이 `/api/stock/chat/summary`·`/api/stock/chat` 을 부른다) */
+    | 'STOCK_CHAT';
 
 /** 머리 모양 — `HIDDEN` 은 머리를 그리지 않는다(제목은 영역 이름으로만 읽힌다) */
 export type GadgetHeaderStyle = 'BAR' | 'UNDERLINE' | 'FILLED' | 'PLAIN' | 'HIDDEN';
@@ -406,4 +413,39 @@ export interface AiVerifyRow {
     status: QaStatus;
     title: string;
     answerCount: number;
+}
+
+/** 한 줄 토크 주제 칩 — 커뮤니티 · AI·로봇 · 주식(서버 `IROBIT_TALK` 가젯 `config.topics[].key`) */
+export type IrobitTalkTopicKey = 'COMMUNITY' | 'AI_ROBOT' | 'STOCK';
+
+/** 최근 답한 회원(겹치지 않게 최대 3) — 아바타 동그라미 */
+export interface IrobitTalkAvatar {
+    nickname: string;
+    avatarUrl: string | null;
+}
+
+/** 최근 답 한 줄 — 본문은 서버가 앞 80자만 준다(금지어·차단 회원 가림은 서버 규칙대로) */
+export interface IrobitTalkLatestComment {
+    nickname: string;
+    body: string;
+    createdAt: string;
+}
+
+/** 주제 하나 — 그 주제에 묶인 게시판들에서 가장 최근 한 줄 토크 질문 글 */
+export interface IrobitTalkTopic {
+    key: IrobitTalkTopicKey;
+    board: { slug: string; name: string; nameEn: string | null };
+    post: { id: string; title: string; createdAt: string };
+    commentCount: number;
+    recentAvatars: IrobitTalkAvatar[];
+    latestComment: IrobitTalkLatestComment | null;
+}
+
+/**
+ * `IROBIT_TALK` 가젯 `data`(irobit-talk-contract 「구현 계약」) — `initialTopic` = 가장 최근 글의 주제(처음 고른 칩). 질문 없는 주제는 `topics` 에서 빠진다.
+ * 화면은 `UtilGadget.irobitTalk` 로 한 번 읽는다(모르는 주제·모자란 칸은 버린다 — 남는 것이 없으면 null)
+ */
+export interface IrobitTalkData {
+    initialTopic: IrobitTalkTopicKey;
+    topics: IrobitTalkTopic[];
 }

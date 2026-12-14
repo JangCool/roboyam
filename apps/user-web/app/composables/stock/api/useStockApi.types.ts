@@ -493,6 +493,8 @@ export interface StockChatSummary {
     lastMessageId: string | null;
     /** `after` 뒤의 가리지 않은 메시지 수(0~100, 100 = 100개 이상) — `after` 가 없거나 꼴이 틀리면 null */
     newCount: number | null;
+    /** 가리지 않은 마지막 메시지 시각(UTC ISO) — 홈 「지금 채팅 중」 가젯의 「마지막 대화 N시간 전」(irobit-talk-contract). 메시지가 없거나 옛 응답이면 null·없음(화면은 최근 메시지 시각으로 대신한다) */
+    lastMessageAt?: string | null;
 }
 
 /** `POST /api/stock/chat/images` 응답 — 올린 이미지(보낼 때 `imageId` 로 붙인다) */

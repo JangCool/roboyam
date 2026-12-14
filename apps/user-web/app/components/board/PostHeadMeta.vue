@@ -17,7 +17,7 @@
             :seedling="!!pioneer && pioneer.first && !pioneer.dead"
             :ghost="pioneer?.dead === true"
         />
-        <PostAuthorLabel :author="UtilHotdeal.authorOf(post.author, post.deal)" :avatar="post.author.kind === 'ANONYMOUS'" show-ip strong link menu class="text-sm" />
+        <PostAuthorLabel :author="UtilHotdeal.authorOf(post.author, post.deal)" :avatar="post.author.kind === 'ANONYMOUS'" :official="UtilIrobitTalk.isTalk(post.prefix)" show-ip strong link menu class="text-sm" />
         <span aria-hidden="true">·</span>
         <time :datetime="post.createdAt" :title="time.full(post.createdAt)">{{ time.detail(post.createdAt) }}</time>
         <span v-if="post.updatedAt" :title="time.full(post.updatedAt)">{{ t('post.edited') }}</span>
@@ -31,6 +31,7 @@
 <script setup lang="ts">
 import type { PostDetail } from '~/composables/board/api/usePostApi.types';
 import UtilHotdeal from '~/utils/util-hotdeal';
+import UtilIrobitTalk from '~/utils/util-irobit-talk';
 import UtilPointShop from '~/utils/util-point-shop';
 
 interface Props {

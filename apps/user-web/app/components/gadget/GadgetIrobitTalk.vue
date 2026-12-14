@@ -1,0 +1,245 @@
+<template>
+    <!--
+        IROBIT 한 줄 토크 가젯(`IROBIT_TALK` — irobit-talk-contract 「홈 가젯」, 시안 talk-irobit-en.png · talk-chip-sizes.png 가운데 · desktop-talk-lower-abc.png B). 휴대폰·PC 같은 모양.
+          · 머리: 로봇 아이콘(사이트 로고 로봇 — 꾸미기 아이콘 자리를 이 그림으로) + 「IROBIT 한 줄 토크」(자간 -0.02em, 좁으면 말줄임) + 오른쪽 주제 칩(커뮤니티 · AI·로봇 · 주식).
+            칩은 글자 10.5px · 안 여백 2/5px · 간격 2px · 높이 18px, 누르는 영역은 보이지 않게 위아래로 넓힌다(44px). 처음 칩 = 가장 최근에 올라온 질문의 주제(`data.initialTopic`).
+            칩을 누르면(PC 는 마우스를 올려도) 그 주제 질문으로 바뀐다. 질문 없는 주제의 칩은 없다(서버가 빼고 `UtilGadget.irobitTalk` 가 한 번 더 거른다 — 셋 다 없으면 가젯째 감춘다).
+          · 본문: 「{게시판} · 답은 댓글로 달려요」 → 굵은 질문(16px, 누르면 질문 글) → 최근 답한 회원 아바타 3 + 「답 N」(주황) + 최근 답 한 줄(“…”) → 「한 줄로 답하기…」 칸 + 주황 「답하기」.
+            본문에 「아이로빗이 묻습니다」 같은 문구·로봇 말풍선은 넣지 않는다.
+          · 답하기: 회원만 — 손님이 칸·단추를 누르면 로그인 안내 시트(`useLoginPrompt('comment')`). 홈에서 바로 그 글의 댓글(`POST /api/posts/{postId}/comments`, 100자 — 서버가 다시 검사)로 달고,
+            성공하면 답 수 +1 · 최근 답을 내 답으로 바꾼다(다음 가젯 응답이 정본). 실패는 서버 문구로 알린다.
+          · 한 열(모바일): 머리는 카드 밖, 본문은 글 카드와 같은 면(`gadget-news-card`) 한 장 — 일정 가젯과 같은 모양.
+        색은 주황 `#d97706`(공지 파랑과 구분) — 글자는 다크 모드에서 amber-400(`UtilIrobitTalk.TEXT_CLASS`).
+    -->
+    <GadgetFrame :gadget="frameGadget" :empty="false" :plain="cards" class="irobit-talk">
+        <template #head>
+            <div role="tablist" :aria-label="t('irobitTalk.topics')" class="flex shrink-0 grow-[999] items-center justify-end gap-0.5" data-testid="home-irobit-talk-chips">
+                <button
+                    v-for="topic in talk?.topics ?? []"
+                    :id="tabId(topic.key)"
+                    :key="topic.key"
+                    type="button"
+                    role="tab"
+                    :aria-selected="topic.key === current?.key"
+                    :aria-controls="panelId"
+                    :tabindex="topic.key === current?.key ? 0 : -1"
+                    class="irobit-talk-chip relative inline-flex h-[18px] shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-[5px] py-[2px] text-[10.5px] font-bold leading-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-600"
+                    :class="topic.key === current?.key ? 'bg-[#d97706] text-white' : 'irobit-talk-chip--soft text-amber-700 dark:text-amber-400'"
+                    :data-testid="`home-irobit-talk-chip-${topic.key}`"
+                    @click="pick(topic.key)"
+                    @pointerenter="onHover($event, topic.key)"
+                    @keydown.right.prevent="step(1)"
+                    @keydown.left.prevent="step(-1)"
+                >
+                    <span class="chip-label">{{ t(`irobitTalk.topic.${topic.key}`) }}</span>
+                </button>
+            </div>
+        </template>
+
+        <div v-if="current" :id="panelId" role="tabpanel" :aria-labelledby="tabId(current.key)" :class="cards ? 'gadget-news-card mt-1 px-3.5 pb-3.5 pt-3' : 'pt-2.5'" data-testid="home-irobit-talk">
+            <p class="m-0 truncate text-xs text-muted-color" data-testid="home-irobit-talk-board">{{ t('irobitTalk.boardLine', { board: boardName }) }}</p>
+            <NuxtLink
+                :to="postPath"
+                class="mt-1 line-clamp-2 block text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                data-testid="home-irobit-talk-question"
+            >
+                {{ current.post.title }}
+            </NuxtLink>
+            <div class="mt-1.5 flex min-w-0 items-center gap-2 text-[0.8125rem]">
+                <span v-if="current.recentAvatars.length" class="flex shrink-0 items-center" role="img" :aria-label="t('irobitTalk.recentAnswerers')">
+                    <img
+                        v-for="(a, i) in current.recentAvatars"
+                        :key="`${a.nickname}-${i}`"
+                        :src="a.avatarUrl ?? UtilAvatar.FALLBACK_URL"
+                        alt=""
+                        class="size-5 rounded-full bg-surface-100 object-cover ring-2 ring-[var(--gadget-card-bg)] dark:bg-surface-800"
+                        :class="i > 0 ? '-ml-1.5' : ''"
+                        loading="lazy"
+                        decoding="async"
+                    />
+                </span>
+                <NuxtLink :to="postPath" class="shrink-0 font-bold tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-primary" :class="UtilIrobitTalk.TEXT_CLASS" data-testid="home-irobit-talk-count">
+                    {{ t('irobitTalk.answers', { n: current.commentCount.toLocaleString() }) }}
+                </NuxtLink>
+                <span v-if="current.latestComment" class="min-w-0 flex-1 truncate text-muted-color" data-testid="home-irobit-talk-latest">
+                    <span class="sr-only">{{ t('irobitTalk.latestAnswer', { nickname: current.latestComment.nickname, body: current.latestComment.body }) }}</span>
+                    <span aria-hidden="true">“{{ current.latestComment.body }}”</span>
+                </span>
+            </div>
+            <form class="mt-2.5 flex items-center gap-2" data-testid="home-irobit-talk-form" @submit.prevent="submit">
+                <label :for="inputId" class="sr-only">{{ t('irobitTalk.answerPlaceholder') }}</label>
+                <input
+                    :id="inputId"
+                    v-model="draft"
+                    type="text"
+                    enterkeyhint="send"
+                    autocomplete="off"
+                    :maxlength="UtilIrobitTalk.ANSWER_MAX"
+                    :placeholder="t('irobitTalk.answerPlaceholder')"
+                    :readonly="!user"
+                    :aria-invalid="tooLong || undefined"
+                    class="irobit-talk-input h-10 min-w-0 flex-1 rounded-full border bg-transparent px-4 text-sm text-color placeholder:text-muted-color focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-amber-600"
+                    data-testid="home-irobit-talk-input"
+                    @focus="guardFocus"
+                />
+                <button
+                    type="submit"
+                    :disabled="busy"
+                    class="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#d97706] px-4 text-sm font-bold text-white hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 disabled:cursor-default disabled:opacity-60"
+                    data-testid="home-irobit-talk-submit"
+                >
+                    {{ t('irobitTalk.answerSubmit') }}
+                </button>
+            </form>
+            <p v-if="tooLong" class="m-0 mt-1 px-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ t('irobitTalk.answerTooLong', { max: UtilIrobitTalk.ANSWER_MAX }) }}</p>
+        </div>
+    </GadgetFrame>
+</template>
+
+<script setup lang="ts">
+import type { Gadget, IrobitTalkTopic, IrobitTalkTopicKey } from '~/composables/gadget/api/useGadgetApi.types';
+import UtilAvatar from '~/utils/util-avatar';
+import UtilBoardMessages from '~/utils/util-board-messages';
+import UtilGadget from '~/utils/util-gadget';
+import UtilIrobitTalk from '~/utils/util-irobit-talk';
+
+interface Props {
+    gadget: Gadget;
+}
+
+const props = withDefaults(defineProps<Props>(), {});
+
+const { t } = useI18n();
+const { localizedName } = useLocalizedName();
+const { user } = useAuth();
+const { prompt } = useLoginPrompt();
+const toast = useAppToast();
+const commentApi = useCommentApi();
+
+/** 한 열(모바일) — 본문을 글 카드와 같은 면 한 장에 */
+const cards = useGadgetStacked();
+
+const uid = useId();
+const panelId = `${uid}-panel`;
+const inputId = `${uid}-input`;
+
+function tabId(key: IrobitTalkTopicKey): string {
+    return `${uid}-tab-${key}`;
+}
+
+/** 읽은 데이터 — 없으면 null(그때는 `UtilGadget.hiddenForViewer` 가 이미 자리째 감췄다) */
+const talk = computed(() => UtilGadget.irobitTalk(props.gadget.data));
+
+/**
+ * 틀에 넘길 가젯 — 제목이 비면 기본 이름, 머리 아이콘은 사이트 로고 로봇(옅은 주황 네모 — 보이기 끄기만 운영자 설정을 따른다)
+ */
+const frameGadget = computed<Gadget>(() => ({
+    ...props.gadget,
+    title: props.gadget.title || t('irobitTalk.title'),
+    style: {
+        ...props.gadget.style,
+        iconSource: 'UPLOAD',
+        iconUpload: { fileId: '', url: UtilIrobitTalk.ROBOT_URL, svg: false },
+        iconColor: UtilIrobitTalk.COLOR,
+        iconBg: 'SOFT',
+    },
+}));
+
+/** 고른 주제 — 처음은 가장 최근 질문의 주제. 가젯 응답이 바뀌어 그 주제가 없어지면 처음 주제로 */
+const picked = ref<IrobitTalkTopicKey | null>(null);
+/** 내가 방금 단 답 — 글 ID 별로 답 수 · 최근 답을 덮는다(다음 가젯 응답이 정본) */
+const localAnswers = ref<Record<string, { added: number; nickname: string; body: string; createdAt: string }>>({});
+
+const current = computed<IrobitTalkTopic | null>(() => {
+    const data = talk.value;
+    if (!data) return null;
+    const topic = data.topics.find((v) => v.key === picked.value) ?? data.topics.find((v) => v.key === data.initialTopic) ?? data.topics[0] ?? null;
+    if (!topic) return null;
+    const mine = localAnswers.value[topic.post.id];
+    if (!mine) return topic;
+    return { ...topic, commentCount: topic.commentCount + mine.added, latestComment: { nickname: mine.nickname, body: mine.body, createdAt: mine.createdAt } };
+});
+
+const boardName = computed(() => (current.value ? localizedName(current.value.board.name, current.value.board.nameEn) : ''));
+const postPath = computed(() => (current.value ? `/posts/${encodeURIComponent(current.value.post.id)}` : '/'));
+
+function pick(key: IrobitTalkTopicKey): void {
+    picked.value = key;
+}
+
+/** PC 는 마우스를 올려도 바뀐다 — 터치·펜은 누를 때만(올림 신호가 누름과 함께 와 두 번 바뀌지 않게) */
+function onHover(e: PointerEvent, key: IrobitTalkTopicKey): void {
+    if (e.pointerType === 'mouse') pick(key);
+}
+
+/** 화살표로 칩 옮기기(탭 목록 키보드 규칙) */
+function step(delta: number): void {
+    const list = talk.value?.topics ?? [];
+    if (list.length === 0 || !current.value) return;
+    const at = list.findIndex((v) => v.key === current.value!.key);
+    const next = list[(at + delta + list.length) % list.length]!;
+    pick(next.key);
+    document.getElementById(tabId(next.key))?.focus();
+}
+
+const draft = ref('');
+const busy = ref(false);
+const tooLong = computed(() => UtilIrobitTalk.length(draft.value.trim()) > UtilIrobitTalk.ANSWER_MAX);
+
+/** 손님이 칸을 누르거나 키보드로 들어오면 로그인 안내 — 시트가 뜨면 칸에서 나온다(칸은 읽기 전용) */
+function guardFocus(e: FocusEvent): void {
+    if (user.value) return;
+    (e.target as HTMLInputElement | null)?.blur();
+    prompt('comment');
+}
+
+async function submit(): Promise<void> {
+    if (!user.value) {
+        prompt('comment');
+        return;
+    }
+    const topic = current.value;
+    const body = draft.value.trim();
+    if (!topic || busy.value || !UtilIrobitTalk.sendable(body, UtilIrobitTalk.ANSWER_MAX)) return;
+    busy.value = true;
+    try {
+        const created = await commentApi.create(topic.post.id, { content: body, contentFormat: 'TEXT', parentId: null, replyToId: null, guest: null });
+        const prev = localAnswers.value[topic.post.id];
+        localAnswers.value = {
+            ...localAnswers.value,
+            [topic.post.id]: { added: (prev?.added ?? 0) + 1, nickname: user.value?.nickname ?? '', body: body.slice(0, 80), createdAt: created.createdAt },
+        };
+        draft.value = '';
+        toast.success(t('irobitTalk.answerSent'));
+    } catch (e) {
+        toast.error(UtilBoardMessages.of(t, e));
+    } finally {
+        busy.value = false;
+    }
+}
+</script>
+
+<style scoped>
+/* 머리 제목 자간 — 폭 360 에서도 「IROBIT 한 줄 토크」가 칩과 함께 한 줄에 들어간다(더 좁으면 틀의 말줄임) */
+.irobit-talk :deep(.gadget-head h2) {
+    letter-spacing: -0.02em;
+}
+/* 고르지 않은 칩 — 옅은 주황 바탕(다크는 조금 진하게) */
+.irobit-talk-chip--soft {
+    background: color-mix(in srgb, #d97706 12%, transparent);
+}
+:global([data-color-scheme='dark']) .irobit-talk-chip--soft {
+    background: color-mix(in srgb, #d97706 22%, transparent);
+}
+/* 칩의 누르는 영역 — 보이지 않게 위아래로 넓힌다(18px → 44px), 옆 칩과 겹치지 않게 좌우는 간격의 절반만 */
+.irobit-talk-chip::before {
+    content: '';
+    position: absolute;
+    inset: -13px -1px;
+}
+/* 한 줄 답 칸 — 옅은 주황 테두리, 다크에서도 보이게 */
+.irobit-talk-input {
+    border-color: color-mix(in srgb, #d97706 40%, transparent);
+    background: color-mix(in srgb, #d97706 3%, transparent);
+}
+</style>

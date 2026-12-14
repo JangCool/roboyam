@@ -29,8 +29,8 @@ const META_KEYS: readonly string[] = ['BOARD', 'PREFIX', 'COMMENTS', 'TIME', 'AU
 const POST_VIEW_KEYS = ['rowStyle', 'columns', 'thumbnail', 'titleLines', 'lead', 'meta', 'dividers', 'newBadgeHours', 'hotBadgeLikes', 'likes', 'rowSpacing', 'thumbShape', 'prefixPlace', 'prefixShape', 'mobilePages', 'mobilePageSize'] as const;
 /** 데이터를 받지 않고 설정으로 바로 그리는 종류 — 같은 종류가 응답에 없어도 새 가젯을 그린다 */
 const DIRECT_KINDS: readonly string[] = ['QUICK_LINKS', 'NOTICE_TEXT'];
-/** 서버 `data` 가 늘 null 이고 화면이 채우는 종류(AI·로봇 연구소 2종 — 일정은 정적 목록, 검증소는 개발 서버에서만 목업) — 같은 종류가 응답에 없어도 새 가젯을 그린다 */
-const SCREEN_FILLED_KINDS: readonly string[] = ['LAB_SCHEDULE', 'AI_VERIFY', 'PIONEER_RECRUIT', 'ECONOMY_SCHEDULE'];
+/** 서버 `data` 가 늘 null 이고 화면이 채우는 종류(AI·로봇 연구소 2종 — 일정은 정적 목록, 검증소는 개발 서버에서만 목업 · 지금 채팅 중 — 주식 채팅 공개 API) — 같은 종류가 응답에 없어도 새 가젯을 그린다 */
+const SCREEN_FILLED_KINDS: readonly string[] = ['LAB_SCHEDULE', 'AI_VERIFY', 'PIONEER_RECRUIT', 'ECONOMY_SCHEDULE', 'STOCK_CHAT'];
 
 /** 값이 정해진(undefined 가 아닌) 칸만 */
 function defined(value: AdminPreviewGadgetConfig): AdminPreviewGadgetConfig {
@@ -211,6 +211,9 @@ export default class UtilAdminPreviewApply {
             // AI·로봇 연구소 2종 — 포인트 게임처럼 가젯 유형(`cardStyle`)만
             case 'LAB_SCHEDULE':
             case 'AI_VERIFY':
+                return {};
+            // 한 줄 토크 — 주제마다 볼 게시판(`topics`)은 서버가 글을 골라야 해 미리보기에서 덮지 않는다(저장하면 반영)
+            case 'IROBIT_TALK':
                 return {};
             // 경제 일정 — 줄 수만(1~5)
             case 'ECONOMY_SCHEDULE':

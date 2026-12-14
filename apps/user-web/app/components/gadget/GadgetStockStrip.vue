@@ -1,13 +1,12 @@
 <template>
     <!--
         주식 띠 가젯(`STOCK_STRIP` — 사용자 2026-12-10 「홈 뉴스 위에 불장연구소 주식 정보 + 공포지수」).
-        가젯 `data` 는 늘 null — 값은 불장연구소 화면과 같은 공개 API(`GET /api/stock/day`·`/night`·`/sentiment`·`/vote`)를 브라우저에서 받는다(시세는 1분마다 다시).
+        가젯 `data` 는 늘 null — 값은 불장연구소 화면과 같은 공개 API(`GET /api/stock/day`·`/night`·`/sentiment`)를 브라우저에서 받는다(시세는 1분마다 다시).
         주간·야간은 불장연구소 카드와 같은 규칙으로 고른다(`UtilStock.autoSession` — 진행 중인 쪽, 둘 다 쉬면 막 끝난 쪽). 값은 키 없는 실값만 — 못 받았거나 기준이 없으면 「—」(가짜 숫자 금지).
-          · 격자(PC, 사용자 2026-12-11 시안 「안 1 가로 한 장」): 값(머리 + 크게) · 오늘 흐름 그림 | 공포·탐욕 값·단계·직전 마감 + 색 막대 › | 오늘의 투표 — 휴대폰 카드의 네 덩어리를 한 줄로(🔥 이름은 뺐다).
-          · 한 열(모바일, 사용자 2026-12-11 시안 안 2): 글 카드와 같은 면(`gadget-news-card`) 한 장에 두 줄 —
-              ① 값 영역(사용자 2026-12-11 시안 안 A — 메뉴 줄 「🔥 불장연구소」와 겹치던 이름은 뺐다): 머리 [LIVE 또는 ☀/🌙] 코스피200 야선 추정·주간 추정 › / 값(크게) · ▼ 차이 (등락률) | 오늘 흐름 그림(점선 = 기준 종가) / 공포·탐욕 값 · 단계 · 0~100 색 막대 · 직전 마감. 전체가 `/stock` 링크(화면 읽기 이름에는 「불장연구소」를 남긴다).
-              ② 오늘의 투표 줄(불장연구소 「오늘의 투표」와 같은 투표): 질문 + [▲ 오른다] [▼ 내린다]. 고르기 전엔 비율을 숨기고(따라 고르지 않게), 고른 뒤엔 단추 안에 비율. 비회원이 누르면 로그인 안내 시트(`useLoginPrompt('vote')`).
-                 질문 글자를 누르면 불장연구소로 간다. 투표를 못 받으면 이 줄은 없다.
+          · 격자(PC, 사용자 2026-12-11 시안 「안 1 가로 한 장」): 값(머리 + 크게) · 오늘 흐름 그림 | 공포·탐욕 값·단계·직전 마감 + 색 막대 › — 휴대폰 카드를 한 줄로(🔥 이름은 뺐다).
+          · 한 열(모바일, 사용자 2026-12-11 시안 안 2): 글 카드와 같은 면(`gadget-news-card`) 한 장 —
+              값 영역(사용자 2026-12-11 시안 안 A — 메뉴 줄 「🔥 불장연구소」와 겹치던 이름은 뺐다): 머리 [LIVE 또는 ☀/🌙] 코스피200 야선 추정·주간 추정 › / 값(크게) · ▼ 차이 (등락률) | 오늘 흐름 그림(점선 = 기준 종가) / 공포·탐욕 값 · 단계 · 0~100 색 막대 · 직전 마감. 전체가 `/stock` 링크(화면 읽기 이름에는 「불장연구소」를 남긴다).
+        「오를까 내릴까」 투표는 휴대폰·PC 모두 뺐다(irobit-talk-contract 「홈 배치」 — 투표는 주식 게시판에서). PC 빈자리는 흐름 그림이 늘어 채운다.
     -->
     <GadgetFrame :gadget="gadget" :empty="false" :plain="cards">
         <div v-if="cards" class="gadget-news-card @container mt-1 overflow-hidden" data-testid="home-stock-strip-card">
@@ -60,33 +59,10 @@
                     </span>
                 </span>
             </NuxtLink>
-            <div v-if="vote" class="mx-3.5 flex min-w-0 items-center gap-2 border-t border-surface py-2.5" data-testid="home-stock-vote">
-                <NuxtLink to="/stock" class="min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-primary" data-testid="home-stock-vote-question">
-                    <span class="block truncate text-[0.8125rem] font-semibold">{{ vote.question }}</span>
-                    <span class="mt-0.5 block truncate text-[0.6875rem] text-muted-color" aria-live="polite">{{ voted ? t('stock.voteRatio', { up: `${share.up}%`, down: `${share.down}%` }) : t('home.stockStripVoteHint') }}</span>
-                </NuxtLink>
-                <button
-                    v-for="c in CHOICES"
-                    :key="c"
-                    type="button"
-                    class="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-default"
-                    :class="[c === 'UP' ? 'price-up' : 'price-down', vote.mine === c ? '' : 'border-hairline-strong']"
-                    :style="vote.mine === c ? { borderColor: `var(--price-${c === 'UP' ? 'up' : 'down'})`, background: `var(--price-${c === 'UP' ? 'up' : 'down'}-soft-bg)` } : undefined"
-                    :aria-pressed="vote.mine === c"
-                    :disabled="voteBusy || voted"
-                    :data-testid="`home-stock-vote-${c}`"
-                    @click="choose(c)"
-                >
-                    <span aria-hidden="true">{{ c === 'UP' ? '▲' : '▼' }}</span>
-                    <span>{{ c === 'UP' ? t('stock.voteUp') : t('stock.voteDown') }}</span>
-                    <span v-if="voted" class="tabular-nums">{{ c === 'UP' ? share.up : share.down }}%</span>
-                    <span v-if="vote.mine === c" class="sr-only">({{ t('stock.voteMine') }})</span>
-                </button>
-            </div>
         </div>
         <!-- PC 가로 한 장(사용자 2026-12-11 시안 「안 1」 — 휴대폰 카드의 네 덩어리를 한 줄로):
-             [값 — 머리(LIVE 또는 ☀/🌙 + 코스피200 야선·주간 추정) / 값(크게) · ▼ 차이 (등락률)] · 오늘 흐름 그림(점선 = 기준 종가) | 공포·탐욕 값 · 단계 · 직전 마감 / 0~100 색 막대 › | 오늘의 투표.
-             투표 앞까지가 `/stock` 링크(화면 읽기 이름에는 「불장연구소」를 남긴다). 폭이 모자라면 흐름 그림(52rem 미만) → 투표(40rem 미만) 차례로 뺀다 -->
+             [값 — 머리(LIVE 또는 ☀/🌙 + 코스피200 야선·주간 추정) / 값(크게) · ▼ 차이 (등락률)] · 오늘 흐름 그림(점선 = 기준 종가) | 공포·탐욕 값 · 단계 · 직전 마감 / 0~100 색 막대 ›.
+             전체가 `/stock` 링크(화면 읽기 이름에는 「불장연구소」를 남긴다). 투표가 빠진 자리는 흐름 그림(`flex-1`)이 채우고, 폭이 아주 좁으면(30rem 미만) 그림을 뺀다 -->
         <div v-else class="@container flex min-w-0 items-center gap-4" data-testid="home-stock-strip-wide">
             <NuxtLink
                 to="/stock"
@@ -108,7 +84,7 @@
                         <span class="text-[0.8125rem] font-semibold tabular-nums" :class="UtilStock.toneClass(cur?.changePct ?? null)" data-testid="home-stock-strip-change">{{ changeText }}</span>
                     </span>
                 </span>
-                <svg v-if="chart" class="h-11 min-w-0 flex-1 @max-[52rem]:hidden" :class="UtilStock.toneClass(cur?.changePct ?? null)" viewBox="0 0 128 30" preserveAspectRatio="none" aria-hidden="true" data-testid="home-stock-strip-spark">
+                <svg v-if="chart" class="h-11 min-w-0 flex-1 @max-[30rem]:hidden" :class="UtilStock.toneClass(cur?.changePct ?? null)" viewBox="0 0 128 30" preserveAspectRatio="none" aria-hidden="true" data-testid="home-stock-strip-spark">
                     <defs>
                         <linearGradient :id="fillId" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0" stop-color="currentColor" stop-opacity="0.25" />
@@ -136,40 +112,13 @@
                 </span>
                 <i class="pi pi-angle-right shrink-0 text-xs text-muted-color" aria-hidden="true" />
             </NuxtLink>
-            <template v-if="vote">
-                <span class="w-px self-stretch bg-hairline @max-[40rem]:hidden" aria-hidden="true" />
-                <div class="flex shrink-0 items-center gap-2 @max-[40rem]:hidden" data-testid="home-stock-vote">
-                    <NuxtLink to="/stock" class="mr-1 min-w-0 focus-visible:outline-2 focus-visible:outline-primary" data-testid="home-stock-vote-question">
-                        <span class="block max-w-52 truncate text-sm font-bold">{{ vote.question }}</span>
-                        <span class="mt-0.5 block text-[0.6875rem] text-muted-color" aria-live="polite">{{ voted ? t('stock.voteRatio', { up: `${share.up}%`, down: `${share.down}%` }) : t('home.stockStripVoteHint') }}</span>
-                    </NuxtLink>
-                    <button
-                        v-for="c in CHOICES"
-                        :key="c"
-                        type="button"
-                        class="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-default"
-                        :class="[c === 'UP' ? 'price-up' : 'price-down', vote.mine === c ? '' : 'border-hairline-strong']"
-                        :style="vote.mine === c ? { borderColor: `var(--price-${c === 'UP' ? 'up' : 'down'})`, background: `var(--price-${c === 'UP' ? 'up' : 'down'}-soft-bg)` } : undefined"
-                        :aria-pressed="vote.mine === c"
-                        :disabled="voteBusy || voted"
-                        :data-testid="`home-stock-vote-${c}`"
-                        @click="choose(c)"
-                    >
-                        <span aria-hidden="true">{{ c === 'UP' ? '▲' : '▼' }}</span>
-                        <span>{{ c === 'UP' ? t('stock.voteUp') : t('stock.voteDown') }}</span>
-                        <span v-if="voted" class="tabular-nums">{{ c === 'UP' ? share.up : share.down }}%</span>
-                        <span v-if="vote.mine === c" class="sr-only">({{ t('stock.voteMine') }})</span>
-                    </button>
-                </div>
-            </template>
         </div>
     </GadgetFrame>
 </template>
 
 <script setup lang="ts">
 import type { Gadget } from '~/composables/gadget/api/useGadgetApi.types';
-import type { StockDay, StockNight, StockSentiment, StockVote, StockVoteChoice } from '~/composables/stock/api/useStockApi.types';
-import UtilBoardMessages from '~/utils/util-board-messages';
+import type { StockDay, StockNight, StockSentiment } from '~/composables/stock/api/useStockApi.types';
 import UtilStock from '~/utils/util-stock';
 
 interface Props {
@@ -180,11 +129,8 @@ const props = withDefaults(defineProps<Props>(), {});
 
 const { t } = useI18n();
 const api = useStockApi();
-const { user } = useAuth();
-const { prompt } = useLoginPrompt();
-const toast = useAppToast();
 
-/** 한 열(모바일) — 글 카드와 같은 면 + 투표 줄 */
+/** 한 열(모바일) — 글 카드와 같은 면 */
 const cards = useGadgetStacked();
 
 const title = computed(() => props.gadget.title || t('home.stockStripTitle'));
@@ -248,49 +194,11 @@ async function load(): Promise<void> {
     loading.value = false;
 }
 
-// ── 오늘의 투표(모바일 줄) — 불장연구소 화면과 같은 API ──
-const CHOICES: readonly StockVoteChoice[] = ['UP', 'DOWN'];
-const vote = ref<StockVote | null>(null);
-const voteBusy = ref(false);
-const voted = computed(() => vote.value?.mine != null);
-const share = computed(() => (vote.value ? UtilStock.voteShare(vote.value) : { up: 50, down: 50, total: 0 }));
-/** 못 받으면 줄을 그리지 않는다(값 줄은 그대로) */
-async function loadVote(): Promise<void> {
-    try {
-        vote.value = await api.vote();
-    } catch {
-        vote.value = null;
-    }
-}
-async function choose(choice: StockVoteChoice): Promise<void> {
-    if (!vote.value || voteBusy.value) return;
-    if (!user.value) {
-        prompt('vote');
-        return;
-    }
-    voteBusy.value = true;
-    try {
-        vote.value = await api.castVote({ voteId: vote.value.id, choice });
-    } catch (e) {
-        toast.error(UtilBoardMessages.of(t, e));
-    } finally {
-        voteBusy.value = false;
-    }
-}
-// PC·모바일 모두 받는다(PC 가로 한 장에도 투표 — 사용자 2026-12-11 시안 안 1) — 로그인·로그아웃하면 내 선택(`mine`)이 바뀌므로 다시 받는다
-watch(
-    () => user.value?.id ?? null,
-    () => {
-        if (import.meta.client) void loadVote();
-    },
-);
-
 /** 1분마다 다시 — 추정 값은 서버가 5분 흐름으로 모은다 */
 const REFRESH_MS = 60_000;
 let timer: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
     void load();
-    void loadVote();
     timer = setInterval(() => {
         if (document.visibilityState === 'visible') void load();
     }, REFRESH_MS);

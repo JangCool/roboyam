@@ -1,7 +1,7 @@
 <template>
     <!-- 카드형(CARD) — 썸네일 + 제목 + 작성자·날짜·추천·댓글. 모바일 1열 · 데스크톱 2열. 고정 공지는 위에 한 줄씩 -->
     <div>
-        <BoardPinnedList :rows="pinned" :global="globalPinned" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
+        <BoardPinnedList :rows="pinned" :global="globalPinned" :irobit-talk="irobitTalk" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
         <ul class="m-0 mt-3 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2">
             <template v-for="(row, i) in rows" :key="row.id">
             <!-- 개척자 강조 글(pioneer-history-contract 규칙 10) — 색만(옅은 호박색 바탕 + 왼쪽 호박색 띠) -->
@@ -58,7 +58,7 @@ import type { BoardPostListProps } from '~/components/board/BoardPostList.types'
 
 interface Props extends BoardPostListProps {}
 
-const props = withDefaults(defineProps<Props>(), { feedAd: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null });
+const props = withDefaults(defineProps<Props>(), { feedAd: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, irobitTalk: null });
 
 const { t } = useI18n();
 /** 차단한 회원·단어의 글은 접힌 칸 — 서버의 `blocked`(서버 후보)에 이 기기에서 방금 바꾼 것을 겹친다 */

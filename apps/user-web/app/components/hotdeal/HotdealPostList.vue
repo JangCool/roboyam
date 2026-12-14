@@ -5,7 +5,7 @@
         속성 계약은 일반 목록과 같다(`BoardPostListProps`). 전체 공지(`globalPinned`)는 맨 위에 「공지」 줄.
     -->
     <div>
-    <BoardGlobalNoticeList :rows="globalPinned" :date-display="dateDisplay" />
+    <BoardGlobalNoticeList :rows="globalPinned" :date-display="dateDisplay" :irobit-talk="irobitTalk" />
     <ul class="-mx-4 m-0 list-none p-0 md:mx-0" :aria-label="t('hotdeal.listCaption')" data-testid="hotdeal-list" data-cache-area="hotdeal.settings">
         <template v-for="(row, i) in all" :key="`${pinnedIds.has(row.id) ? 'p' : ''}${row.id}`">
             <li class="border-b border-surface" :class="row.id === activeId ? 'post-row-current' : pinnedIds.has(row.id) ? 'bg-surface-100 dark:bg-surface-800/60' : ''">
@@ -29,7 +29,7 @@ import type { BoardPostListProps } from '~/components/board/BoardPostList.types'
 interface Props extends BoardPostListProps {}
 
 /** 칩 위치(`chipPosition`)는 계약이라 받기만 한다 — 핫딜 목록은 사용자 시안(2026-11-08)의 한 모양 고정(윗줄 칩·몰 이름·추천·조회 → 사진·제목·가격 → 작성자·시각·댓글, `HotdealRowItem`) */
-const props = withDefaults(defineProps<Props>(), { feedAd: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null });
+const props = withDefaults(defineProps<Props>(), { feedAd: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, irobitTalk: null });
 
 const { t } = useI18n();
 const overrides = useBlockOverrides();

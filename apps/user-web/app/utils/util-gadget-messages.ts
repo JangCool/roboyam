@@ -35,6 +35,8 @@ export default class UtilGadgetMessages {
                 return t('lab.verifyEmpty');
             case 'ECONOMY_SCHEDULE':
                 return t('lab.economyGadgetEmpty');
+            case 'STOCK_CHAT':
+                return t('stock.liveChatEmpty');
             default:
                 return t('home.emptyDefault');
         }

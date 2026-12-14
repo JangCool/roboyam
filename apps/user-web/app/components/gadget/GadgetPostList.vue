@@ -312,7 +312,8 @@ const wideFirst = computed(() => hero.value || leadThumb.value);
 const listClass = computed(() => {
     // 한 열은 줄을 펴지 않는다 — 인기글 줄 간격은 줄 여백으로 고정해 쪽마다 같다(`GadgetPostRow` `dense`, 2026-11-06 사용자)
     if (cfg.value.columns !== 2 || stacked.value) return '';
-    return wideFirst.value || !ranked.value ? 'grid @min-[28rem]:grid-cols-2 @min-[28rem]:gap-x-6' : 'gadget-cols2';
+    // 칸이 좁아 한 열일 때도 열 폭을 `minmax(0,1fr)` 로 묶는다 — 암묵 열(auto)은 한 줄 제목(nowrap)만큼 늘어 카드 밖으로 넘친다(뉴스 9칸, irobit-talk-contract 「홈 배치」)
+    return wideFirst.value || !ranked.value ? 'grid grid-cols-[minmax(0,1fr)] @min-[28rem]:grid-cols-2 @min-[28rem]:gap-x-6' : 'gadget-cols2';
 });
 /** 세로로 채우는 두 열의 왼쪽 열 끝 줄(`last:` 는 오른쪽 열 끝에만 걸린다) — 두 열이 아니면 -1 */
 const leftColumnEnd = computed(() => (cfg.value.columns === 2 && !wideFirst.value && ranked.value && !stacked.value && rows.value.length > 1 ? Math.ceil(rows.value.length / 2) - 1 : -1));

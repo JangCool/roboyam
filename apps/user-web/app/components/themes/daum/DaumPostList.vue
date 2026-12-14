@@ -6,7 +6,7 @@
         community 시안 `design/_shared/botbi-news.css` `.nw-li` · `.nw-meta`.
     -->
     <div>
-        <BoardPinnedList :rows="pinned" :global="globalPinned" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
+        <BoardPinnedList :rows="pinned" :global="globalPinned" :irobit-talk="irobitTalk" :date-display="dateDisplay" :new-post-hours="newPostHours" :link-query="linkQuery" :active-id="activeId" />
         <ul class="m-0 list-none p-0" data-testid="post-list-headline">
             <template v-for="(row, i) in rows" :key="row.id">
             <li class="border-t border-hairline first:border-t-0" :class="row.id === activeId ? 'post-row-current' : row.pioneerHighlight ? 'pioneer-highlight pl-3 pr-1' : ''" :data-pioneer-highlight="row.pioneerHighlight ? '' : undefined">
@@ -80,7 +80,7 @@ import type { PostRow } from '~/composables/board/api/usePostApi.types';
 
 interface Props extends BoardPostListProps {}
 
-withDefaults(defineProps<Props>(), { feedAd: null, feedAdsense: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null });
+withDefaults(defineProps<Props>(), { feedAd: null, feedAdsense: null, chipPosition: 'ABOVE', linkQuery: null, activeId: null, irobitTalk: null });
 
 const { t } = useI18n();
 const overrides = useBlockOverrides();

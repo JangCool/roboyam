@@ -41,6 +41,10 @@ const LOADERS: Readonly<Record<string, AsyncComponentLoader<Component>>> = {
     PIONEER_RECRUIT: () => import('~/components/gadget/GadgetPioneerRecruit.vue'),
     // 경제 일정(사용자 2026-12-14) — 데이터 null, 줄은 컴포넌트가 `useStockApi().events` 로
     ECONOMY_SCHEDULE: () => import('~/components/gadget/GadgetEconomySchedule.vue'),
+    // IROBIT 한 줄 토크(irobit-talk-contract 「홈 가젯」) — 주제별 질문은 서버 `data`, 답하기는 컴포넌트가 기존 댓글 쓰기 API 로
+    IROBIT_TALK: () => import('~/components/gadget/GadgetIrobitTalk.vue'),
+    // 지금 채팅 중(PC 전용) — 데이터 null, 접속자·최근 메시지는 컴포넌트가 `useStockApi` 로(`chatSummary`·`chat`)
+    STOCK_CHAT: () => import('~/components/gadget/GadgetStockChat.vue'),
 };
 
 // 조각을 받는 동안은 첫 로딩 스플래시가 기다린다(`UtilBootSplash` — 데이터 요청과 가젯 조각 받기 사이에 스플래시가 걷히지 않게)

@@ -1,7 +1,7 @@
 import type { LocationQueryRaw } from 'vue-router';
 import type { PublicAd } from '~/composables/ad/api/usePublicAdApi.types';
 import type { BoardDateDisplay, PostChipPosition } from '~/composables/board/api/useBoardApi.types';
-import type { GlobalNoticeRow, PostRow } from '~/composables/board/api/usePostApi.types';
+import type { GlobalNoticeRow, IrobitTalkPin, PostRow } from '~/composables/board/api/usePostApi.types';
 import type { AdSenseUnitSpec } from '~/utils/util-adsense';
 
 /** 일반 글 `afterIndex`(0부터) 줄 뒤에 한 줄 — 공지·고정 글은 세지 않는다. 목록 한 쪽에 최대 2개(자리 설정 `boardList.count`·`gap`, V155) */
@@ -27,6 +27,8 @@ export interface BoardPostListProps {
     pinned: PostRow[];
     /** 전체 공지 — 고정 공지보다 위에 「공지」 줄(`BoardGlobalNoticeList`). 기본 빈 목록 */
     globalPinned?: GlobalNoticeRow[];
+    /** 한 줄 토크 고정 줄(목록 응답 `irobitTalk` — irobit-talk-contract) — 전체 공지 줄 아래 주황 줄. 기본 없음 */
+    irobitTalk?: IrobitTalkPin | null;
     /** 날짜 표시 방식 */
     dateDisplay: BoardDateDisplay;
     /** 「새 글」 기준(시간) */
