@@ -16,8 +16,11 @@ public class StockClientConfig {
 
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
     static final Duration READ_TIMEOUT = Duration.ofSeconds(8);
-    /** 파일 받기({@link StockHttp#getBytes} — DART 회사 목록 zip 수 MB)의 읽기 기다림 */
-    static final Duration FILE_READ_TIMEOUT = Duration.ofSeconds(60);
+    /**
+     * 파일 받기({@link StockHttp#getBytes} — DART 회사 목록 zip 수 MB)의 읽기 기다림 — 본문을 다 받을 때까지 센다.
+     * 운영 서버(시드니)에서 DART 는 초당 약 13KB 라 zip 받기에 4~5분 걸린다 — 60초면 늘 끊겨 10분으로 늘림(2026-12-14 상장사 목록 배치 실패).
+     */
+    static final Duration FILE_READ_TIMEOUT = Duration.ofMinutes(10);
 
     @Bean
     public StockHttp stockHttp() {
