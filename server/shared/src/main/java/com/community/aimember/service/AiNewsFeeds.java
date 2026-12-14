@@ -70,6 +70,36 @@ public final class AiNewsFeeds {
         }
     }
 
+    /** 전체 기사 피드를 속보 출처로 쓰는 언론사 — 제목이 「[속보]」로 시작하는 항목만 속보다(연합뉴스는 속보 전용 피드가 없다, 사용자 2026-12-14) */
+    private static final List<String> HEADLINE_BREAKING_HOSTS = List.of("yna.co.kr");
+
+    /**
+     * 이 속보 출처는 「[속보]」 제목만 받나 — 언론사 전체 기사 피드(연합뉴스). 공식 발표 피드(연준 · 한국은행 …)는 항목이 모두 발표라 거르지 않는다.
+     *
+     * @param address 출처 피드 주소
+     */
+    public static boolean headlineBreakingOnly(String address) {
+        if (address == null || address.isBlank()) {
+            return false;
+        }
+        try {
+            String host = URI.create(address.strip()).getHost();
+            if (host == null) {
+                return false;
+            }
+            String h = host.toLowerCase(Locale.ROOT);
+            return HEADLINE_BREAKING_HOSTS.stream().anyMatch(d -> h.equals(d) || h.endsWith("." + d));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /** 제목이 「[속보]」(또는 「<속보>」·「【속보】」)로 시작하나 — 앞 공백 무시 */
+    public static boolean headlineBreaking(FeedItem item) {
+        String title = item.title() == null ? "" : item.title().strip();
+        return title.startsWith("[속보]") || title.startsWith("<속보>") || title.startsWith("【속보】");
+    }
+
     /**
      * 관심 키워드 거르기(V230) — 제목 또는 요약에 낱말이 하나라도 들어 있나(대소문자 무시, 한글은 그대로 포함 비교). 키워드가 비면 늘 참.
      * 마이그레이션 V230 의 정리 질의({@code ILIKE ANY})와 같은 기준이다. RSS·YOUTUBE 출처에만 쓴다(KEYWORD 는 이미 검색).

@@ -44,6 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>배치와 「지금 수집」이 겹치지 않게 DB 어드바이저리 잠금({@value #LOCK_KEY}) — 못 잡으면 {@code busy}.</li>
  *   <li><b>속보 출처</b>(V315 {@code BREAKING} — ai-news-reporter-contract 「속보」): 기사 소재 배치({@code ai-news-collect} — {@link #collectArticles})에서는 빠지고 속보 배치
  *       ({@code ai-news-breaking}, 기본 5분마다 — {@link #collectBreaking})가 따로 받는다(잠금 {@value #LOCK_KEY_BREAKING}). 관심 키워드로 거르지 않는다(경제·지정학 발표라 기술 낱말과 무관).
+ *       언론사 전체 기사 피드(연합뉴스 — {@link AiNewsFeeds#headlineBreakingOnly})는 제목이 「[속보]」로 시작하는 항목만 넣는다(사용자 2026-12-14).
  *       관리자 「지금 수집」({@link #collectAll})은 둘 다 — 한쪽이 돌고 있으면 그쪽만 건너뛴다.</li>
  * </ul>
  */
@@ -183,9 +184,12 @@ public class AiNewsCollector {
         s.fetched(f.items().size(), now);
         Instant oldest = now.minus(Duration.ofDays(KEEP_DAYS));
         boolean filter = s.getKind() != AiNewsSourceKind.KEYWORD && !s.getKind().breaking() && keywords != null && !keywords.isEmpty();
+        // 언론사 전체 기사 피드를 속보 출처로 쓰면 「[속보]」 제목만(연합뉴스 — AiNewsFeeds.headlineBreakingOnly)
+        boolean headlineOnly = s.getKind() == AiNewsSourceKind.BREAKING && AiNewsFeeds.headlineBreakingOnly(s.getAddress());
         Map<String, AiNewsFeeds.FeedItem> byLink = new LinkedHashMap<>();
         for (AiNewsFeeds.FeedItem it : f.items()) {
-            if (it.publishedAt() != null && it.publishedAt().isBefore(oldest) || (filter && !AiNewsFeeds.matchesKeywords(it, keywords))) {
+            if (it.publishedAt() != null && it.publishedAt().isBefore(oldest) || (filter && !AiNewsFeeds.matchesKeywords(it, keywords))
+                    || (headlineOnly && !AiNewsFeeds.headlineBreaking(it))) {
                 continue;
             }
             byLink.putIfAbsent(it.link(), it);
