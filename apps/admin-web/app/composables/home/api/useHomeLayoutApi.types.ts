@@ -31,9 +31,22 @@ export type GadgetKind =
     | 'PIONEER_RECRUIT'
     // 경제 일정(사용자 2026-12-14 — 서버 `GadgetKinds.ECONOMY_SCHEDULE`, 줄 수 `count` 1~5 · 가젯 유형)
     | 'ECONOMY_SCHEDULE'
+    // IROBIT 한 줄 토크(irobit-talk-contract — 서버 `GadgetKinds.IROBIT_TALK`, 휴대폰·PC. 주제마다 볼 게시판 `topics`)
+    | 'IROBIT_TALK'
+    // 지금 채팅 중(irobit-talk-contract — 서버 `GadgetKinds.STOCK_CHAT`, PC 전용 · 내용 설정 없음)
+    | 'STOCK_CHAT'
     | TipsGadgetKind;
 /** 팁·강좌·사용기 `/tips` 의 가젯(시스템 페이지 TIPS 배치에서만 — 서버 `GadgetKinds`, tips-contract 「/tips 레이아웃 편집」) */
 export type TipsGadgetKind = 'TIPS_HEADLINE' | 'TIPS_LATEST' | 'TIPS_POPULAR' | 'TIPS_TAGS';
+
+/** IROBIT 한 줄 토크 가젯의 주제 키(칩 차례) — 관리자 화면 `IrobitTalkTopic` 과 같은 값 */
+export type HomeIrobitTalkTopicKey = 'COMMUNITY' | 'AI_ROBOT' | 'STOCK';
+
+/** IROBIT 한 줄 토크 가젯 config 의 주제 하나 — 그 칩이 볼 게시판들(게시판 ID — 서버는 long, 화면은 Snowflake 라 글자) */
+export interface HomeIrobitTalkTopicConfig {
+    key: HomeIrobitTalkTopicKey;
+    boardIds: string[];
+}
 
 /** 가젯 유형 값(`config.cardStyle`) — 기본형 · 카드형(글·항목마다 카드) · 카드형(가젯 하나를 카드 한 장) */
 export type GadgetCardStyle = 'BASIC' | 'EACH' | 'ONE';
@@ -114,6 +127,7 @@ export interface HomeQuickLink {
  *   · `HIGHLIGHT` `count` 1~6 · `lead` HERO·NONE · `thumbs` ALL·FIRST·NONE · `showAuthor`(작성자 보이기, 기본 켬) · `narrow` DEFAULT·LIST(좁은 칸 모양, 처음 DEFAULT) / `GROUPS` `count` 1~6 /
  *     `QUICK_LINKS` `shape` PILL·TAB · `items`(12개까지) / `NOTICE_TEXT` `text`(0~300자) · `format` PLAIN·BULLETS
  *   · `AD` `adType`(HomeAdBannerType, 처음 값 WIDE_BANNER) · `whenEmpty`(HIDE·KEEP·FALLBACK, 처음 HIDE) · `fallback`(FALLBACK 일 때만 — `AdFallbackConfig`) / `AD_TEXT_LINE` `count` 1~5(처음 값 3) — 서버 칸 후보
+ *   · `IROBIT_TALK` `topics`([{ key: COMMUNITY·AI_ROBOT·STOCK, boardIds }] — 주제마다 게시판 여러 개, 기본은 서버가 자유 · AI·로봇 · 개미 광장) / `STOCK_CHAT` 칸 없음(PC 전용)
  *   · 공통 `hover`(마우스 올림 효과, 기본 켬 — 항목이 있는 종류만: 안내 글·광고 2종 제외, ⚙ 「모양」 탭)
  *   · 공통 `cardStyle`(가젯 유형 BASIC·EACH·ONE, 처음 BASIC — 글 목록·하이라이트·갤러리·포인트 게임·소모임·핫딜만, ⚙ 「내용」 탭 맨 위. 모든 테마 — 카드형 모양은 지금 휴대폰 화면만 그린다. BASIC 을 보내면 서버가 키를 지운다)
  * 관리자 응답은 그 종류의 표 칸 전부(저장 값, 없으면 처음 값 — 서버 `GadgetConfigs.view`)를 준다. 게시판 본문(`BOARD_BODY`)은 null.
@@ -194,6 +208,8 @@ export interface GadgetConfig {
     fallback?: AdFallbackConfig;
     /** 한 줄 광고 가젯 모양 — BAND 글 보기 한 줄 광고처럼(기본) · CARD 가젯 카드 */
     look?: 'BAND' | 'CARD';
+    /** IROBIT 한 줄 토크(`IROBIT_TALK`) — 주제 셋(커뮤니티 · AI·로봇 · 주식) 각각 볼 게시판 ID 들. 게시판을 안 고른 주제의 칩은 홈에서 숨는다(irobit-talk-contract 「구현 계약」) */
+    topics?: HomeIrobitTalkTopicConfig[];
 }
 
 /** 머리 모양 — 막대 · 밑줄 · 색 채움 · 장식 없음 · 머리 숨김 */

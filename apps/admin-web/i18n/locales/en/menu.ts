@@ -91,6 +91,7 @@ export default {
     posts: 'Posts',
     notices: 'Notices',
     highlights: 'Highlights',
+    irobitTalk: 'IROBIT One-line Talk',
     popups: 'Popups',
     stockPage: 'Stock page',
     popularPosts: 'Popular posts',

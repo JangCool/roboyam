@@ -91,6 +91,7 @@ export default {
     posts: '게시글 관리',
     notices: '공지 관리',
     highlights: '하이라이트',
+    irobitTalk: 'IROBIT 한 줄 토크',
     popups: '팝업 관리',
     stockPage: '주식 페이지',
     popularPosts: '인기글 관리',

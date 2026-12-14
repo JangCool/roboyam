@@ -167,6 +167,9 @@ export default class UtilPermissionCatalog {
         // 하이라이트·인기글(콘텐츠 > 하이라이트·인기글 관리·인기글 설정 화면) — docs/features/popular-highlight-contract.md
         { code: 'highlight.read', unit: 'READ', type: 'notice', nameKey: 'permission.item.highlightRead', descKey: 'permission.item.highlightReadDesc', featureReady: true },
         { code: 'highlight.manage', unit: 'MANAGE', type: 'notice', nameKey: 'permission.item.highlightManage', descKey: 'permission.item.highlightManageDesc', featureReady: true },
+        // IROBIT 한 줄 토크(콘텐츠 > IROBIT 한 줄 토크 화면) — docs/features/irobit-talk-contract.md. 서버 `Permission.IROBIT_TALK_READ`·`IROBIT_TALK_MANAGE`(하이라이트와 같은 묶음)
+        { code: 'irobit-talk.read', unit: 'READ', type: 'notice', nameKey: 'permission.item.irobitTalkRead', descKey: 'permission.item.irobitTalkReadDesc', featureReady: true },
+        { code: 'irobit-talk.manage', unit: 'MANAGE', type: 'notice', nameKey: 'permission.item.irobitTalkManage', descKey: 'permission.item.irobitTalkManageDesc', featureReady: true },
         { code: 'popular.read', unit: 'READ', type: 'notice', nameKey: 'permission.item.popularRead', descKey: 'permission.item.popularReadDesc', featureReady: true },
         { code: 'popular.manage', unit: 'MANAGE', type: 'notice', nameKey: 'permission.item.popularManage', descKey: 'permission.item.popularManageDesc', featureReady: true },
         { code: 'popular.settings', unit: 'CONFIG', type: 'notice', nameKey: 'permission.item.popularSettings', descKey: 'permission.item.popularSettingsDesc', featureReady: true },

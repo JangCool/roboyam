@@ -444,7 +444,9 @@ function add(kind: string): void {
     const title = kindName(kind);
     // 광고 가젯·주식 띠는 처음 꾸미기(머리 숨김 · 배너 FLAT · 비면 접기 — 서버 처음 꾸미기와 같다)를 실어 미리보기에 바로 그 모양으로 보인다
     const style = UtilGadgetConfig.isAdKind(kind) || UtilGadgetStyle.isHeaderless(kind) ? { style: UtilGadgetStyle.initial(kind, theme.value) } : {};
-    gadgets.value = [...gadgets.value, { id, type: kind, title, desktop: true, mobile: true, ...style, config: UtilGadgetConfig.initial(kind, place.value) }];
+    // PC 전용 종류(지금 채팅 중)는 모바일 노출을 끈 채로 넣는다
+    const mobile = !UtilGadgetLayoutEditor.spec(kind).desktopOnly;
+    gadgets.value = [...gadgets.value, { id, type: kind, title, desktop: true, mobile, ...style, config: UtilGadgetConfig.initial(kind, place.value) }];
     apply(UtilGadgetLayoutEditor.add(items.value, id, kind, columns.value));
     addOpen.value = false;
     toast.show(t('homeLayout.added', { title }));

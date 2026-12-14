@@ -9,6 +9,8 @@ import type {
     GadgetCardStyle,
     HomeGroupBuySort,
     HomeHotDealSort,
+    HomeIrobitTalkTopicConfig,
+    HomeIrobitTalkTopicKey,
     HomeLayoutGadget,
     HomePostLead,
     HomePostLikes,
@@ -133,7 +135,24 @@ const SPECS: Readonly<Record<string, GadgetConfigSpec>> = {
     PIONEER_RECRUIT: { boards: false, count: { field: 'count', min: 1, max: 10, initial: 6 }, sorts: [], sort: null },
     // 경제 일정(사용자 2026-12-14) — 줄 수(`count` 1~5, 처음 5)·가젯 유형
     ECONOMY_SCHEDULE: { boards: false, count: { field: 'count', min: 1, max: 5, initial: 5 }, sorts: [], sort: null },
+    // IROBIT 한 줄 토크(irobit-talk-contract) — 주제 셋 각각 볼 게시판(`topics`, 종류만의 칸 — `normalize`). 지금 채팅 중(`STOCK_CHAT`)은 고칠 것이 없어 ⚙ 가 없다
+    IROBIT_TALK: { boards: false, count: null, sorts: [], sort: null },
 };
+
+/** IROBIT 한 줄 토크 주제(칩 차례) — 서버 config `topics[].key` */
+const IROBIT_TALK_TOPICS: readonly HomeIrobitTalkTopicKey[] = ['COMMUNITY', 'AI_ROBOT', 'STOCK'];
+/** 게시판 ID 모양 — Snowflake(서버 long). 숫자로 온 값도 글자로 받는다 */
+const BOARD_ID = /^[0-9]{1,19}$/;
+
+/** IROBIT 한 줄 토크 주제 읽기 — 세 주제를 늘 차례대로, 모르는 키는 버리고, 게시판 ID 는 모양이 맞는 것만 겹침 없이 20개까지 */
+function readTalkTopics(raw: unknown): HomeIrobitTalkTopicConfig[] {
+    const list = Array.isArray(raw) ? raw.map(obj) : [];
+    return IROBIT_TALK_TOPICS.map((key) => {
+        const found = list.find((it) => it.key === key);
+        const ids = Array.isArray(found?.boardIds) ? found.boardIds.map((v) => (typeof v === 'number' ? String(v) : v)).filter((v): v is string => typeof v === 'string' && BOARD_ID.test(v)) : [];
+        return { key, boardIds: [...new Set(ids)].slice(0, BOARD_PICK_MAX) };
+    });
+}
 
 /** 직접 고를 수 있는 게시판 수 한도 */
 const BOARD_PICK_MAX = 20;
@@ -433,6 +452,7 @@ export default class UtilGadgetConfig {
                 // 비우면 모든 성인 전용 게시판
                 out.boards = [];
                 break;
+            // IROBIT_TALK — 처음 값에 `topics` 를 싣지 않는다: 새 가젯은 서버가 기본 게시판(자유 · AI·로봇 · 개미 광장)으로 채운다(계약 「구현 계약」). 설정 창은 `normalize` 로 세 주제를 빈 채 보인다
         }
         return out;
     }
@@ -543,6 +563,10 @@ export default class UtilGadgetConfig {
             case 'ADULT_POSTS':
                 // 성인 전용 게시판 slug — 핫딜 게시판 고르기와 같은 규칙(모양이 맞는 것만, 겹침 없이 20개까지)
                 out.boards = Array.isArray(c.boards) ? [...new Set(c.boards.filter((s): s is string => typeof s === 'string' && SLUG.test(s)))].slice(0, BOARD_PICK_MAX) : [];
+                break;
+            case 'IROBIT_TALK':
+                // 주제 셋 각각 볼 게시판 ID(irobit-talk-contract — 서버 config `topics`)
+                out.topics = readTalkTopics(c.topics);
                 break;
         }
         return out;

@@ -20,8 +20,12 @@ export interface GadgetKindSpec {
     /** 새로 넣을 때 폭·높이 */
     w: number;
     h: number;
+    /** 24칸 배치에 새로 넣을 때 폭(없으면 `w` 의 2배) — 12칸 기준으로 나누어떨어지지 않는 홀수 폭(한 줄 토크 `w9`) */
+    w24?: number;
     /** 이 시스템 페이지 배치에서만 넣는다(팁·강좌·사용기 `/tips` — `TIPS`). 없으면 어디든 */
     systemPage?: 'TIPS';
+    /** PC 전용 — 새로 넣을 때 모바일 노출을 끈 채로 넣는다(지금 채팅 중 `STOCK_CHAT`) */
+    desktopOnly?: boolean;
 }
 
 /** 편집기 자리(`i` = 가젯 ID) */
@@ -65,6 +69,10 @@ const KINDS: readonly GadgetKindSpec[] = [
     { kind: 'AI_VERIFY', icon: 'pi-check-square', minW: 3, minH: 5, w: 4, h: 6 },
     // 개척자 모집 중(pioneer-history-contract — 서버 `GadgetKinds.PIONEER_RECRUIT` 와 같은 최소 3×2). 처음에 전체 폭 한 줄 띠
     { kind: 'PIONEER_RECRUIT', icon: 'pi-flag', minW: 3, minH: 2, w: 12, h: 3 },
+    // IROBIT 한 줄 토크(irobit-talk-contract — 서버 `GadgetKinds.IROBIT_TALK`). 24칸 기본 w9 h7(PC 첫 줄 뉴스 | 한 줄 토크 | 인기글), 최소는 일정 가젯 수준 3×5. ⚙ 주제마다 볼 게시판
+    { kind: 'IROBIT_TALK', icon: 'pi-comment', minW: 3, minH: 5, w: 5, w24: 9, h: 7 },
+    // 지금 채팅 중(irobit-talk-contract — 서버 `GadgetKinds.STOCK_CHAT`). PC 전용(모바일 끈 채로 넣는다 — 휴대폰은 하단 탭에 채팅), 24칸 기본 w9 h6, ⚙ 없음
+    { kind: 'STOCK_CHAT', icon: 'pi-comments', minW: 3, minH: 5, w: 5, w24: 9, h: 6, desktopOnly: true },
     // 팁·강좌·사용기 `/tips` 의 카드(사용자 2026-11-13 — tips-contract 「/tips 레이아웃 편집」, 서버 `GadgetKinds` 와 같은 최소 크기). 그 배치에서만 넣기 목록에 보인다
     { kind: 'TIPS_HEADLINE', icon: 'pi-star', minW: 6, minH: 10, w: 12, h: 20, systemPage: 'TIPS' },
     { kind: 'TIPS_LATEST', icon: 'pi-clock', minW: 4, minH: 10, w: 8, h: 40, systemPage: 'TIPS' },
@@ -251,7 +259,7 @@ export default class UtilGadgetLayoutEditor {
     static add(items: readonly GadgetEditorItem[], id: string, type: string, columns: HomeGridColumns): GadgetEditorItem[] {
         const spec = UtilGadgetLayoutEditor.spec(type);
         const minW = UtilGadgetLayoutEditor.minW(type, columns);
-        const w = Math.min(columns, Math.max(minW, spec.w * (columns / 12)));
+        const w = Math.min(columns, Math.max(minW, columns === 24 && spec.w24 ? spec.w24 : spec.w * (columns / 12)));
         return [...items, { i: id, x: 0, y: UtilHomeLayout.bottom(items), w, h: spec.h, minW, minH: spec.minH }];
     }
 
