@@ -42,6 +42,7 @@ import type {
 import {
     mockStockStory,
 } from '~/composables/stock/api/mock/stock-mock';
+import UtilIrobitTalk from '~/utils/util-irobit-talk';
 import UtilStock from '~/utils/util-stock';
 
 /**
@@ -387,7 +388,8 @@ export function useStockApi() {
             (await boards.posts(slug, { prefix: '', sort: 'LATEST', q: '', page: 1 }, signal)).items.slice(0, size),
 
         /**
-         * 주식 최신글 — 여러 게시판(산업·주식 · 주식 강좌)의 글 목록 첫 쪽을 받아 쓴 시각 순으로 섞는다(실제 데이터). 줄마다 그 게시판을 달아 `PostFeedRow` 로 돌려준다(줄 앞 게시판 이름)
+         * 주식 최신글 — 여러 게시판(산업·주식 · 주식 강좌)의 글 목록 첫 쪽을 받아 쓴 시각 순으로 섞는다(실제 데이터). 줄마다 그 게시판을 달아 `PostFeedRow` 로 돌려준다(줄 앞 게시판 이름).
+         * 한 줄 토크 질문 글은 뺀다(홈 최신글 가젯과 같게 — 질문은 한 줄 토크 가젯이 따로 보인다, 사용자 2026-12-14)
          */
         latestOf: async (refs: StockBoardRef[], size: number, signal?: AbortSignal): Promise<PostFeedRow[]> => {
             const pages = await Promise.all(refs.map(async (ref) => (await boards.posts(ref.slug, { prefix: '', sort: 'LATEST', q: '', page: 1 }, signal)).items.map((row): PostFeedRow => ({ ...row, board: { slug: ref.slug, name: ref.name, nameEn: ref.nameEn, color: ref.color ?? null, emoji: ref.emoji ?? null } }))));
@@ -395,6 +397,7 @@ export function useStockApi() {
             return pages
                 .flat()
                 .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                .filter((row) => !UtilIrobitTalk.isTalk(row.prefix))
                 .filter((row) => (seen.has(row.id) ? false : (seen.add(row.id), true)))
                 .slice(0, size);
         },
