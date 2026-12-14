@@ -25,6 +25,10 @@ public class PioneerSettingEntity {
     private int highlightDays;
     private int maxBoardsPerMember;
     private int pointMultiplier;
+    /** 줄 서기 최소 레벨(V352) */
+    private int minLevel;
+    /** 줄 서기 최소 글 수 — 줄 서는 글 포함(V352) */
+    private int minPosts;
     private Instant updatedAt;
     private Long updatedBy;
 
@@ -33,7 +37,7 @@ public class PioneerSettingEntity {
 
     /** 설정 저장 — 처음 켜는데 시작일이 비어 있으면 지금으로 */
     public void change(boolean enabled, Instant goLiveAt, int slots, int holdDays, int minBodyChars, int highlightPerMonth, int highlightDays, int maxBoardsPerMember,
-                       int pointMultiplier, Long operatorId, Instant now) {
+                       int pointMultiplier, int minLevel, int minPosts, Long operatorId, Instant now) {
         this.enabled = enabled;
         this.goLiveAt = goLiveAt != null ? goLiveAt : (enabled && this.goLiveAt == null ? now : this.goLiveAt);
         this.slots = slots;
@@ -43,6 +47,8 @@ public class PioneerSettingEntity {
         this.highlightDays = highlightDays;
         this.maxBoardsPerMember = maxBoardsPerMember;
         this.pointMultiplier = pointMultiplier;
+        this.minLevel = minLevel;
+        this.minPosts = minPosts;
         this.updatedBy = operatorId;
         this.updatedAt = now;
     }
@@ -85,6 +91,14 @@ public class PioneerSettingEntity {
 
     public int getPointMultiplier() {
         return pointMultiplier;
+    }
+
+    public int getMinLevel() {
+        return minLevel;
+    }
+
+    public int getMinPosts() {
+        return minPosts;
     }
 
     public Instant getUpdatedAt() {

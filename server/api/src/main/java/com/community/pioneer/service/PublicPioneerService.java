@@ -78,8 +78,11 @@ public class PublicPioneerService {
     public PioneerEligibilityView eligibility(String slug, Long userId) {
         BoardEntity b = visibleBoard(slug);
         PioneerSettings s = settings.current();
-        String reason = queue.reason(b, userId, s, clock.instant());
-        return new PioneerEligibilityView(reason == null, reason, s.holdDays(), s.minBodyChars(), s.pointMultiplier(), s.highlightPerMonth());
+        Instant now = clock.instant();
+        String reason = queue.reason(b, userId, s, now);
+        long postsLeft = PioneerQueueService.POSTS.equals(reason) ? queue.postsLeft(userId, s, now) : 0;
+        return new PioneerEligibilityView(reason == null, reason, s.holdDays(), s.minBodyChars(), s.pointMultiplier(), s.highlightPerMonth(), s.minLevel(), s.minPosts(),
+                postsLeft);
     }
 
     /** 홈 「개척자 모집 중」 — 빈 자리가 있는 대상 게시판(게시판 차례) 앞 {@code limit} 곳 + 전체 수 */

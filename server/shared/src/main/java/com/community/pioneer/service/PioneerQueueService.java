@@ -57,15 +57,15 @@ public class PioneerQueueService {
     public static final String BOARD_OFF = "BOARD_OFF";
     public static final String GUEST = "GUEST";
     public static final String NOT_VERIFIED = "NOT_VERIFIED";
-    public static final String GRADE = "GRADE";
+    /** 레벨이 설정 {@code minLevel} 보다 낮다(V352 — 예전의 고정 「견습 등급 이상」 GRADE 를 대신한다) */
+    public static final String LEVEL = "LEVEL";
+    /** 줄 서는 글을 포함한 살아 있는 글이 설정 {@code minPosts} 보다 적다(V352) */
+    public static final String POSTS = "POSTS";
     public static final String ALREADY = "ALREADY";
     public static final String MAX_BOARDS = "MAX_BOARDS";
     public static final String ENDED = "ENDED";
     /** AI 회원·운영팀 계정(계약 밖 덧붙임 — 화면은 줄 서기 안내를 숨기면 된다) */
     public static final String EXCLUDED = "EXCLUDED";
-
-    /** 정식 등급 = 등급 서열 2 이상(가장 낮은 「새싹」 다음 — 등급 이름은 바뀌어도 서열은 남는다, 가정) */
-    static final int REGULAR_GRADE_LEVEL = 2;
 
     // 끝난 까닭 코드(end_reason — 박탈은 운영자가 쓴 사유)
     public static final String END_STEPPED_DOWN = "STEPPED_DOWN";
@@ -122,11 +122,24 @@ public class PioneerQueueService {
     }
 
     /**
-     * 그 회원이 지금 그 게시판에 줄을 설 수 있는가 — 설 수 있으면 null, 아니면 까닭(FEATURE_OFF · BOARD_OFF · GUEST · NOT_VERIFIED · EXCLUDED · GRADE · ALREADY · ENDED ·
-     * MAX_BOARDS). 익명 글은 부르는 쪽이 거른다(익명 게시판은 대상이 될 수 없다).
+     * 그 회원이 지금 그 게시판에 글을 하나 더 쓰면 줄을 설 수 있는가 — 설 수 있으면 null, 아니면 까닭(FEATURE_OFF · BOARD_OFF · GUEST · NOT_VERIFIED · EXCLUDED · LEVEL ·
+     * POSTS · ALREADY · ENDED · MAX_BOARDS). 익명 글은 부르는 쪽이 거른다(익명 게시판은 대상이 될 수 없다).
      */
     @Transactional(readOnly = true)
     public String reason(BoardEntity board, Long userId, PioneerSettings s, Instant now) {
+        return reason(board, userId, s, now, null);
+    }
+
+    /** 줄 서기 최소 글 수까지 먼저 더 써야 하는 글 수 — 지금 쓰는 글을 하나로 친다(0 이면 이번 글로 설 수 있다) */
+    @Transactional(readOnly = true)
+    public long postsLeft(long userId, PioneerSettings s, Instant now) {
+        return Math.max(0, s.minPosts() - (queries.livePostsOf(userId, null, now) + 1));
+    }
+
+    /**
+     * @param postId 이미 만든 줄 서는 글(글쓰기 훅) — 글 수를 셀 때 이 글은 빼고 세어 「+1」 한다(아직 쓰지 않은 글쓰기 안내와 같은 셈). 없으면 null
+     */
+    private String reason(BoardEntity board, Long userId, PioneerSettings s, Instant now, Long postId) {
         if (!s.live(now)) {
             return FEATURE_OFF;
         }
@@ -147,9 +160,11 @@ public class PioneerQueueService {
         if (titleQueries.excluded(userId)) {
             return EXCLUDED;
         }
-        Integer level = catalog.snapshot().gradeLevel(profile.getGradeKey());
-        if (level == null || level < REGULAR_GRADE_LEVEL) {
-            return GRADE;
+        if (profile.getLevel() < s.minLevel()) {
+            return LEVEL;
+        }
+        if (s.minPosts() > 1 && queries.livePostsOf(userId, postId, now) + 1 < s.minPosts()) {
+            return POSTS;
         }
         Optional<PioneerEntryEntity> mine = queries.nonVoid(board.getId(), userId);
         if (mine.isPresent()) {
@@ -179,7 +194,7 @@ public class PioneerQueueService {
             return Optional.empty();
         }
         queries.lockBoard(boardId);
-        if (reason(board, userId, s, postAt) != null) {
+        if (reason(board, userId, s, postAt, postId) != null) {
             return Optional.empty();
         }
         Instant now = postAt.truncatedTo(ChronoUnit.MICROS);

@@ -221,6 +221,7 @@ import { EMPTY_POST_FORM, type PostBoardGroup, type PostBoardOption, type PostFo
 import UtilMenu from '~/utils/util-menu';
 import { AUTO_THUMBNAIL, type PostThumbnailChoice } from '~/components/board/PostThumbnailPicker.types';
 import type { PostThumbnailInput } from '~/composables/board/api/usePostApi.types';
+import UtilPioneer from '~/utils/util-pioneer';
 import UtilPostThumbnail from '~/utils/util-post-thumbnail';
 import type { DealFieldActions } from '~/components/hotdeal/HotdealDealFields.types';
 import UtilAdultBoard from '~/utils/util-adult-board';
@@ -502,7 +503,7 @@ const pioneerWriteHighlight = computed<PioneerWriteHighlight | null>(() => {
     if (!m || !slug || !m.items.some((item) => item.board.slug === slug && item.status === 'CONFIRMED')) return null;
     return { left: m.highlightLeft, perMonth: m.highlightPerMonth, days: m.highlightDays, busy: m.items.some((item) => item.highlight?.active === true) };
 });
-const pioneerWriteShown = computed(() => Boolean(pioneerEligibility.value?.canQueue) || pioneerWriteHighlight.value !== null);
+const pioneerWriteShown = computed(() => Boolean(pioneerEligibility.value?.canQueue) || UtilPioneer.WAIT_REASONS.has(pioneerEligibility.value?.reason ?? '') || pioneerWriteHighlight.value !== null);
 void loadBoards();
 onBeforeUnmount(() => current.clear(selectedSlug.value));
 

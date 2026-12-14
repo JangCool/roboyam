@@ -82,7 +82,7 @@ public class AdminPioneerService {
     public PioneerSettings saveSettings(AdminActor actor, AdminPioneerSettingsRequest body) {
         PioneerSettingEntity row = settingRows.findById(PioneerSettingEntity.ID).orElseThrow(PioneerException::notFound);
         PioneerSettings before = PioneerSettings.of(row);
-        AdminPioneerSettingsRequest b = body == null ? new AdminPioneerSettingsRequest(null, null, null, null, null, null, null, null, null) : body;
+        AdminPioneerSettingsRequest b = body == null ? new AdminPioneerSettingsRequest(null, null, null, null, null, null, null, null, null, null, null) : body;
         Map<String, MessageRef> errors = new LinkedHashMap<>();
         int slots = range(errors, "slots", b.slots(), before.slots(), 1, 10);
         int holdDays = range(errors, "holdDays", b.holdDays(), before.holdDays(), 1, 60);
@@ -91,13 +91,15 @@ public class AdminPioneerService {
         int days = range(errors, "highlightDays", b.highlightDays(), before.highlightDays(), 1, 30);
         int maxBoards = range(errors, "maxBoardsPerMember", b.maxBoardsPerMember(), before.maxBoardsPerMember(), 1, 100);
         int multiplier = range(errors, "pointMultiplier", b.pointMultiplier(), before.pointMultiplier(), 1, 10);
+        int minLevel = range(errors, "minLevel", b.minLevel(), before.minLevel(), 1, 1000);
+        int minPosts = range(errors, "minPosts", b.minPosts(), before.minPosts(), 0, 1000);
         if (!errors.isEmpty()) {
             throw new ValidationException(errors);
         }
         boolean enabled = b.enabled() == null ? before.enabled() : b.enabled();
         Instant goLiveAt = b.goLiveAt() == null ? null : b.goLiveAt().truncatedTo(ChronoUnit.MICROS);
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        row.change(enabled, goLiveAt, slots, holdDays, minBody, perMonth, days, maxBoards, multiplier, actor.operatorId(), now);
+        row.change(enabled, goLiveAt, slots, holdDays, minBody, perMonth, days, maxBoards, multiplier, minLevel, minPosts, actor.operatorId(), now);
         settingRows.flush();
         PioneerSettings after = PioneerSettings.of(row);
         Map<String, Object> from = new LinkedHashMap<>();
@@ -111,6 +113,8 @@ public class AdminPioneerService {
         diff(from, to, "highlightDays", before.highlightDays(), after.highlightDays());
         diff(from, to, "maxBoardsPerMember", before.maxBoardsPerMember(), after.maxBoardsPerMember());
         diff(from, to, "pointMultiplier", before.pointMultiplier(), after.pointMultiplier());
+        diff(from, to, "minLevel", before.minLevel(), after.minLevel());
+        diff(from, to, "minPosts", before.minPosts(), after.minPosts());
         if (!to.isEmpty()) {
             audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.PIONEER_SETTINGS_UPDATE, AuditResult.SUCCESS)
                     .target("PIONEER_SETTINGS", String.valueOf(PioneerSettingEntity.ID)).with("from", from).with("to", to));

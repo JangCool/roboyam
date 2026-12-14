@@ -25,6 +25,10 @@ export interface PioneerSettings {
     maxBoardsPerMember: number;
     /** 글쓰기 포인트 배수(3 → 보너스 +2배) */
     pointMultiplier: number;
+    /** 줄 서기 최소 레벨(1 = 조건 없음) */
+    minLevel: number;
+    /** 줄 서는 글을 포함한 최소 글 수(0·1 = 조건 없음) */
+    minPosts: number;
 }
 
 export type PioneerSettingsRequest = PioneerSettings;

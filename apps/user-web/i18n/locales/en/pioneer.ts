@@ -40,6 +40,8 @@ export default {
     benefitHighlightN: 'Highlight {n} posts a month',
     ruleLine: 'Confirmed when the post has {chars}+ characters and stays up for {days} days',
     ruleLineGeneric: 'Confirmed a few days later if the post stays up and is long enough',
+    writeWaitPosts: 'The {board} pioneer line opens to members with {min}+ posts · write {left} more post(s) first, then your next post joins',
+    writeWaitLevel: 'The {board} pioneer line opens at Lv.{level}',
     recruitWrite: 'Write the first post',
 
     // My titles — pioneer display

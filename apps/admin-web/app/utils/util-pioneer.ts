@@ -22,10 +22,12 @@ export default class UtilPioneer {
         highlightDays: { min: 1, max: 30 },
         maxBoardsPerMember: { min: 1, max: 100 },
         pointMultiplier: { min: 1, max: 10 },
+        minLevel: { min: 1, max: 1000 },
+        minPosts: { min: 0, max: 1000 },
     };
 
     /** 숫자 칸 차례(설정 카드) */
-    static readonly NUMBER_FIELDS: readonly PioneerNumberField[] = ['slots', 'holdDays', 'minBodyChars', 'highlightPerMonth', 'highlightDays', 'maxBoardsPerMember', 'pointMultiplier'];
+    static readonly NUMBER_FIELDS: readonly PioneerNumberField[] = ['minLevel', 'minPosts', 'slots', 'holdDays', 'minBodyChars', 'highlightPerMonth', 'highlightDays', 'maxBoardsPerMember', 'pointMultiplier'];
 
     /** 박탈 사유 길이(가정 — 판정은 서버) */
     static readonly REASON_MIN = 2;

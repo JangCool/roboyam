@@ -41,6 +41,8 @@ export default {
     benefitHighlightN: '한 달 {n}번 글 강조',
     ruleLine: '본문 {chars}자 이상 · {days}일 동안 글이 남아 있으면 확정돼요',
     ruleLineGeneric: '글이 지워지지 않고 본문이 충분히 길면 며칠 뒤 확정돼요',
+    writeWaitPosts: '{board} 개척자 줄은 글을 {min}개 이상 쓴 회원부터 설 수 있어요 · 다른 글 {left}개를 더 쓰면 그다음 글부터 서요',
+    writeWaitLevel: '{board} 개척자 줄은 Lv.{level} 이상부터 설 수 있어요',
     recruitWrite: '첫 글 쓰고 개척자 되기',
 
     // 내 칭호 — 개척자 표시

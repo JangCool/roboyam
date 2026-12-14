@@ -41,6 +41,9 @@ export default class UtilPioneer {
     /** 깃발 색(호박색) — 계약 규칙 11 #fbbf24(다크). 라이트는 흰 바탕에서 보이게 한 단계 진한 amber-500 */
     static readonly FLAG_CLASS = 'text-amber-500 dark:text-[#fbbf24]';
 
+    /** 글쓰기 화면에 「아직 줄을 못 서요」 안내를 띄우는 까닭(글 수·레벨 — 회원이 채울 수 있는 조건) */
+    static readonly WAIT_REASONS: ReadonlySet<string> = new Set(['POSTS', 'LEVEL']);
+
     /**
      * 게시판 역사관 주소(`/history?board={slug}`) — 게시판 개척자 띠를 누르면 여기로
      * @param {string | null} slug - 게시판 주소(없으면 전체).

@@ -228,7 +228,7 @@ const canManage = computed(() => can('pioneer.manage'));
 type SettingsForm = Omit<PioneerSettings, 'goLiveAt'> & { goLiveAt: string };
 
 const settings = ref<PioneerSettings | null>(null);
-const form = reactive<SettingsForm>({ enabled: false, goLiveAt: '', slots: 3, holdDays: 7, minBodyChars: 100, highlightPerMonth: 2, highlightDays: 3, maxBoardsPerMember: 3, pointMultiplier: 3 });
+const form = reactive<SettingsForm>({ enabled: false, goLiveAt: '', slots: 3, holdDays: 7, minBodyChars: 100, highlightPerMonth: 2, highlightDays: 3, maxBoardsPerMember: 3, pointMultiplier: 3, minLevel: 1, minPosts: 3 });
 const settingsError = ref('');
 const settingsSaving = ref(false);
 const settingsSaveError = ref('');
@@ -244,6 +244,8 @@ const numberFields = computed<{ key: PioneerNumberField; label: string; help: st
         highlightDays: { label: t('pioneer.settings.highlightDays'), help: t('pioneer.settings.highlightDaysHelp'), suffix: t('pioneer.settings.daySuffix') },
         maxBoardsPerMember: { label: t('pioneer.settings.maxBoardsPerMember'), help: t('pioneer.settings.maxBoardsPerMemberHelp'), suffix: t('pioneer.settings.boardSuffix') },
         pointMultiplier: { label: t('pioneer.settings.pointMultiplier'), help: t('pioneer.settings.pointMultiplierHelp'), suffix: t('pioneer.settings.multiplierSuffix') },
+        minLevel: { label: t('pioneer.settings.minLevel'), help: t('pioneer.settings.minLevelHelp'), suffix: t('pioneer.settings.levelSuffix') },
+        minPosts: { label: t('pioneer.settings.minPosts'), help: t('pioneer.settings.minPostsHelp'), suffix: t('pioneer.settings.postSuffix') },
     };
     return UtilPioneer.NUMBER_FIELDS.map((key) => ({ key, ...meta[key], range: UtilPioneer.RANGES[key] }));
 });

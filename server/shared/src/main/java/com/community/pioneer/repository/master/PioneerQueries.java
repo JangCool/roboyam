@@ -6,6 +6,8 @@ import com.community.pioneer.entity.PioneerHighlightEntity;
 import com.community.pioneer.entity.PioneerStatus;
 import com.community.pioneer.entity.QPioneerEntryEntity;
 import com.community.pioneer.entity.QPioneerHighlightEntity;
+import com.community.post.entity.PostEntity;
+import com.community.post.entity.QPostEntity;
 import com.community.user.entity.QUserEntity;
 import com.community.user.entity.UserStatus;
 import com.community.zconfiguration.jpa.IrobitRepositoryQDSL;
@@ -33,6 +35,7 @@ public class PioneerQueries extends IrobitRepositoryQDSL {
 
     private static final QPioneerEntryEntity E = QPioneerEntryEntity.pioneerEntryEntity;
     private static final QPioneerHighlightEntity H = QPioneerHighlightEntity.pioneerHighlightEntity;
+    private static final QPostEntity P = QPostEntity.postEntity;
 
     private final EntityManager entityManager;
 
@@ -79,6 +82,22 @@ public class PioneerQueries extends IrobitRepositoryQDSL {
     /** 그 게시판에 그 회원의 무효가 아닌 줄이 있는가(살아 있거나 내려놓음·박탈·전설 — 다시 서지 못한다) */
     public Optional<PioneerEntryEntity> nonVoid(long boardId, long userId) {
         return Optional.ofNullable(query.selectFrom(E).where(E.boardId.eq(boardId), E.userId.eq(userId), E.status.ne(PioneerStatus.VOID)).fetchFirst());
+    }
+
+    /**
+     * 그 회원의 살아 있는 글 수(줄 서기 최소 글 수 — V352) — 지우지 않았고 공개이며 신고 숨김이 아닌 글({@link PostEntity#isGoneAt}·{@link PostEntity#isHiddenAt} 과 같은 뜻),
+     * 게시판·익명 여부와 상관없이. 예약 삭제 시각은 보지 않는다(드문 경우 — 확정 판정이 다시 본다).
+     *
+     * @param excludePostId 세지 않을 글(이미 만든 줄 서는 글 — 부르는 쪽이 +1 한다). 없으면 null
+     */
+    public long livePostsOf(long userId, Long excludePostId, Instant now) {
+        var where = P.authorId.eq(userId).and(P.deletedAt.isNull()).and(P.status.eq(PostEntity.PUBLISHED))
+                .and(P.hiddenAt.isNull().or(P.hiddenUntil.isNotNull().and(P.hiddenUntil.loe(now))));
+        if (excludePostId != null) {
+            where = where.and(P.id.ne(excludePostId));
+        }
+        Long n = query.select(P.id.count()).from(P).where(where).fetchOne();
+        return n == null ? 0 : n;
     }
 
     /** 그 회원이 자리 주인(순위 1~slots, 대기·확정)인 게시판 수 */

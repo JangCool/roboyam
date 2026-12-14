@@ -109,7 +109,7 @@ export interface PioneerHighlightStarted {
 }
 
 /** 줄을 못 서는 까닭 */
-export type PioneerEligibilityReason = 'FEATURE_OFF' | 'BOARD_OFF' | 'GUEST' | 'NOT_VERIFIED' | 'GRADE' | 'ALREADY' | 'MAX_BOARDS' | 'ENDED';
+export type PioneerEligibilityReason = 'FEATURE_OFF' | 'BOARD_OFF' | 'GUEST' | 'NOT_VERIFIED' | 'LEVEL' | 'POSTS' | 'ALREADY' | 'MAX_BOARDS' | 'ENDED';
 
 /** `GET /api/boards/{slug}/pioneer-eligibility` */
 export interface PioneerEligibility {
@@ -118,6 +118,12 @@ export interface PioneerEligibility {
     /** (계약 밖 — 서버 후보) 확정까지 날 수·본문 최소 글자 */
     holdDays?: number | null;
     minBodyChars?: number | null;
+    /** 줄 서기 최소 레벨(설정) */
+    minLevel?: number | null;
+    /** 줄 서는 글을 포함한 최소 글 수(설정) */
+    minPosts?: number | null;
+    /** reason 이 POSTS 일 때 먼저 더 써야 하는 글 수 */
+    postsLeft?: number | null;
 }
 
 /** 홈 가젯 「개척자 모집 중」 한 줄 */
