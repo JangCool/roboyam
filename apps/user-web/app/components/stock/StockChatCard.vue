@@ -354,6 +354,8 @@
                 {{ t('stock.chatNewMessages', { n: newCount }) }}
                 <i class="pi pi-arrow-down text-[0.625rem]" aria-hidden="true" />
             </button>
+            <!-- 새 속보 알림(최대 3개 · 30초 · 누르면 인용 — 사용자 2026-12-14) — 메시지 위에 뜬다(설정 판보다 아래) -->
+            <StockChatBreakingToasts :posts="breaking" :world="breakingWorld" :now="now" @quote="emit('quote', $event)" />
             <StockChatSettings v-if="settingsOpen" v-model:tab="settingsTab" :now="now" @close="closeSettings" />
         </div>
 
@@ -653,6 +655,7 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
 import type { StockChatImage, StockChatKickMinutes, StockChatQuote, StockChatRestrictionKind, StockChatStock, StockChatStockOption } from '~/composables/stock/api/useStockApi.types';
+import type { PostRow } from '~/composables/board/api/usePostApi.types';
 import type { StockChatAttachment, StockChatConnection, StockChatLine, StockChatSettingsTab } from '~/composables/stock/useStockChat.types';
 import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 import type { StockChatMentionPart, StockChatRun } from '~/utils/util-stock-chat';
@@ -701,6 +704,10 @@ interface Props {
     attachment?: StockChatAttachment | null;
     /** 입력 줄 위에 붙은 인용(「채팅에 인용」 — 글 · 공시) */
     quote?: StockChatQuote | null;
+    /** 「속보」 태그 글(최신 순) — 받기 전 null. 새로 올라온 것을 채팅방 위에 알림으로 */
+    breaking?: PostRow[] | null;
+    /** 그중 외신 */
+    breakingWorld?: PostRow[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -719,6 +726,8 @@ const props = withDefaults(defineProps<Props>(), {
     attachment: null,
     quote: null,
     myNickname: '',
+    breaking: null,
+    breakingWorld: () => [],
 });
 
 /** 거르는 종목 키(빈 글자 = 전체) */
@@ -745,6 +754,8 @@ const emit = defineEmits<{
     notice: [text: string];
     /** 메시지의 종목 칩(시세 항목)을 눌렀다 — 그 차트로 */
     'open-stock': [key: string];
+    /** 속보 알림을 눌렀다 — 그 글을 채팅에 인용(`post:글ID`) */
+    quote: [ref: string];
 }>();
 
 const { t } = useI18n();

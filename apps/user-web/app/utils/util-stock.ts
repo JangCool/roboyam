@@ -150,6 +150,11 @@ export default class UtilStock {
     static readonly WORLD_TAG = '외신';
     static readonly BREAKING_SIZE = 20;
     static readonly BREAKING_POLL_MS = 60_000;
+    /** 채팅방 위 속보 알림 — 한 번에 최대 3개, 하나마다 30초(사용자 2026-12-14) */
+    static readonly CHAT_BREAKING_MAX = 3;
+    static readonly CHAT_BREAKING_LIFE_MS = 30_000;
+    /** 이보다 오래된 글은 「새 속보」로 띄우지 않는다(늦게 잡힌 글·고친 글) */
+    static readonly CHAT_BREAKING_FRESH_MS = 30 * 60_000;
     /** 투표 카드 안 지난 결과 줄 수 */
     static readonly VOTE_HISTORY_PREVIEW = 5;
     /** 지난 결과 창 한 번에 받는 줄 수 — 일별 · 주별/월별(서버 최대 60 · 24) */

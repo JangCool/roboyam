@@ -170,6 +170,8 @@
                 :seen-id="chat.seenAtEntry.value"
                 :attachment="chat.attachment.value"
                 :quote="chat.quote.value"
+                :breaking="breakingStatus === 'ready' ? breaking : null"
+                :breaking-world="world"
                 @send="sendChat"
                 @retry="chat.load"
                 @resend="chat.resend"
@@ -179,6 +181,7 @@
                 @remove-image="chat.removeImage"
                 @remove-quote="chat.removeQuote"
                 @notice="chat.showNotice"
+                @quote="quoteToChat"
             />
 
             <!-- 라이브 뉴스 + 그 아래 공시 소식(왼쪽) | 최신글(오른쪽 — 왼쪽 두 카드 높이만큼, 사용자 2026-12-13). 라이브 뉴스는 뉴스 게시판이 없거나 꺼져 있으면, 최신글은 모을 게시판이 없으면 숨긴다(최신글이 없으면 왼쪽이 폭 전체).
