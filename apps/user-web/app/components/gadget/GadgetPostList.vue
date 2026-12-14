@@ -8,7 +8,7 @@
         첫 글 작은 사진 줄(`lead: THUMB`): 두 열이면 두 칸을 차지하고 아래 구분선(home-news-contract).
         모바일 쪽 넘기기(`mobilePages` 2~3, home-news-contract): 한 열이면 받은 글을 앞에서부터 `mobilePageSize` 개씩 쪽으로 나눠 가로로 밀어 넘긴다(쪽마다 카드 글자 폭을 꽉 채워 옆 쪽이 비치지 않게 — 쪽 시작에 스냅).
         아래 동그라미(쪽 수만큼, 지금 쪽 강조 — 누르면 그 쪽으로, 밀면 따라간다). 쪽들은 가로 flex 라 가장 긴 쪽 높이로 같다. 첫 글 사진 줄(lead THUMB)은 쪽마다 첫 줄(사용자 2026-11-15). 인기글 기간 탭이 있으면 쪽 넘기기는 쓰지 않는다(순위 쪽이 따로 있다).
-        태그 탭(`tagTabs` — post-tags-contract 「시안 2」): 「전체 · #태그 …」 글자 탭(`GadgetTagTabs`). PC 는 머리 제목 옆(`GadgetFrame` `head` 슬롯 — 머리를 숨긴 가젯·한 열은 목록 위 한 줄).
+        태그 탭(`tagTabs` — post-tags-contract 「시안 2」): 「전체 · #태그 …」 글자 탭(`GadgetTagTabs`). PC·휴대폰 모두 첫 목록 위 한 줄(사용자 2026-12-14 — 제목 옆은 어울리지 않음).
           탭마다의 글은 한 번에 받은 `data.tagged`(가젯은 서버를 부르지 않는다) — 탭을 바꾸면 목록만 바꾼다(첫 글 사진 줄·두 열·모바일 쪽 넘기기 그대로, 쪽은 첫 쪽으로).
           「더보기」는 대상이 한 게시판이면 `/boards/{slug}?tag=`(`UtilGadget.tagMoreTo`), 아니면 그대로. 인기글 기간 탭과 함께면 태그 탭은 쓰지 않는다.
         꽉 찬 높이(사용자 2026-12-02): 격자 모양(한 열 아님)에서는 글이 모자라도 설정 `count`(기간 탭은 그 쪽 10개) 줄이 다 찼을 때의 높이를 지킨다 — 보이지 않는 자리 줄(`UtilGadgetGhost`, 두 열이면 줄 수는 절반 올림),
@@ -19,12 +19,9 @@
         community 와 다른 점: 글 사이 광고(`inlineAd`)·채운 줄 표시(`fills`)는 옮기지 않았다.
     -->
     <GadgetFrame :gadget="gadget" :empty="frameEmpty" :empty-icon="cfg.sort === 'POPULAR' ? 'pi pi-chart-line' : 'pi pi-file'" :more-to="tagMore" :ghost="fillOn" :plain="newsCards || oneBox">
-        <template v-if="tagTabs.length && tabsInHead" #head>
-            <GadgetTagTabs v-model="tag" :tags="tagTabs" :id-base="uid" :panel-id="`${uid}-panel`" class="ml-2" />
-        </template>
         <!-- 카드 한 장(`cardStyle: ONE` — 뉴스·공지): 태그 탭 · 첫 글 카드 · 목록 · 쪽 점까지 모두 카드 한 장 안(사용자 2026-12-10 「태그 탭은 카드 안 상단」). 그 밖은 감싸지 않는다(`contents`) -->
         <div :class="oneBox ? 'gadget-news-card mt-1 overflow-hidden' : 'contents'" :data-testid="oneBox ? 'home-post-one-card' : undefined">
-        <GadgetTagTabs v-if="tagTabs.length && !tabsInHead" v-model="tag" :tags="tagTabs" :id-base="uid" :panel-id="`${uid}-panel`" :stacked="stacked" :class="oneBox ? 'border-b border-surface px-3.5 pb-1 pt-2' : 'mb-2.5'" />
+        <GadgetTagTabs v-if="tagTabs.length" v-model="tag" :tags="tagTabs" :id-base="uid" :panel-id="`${uid}-panel`" :stacked="stacked" :class="oneBox ? 'border-b border-surface px-3.5 pb-1 pt-2' : 'mb-2.5'" />
         <div v-if="periods" class="flex items-center gap-3" :class="oneBox ? 'border-b border-surface px-3.5 pt-1.5' : 'mb-2.5'">
             <div role="tablist" :aria-label="t('home.periodTabs')" class="flex gap-3.5" data-testid="home-period-tabs">
                 <button
@@ -238,8 +235,6 @@ const selectedTabId = computed(() => {
     const i = tag.value ? tagTabs.value.findIndex((x) => UtilPostTag.key(x) === UtilPostTag.key(tag.value)) : -1;
     return `${uid}-tag-${i < 0 ? 'all' : i}`;
 });
-/** 한 열이 아니고 머리가 보이면 태그 탭은 머리 제목 옆, 아니면 목록 위 한 줄 */
-const tabsInHead = computed(() => !stacked.value && props.gadget.style.headerStyle !== 'HIDDEN');
 
 const items = computed(() => {
     if (periods.value) return periods.value[period.value] ?? [];

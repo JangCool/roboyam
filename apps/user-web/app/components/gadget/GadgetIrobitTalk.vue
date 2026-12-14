@@ -135,7 +135,7 @@ function tabId(key: IrobitTalkTopicKey): string {
 const talk = computed(() => UtilGadget.irobitTalk(props.gadget.data));
 
 /**
- * 틀에 넘길 가젯 — 제목이 비면 기본 이름, 머리 아이콘은 사이트 로고 로봇(옅은 주황 네모 — 보이기 끄기만 운영자 설정을 따른다)
+ * 틀에 넘길 가젯 — 제목이 비면 기본 이름, 머리 아이콘은 사이트 로고 로봇 — 배경은 다른 가젯 아이콘과 같은 운영자 꾸미기 그대로(옅은 주황은 다크 모드에서 안 보였다, 사용자 2026-12-14)
  */
 const frameGadget = computed<Gadget>(() => ({
     ...props.gadget,
@@ -144,8 +144,6 @@ const frameGadget = computed<Gadget>(() => ({
         ...props.gadget.style,
         iconSource: 'UPLOAD',
         iconUpload: { fileId: '', url: UtilIrobitTalk.ROBOT_URL, svg: false },
-        iconColor: UtilIrobitTalk.COLOR,
-        iconBg: 'SOFT',
     },
 }));
 
