@@ -5,7 +5,8 @@
     -->
     <div v-if="on" class="flex items-start gap-3 py-5" data-testid="irobit-talk-bubble">
         <span class="grid size-11 shrink-0 place-items-center rounded-full bg-surface-100 dark:bg-surface-800" aria-hidden="true">
-            <img :src="UtilIrobitTalk.ROBOT_URL" alt="" class="h-6 w-7 object-contain" />
+            <img :src="UtilIrobitTalk.ROBOT_URL" alt="" class="site-logo-light h-6 w-7 object-contain" />
+            <img :src="UtilIrobitTalk.ROBOT_DARK_URL" alt="" class="site-logo-dark h-6 w-7 object-contain" />
         </span>
         <div class="min-w-0 flex-1">
             <div class="irobit-talk-bubble rounded-2xl rounded-tl-sm px-4 py-3 text-color">

@@ -11,7 +11,7 @@
           · 한 열(모바일): 머리는 카드 밖, 본문은 글 카드와 같은 면(`gadget-news-card`) 한 장 — 일정 가젯과 같은 모양.
         색은 주황 `#d97706`(공지 파랑과 구분) — 글자는 다크 모드에서 amber-400(`UtilIrobitTalk.TEXT_CLASS`).
     -->
-    <GadgetFrame :gadget="frameGadget" :empty="false" :plain="cards" class="irobit-talk">
+    <GadgetFrame :gadget="frameGadget" :empty="false" :plain="cards" class="irobit-talk" :style="robotDarkStyle">
         <template #head>
             <div role="tablist" :aria-label="t('irobitTalk.topics')" class="flex shrink-0 grow-[999] items-center justify-end gap-0.5" data-testid="home-irobit-talk-chips">
                 <button
@@ -147,6 +147,9 @@ const frameGadget = computed<Gadget>(() => ({
     },
 }));
 
+/** 다크 모드 머리 로봇 그림 주소(아래 `<style>` 이 쓴다) */
+const robotDarkStyle = { '--irobit-robot-dark': `url('${UtilIrobitTalk.ROBOT_DARK_URL}')` };
+
 /** 고른 주제 — 처음은 가장 최근 질문의 주제. 가젯 응답이 바뀌어 그 주제가 없어지면 처음 주제로 */
 const picked = ref<IrobitTalkTopicKey | null>(null);
 /** 내가 방금 단 답 — 글 ID 별로 답 수 · 최근 답을 덮는다(다음 가젯 응답이 정본) */
@@ -222,6 +225,10 @@ async function submit(): Promise<void> {
 </script>
 
 <style scoped>
+/* 다크 모드: 머리 아이콘 로봇을 어두운 바탕용 그림으로(틀이 그리는 그림이라 주소 대신 content 로 바꾼다 — 주소는 `robotDarkStyle`) */
+:global(html[data-color-scheme='dark']) .irobit-talk :deep(img[src*='irobit-logo-ko-light']) {
+    content: var(--irobit-robot-dark);
+}
 /* 머리 제목 자간 — 폭 360 에서도 「IROBIT 한 줄 토크」가 칩과 함께 한 줄에 들어간다(더 좁으면 틀의 말줄임) */
 .irobit-talk :deep(.gadget-head h2) {
     letter-spacing: -0.02em;

@@ -23,6 +23,8 @@ export default class UtilIrobitTalk {
 
     /** 사이트 로고 로봇(로고 SVG 의 `symbol` 보기) — 가젯 머리 · 게시판 고정 줄 · 질문 글 아바타 */
     static readonly ROBOT_URL = assetUrl('/brand/irobit-logo-ko-light.svg#symbol');
+    /** 같은 로봇의 어두운 바탕용(다크 모드 — 짙은 남색 몸통이 어두운 바탕에 묻힌다) */
+    static readonly ROBOT_DARK_URL = assetUrl('/brand/irobit-logo-ko-dark.svg#symbol');
 
     /** 같은 게시판 「이 이야기 더 하는 곳」 최근 글 수 */
     static readonly MORE_POSTS = 3;
