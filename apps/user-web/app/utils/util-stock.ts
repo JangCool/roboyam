@@ -180,8 +180,6 @@ export default class UtilStock {
     static readonly CHAT_SUMMARY_POLL_MS = 45_000;
     /** 하단 「채팅」 탭 새 메시지 배지 상한 — 넘으면 「+99」 */
     static readonly CHAT_BADGE_MAX = 99;
-    /** 채팅 목록에서 같은 사람이 이 시간(ms) 안에 이어 쓴 메시지는 아바타·이름 줄 없이 묶는다(사용자 시안 2026-12-12 Slack 느낌) */
-    static readonly CHAT_GROUP_MS = 5 * 60_000;
     /** 내 채팅 메시지를 지울 수 있는 시간(ms) — 보낸 지 1시간 안(stock-page-contract 「채팅 메시지 삭제」, 운영진은 상관없음). 화면은 메뉴만 정하고 막는 것은 서버다(`403 CHAT_DELETE_EXPIRED`) */
     static readonly CHAT_DELETE_MS = 60 * 60_000;
     /** 채팅 이미지 — 올릴 수 있는 크기(바이트) */

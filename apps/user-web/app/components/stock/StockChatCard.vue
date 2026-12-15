@@ -1,13 +1,15 @@
 <template>
     <!--
         실시간 채팅(stock-page-contract, 시안 오른쪽 아래 · 모바일은 LIVE CHAT 가젯에서 여는 전체 화면) — 방은 이것 하나.
-        사용자 시안 확정 2026-12-12 — Slack 느낌, 화면만(반응 이모지 · 답글 스레드는 서버 작업이라 넣지 않았다). 데스크톱 카드와 모바일 전체 화면이 같은 모양.
+        사용자 시안 확정 2026-12-12(화면만 — 반응 이모지 · 답글 스레드는 서버 작업이라 넣지 않았다) · 메시지 모양은 2026-12-15 말풍선으로 확정. 데스크톱 카드와 모바일 전체 화면이 같은 모양.
         `closeTo` 를 주면(모바일 전체 화면) 머리 왼쪽에 「‹ 불장연구소」, 오른쪽 끝에 ✕ — 둘 다 그 주소로 돌아간다(md 이상에는 없다).
         채널 머리: 「# 불장연구소」(# 는 옅게 · 모바일 전체 화면에서는 화면 읽기용으로만) · 연결 상태(초록 점 + 접속 수 / 「다시 연결 중」) · 설정 톱니 → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 목록 → 입력 상자.
-        메시지(모두 왼쪽 끝부터 — 내 것도 말풍선 아님, 아바타 그림 없음 · 사용자 2026-12-13 작성자 아바타 뺌): 이름 줄 = 굵은 이름 · 손님 IP · 등급 도트 · 옅은 시:분 / 종목 칩 + 내용(굵게 · 팔레트 글자색 · 로보티콘) · 인용 카드(왼쪽 세로선) · 이미지.
-        같은 사람이 5분 안에(`UtilStock.CHAT_GROUP_MS`) 이어 쓴 메시지는 이름 줄 없이 글만 같은 왼쪽선에 묶는다(날짜 구분선 · 새 메시지 선을 넘으면 새 묶음). 묶인 줄의 시:분은 올렸을 때 뜨는 도구 막대 왼쪽 끝에 옅게.
+        메시지(사용자 2026-12-15 확정 — 말풍선 · 같은 분 묶음 · 등급 이름 뱃지): 옅은 회색 바탕 위 흰 말풍선(PC 는 흰 바탕 위 옅은 회색). 남의 글은 왼쪽 끝부터 전체 폭(묶음 첫 줄 위 이름 줄 = 20px 아바타 · 굵은 이름 · 손님 IP · 등급 이름 뱃지 — v6),
+        내 글은 오른쪽 호박색 말풍선(아바타 · 이름 줄 없음). 말풍선 안 = 종목 칩 + 내용(굵게 · 팔레트 글자색 · 로보티콘) · 인용 카드(왼쪽 세로선) · 이미지, 마지막 줄 끝 오른쪽 아래에 작은 시:분.
+        같은 사람 + 같은 분(시:분)의 메시지는 한 말풍선(날짜 구분선 · 새 메시지 선을 넘거나 분이 바뀌면 새 말풍선 + 이름 줄). 메시지마다 줄(DOM)은 따로라 위 · 가운데 · 아래 조각을 이어 붙여 한 말풍선처럼 보인다.
+        인용 카드 · 사진만 있는 메시지는 카드 자체가 말풍선(말풍선을 끊는다), 나를 부른 글은 따로 떼어 호박색 테두리. 말풍선 끝이 아닌 줄의 시:분은 올렸을 때 뜨는 도구 막대 왼쪽 끝에 옅게.
         날짜가 바뀌는 곳에 「오늘」·「어제」·「12월 11일 (목)」 구분선. 들어올 때 읽은 「마지막으로 본 메시지」(`seenId`) 뒤 첫 남의 메시지 위에 빨간 「새 메시지」 선 — 내가 보내면 없앤다.
-        메시지 동작: PC 는 올리면 줄이 옅게 칠해지고 오른쪽 위에 떠 있는 막대(답글 @부르기 · ⋯ 메뉴), 모바일(터치)은 길게 누르면 ⋯ 메뉴. 메뉴 = 답글 · 북마크 · 복사 · 차단
+        메시지 동작: PC 는 올리면 위에 떠 있는 막대(남의 글은 오른쪽 · 내 글은 왼쪽 — 답글 @부르기 · ⋯ 메뉴), 모바일(터치)은 길게 누르면 ⋯ 메뉴. 메뉴 = 답글 · 북마크 · 복사 · 차단
         (+ 남의 메시지에 운영진 · 주식 게시판 스텝이면 「강퇴」(10분 · 1시간 · 24시간), 운영진이면 「영구 차단」 — 확인 뒤 서버, 결과는 토스트. 문맥 `useStockChatModeration`)
         (+ 「삭제」(빨간 글자) — 운영진은 누구 것이든, 아니면 내 메시지를 보낸 지 1시간 안. 확인 뒤 서버, 성공하면 그 줄을 바로 가린다 · 오류는 토스트).
         내 쓰기가 강퇴 · 차단으로 막혀 있으면 입력 상자 자리에 「채팅이 제한되었어요 · 15:40까지」(영구면 「채팅이 영구 제한되었어요」) 한 줄 — 읽기 · 메시지 메뉴는 그대로.
@@ -108,7 +110,7 @@
         <div v-else class="relative flex min-h-0 flex-1 flex-col">
             <div
                 ref="logEl"
-                class="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-[var(--gadget-card-pad-x)] [overflow-anchor:none]"
+                class="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-[#f4f5f7] px-[var(--gadget-card-pad-x)] [overflow-anchor:none] md:bg-surface-0 dark:bg-surface-950 md:dark:bg-surface-900"
                 role="log"
                 aria-live="polite"
                 :aria-label="t('stock.chatLog')"
@@ -129,116 +131,157 @@
                     </button>
                 </div>
                 <p v-if="shown.length === 0" class="m-0 py-6 text-center text-[0.8125rem] text-muted-color">{{ filter ? t('stock.chatFilterEmpty') : t('stock.chatEmpty') }}</p>
-                <template v-for="(row, index) in rows" :key="row.m.id">
+                <!-- 말풍선 하나 = 묶음 하나(`blocks`). 줄(메시지)은 그 안에 하나씩 — 줄은 묶음의 칸을 나눠 쓰는 subgrid 라 같은 말풍선 조각들이 같은 폭(가장 긴 글)으로 이어진다 -->
+                <template v-for="block in blocks" :key="block.key">
                     <!-- 날짜 구분선(오늘 · 어제 · 12월 11일 (목)) — 가운데 알약 + 양옆 가는 선 -->
-                    <div v-if="row.day" class="flex items-center gap-2 pb-1 pt-2.5" role="separator" :aria-label="row.day" data-testid="stock-chat-day">
+                    <div v-if="block.rows[0]!.day" class="flex items-center gap-2 pb-1 pt-2.5" role="separator" :aria-label="block.rows[0]!.day" data-testid="stock-chat-day">
                         <span class="h-px flex-1 bg-hairline" aria-hidden="true" />
-                        <span class="shrink-0 rounded-full border border-hairline bg-card px-2.5 py-0.5 text-[0.6875rem] font-semibold text-muted-color" aria-hidden="true">{{ row.day }}</span>
+                        <span class="shrink-0 rounded-full border border-hairline bg-card px-2.5 py-0.5 text-[0.6875rem] font-semibold text-muted-color" aria-hidden="true">{{ block.rows[0]!.day }}</span>
                         <span class="h-px flex-1 bg-hairline" aria-hidden="true" />
                     </div>
                     <!-- 「새 메시지」 선 — 들어올 때 마지막으로 본 메시지 뒤 첫 남의 메시지 위 -->
-                    <div v-if="row.fresh" class="flex items-center gap-2 py-1" role="separator" :aria-label="t('stock.chatNewLine')" data-testid="stock-chat-new-line">
+                    <div v-if="block.rows[0]!.fresh" class="flex items-center gap-2 py-1" role="separator" :aria-label="t('stock.chatNewLine')" data-testid="stock-chat-new-line">
                         <span class="h-px flex-1 bg-red-500" aria-hidden="true" />
                         <span class="shrink-0 text-[0.6875rem] font-bold text-red-600 dark:text-red-400" aria-hidden="true">{{ t('stock.chatNewLine') }}</span>
                     </div>
-                    <div
-                        class="group/msg relative -mx-[var(--gadget-card-pad-x)] flex px-[var(--gadget-card-pad-x)] hover:bg-surface-50 pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] dark:hover:bg-surface-800/50"
-                        :class="[
-                            row.grouped ? 'py-0.5' : 'pb-0.5 pt-1.5',
-                            mentionsMe(row.m) ? 'border-l-2 border-l-amber-500 bg-amber-500/10 pl-[calc(var(--gadget-card-pad-x)-2px)]' : '',
-                            actionFor === row.m.id ? 'bg-surface-50 dark:bg-surface-800/50' : '',
-                            flashId === row.m.id ? 'chat-flash' : '',
-                        ]"
-                        :data-msg-id="row.m.id"
-                        data-testid="stock-chat-message"
-                        @pointerdown="pressStart($event, row.m)"
-                        @pointermove="pressMove"
-                        @pointerup="pressEnd"
-                        @pointercancel="pressEnd"
-                        @contextmenu="onContextMenu"
-                        @click.capture="onRowClick"
-                    >
-                        <div class="min-w-0 flex-1">
-                            <!-- 이름 줄 — 굵은 이름 · 손님 IP · 등급 도트 · 옅은 시:분. 작성자 아바타 그림은 뺐다(사용자 2026-12-13 — 이름 · 등급 글자만) -->
-                            <div v-if="!row.grouped" class="flex min-w-0 items-baseline gap-1.5">
-                                <span class="min-w-0 truncate text-[calc(0.8125rem*var(--chat-fs,1))] font-bold" :class="row.m.guestCode ? 'text-color' : UtilStock.nickClass(row.m.nickname)">{{ nameOf(row.m) }}</span>
-                                <!-- 손님 IP 앞자리(사용자 2026-12-12 「손님은 아이피도 보여줘 이름 옆에」) — 게시판 비회원 글과 같은 모양 -->
-                                <span v-if="row.m.guestCode && row.m.guestIp" class="shrink-0 whitespace-nowrap text-[0.6875rem] tabular-nums text-muted-color" :aria-label="t('stock.chatGuestIp', { ip: row.m.guestIp })" data-testid="stock-chat-guest-ip">({{ row.m.guestIp }})</span>
-                                <!-- 등급(사용자 2026-12-12 「레벨보다 등급」) — 글 목록 작성자 줄과 같은 도트만(이름 글자 없음, 화면 읽기는 도트의 이름) -->
-                                <GradeBadge v-if="row.m.grade" :grade="row.m.grade" :name="false" class="self-center" data-testid="stock-chat-grade" />
-                                <span v-if="row.m.mine" class="sr-only">({{ t('stock.chatMine') }})</span>
-                                <span v-else-if="mentionsMe(row.m)" class="sr-only">({{ t('stock.chatMentionedMe') }})</span>
-                                <time :datetime="row.m.createdAt" :title="time.full(row.m.createdAt)" class="shrink-0 whitespace-nowrap text-[0.6875rem] tabular-nums text-muted-color">{{ time.clock(row.m.createdAt) }}</time>
-                            </div>
-                            <!-- 묶인 줄 — 화면 읽기용 이름만 -->
-                            <span v-else class="sr-only">{{ nameOf(row.m) }}{{ row.m.mine ? ` (${t('stock.chatMine')})` : mentionsMe(row.m) ? ` (${t('stock.chatMentionedMe')})` : '' }}:</span>
-                            <p v-if="row.m.hidden" class="m-0 text-[calc(0.8125rem*var(--chat-fs,1))] italic leading-[1.45] text-muted-color" data-testid="stock-chat-hidden">{{ UtilStockMessages.chatHidden(t, row.m) }}</p>
-                            <template v-else>
-                                <p v-if="row.m.html || row.m.stock" class="m-0 text-[calc(0.8125rem*var(--chat-fs,1))] leading-[1.45] [overflow-wrap:anywhere]" :class="row.m.state === 'sending' ? 'opacity-60' : ''">
-                                    <!-- 종목 칩 — 시세 항목은 누르면 그 차트(사용자 2026-12-08 · 채팅 설정에서 끄면 글자만), 국내 상장사(시세 없음)는 이름과 「—」만 -->
-                                    <button
-                                        v-if="row.m.stock?.quoted && prefs.stockLink"
-                                        type="button"
-                                        :class="[STOCK_CHIP, UtilStock.toneClass(row.m.stock.changePct)]"
-                                        class="cursor-pointer hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                                        :title="t('stock.chatStockOpen', { name: localizedName(row.m.stock.name, row.m.stock.nameEn) })"
-                                        data-testid="stock-chat-stock"
-                                        @click="emit('open-stock', row.m.stock.key)"
-                                    >
-                                        {{ UtilStockMessages.chatStock(t, row.m.stock, localizedName(row.m.stock.name, row.m.stock.nameEn)) }}
-                                    </button>
-                                    <span v-else-if="row.m.stock" :class="[STOCK_CHIP, row.m.stock.quoted ? UtilStock.toneClass(row.m.stock.changePct) : 'text-muted-color']" data-testid="stock-chat-stock">
-                                        {{ UtilStockMessages.chatStock(t, row.m.stock, localizedName(row.m.stock.name, row.m.stock.nameEn)) }}
-                                    </span>
-                                    <template v-for="(run, i) in runsOf(row.m.html)" :key="i">
-                                        <component :is="run.bold ? 'strong' : 'span'" :style="run.color ? { color: run.color } : undefined">
-                                            <!-- 「@닉네임」 부르기 — 굵은 대표색, 누르면 그 회원의 글로 옮겨 가 잠깐 빛난다(사용자 2026-12-09) -->
-                                            <template v-for="(part, j) in mentionParts(clean(run.text))" :key="j">
-                                                <button
-                                                    v-if="part.nick"
-                                                    type="button"
-                                                    class="cursor-pointer rounded font-bold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                                                    :title="t('stock.chatMentionJump', { name: part.nick })"
-                                                    data-testid="stock-chat-mention"
-                                                    @click="jumpToNick(part.nick, row.m)"
-                                                >
-                                                    {{ part.text }}
-                                                </button>
-                                                <EmoticonText v-else :text="part.text" />
-                                            </template>
-                                        </component>
-                                    </template>
-                                </p>
-                                <!-- 인용 카드(「채팅에 인용」) — 글 아래 왼쪽 세로선 상자. 글은 그 글로, 공시는 DART 원문(새 창) -->
-                                <component
-                                    :is="row.m.quote.kind === 'DISCLOSURE' ? 'a' : NuxtLinkComp"
-                                    v-if="row.m.quote"
-                                    v-bind="row.m.quote.kind === 'DISCLOSURE' ? { href: row.m.quote.url, target: '_blank', rel: 'noopener noreferrer' } : { to: row.m.quote.url }"
-                                    :class="UtilStock.quoteTone(row.m.quote.tone).bar"
-                                    class="mt-1 flex max-w-full items-center gap-2 rounded-r-md border-l-[3px] bg-surface-50 py-1.5 pl-2.5 pr-2 hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary dark:bg-surface-800/60 dark:hover:bg-surface-800"
-                                    data-testid="stock-chat-quote-card"
-                                >
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block truncate text-[0.6875rem] font-semibold" :class="UtilStock.quoteTone(row.m.quote.tone).text">{{ quoteSource(row.m.quote) }}</span>
-                                        <span class="line-clamp-2 block text-[0.8125rem] font-semibold leading-snug text-color">{{ clean(row.m.quote.title) }}</span>
-                                        <StockChatQuoteChart v-if="row.m.quote.chart" :chart="row.m.quote.chart" />
-                                    </span>
-                                    <i class="pi shrink-0 text-xs text-muted-color" :class="row.m.quote.kind === 'DISCLOSURE' ? 'pi-external-link' : 'pi-angle-right'" aria-hidden="true" />
-                                    <span v-if="row.m.quote.kind === 'DISCLOSURE'" class="sr-only">({{ t('stock.chatNewWindow') }})</span>
-                                </component>
-                                <button
-                                    v-if="row.m.image"
-                                    type="button"
-                                    class="mt-1 block max-w-full cursor-zoom-in overflow-hidden rounded-md border border-hairline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                                    :aria-label="t('stock.chatImageOpen')"
-                                    data-testid="stock-chat-image"
-                                    @click="viewing = row.m.image"
-                                >
-                                    <img :src="row.m.image.url" :width="row.m.image.width || undefined" :height="row.m.image.height || undefined" alt="" loading="lazy" decoding="async" class="block h-auto max-h-60 w-auto max-w-[min(15rem,100%)] object-contain" @load="onImageLoad" />
-                                </button>
+                    <div class="grid" :class="block.rows[0]!.first ? 'pb-px pt-[5px]' : 'py-px'" :style="{ gridTemplateColumns: blockColumns(block) }">
+                        <div
+                            v-for="row in block.rows"
+                            :key="row.m.id"
+                            class="group/msg relative col-span-full grid grid-cols-subgrid pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+                            :class="[actionFor === row.m.id ? 'rounded-md bg-black/[0.03] dark:bg-white/[0.04]' : '', flashId === row.m.id ? 'chat-flash' : '']"
+                            :data-msg-id="row.m.id"
+                            data-testid="stock-chat-message"
+                            @pointerdown="pressStart($event, row.m)"
+                            @pointermove="pressMove"
+                            @pointerup="pressEnd"
+                            @pointercancel="pressEnd"
+                            @contextmenu="onContextMenu"
+                            @click.capture="onRowClick"
+                        >
+                            <!-- 이름 줄(남의 글 · 묶음 첫 줄) — 20px 아바타 · 굵은 이름 · 손님 IP · 등급 이름 뱃지(시:분은 말풍선 끝에). 아바타는 이름 앞에 두고 말풍선은 왼쪽 끝부터(사용자 2026-12-15 v6 — 글이 아바타 자리까지 쓴다). 말풍선 폭을 넓히지 않게 오른쪽 빈칸까지 걸친다 -->
+                            <template v-if="row.named">
+                                <div class="col-[2/-1] mb-px flex min-w-0 items-center gap-1.5">
+                                    <!-- 아바타 — 손님 · 가린 줄은 회색 동그라미 -->
+                                    <img
+                                        v-if="avatarOf(row.m)"
+                                        :src="avatarOf(row.m)!"
+                                        alt=""
+                                        class="size-5 shrink-0 rounded-full bg-surface-0 object-cover dark:bg-surface-800"
+                                        loading="lazy"
+                                        decoding="async"
+                                        data-testid="stock-chat-avatar"
+                                    />
+                                    <span v-else class="size-5 shrink-0 rounded-full bg-surface-300 dark:bg-surface-600" aria-hidden="true" data-testid="stock-chat-avatar" />
+                                    <span class="min-w-0 truncate text-[calc(0.75rem*var(--chat-fs,1))] font-bold" :class="row.m.guestCode ? 'text-color' : UtilStock.nickClass(row.m.nickname)">{{ nameOf(row.m) }}</span>
+                                    <!-- 손님 IP 앞자리(사용자 2026-12-12 「손님은 아이피도 보여줘 이름 옆에」) — 게시판 비회원 글과 같은 모양 -->
+                                    <span v-if="row.m.guestCode && row.m.guestIp" class="shrink-0 whitespace-nowrap text-[0.6875rem] tabular-nums text-muted-color" :aria-label="t('stock.chatGuestIp', { ip: row.m.guestIp })" data-testid="stock-chat-guest-ip">({{ row.m.guestIp }})</span>
+                                    <!-- 등급 이름 뱃지(사용자 2026-12-15 — 도트 대신 이름 글자, 등급 색의 옅은 바탕) -->
+                                    <span v-if="row.grade" class="inline-flex h-[15px] shrink-0 items-center rounded-[3px] px-1 text-[10px] font-bold leading-none" :class="gradeTone(row.grade)" data-testid="stock-chat-grade">{{ row.grade.label }}</span>
+                                    <span v-if="row.mention" class="sr-only">({{ t('stock.chatMentionedMe') }})</span>
+                                </div>
                             </template>
-                            <p v-if="row.m.state === 'sending'" class="m-0 mt-0.5 text-[0.6875rem] text-muted-color">{{ t('stock.chatSending') }}</p>
-                            <p v-else-if="row.m.state === 'failed'" class="m-0 mt-0.5 flex items-center gap-1 text-[0.6875rem] font-semibold text-red-600 dark:text-red-400" data-testid="stock-chat-failed">
+                            <!-- 이름 줄이 없는 줄(내 글 · 묶인 줄) — 화면 읽기용 이름만 -->
+                            <span v-else class="sr-only">{{ nameOf(row.m) }}{{ row.m.mine ? ` (${t('stock.chatMine')})` : row.mention ? ` (${t('stock.chatMentionedMe')})` : '' }}:</span>
+                            <!--
+                                말풍선 조각 — 같은 말풍선의 줄들은 간격 없이 이어 붙는다(위 조각은 위 모서리만 · 가운데는 모서리 없음 · 마지막은 아래 모서리만 둥글게).
+                                인용 카드 · 사진만 있는 줄(`bare`)은 바탕 없이 카드 자체가 말풍선.
+                            -->
+                            <div
+                                class="col-start-2 min-w-0 text-[calc(0.8125rem*var(--chat-fs,1))] leading-[1.45] [overflow-wrap:anywhere]"
+                                :class="row.bare ? 'flow-root' : pieceClass(row)"
+                                :style="row.bare ? undefined : { borderRadius: pieceRadius(row) }"
+                                data-testid="stock-chat-bubble"
+                            >
+                                <p v-if="row.m.hidden" class="m-0 inline italic text-muted-color" data-testid="stock-chat-hidden">{{ UtilStockMessages.chatHidden(t, row.m) }}</p>
+                                <template v-else>
+                                    <p v-if="row.m.html || row.m.stock" class="m-0 inline" :class="row.m.state === 'sending' ? 'opacity-60' : ''">
+                                        <!-- 종목 칩 — 시세 항목은 누르면 그 차트(사용자 2026-12-08 · 채팅 설정에서 끄면 글자만), 국내 상장사(시세 없음)는 이름과 「—」만 -->
+                                        <button
+                                            v-if="row.m.stock?.quoted && prefs.stockLink"
+                                            type="button"
+                                            :class="[STOCK_CHIP, row.m.mine ? STOCK_CHIP_MINE : STOCK_CHIP_OTHER, UtilStock.toneClass(row.m.stock.changePct)]"
+                                            class="cursor-pointer hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                                            :title="t('stock.chatStockOpen', { name: localizedName(row.m.stock.name, row.m.stock.nameEn) })"
+                                            data-testid="stock-chat-stock"
+                                            @click="emit('open-stock', row.m.stock.key)"
+                                        >
+                                            {{ UtilStockMessages.chatStock(t, row.m.stock, localizedName(row.m.stock.name, row.m.stock.nameEn)) }}
+                                        </button>
+                                        <span
+                                            v-else-if="row.m.stock"
+                                            :class="[STOCK_CHIP, row.m.mine ? STOCK_CHIP_MINE : STOCK_CHIP_OTHER, row.m.stock.quoted ? UtilStock.toneClass(row.m.stock.changePct) : 'text-muted-color']"
+                                            data-testid="stock-chat-stock"
+                                        >
+                                            {{ UtilStockMessages.chatStock(t, row.m.stock, localizedName(row.m.stock.name, row.m.stock.nameEn)) }}
+                                        </span>
+                                        <template v-for="(run, i) in runsOf(row.m.html)" :key="i">
+                                            <component :is="run.bold ? 'strong' : 'span'" :style="run.color ? { color: run.color } : undefined">
+                                                <!-- 「@닉네임」 부르기 — 굵은 대표색, 누르면 그 회원의 글로 옮겨 가 잠깐 빛난다(사용자 2026-12-09) -->
+                                                <template v-for="(part, j) in mentionParts(clean(run.text))" :key="j">
+                                                    <button
+                                                        v-if="part.nick"
+                                                        type="button"
+                                                        class="cursor-pointer rounded text-[calc(0.6875rem*var(--chat-fs,1))] font-bold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                                                        :title="t('stock.chatMentionJump', { name: part.nick })"
+                                                        data-testid="stock-chat-mention"
+                                                        @click="jumpToNick(part.nick, row.m)"
+                                                    >
+                                                        {{ part.text }}
+                                                    </button>
+                                                    <EmoticonText v-else :text="part.text" />
+                                                </template>
+                                            </component>
+                                        </template>
+                                    </p>
+                                    <!-- 인용 카드(「채팅에 인용」) — 왼쪽 세로선 상자. 글은 그 글로, 공시는 DART 원문(새 창). 카드만 있는 줄은 카드가 말풍선(늘 같은 폭) -->
+                                    <component
+                                        :is="row.m.quote.kind === 'DISCLOSURE' ? 'a' : NuxtLinkComp"
+                                        v-if="row.m.quote"
+                                        v-bind="row.m.quote.kind === 'DISCLOSURE' ? { href: row.m.quote.url, target: '_blank', rel: 'noopener noreferrer' } : { to: row.m.quote.url }"
+                                        :class="[UtilStock.quoteTone(row.m.quote.tone).bar, quoteClass(row)]"
+                                        class="flex max-w-full items-center gap-2 border-l-[3px] py-1.5 pl-2.5 pr-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                                        data-testid="stock-chat-quote-card"
+                                    >
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block truncate text-[0.6875rem] font-semibold" :class="UtilStock.quoteTone(row.m.quote.tone).text">{{ quoteSource(row.m.quote) }}</span>
+                                            <span class="line-clamp-2 block text-[0.8125rem] font-semibold leading-snug text-color">{{ clean(row.m.quote.title) }}</span>
+                                            <StockChatQuoteChart v-if="row.m.quote.chart" :chart="row.m.quote.chart" />
+                                        </span>
+                                        <i class="pi shrink-0 text-xs text-muted-color" :class="row.m.quote.kind === 'DISCLOSURE' ? 'pi-external-link' : 'pi-angle-right'" aria-hidden="true" />
+                                        <span v-if="row.m.quote.kind === 'DISCLOSURE'" class="sr-only">({{ t('stock.chatNewWindow') }})</span>
+                                    </component>
+                                    <button
+                                        v-if="row.m.image"
+                                        type="button"
+                                        class="block max-w-full cursor-zoom-in overflow-hidden rounded-md border border-hairline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                                        :class="[!row.bare || row.m.quote ? 'mt-1' : '', row.bare && row.m.mine ? 'ml-auto' : '', row.bare && !row.m.quote ? mentionRing(row) : '']"
+                                        :aria-label="t('stock.chatImageOpen')"
+                                        data-testid="stock-chat-image"
+                                        @click="viewing = row.m.image"
+                                    >
+                                        <img :src="row.m.image.url" :width="row.m.image.width || undefined" :height="row.m.image.height || undefined" alt="" loading="lazy" decoding="async" class="block h-auto max-h-60 w-auto max-w-[min(15rem,100%)] object-contain" @load="onImageLoad" />
+                                    </button>
+                                </template>
+                                <!-- 시:분 — 말풍선마다 한 번, 마지막 줄 끝 오른쪽 아래(카드만 있는 줄은 카드 아래 오른쪽) -->
+                                <time
+                                    v-if="row.bottom"
+                                    :datetime="row.m.createdAt"
+                                    :title="time.full(row.m.createdAt)"
+                                    class="whitespace-nowrap text-[10px] leading-none tabular-nums"
+                                    :class="[row.bare ? 'mx-0.5 mt-0.5 block text-right' : 'float-right ml-1.5 mt-[calc((0.8125rem*var(--chat-fs,1)*1.45_-_10px)/2)]', row.m.mine ? 'text-[#b0906a] dark:text-amber-200/60' : 'text-[#94a3b8] dark:text-surface-400']"
+                                    data-testid="stock-chat-time"
+                                    >{{ time.clock(row.m.createdAt) }}</time
+                                >
+                            </div>
+                            <!-- 보내는 중 · 실패 — 말풍선 아래, 말풍선과 같은 쪽 -->
+                            <p v-if="row.m.state === 'sending'" class="m-0 mt-0.5 px-0.5 text-[0.6875rem] text-muted-color" :class="statusPlace(row)">{{ t('stock.chatSending') }}</p>
+                            <p
+                                v-else-if="row.m.state === 'failed'"
+                                class="m-0 mt-0.5 flex items-center gap-1 px-0.5 text-[0.6875rem] font-semibold text-red-600 dark:text-red-400"
+                                :class="statusPlace(row)"
+                                data-testid="stock-chat-failed"
+                            >
                                 <i class="pi pi-exclamation-circle text-[0.6875rem]" aria-hidden="true" />
                                 <span>{{ t('stock.chatFailed') }}</span>
                                 <span aria-hidden="true">·</span>
@@ -246,99 +289,99 @@
                                     {{ t('stock.chatResend') }}
                                 </button>
                             </p>
-                        </div>
-                        <!--
-                            메시지 도구 막대(Slack 처럼 오른쪽 위에 떠 있다) — PC 는 줄에 올리거나 키보드 초점이 오면 보인다. 터치는 길게 눌러 ⋯ 메뉴를 열면 같이 보인다.
-                            지금 있는 동작만: 답글(@부르기 — 남의 회원 글 · 쓸 수 있을 때) · ⋯ 메뉴(답글 · 북마크 · 복사 · 차단 · 삭제)
-                        -->
-                        <div
-                            v-if="!row.m.hidden && !row.m.state"
-                            class="absolute right-2 z-10 flex items-center gap-0.5 rounded-lg border border-hairline bg-card p-0.5 shadow-sm transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100"
-                            :class="[index === 0 ? 'top-0.5' : '-top-3.5', actionFor === row.m.id ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0']"
-                            role="group"
-                            :aria-label="t('stock.chatMessageTools')"
-                            data-testid="stock-chat-tools"
-                        >
-                            <!-- 묶인 줄의 시:분 — 왼쪽 아바타 칸이 없어져 도구 막대 왼쪽 끝에 옅게(올렸을 때만 · 막대와 겹치지 않는다) -->
-                            <time
-                                v-if="row.grouped"
-                                :datetime="row.m.createdAt"
-                                :title="time.full(row.m.createdAt)"
-                                class="whitespace-nowrap px-1.5 text-[0.625rem] tabular-nums text-muted-color"
-                                data-testid="stock-chat-grouped-time"
-                                >{{ time.clock(row.m.createdAt) }}</time
+                            <!--
+                                메시지 도구 막대(위에 떠 있다 — 남의 글은 오른쪽, 내 글은 말풍선을 가리지 않게 왼쪽) — PC 는 줄에 올리거나 키보드 초점이 오면 보인다. 터치는 길게 눌러 ⋯ 메뉴를 열면 같이 보인다.
+                                지금 있는 동작만: 답글(@부르기 — 남의 회원 글 · 쓸 수 있을 때) · ⋯ 메뉴(답글 · 북마크 · 복사 · 차단 · 삭제)
+                            -->
+                            <div
+                                v-if="!row.m.hidden && !row.m.state"
+                                class="absolute z-10 flex items-center gap-0.5 rounded-lg border border-hairline bg-card p-0.5 shadow-sm transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100"
+                                :class="[row.m.mine ? 'left-2' : 'right-2', row.index === 0 ? 'top-0.5' : '-top-3.5', actionFor === row.m.id ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0']"
+                                role="group"
+                                :aria-label="t('stock.chatMessageTools')"
+                                data-testid="stock-chat-tools"
                             >
-                            <button
-                                v-if="canReply(row.m)"
-                                type="button"
-                                :class="[TOOL_BUTTON, TOOL_IDLE]"
-                                :aria-label="t('stock.chatReply')"
-                                :title="t('stock.chatReply')"
-                                data-testid="stock-chat-reply"
-                                @pointerdown.stop
-                                @click.stop="reply(row.m)"
-                            >
-                                <i class="pi pi-reply text-xs" aria-hidden="true" />
-                            </button>
-                            <button
-                                type="button"
-                                :class="[TOOL_BUTTON, actionFor === row.m.id ? 'bg-surface-100 text-color dark:bg-surface-800' : TOOL_IDLE]"
-                                aria-haspopup="menu"
-                                :aria-expanded="actionFor === row.m.id"
-                                :aria-label="t('stock.chatActions')"
-                                :title="t('stock.chatActions')"
-                                data-testid="stock-chat-actions"
-                                @pointerdown.stop
-                                @click.stop="actionFor = actionFor === row.m.id ? null : row.m.id"
-                            >
-                                <i class="pi pi-ellipsis-h text-xs" aria-hidden="true" />
-                            </button>
-                        </div>
-                        <div
-                            v-if="actionFor === row.m.id"
-                            class="absolute right-2 z-20 min-w-36 overflow-hidden rounded-lg border border-hairline bg-surface-0 py-1 shadow-lg dark:bg-surface-900"
-                            :class="index === 0 ? 'top-9' : 'top-5'"
-                            role="menu"
-                            :aria-label="t('stock.chatActions')"
-                            data-testid="stock-chat-action-menu"
-                            @pointerdown.stop
-                            @click.stop
-                            @keydown.esc.stop="actionFor = null"
-                        >
-                            <button v-if="canReply(row.m)" type="button" role="menuitem" :class="MENU_ITEM" @click="reply(row.m)"><i class="pi pi-reply text-xs" aria-hidden="true" />{{ t('stock.chatReply') }}</button>
-                            <button type="button" role="menuitem" :class="MENU_ITEM" data-testid="stock-chat-bookmark-toggle" @click="bookmark(row.m)">
-                                <i class="pi text-xs" :class="isBookmarked(row.m.id) ? 'pi-bookmark-fill text-primary' : 'pi-bookmark'" aria-hidden="true" />{{ isBookmarked(row.m.id) ? t('stock.chatBookmarkOff') : t('stock.chatBookmark') }}
-                            </button>
-                            <button v-if="plainOf(row.m)" type="button" role="menuitem" :class="MENU_ITEM" @click="copy(row.m)"><i class="pi pi-copy text-xs" aria-hidden="true" />{{ t('stock.chatCopy') }}</button>
-                            <button v-if="!row.m.mine" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-block" @click="blockOf(row.m)"><i class="pi pi-ban text-xs" aria-hidden="true" />{{ t('stock.chatBlock') }}</button>
-                            <!-- 삭제(stock-page-contract 「채팅 메시지 삭제」) — 운영진은 누구 것이든 · 아니면 내 메시지를 보낸 지 1시간 안 -->
-                            <button v-if="canDelete(row.m)" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-delete" @click="deleteOf(row.m)"><i class="pi pi-trash text-xs" aria-hidden="true" />{{ t('stock.chatDelete') }}</button>
-                            <!-- 강퇴 · 영구 차단(운영진 · 주식 게시판 스텝) — 남의 메시지에만. 강퇴는 눌러 기간을 펼친다 -->
-                            <template v-if="canModerate(row.m)">
-                                <div class="my-1 h-px bg-hairline" role="separator" />
-                                <template v-if="canKick">
-                                    <button type="button" role="menuitem" :aria-expanded="kickOpen" :class="MENU_ITEM" data-testid="stock-chat-kick" @click="kickOpen = !kickOpen">
-                                        <i class="pi pi-sign-out text-xs" aria-hidden="true" />{{ t('stock.chatKick') }}
-                                        <i class="pi ml-auto text-[0.625rem] text-muted-color" :class="kickOpen ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true" />
-                                    </button>
-                                    <template v-if="kickOpen">
-                                        <button
-                                            v-for="k in KICK_CHOICES"
-                                            :key="k.minutes"
-                                            type="button"
-                                            role="menuitem"
-                                            :class="[MENU_ITEM, 'pl-8!']"
-                                            :data-testid="`stock-chat-kick-${k.minutes}`"
-                                            @click="restrictOf(row.m, 'KICK', k.minutes)"
-                                        >
-                                            {{ t(k.label) }}
-                                        </button>
-                                    </template>
-                                </template>
-                                <button v-if="canBan" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-ban" @click="restrictOf(row.m, 'BAN', null)">
-                                    <i class="pi pi-lock text-xs" aria-hidden="true" />{{ t('stock.chatBan') }}
+                                <!-- 말풍선 끝이 아닌 줄의 시:분 — 도구 막대 왼쪽 끝에 옅게(올렸을 때만 · 막대와 겹치지 않는다) -->
+                                <time
+                                    v-if="!row.bottom"
+                                    :datetime="row.m.createdAt"
+                                    :title="time.full(row.m.createdAt)"
+                                    class="whitespace-nowrap px-1.5 text-[0.625rem] tabular-nums text-muted-color"
+                                    data-testid="stock-chat-grouped-time"
+                                    >{{ time.clock(row.m.createdAt) }}</time
+                                >
+                                <button
+                                    v-if="canReply(row.m)"
+                                    type="button"
+                                    :class="[TOOL_BUTTON, TOOL_IDLE]"
+                                    :aria-label="t('stock.chatReply')"
+                                    :title="t('stock.chatReply')"
+                                    data-testid="stock-chat-reply"
+                                    @pointerdown.stop
+                                    @click.stop="reply(row.m)"
+                                >
+                                    <i class="pi pi-reply text-xs" aria-hidden="true" />
                                 </button>
-                            </template>
+                                <button
+                                    type="button"
+                                    :class="[TOOL_BUTTON, actionFor === row.m.id ? 'bg-surface-100 text-color dark:bg-surface-800' : TOOL_IDLE]"
+                                    aria-haspopup="menu"
+                                    :aria-expanded="actionFor === row.m.id"
+                                    :aria-label="t('stock.chatActions')"
+                                    :title="t('stock.chatActions')"
+                                    data-testid="stock-chat-actions"
+                                    @pointerdown.stop
+                                    @click.stop="actionFor = actionFor === row.m.id ? null : row.m.id"
+                                >
+                                    <i class="pi pi-ellipsis-h text-xs" aria-hidden="true" />
+                                </button>
+                            </div>
+                            <div
+                                v-if="actionFor === row.m.id"
+                                class="absolute z-20 min-w-36 overflow-hidden rounded-lg border border-hairline bg-surface-0 py-1 shadow-lg dark:bg-surface-900"
+                                :class="[row.m.mine ? 'left-2' : 'right-2', row.index === 0 ? 'top-9' : 'top-5']"
+                                role="menu"
+                                :aria-label="t('stock.chatActions')"
+                                data-testid="stock-chat-action-menu"
+                                @pointerdown.stop
+                                @click.stop
+                                @keydown.esc.stop="actionFor = null"
+                            >
+                                <button v-if="canReply(row.m)" type="button" role="menuitem" :class="MENU_ITEM" @click="reply(row.m)"><i class="pi pi-reply text-xs" aria-hidden="true" />{{ t('stock.chatReply') }}</button>
+                                <button type="button" role="menuitem" :class="MENU_ITEM" data-testid="stock-chat-bookmark-toggle" @click="bookmark(row.m)">
+                                    <i class="pi text-xs" :class="isBookmarked(row.m.id) ? 'pi-bookmark-fill text-primary' : 'pi-bookmark'" aria-hidden="true" />{{ isBookmarked(row.m.id) ? t('stock.chatBookmarkOff') : t('stock.chatBookmark') }}
+                                </button>
+                                <button v-if="plainOf(row.m)" type="button" role="menuitem" :class="MENU_ITEM" @click="copy(row.m)"><i class="pi pi-copy text-xs" aria-hidden="true" />{{ t('stock.chatCopy') }}</button>
+                                <button v-if="!row.m.mine" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-block" @click="blockOf(row.m)"><i class="pi pi-ban text-xs" aria-hidden="true" />{{ t('stock.chatBlock') }}</button>
+                                <!-- 삭제(stock-page-contract 「채팅 메시지 삭제」) — 운영진은 누구 것이든 · 아니면 내 메시지를 보낸 지 1시간 안 -->
+                                <button v-if="canDelete(row.m)" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-delete" @click="deleteOf(row.m)"><i class="pi pi-trash text-xs" aria-hidden="true" />{{ t('stock.chatDelete') }}</button>
+                                <!-- 강퇴 · 영구 차단(운영진 · 주식 게시판 스텝) — 남의 메시지에만. 강퇴는 눌러 기간을 펼친다 -->
+                                <template v-if="canModerate(row.m)">
+                                    <div class="my-1 h-px bg-hairline" role="separator" />
+                                    <template v-if="canKick">
+                                        <button type="button" role="menuitem" :aria-expanded="kickOpen" :class="MENU_ITEM" data-testid="stock-chat-kick" @click="kickOpen = !kickOpen">
+                                            <i class="pi pi-sign-out text-xs" aria-hidden="true" />{{ t('stock.chatKick') }}
+                                            <i class="pi ml-auto text-[0.625rem] text-muted-color" :class="kickOpen ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true" />
+                                        </button>
+                                        <template v-if="kickOpen">
+                                            <button
+                                                v-for="k in KICK_CHOICES"
+                                                :key="k.minutes"
+                                                type="button"
+                                                role="menuitem"
+                                                :class="[MENU_ITEM, 'pl-8!']"
+                                                :data-testid="`stock-chat-kick-${k.minutes}`"
+                                                @click="restrictOf(row.m, 'KICK', k.minutes)"
+                                            >
+                                                {{ t(k.label) }}
+                                            </button>
+                                        </template>
+                                    </template>
+                                    <button v-if="canBan" type="button" role="menuitem" :class="[MENU_ITEM, 'text-red-600 dark:text-red-400']" data-testid="stock-chat-ban" @click="restrictOf(row.m, 'BAN', null)">
+                                        <i class="pi pi-lock text-xs" aria-hidden="true" />{{ t('stock.chatBan') }}
+                                    </button>
+                                </template>
+                            </div>
                         </div>
                     </div>
                 </template>
@@ -660,10 +703,13 @@ import type { StockChatAttachment, StockChatConnection, StockChatLine, StockChat
 import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 import type { StockChatMentionPart, StockChatRun } from '~/utils/util-stock-chat';
 import type { TimeParts } from '#layers/display-time/utils/util-time';
+import type { GradeSpriteKey } from '~/composables/grade/api/useGradeApi.types';
+import type { GradeLook } from '~/composables/grade/useGrades';
 import { ApiError } from '~/composables/common/useApiClient';
 import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilPostMessages from '~/utils/util-post-messages';
 import UtilEmoticon from '~/utils/util-emoticon';
+import UtilAvatar from '~/utils/util-avatar';
 import UtilStock from '~/utils/util-stock';
 import UtilStockChat from '~/utils/util-stock-chat';
 import UtilStockMessages from '~/utils/util-stock-messages';
@@ -761,6 +807,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const time = useDisplayTime();
 const { localizedName } = useLocalizedName();
+const { gradeOf } = useGrades();
 const headingId = useId();
 const inputId = useId();
 const noteId = useId();
@@ -796,15 +843,34 @@ function runsOf(html: string): StockChatRun[] {
     return runs;
 }
 
-// ── 목록 줄(사용자 시안 확정 2026-12-12 Slack 느낌): 날짜 구분선 · 「새 메시지」 선 · 같은 사람 5분 묶음 ──
+// ── 목록 줄(사용자 2026-12-15 말풍선 확정): 날짜 구분선 · 「새 메시지」 선 · 같은 사람 + 같은 분 묶음 · 말풍선 조각 ──
 interface ChatRow {
     m: StockChatLine;
-    /** 앞 줄과 같은 사람이 5분 안에 이어 쓴 것 — 아바타 · 이름 줄 없이 글만 */
-    grouped: boolean;
+    /** 보이는 줄 차례(0 부터) — 맨 위 줄은 도구 막대를 줄 안에 내린다 */
+    index: number;
+    /** 묶음 첫 줄 — 앞 줄과 사람 · 분(시:분)이 다르거나 구분선 바로 뒤. 말풍선 말꼬리 모서리 */
+    first: boolean;
+    /** 아바타 · 이름 줄을 붙인다(남의 글의 묶음 첫 줄) */
+    named: boolean;
+    /** 이름 줄의 등급(뱃지) — `named` 일 때만 */
+    grade: GradeLook | null;
+    /** 나를 부른 글 — 말풍선을 따로 떼어 호박색 테두리 */
+    mention: boolean;
+    /** 인용 카드 · 사진만 있는 줄 — 말풍선 바탕 없이 카드 자체가 말풍선 */
+    bare: boolean;
+    /** 이 줄에서 말풍선이 시작한다(위 모서리 · 위 안 여백) */
+    top: boolean;
+    /** 이 줄에서 말풍선이 끝난다(아래 모서리 · 시:분 · 그림자) */
+    bottom: boolean;
     /** 이 줄 위 날짜 구분선 글자(날짜가 바뀌는 곳만) */
     day: string | null;
     /** 이 줄 위에 「새 메시지」 선 */
     fresh: boolean;
+}
+/** 말풍선 하나 — 이어 붙는 줄들(같은 사람 · 같은 분, 카드 · 나를 부른 글 · 보내는 중이 끊는다) */
+interface ChatBlock {
+    key: StockChatLine['id'];
+    rows: ChatRow[];
 }
 /** 「새 메시지」 선을 걷었다(내가 보냄) — 다시 들어오면(기준이 바뀌면) 되살린다 */
 const lineOff = ref(false);
@@ -837,21 +903,111 @@ const rows = computed<ChatRow[]>(() => {
     const today = tm.parts(new Date(props.now).toISOString());
     const yesterday = tm.parts(new Date(props.now - 86_400_000).toISOString());
     const out: ChatRow[] = [];
-    let prev: StockChatLine | null = null;
+    let prev: ChatRow | null = null;
     let prevDay = '';
+    let prevMinute = '';
     for (const m of shown.value) {
         const p = tm.parts(m.createdAt);
         const key = dayKey(p) || prevDay;
         const day = p && key !== prevDay ? dayLabel(p, today, yesterday) : null;
         const fresh = m.id === freshId.value;
-        const gap = prev ? Date.parse(m.createdAt) - Date.parse(prev.createdAt) : Number.NaN;
-        const grouped = !!prev && !day && !fresh && UtilStockChat.authorKey(prev) === UtilStockChat.authorKey(m) && gap >= 0 && gap < UtilStock.CHAT_GROUP_MS;
-        out.push({ m, grouped, day, fresh });
-        prev = m;
+        // 같은 분 = 표시 시간대의 연 · 월 · 일 · 시 · 분이 같다(시각을 못 읽으면 묶지 않는다)
+        const minute = p ? `${key}-${p.h}-${p.mi}` : `?${m.id}`;
+        const first = !prev || !!day || fresh || UtilStockChat.authorKey(prev.m) !== UtilStockChat.authorKey(m) || minute !== prevMinute;
+        const mention = mentionsMe(m);
+        const bare = !m.hidden && !m.html && !m.stock && (!!m.quote || !!m.image);
+        // 앞 줄이 카드 · 나를 부른 글 · 보내는 중/실패면 거기서 말풍선이 끝났다. 이 줄이 카드 · 나를 부른 글이면 새 조각
+        const top = first || bare || mention || !prev || prev.bare || prev.mention || !!prev.m.state;
+        if (prev) prev.bottom = top;
+        const named = first && !m.mine;
+        const row: ChatRow = { m, index: out.length, first, named, grade: named ? gradeOf(m.grade) : null, mention, bare, top, bottom: true, day, fresh };
+        out.push(row);
+        prev = row;
         prevDay = key;
+        prevMinute = minute;
     }
     return out;
 });
+/** 줄을 말풍선(이어 붙는 조각)마다 묶는다 */
+const blocks = computed<ChatBlock[]>(() => {
+    const out: ChatBlock[] = [];
+    for (const row of rows.value) {
+        const last = out.at(-1);
+        if (row.top || !last) out.push({ key: row.m.id, rows: [row] });
+        else last.rows.push(row);
+    }
+    return out;
+});
+
+// ── 말풍선 모양(사용자 2026-12-15 시안 v5) ──
+/** 등급 이름 뱃지 색 — 등급 도트별 옅은 바탕 + 진한 글자(DB 시드 V196 의 badge_color 와 같은 짝) */
+const GRADE_TONE: Record<GradeSpriteKey, string> = {
+    SPROUT: 'bg-surface-100 text-surface-500 dark:bg-surface-700 dark:text-surface-300',
+    BOLT: 'bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300',
+    ANTENNA: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+    BATTERY: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300',
+    GEAR: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
+    HEART: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+    LIGHTNING: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+    STAR: 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
+    CROWN: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+    LEGEND: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+    MYTH: 'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300',
+};
+function gradeTone(grade: GradeLook): string {
+    return GRADE_TONE[grade.sprite] ?? GRADE_TONE.SPROUT;
+}
+/** 작성자 아바타(움직이는 아바타는 정지 그림 — 홈 「지금 채팅 중」과 같은 규칙). 손님 · 가린 줄은 null(회색 동그라미) */
+function avatarOf(m: StockChatLine): string | null {
+    if (m.hidden || m.guestCode) return null;
+    return m.avatarStillUrl ?? m.avatarUrl ?? UtilAvatar.FALLBACK_URL;
+}
+/**
+ * 말풍선 칸 — 남의 글 = 빈 첫 칸(0px — 아바타는 이름 줄 앞, 사용자 2026-12-15 v6) · 말풍선(가장 긴 조각만큼, 최대 전체 폭) · 빈칸,
+ * 내 글 = 빈칸 · 말풍선(오른쪽, 왼쪽 30px 는 비운다). 카드만 있는 줄은 남의 글 = 왼쪽 끝부터, 내 글 = 왼쪽 30px 를 뺀 끝까지
+ */
+function blockColumns(block: ChatBlock): string {
+    const head = block.rows[0]!;
+    if (head.bare) return head.m.mine ? '30px minmax(0, 1fr)' : '0px minmax(0, 1fr)';
+    return head.m.mine ? 'minmax(0, 1fr) fit-content(calc(100% - 30px))' : '0px fit-content(100%) minmax(0, 1fr)';
+}
+/** 나를 부른 글 — 말풍선(카드)의 옅은 호박색 테두리 */
+function mentionRing(row: ChatRow): string {
+    return row.mention ? 'ring-1 ring-amber-400/70 dark:ring-amber-500/60' : '';
+}
+/** 말풍선 조각 — 바탕 · 위아래 안 여백(끝 3px · 이음 1px) · 끝 조각의 옅은 그림자 */
+function pieceClass(row: ChatRow): string[] {
+    return [
+        'flow-root px-2',
+        row.m.mine ? 'bg-[#fff1dc] dark:bg-[#3a2c18]' : 'bg-surface-0 md:bg-[#f2f3f5] dark:bg-surface-800 md:dark:bg-surface-800',
+        row.top ? 'pt-[3px]' : 'pt-px',
+        row.bottom ? 'pb-[3px] shadow-[0_1px_0_rgba(0,0,0,0.05)]' : 'pb-px',
+        mentionRing(row),
+    ];
+}
+/** 말풍선 조각 모서리 — 위 조각은 위만 · 가운데는 없음 · 마지막은 아래만 6px. 묶음 첫 조각의 말꼬리 쪽(남 왼쪽 위 · 나 오른쪽 위)은 2px */
+function pieceRadius(row: ChatRow): string {
+    const tail = row.first ? '2px' : '6px';
+    const left = row.top ? (row.m.mine ? '6px' : tail) : '0';
+    const right = row.top ? (row.m.mine ? tail : '6px') : '0';
+    const bottom = row.bottom ? '6px' : '0';
+    return `${left} ${right} ${bottom} ${bottom}`;
+}
+/** 인용 카드 — 글과 같이 있으면 말풍선 안 옅은 상자, 카드만 있으면 카드가 말풍선(흰 바탕 · 늘 같은 폭) */
+function quoteClass(row: ChatRow): string[] {
+    if (row.bare) {
+        return [
+            'w-full rounded-[2px_6px_6px_2px] shadow-[0_1px_0_rgba(0,0,0,0.06)]',
+            row.m.mine ? 'bg-[#fff7ea] hover:bg-[#fff1dc] dark:bg-[#3a2c18] dark:hover:bg-[#46351c]' : 'bg-surface-0 hover:bg-surface-50 md:bg-[#f2f3f5] md:hover:bg-surface-100 dark:bg-surface-800 dark:hover:bg-surface-700 md:dark:bg-surface-800 md:dark:hover:bg-surface-700',
+            mentionRing(row),
+        ];
+    }
+    return ['mt-1 rounded-r-md', row.m.mine ? 'bg-white/70 hover:bg-white dark:bg-black/20 dark:hover:bg-black/30' : 'bg-[#f4f5f7] hover:bg-surface-100 md:bg-surface-0 md:hover:bg-surface-50 dark:bg-surface-900/60 dark:hover:bg-surface-900 md:dark:bg-surface-900/60 md:dark:hover:bg-surface-900'];
+}
+/** 보내는 중 · 실패 줄 자리 — 말풍선 아래, 말풍선과 같은 쪽(말풍선 폭을 넓히지 않게 빈칸까지 걸친다) */
+function statusPlace(row: ChatRow): string {
+    return row.m.mine ? 'col-[1/-1] justify-self-end' : 'col-[2/-1]';
+}
 
 // ── 모바일(터치) 길게 누르기 — ⋯ 메뉴를 연다(떠 있는 도구 막대도 같이 보인다) ──
 const LONG_PRESS_MS = 450;
@@ -1151,8 +1307,10 @@ const TOOL_IDLE = 'text-muted-color hover:bg-surface-100 hover:text-color dark:h
 /** 입력 상자 도구 줄 단추 — 모양 · 쉴 때 색 */
 const COMPOSER_TOOL = 'grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-50 max-md:size-9';
 const COMPOSER_IDLE = 'text-muted-color hover:bg-surface-100 hover:text-color dark:hover:bg-surface-800';
-/** 메시지 글 앞 종목 칩 */
-const STOCK_CHIP = 'mr-1 inline-block max-w-full truncate rounded-md bg-surface-100 px-1.5 align-bottom text-[0.75rem] font-semibold tabular-nums dark:bg-surface-800';
+/** 메시지 글 앞 종목 칩 — 글보다 두 단계 작은 글자(사용자 2026-12-15), 말풍선 안에서 글과 세로 가운데(align-middle 은 2px 낮아 올린다) · 바탕은 남의 글 / 내 글(흰색 80%) */
+const STOCK_CHIP = 'relative -top-[2px] mr-1 inline-block max-w-full truncate rounded-md px-1.5 align-middle text-[0.625rem] font-semibold leading-4 tabular-nums';
+const STOCK_CHIP_OTHER = 'bg-surface-100 md:bg-surface-0 dark:bg-surface-700 md:dark:bg-surface-700';
+const STOCK_CHIP_MINE = 'bg-white/80 dark:bg-black/25';
 /** 답글(@부르기)을 할 수 있는 줄 — 남의 회원 글 · 내가 쓸 수 있을 때 */
 function canReply(m: StockChatLine): boolean {
     return !m.mine && !m.guestCode && canWrite.value;
