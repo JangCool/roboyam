@@ -426,6 +426,7 @@ export default {
         stripLabel: '지금 머무는 스티커',
         chipJump: '{name}님 · {sticker} — 채팅에서 보기',
         burstBy: '님 · {sticker}',
+        replay: '누르면 다시 보기',
         cardLabel: '{name}님의 스티커 · {sticker}',
         rankOpen: '응원 순위',
         rankClose: '순위 닫기',

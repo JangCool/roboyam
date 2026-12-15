@@ -4,7 +4,7 @@
         사용자 시안 확정 2026-12-12(화면만 — 반응 이모지 · 답글 스레드는 서버 작업이라 넣지 않았다) · 메시지 모양은 2026-12-15 말풍선으로 확정. 데스크톱 카드와 모바일 전체 화면이 같은 모양.
         `closeTo` 를 주면(모바일 전체 화면) 머리 왼쪽에 「‹ 불장연구소」, 오른쪽 끝에 ✕ — 둘 다 그 주소로 돌아간다(md 이상에는 없다).
         채널 머리: 「# 불장연구소」(# 는 옅게 · 모바일 전체 화면에서는 화면 읽기용으로만) · 연결 상태(초록 점 + 접속 수 / 「다시 연결 중」) · 설정 톱니 → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 목록 → 입력 상자.
-        메시지(사용자 2026-12-15 확정 — 말풍선 · 같은 분 묶음 · 등급 이름 뱃지): 옅은 회색 바탕 위 흰 말풍선(PC 는 흰 바탕 위 옅은 회색). 남의 글은 왼쪽 끝부터 전체 폭(묶음 첫 줄 위 이름 줄 = 20px 아바타 · 굵은 이름 · 손님 IP · 등급 이름 뱃지 — v6),
+        메시지(사용자 2026-12-15 확정 — 말풍선 · 같은 분 묶음 · 등급 이름 뱃지): 옅은 회색 바탕 위 흰 말풍선(PC 는 흰 바탕 위 옅은 회색). 남의 글은 왼쪽 아바타 칸(20px) 옆 이름 줄(굵은 이름 · 손님 IP · 등급 이름 뱃지) 아래로 들여 쓰고 글 길이만큼(v6 전폭은 버림),
         내 글은 오른쪽 호박색 말풍선(아바타 · 이름 줄 없음). 말풍선 안 = 종목 칩 + 내용(굵게 · 팔레트 글자색 · 로보티콘) · 인용 카드(왼쪽 세로선) · 이미지, 마지막 줄 끝 오른쪽 아래에 작은 시:분.
         같은 사람 + 같은 분(시:분)의 메시지는 한 말풍선(날짜 구분선 · 새 메시지 선을 넘거나 분이 바뀌면 새 말풍선 + 이름 줄). 메시지마다 줄(DOM)은 따로라 위 · 가운데 · 아래 조각을 이어 붙여 한 말풍선처럼 보인다.
         인용 카드 · 사진만 있는 메시지는 카드 자체가 말풍선(말풍선을 끊는다), 나를 부른 글은 따로 떼어 호박색 테두리. 말풍선 끝이 아닌 줄의 시:분은 올렸을 때 뜨는 도구 막대 왼쪽 끝에 옅게.
@@ -79,7 +79,7 @@
         </div>
 
         <!-- 위 띠(지금 머무는 스티커 — 없으면 그리지 않는다) -->
-        <StockChatStickerStrip v-if="status === 'ready'" :chips="stripChips" :pin-sec="stickerPinSec" @jump="jumpToMessage" @rank="openRank" />
+        <StockChatStickerStrip v-if="status === 'ready'" :chips="stripChips" :pin-sec="stickerPinSec" @jump="onChipJump" @rank="openRank" />
 
         <div
             v-if="status === 'ready' && stocks.length"
@@ -165,20 +165,20 @@
                             @contextmenu="onContextMenu"
                             @click.capture="onRowClick"
                         >
-                            <!-- 이름 줄(남의 글 · 묶음 첫 줄) — 20px 아바타 · 굵은 이름 · 손님 IP · 등급 이름 뱃지(시:분은 말풍선 끝에). 아바타는 이름 앞에 두고 말풍선은 왼쪽 끝부터(사용자 2026-12-15 v6 — 글이 아바타 자리까지 쓴다). 말풍선 폭을 넓히지 않게 오른쪽 빈칸까지 걸친다 -->
+                            <!-- 이름 줄(남의 글 · 묶음 첫 줄) — 20px 아바타(왼쪽 칸) · 굵은 이름 · 손님 IP · 등급 이름 뱃지(시:분은 말풍선 끝에). 말풍선은 이름 아래 들여 쓰고 글 길이만큼(사용자 2026-12-15 — v6 전폭은 버림). 이름 줄은 말풍선 폭을 넓히지 않게 오른쪽 빈칸까지 걸친다 -->
                             <template v-if="row.named">
+                                <!-- 아바타 — 손님 · 가린 줄은 회색 동그라미 -->
+                                <img
+                                    v-if="avatarOf(row.m)"
+                                    :src="avatarOf(row.m)!"
+                                    alt=""
+                                    class="col-start-1 size-5 self-center rounded-full bg-surface-0 object-cover dark:bg-surface-800"
+                                    loading="lazy"
+                                    decoding="async"
+                                    data-testid="stock-chat-avatar"
+                                />
+                                <span v-else class="col-start-1 size-5 self-center rounded-full bg-surface-300 dark:bg-surface-600" aria-hidden="true" data-testid="stock-chat-avatar" />
                                 <div class="col-[2/-1] mb-px flex min-w-0 items-center gap-1.5">
-                                    <!-- 아바타 — 손님 · 가린 줄은 회색 동그라미 -->
-                                    <img
-                                        v-if="avatarOf(row.m)"
-                                        :src="avatarOf(row.m)!"
-                                        alt=""
-                                        class="size-5 shrink-0 rounded-full bg-surface-0 object-cover dark:bg-surface-800"
-                                        loading="lazy"
-                                        decoding="async"
-                                        data-testid="stock-chat-avatar"
-                                    />
-                                    <span v-else class="size-5 shrink-0 rounded-full bg-surface-300 dark:bg-surface-600" aria-hidden="true" data-testid="stock-chat-avatar" />
                                     <span class="min-w-0 truncate text-[calc(0.75rem*var(--chat-fs,1))] font-bold" :class="row.m.guestCode ? 'text-color' : UtilStock.nickClass(row.m.nickname)">{{ nameOf(row.m) }}</span>
                                     <!-- 손님 IP 앞자리(사용자 2026-12-12 「손님은 아이피도 보여줘 이름 옆에」) — 게시판 비회원 글과 같은 모양 -->
                                     <span v-if="row.m.guestCode && row.m.guestIp" class="shrink-0 whitespace-nowrap text-[0.6875rem] tabular-nums text-muted-color" :aria-label="t('stock.chatGuestIp', { ip: row.m.guestIp })" data-testid="stock-chat-guest-ip">({{ row.m.guestIp }})</span>
@@ -208,6 +208,7 @@
                                     :sticker="row.m.sticker"
                                     :note="clean(UtilStockChatSticker.note(row.m.sticker))"
                                     :created-at="row.m.createdAt"
+                                    @replay="stickerReplay({ id: row.m.id, nickname: nameOf(row.m), sticker: row.m.sticker })"
                                 />
                                 <template v-else>
                                     <p v-if="row.m.html || row.m.stock" class="m-0 inline" :class="row.m.state === 'sending' ? 'opacity-60' : ''">
@@ -1016,15 +1017,15 @@ function avatarOf(m: StockChatLine): string | null {
     return m.avatarStillUrl ?? m.avatarUrl ?? UtilAvatar.FALLBACK_URL;
 }
 /**
- * 말풍선 칸 — 남의 글 = 빈 첫 칸(0px — 아바타는 이름 줄 앞, 사용자 2026-12-15 v6) · 말풍선(가장 긴 조각만큼, 최대 전체 폭) · 빈칸,
- * 내 글 = 빈칸 · 말풍선(오른쪽, 왼쪽 30px 는 비운다). 카드만 있는 줄은 남의 글 = 왼쪽 끝부터, 내 글 = 왼쪽 30px 를 뺀 끝까지
+ * 말풍선 칸 — 남의 글 = 아바타 칸(26px) · 말풍선(가장 긴 조각만큼, 이름 아래 들여 씀) · 빈칸,
+ * 내 글 = 빈칸 · 말풍선(오른쪽, 왼쪽 30px 는 비운다). 카드만 있는 줄은 남의 글 = 아바타 칸 다음부터, 내 글 = 왼쪽 30px 를 뺀 끝까지
  */
 function blockColumns(block: ChatBlock): string {
     const head = block.rows[0]!;
     // 스티커 카드는 내 것도 남의 것도 왼쪽 끝부터 전체 폭
     if (head.sticker) return '0px minmax(0, 1fr)';
-    if (head.bare) return head.m.mine ? '30px minmax(0, 1fr)' : '0px minmax(0, 1fr)';
-    return head.m.mine ? 'minmax(0, 1fr) fit-content(calc(100% - 30px))' : '0px fit-content(100%) minmax(0, 1fr)';
+    if (head.bare) return head.m.mine ? '30px minmax(0, 1fr)' : '26px minmax(0, 1fr)';
+    return head.m.mine ? 'minmax(0, 1fr) fit-content(calc(100% - 30px))' : '26px fit-content(calc(100% - 26px)) minmax(0, 1fr)';
 }
 /** 나를 부른 글 — 말풍선(카드)의 옅은 호박색 테두리 */
 function mentionRing(row: ChatRow): string {
@@ -1359,14 +1360,25 @@ const {
     sending: stickerSending,
     send: stickerSend,
     nextBurst,
+    replay: stickerReplay,
 } = useStockChatStickers();
+/** 위 띠 칩 — 기록 속 그 메시지로 옮겨 가 빛내고 팡을 다시 보여 준다 */
+function onChipJump(id: string): void {
+    jumpToMessage(id);
+    const chip = stripChips.value.find((c) => c.messageId === id);
+    if (chip) stickerReplay({ id, nickname: chip.nickname, sticker: chip.sticker });
+}
 /** 위 띠 칩 — 차단한 사람 것은 뺀다(채팅 설정) */
 const stripChips = computed(() => {
     const blocked = new Set(prefs.value.blocked.map((b) => b.key));
     return blocked.size ? stickerChips.value.filter((c) => !blocked.has(UtilStockChatPrefs.who({ nickname: c.nickname, guestCode: null }))) : stickerChips.value;
 });
 /** 지금 터뜨릴 팡(대기열 맨 앞) — 스티커 효과를 끄면 없다 */
-const burst = computed(() => (prefs.value.stickerFx ? (stickerBursts.value[0] ?? null) : null));
+/** 지금 터지는 팡 — 「스티커 효과」를 껐어도 직접 누른 다시 보기는 보인다 */
+const burst = computed(() => {
+    const first = stickerBursts.value[0] ?? null;
+    return first && (prefs.value.stickerFx || first.id.startsWith('replay-')) ? first : null;
+});
 /** 순위 창(🏆) — 채팅 설정 판과 같은 자리라 하나만 연다 */
 const rankOpen = ref(false);
 function openRank(): void {

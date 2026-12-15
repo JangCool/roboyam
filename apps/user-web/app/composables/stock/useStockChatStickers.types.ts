@@ -1,6 +1,6 @@
 import type { Ref } from 'vue';
 import type { StockChatMessage } from '~/composables/stock/api/useStockApi.types';
-import type { StockChatStickerItem, StockChatStickerPinned, StockChatStickerQty, StockChatStickerRank, StockChatStickerRankPeriod } from '~/composables/stock/api/useStockChatStickerApi.types';
+import type { StockChatSticker, StockChatStickerItem, StockChatStickerPinned, StockChatStickerQty, StockChatStickerRank, StockChatStickerRankPeriod } from '~/composables/stock/api/useStockChatStickerApi.types';
 import type { ApiError } from '~/composables/common/useApiClient';
 
 /** 위 띠의 칩 한 개 — 머무는 스티커 메시지 + 「방금 온」(분홍 테두리) 여부 */
@@ -9,9 +9,9 @@ export interface StockChatStickerChip extends StockChatStickerPinned {
     fresh: boolean;
 }
 
-/** 팡 한 번 — 실시간으로 도착한 스티커 메시지(내가 보낸 것 포함) */
+/** 팡 한 번 — 실시간으로 도착한 스티커 메시지(내가 보낸 것 포함) · 누른 카드 · 칩의 다시 보기 */
 export interface StockChatStickerBurstItem {
-    /** 메시지 ID */
+    /** 메시지 ID(다시 보기는 `replay-` 를 붙인 새 ID — 같은 메시지를 다시 눌러도 처음부터 터진다) */
     id: string;
     nickname: string;
     name: string;
@@ -52,6 +52,8 @@ export interface StockChatStickers {
     send: (stickerId: string, qty: StockChatStickerQty, message: string) => Promise<string | null>;
     /** 지금 팡이 끝났다 — 다음 것으로 */
     nextBurst: () => void;
+    /** 다시 보기(기록 카드 · 위 띠 칩을 눌렀다) — 지금 것을 끊고 바로 터뜨린다. 「스티커 효과」를 꺼도 누른 것은 보인다 */
+    replay: (src: { id: string; nickname: string; sticker: StockChatSticker }) => void;
     /** 순위 — 실패는 `ApiError` 로 던진다 */
     rank: (period: StockChatStickerRankPeriod, signal?: AbortSignal) => Promise<StockChatStickerRank>;
 }

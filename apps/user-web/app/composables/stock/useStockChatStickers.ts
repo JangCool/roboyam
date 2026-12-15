@@ -1,6 +1,6 @@
 import type { InjectionKey } from 'vue';
 import type { StockChatMessage } from '~/composables/stock/api/useStockApi.types';
-import type { StockChatStickerItem, StockChatStickerPinned, StockChatStickerQty, StockChatStickerRankPeriod } from '~/composables/stock/api/useStockChatStickerApi.types';
+import type { StockChatSticker, StockChatStickerItem, StockChatStickerPinned, StockChatStickerQty, StockChatStickerRankPeriod } from '~/composables/stock/api/useStockChatStickerApi.types';
 import type { StockChatStickerBurstItem, StockChatStickerChip, StockChatStickerDeps, StockChatStickers } from '~/composables/stock/useStockChatStickers.types';
 import { ApiError } from '~/composables/common/useApiClient';
 import UtilBoardMessages from '~/utils/util-board-messages';
@@ -25,6 +25,7 @@ const NONE: StockChatStickers = {
     sending: shallowRef(false),
     send: () => Promise.resolve(null),
     nextBurst: () => undefined,
+    replay: () => undefined,
     rank: () => Promise.reject(new Error('stock chat stickers are not provided')),
 };
 
@@ -139,6 +140,13 @@ export function createStockChatStickers(deps: StockChatStickerDeps) {
         bursts.value = bursts.value.slice(1);
     }
 
+    let replays = 0;
+    function replay(src: { id: string; nickname: string; sticker: StockChatSticker }): void {
+        const { name, imageUrl, qty } = src.sticker;
+        replays += 1;
+        bursts.value = [{ id: `replay-${src.id}-${replays}`, nickname: src.nickname, name, imageUrl, qty }, ...bursts.value.slice(1)];
+    }
+
     // 스티커 효과를 끄면 기다리던 팡도 버린다(다시 켰을 때 지난 것이 터지지 않게)
     watch(
         () => prefs.value.stickerFx,
@@ -215,7 +223,7 @@ export function createStockChatStickers(deps: StockChatStickerDeps) {
         return api.rank(period, signal);
     }
 
-    provide(KEY, { ready, items, allFree, sendIntervalSec, pinSec, chips, bursts, sending, send, nextBurst, rank });
+    provide(KEY, { ready, items, allFree, sendIntervalSec, pinSec, chips, bursts, sending, send, nextBurst, replay, rank });
 
     onBeforeUnmount(() => {
         alive = false;
