@@ -55,4 +55,20 @@ export default {
     suggestSent: 'Thanks! Your question idea was sent.',
     moreTitle: 'More on this board',
     moreGo: 'Go to board',
+
+    // ── Sheet over the home ─
+    askedIn: 'Asked in {board}',
+    sortLabel: 'Sort answers',
+    sortLatest: 'Newest',
+    sortOldest: 'Oldest',
+    mine: 'Me',
+    newAnswer: 'New',
+    likeLabel: 'Like {n}',
+    olderAnswers: 'Show earlier answers',
+    moreAnswers: 'Show more answers',
+    answersLoading: 'Loading answers',
+    answersEmpty: 'No answers yet. Be the first!',
+    pastTalks: 'Past talks',
+    sheetWriteLead: 'Got more to say?',
+    answerPlaceholderSheet: 'Answer this in one line…',
 };

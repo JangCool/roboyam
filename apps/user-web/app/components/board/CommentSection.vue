@@ -1044,7 +1044,7 @@ function viewDelayed(comment: CommentView): void {
 .irobit-talk-soft-border {
     border-color: color-mix(in srgb, #d97706 45%, transparent);
 }
-:global([data-color-scheme='dark']) .irobit-talk-soft {
+html[data-color-scheme='dark'] .irobit-talk-soft {
     background: color-mix(in srgb, #d97706 15%, transparent);
 }
 </style>
