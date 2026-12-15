@@ -1,3 +1,5 @@
+import type { StockChatSticker } from '~/composables/stock/api/useStockChatStickerApi.types';
+
 /**
  * 주식 페이지(`/stock`, `docs/features/stock-page-contract.md`) 서버 모양 — 화면 단계는 목업(`./mock/stock-mock.ts`)이 이 모양을 흉내 낸다.
  * 이름·주소는 계약 「API 후보」를 따르고, 시안 전체(해외 추정가 · 공포·탐욕 · 변동성 · 실시간 채팅 · 종목 이야기 · 화제 종목 · 지금 이슈)를 담는다(화면 확정 뒤 서버와 다시 맞춘다).
@@ -379,6 +381,8 @@ export interface StockChatMessage {
     hiddenBy?: StockChatHiddenBy | null;
     /** 인용 카드(글 · 공시) — 없거나 가렸으면 null(목업 줄은 칸이 없을 수 있다) */
     quote?: StockChatQuote | null;
+    /** 스티커(stock-chat-sticker-contract) — 스티커 메시지만, 그 밖 · 예전 서버는 null 이거나 칸이 없다. `html`·`text` 는 서버가 「🎁 상품명 x3 한 마디」로 채운다(가젯용) */
+    sticker?: StockChatSticker | null;
 }
 
 /** 가린 쪽 — `AUTHOR` 쓴 사람이 지움(「삭제된 메시지」) · `STAFF` 운영자가 가림 · 운영진이 지움(「운영자가 가린 메시지」) */

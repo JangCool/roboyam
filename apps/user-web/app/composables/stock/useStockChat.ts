@@ -103,6 +103,8 @@ function randomGuestId(): string {
  * - 메시지 삭제(stock-page-contract 「채팅 메시지 삭제」 — `remove`): 성공하면 그 줄을 바로 가린다(SSE 를 기다리지 않음). 확인 · 오류 알림은 카드가 한다.
  * - 강퇴 · 차단(stock-page-contract 「채팅 강퇴·차단」): 첫 조회 `me` · SSE `restricted`·`unrestricted` · 보내기 · 이미지 403 `CHAT_RESTRICTED` 로 내 제한을 알고,
  *   강퇴는 끝 시각이 지나면 스스로 푼다(SSE 가 오지 않는다). 막혀 있으면 보내기 · 이미지를 화면이 먼저 막는다. 제한 걸기(`restrict`)와 함께 채팅 카드에 문맥으로 넘긴다.
+ * - 채팅 스티커(stock-chat-sticker-contract — `createStockChatStickers`): 첫 조회 때 상품 · 위 띠를 받고, SSE 로 막 온 스티커 메시지는 띠 + 팡, 빠진 것 받기는 띠만,
+ *   가린 메시지는 띠 · 팡에서 뺀다. 보내기 · 순위는 채팅 카드가 문맥(`useStockChatStickers`)으로 부른다.
  * @returns 채팅 상태와 동작.
  */
 export function useStockChat() {
@@ -141,6 +143,15 @@ export function useStockChat() {
     /** 남의 메시지도 시간과 상관없이 지울 수 있다(운영진) */
     const canDeleteAny = ref(false);
     let restrictionTimer: ReturnType<typeof setTimeout> | null = null;
+    /** 채팅 스티커(stock-chat-sticker-contract) — 상품 · 위 띠 · 팡 · 보내기. 아래 채팅 카드에 문맥으로 넘긴다 */
+    const stickers = createStockChatStickers({
+        insert: (message) => upsert([message]),
+        restricted: () => !!restriction.value,
+        onRestricted: (e) => {
+            const r = restrictionOf(e);
+            if (r) applyRestriction(r);
+        },
+    });
 
     /** 비회원도 쓸 수 있다(채팅 설정) */
     const guestWrite = computed(() => settings.value?.guestWriteEnabled ?? false);
@@ -230,6 +241,8 @@ export function useStockChat() {
      */
     function hide(ids: string[], hiddenBy: Partial<Record<string, StockChatHiddenBy | null>> = {}): void {
         if (!ids.length) return;
+        // 가린 스티커 메시지는 위 띠 · 팡 대기열에서 바로 뺀다
+        stickers.drop(ids);
         const by = new Map<string, StockChatHiddenBy>(ids.map((id) => [id, hiddenBy[id] === 'AUTHOR' ? 'AUTHOR' : 'STAFF']));
         if (!messages.value.some((m) => by.has(m.id) && (!m.hidden || m.hiddenBy !== by.get(m.id)))) return;
         // 아바타도 비운다 — 서버가 가린 메시지의 `avatarUrl`·`avatarStillUrl` 을 null 로 주는 것과 같게
@@ -298,6 +311,8 @@ export function useStockChat() {
     async function load(): Promise<void> {
         status.value = 'loading';
         ensureGuestId();
+        // 스티커 상품 · 위 띠는 따로 받는다(실패해도 채팅은 그대로 — 단추 · 띠만 숨는다)
+        void stickers.load();
         try {
             const res = await api.chat(guestQuery());
             if (!alive) return;
@@ -342,10 +357,15 @@ export function useStockChat() {
             if (!alive) return;
             if (res.hasMore) {
                 const first = await api.chat(guestQuery());
-                if (alive) applyFirst(first);
+                if (alive) {
+                    applyFirst(first);
+                    void stickers.loadPinned();
+                }
                 return;
             }
             upsert(res.items);
+            // 끊긴 동안 온 스티커 — 위 띠에만(팡은 실시간으로 막 온 것에만)
+            for (const m of res.items) stickers.arrived(m, false);
             hide(res.hiddenIds, res.hiddenBy);
         } catch {
             // 다음에 붙을 때 다시 받는다
@@ -359,6 +379,8 @@ export function useStockChat() {
         switch (event.type) {
             case 'message':
                 upsert([event.message]);
+                // 스티커 메시지 — 위 띠 앞에 더하고 팡(같은 ID 는 한 번)
+                stickers.arrived(event.message, true);
                 break;
             case 'hidden':
                 hide([event.id], { [event.id]: event.hiddenBy });

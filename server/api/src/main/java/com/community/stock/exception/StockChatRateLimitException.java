@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
 
 /**
  * 주식 채팅 속도 한도(429, {@code retryAfterSeconds} + {@code Retry-After}) — {@code CHAT_TOO_FAST}(보내기 간격 — 문구 인자 = 간격 초) ·
- * {@code CHAT_IMAGE_LIMIT}(이미지 한도 — 문구 인자 = 분 · 번).
+ * {@code CHAT_IMAGE_LIMIT}(이미지 한도 — 문구 인자 = 분 · 번) · {@code CHAT_STICKER_TOO_FAST}(스티커 보내기 간격 — 문구 인자 = 남은 초).
  */
 public class StockChatRateLimitException extends CommonException {
 
@@ -17,6 +17,12 @@ public class StockChatRateLimitException extends CommonException {
 
     public static StockChatRateLimitException tooFast(int gapSeconds, long retryAfterSeconds) {
         return new StockChatRateLimitException("CHAT_TOO_FAST", new MessageRef("error.CHAT_TOO_FAST", String.valueOf(gapSeconds)), retryAfterSeconds);
+    }
+
+    /** 스티커 보내기 간격(stock-chat-sticker-contract) — {@code CHAT_STICKER_TOO_FAST}, 문구 인자 = 남은 초 */
+    public static StockChatRateLimitException stickerTooFast(long retryAfterSeconds) {
+        long wait = Math.max(1, retryAfterSeconds);
+        return new StockChatRateLimitException("CHAT_STICKER_TOO_FAST", new MessageRef("error.CHAT_STICKER_TOO_FAST", String.valueOf(wait)), wait);
     }
 
     public static StockChatRateLimitException imageLimit(int windowMinutes, int count, long retryAfterSeconds) {

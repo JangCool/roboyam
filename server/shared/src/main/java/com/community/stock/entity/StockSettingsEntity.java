@@ -43,6 +43,10 @@ public class StockSettingsEntity {
     private short chatImageCount;
     private String chatBlockedWords;
 
+    /** 채팅 스티커(shared V354) — 회원마다 보내기 간격(초, 10~600) · 위 띠에 머무는 시간(초, 30~3600) */
+    private short stickerSendIntervalSec;
+    private short stickerPinSec;
+
     private Long updatedBy;
     private Instant updatedAt;
 
@@ -84,6 +88,22 @@ public class StockSettingsEntity {
         this.chatImageWindowMinutes = (short) windowMinutes;
         this.chatImageCount = (short) imageCount;
         this.chatBlockedWords = blockedWords;
+    }
+
+    /** 채팅 스티커 설정을 바꾼다(관리자 「채팅 스티커」 탭 저장 — 검사는 서비스가 끝냈다) */
+    public void changeSticker(int sendIntervalSec, int pinSec, long operatorId, Instant now) {
+        this.stickerSendIntervalSec = (short) sendIntervalSec;
+        this.stickerPinSec = (short) pinSec;
+        this.updatedBy = operatorId;
+        this.updatedAt = now;
+    }
+
+    public int getStickerSendIntervalSec() {
+        return stickerSendIntervalSec;
+    }
+
+    public int getStickerPinSec() {
+        return stickerPinSec;
     }
 
     public boolean isChatGuestWriteEnabled() {

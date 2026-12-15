@@ -19,6 +19,9 @@
         비회원 쓰기가 꺼져 있으면(채팅 설정) 입력 대신 로그인 안내. 안내(`notice` — 너무 빠름 · 링크 등)는 입력 영역 위에 잠깐 떠서 보인다.
         높이는 부르는 쪽이 준다(PC 약 560px · 모바일 화면 높이) — 메시지 목록이 남는 높이를 채우고 안에서 스크롤한다.
         이미지 보기 창은 `body` 로 옮겨 그려(`StockChatImageViewer`) 닫아도 이 카드의 스크롤 위치 · 입력 중인 내용이 그대로다.
+        채팅 스티커(stock-chat-sticker-contract — 부품은 `components/stock/sticker/`, 상태는 문맥 `useStockChatStickers`): 머리 아래 위 띠(`StockChatStickerStrip` — 칩을 누르면 그 메시지로 옮겨 가 빛난다 · 🏆 순위 창),
+        스티커 메시지는 목록에 큰 카드 한 장(`StockChatStickerCard` — 같은 분 말풍선 묶음과 따로), 도구 줄 🎁(회원 · 상품이 있을 때) → 입력 상자 위 고르기 창(`StockChatStickerPicker`),
+        실시간으로 막 온 스티커는 목록 칸 위 팡(`StockChatStickerBurst` — 차례로, 채팅 설정 「스티커 효과」로 끈다).
     -->
     <section class="gadget-card flex min-h-0 flex-col p-0!" :aria-labelledby="headingId" data-testid="stock-chat" @keydown="onKey" @pointerdown.capture="unlockAudio">
         <div class="flex h-11 shrink-0 items-center gap-1.5 border-b border-hairline px-[var(--gadget-card-pad-x)] md:h-12" :class="closeTo ? 'max-md:box-content max-md:h-14 max-md:pt-[env(safe-area-inset-top)]' : ''">
@@ -74,6 +77,9 @@
                 <i class="pi pi-times text-lg" aria-hidden="true" />
             </NuxtLink>
         </div>
+
+        <!-- 위 띠(지금 머무는 스티커 — 없으면 그리지 않는다) -->
+        <StockChatStickerStrip v-if="status === 'ready'" :chips="stripChips" :pin-sec="stickerPinSec" @jump="jumpToMessage" @rank="openRank" />
 
         <div
             v-if="status === 'ready' && stocks.length"
@@ -194,6 +200,15 @@
                                 data-testid="stock-chat-bubble"
                             >
                                 <p v-if="row.m.hidden" class="m-0 inline italic text-muted-color" data-testid="stock-chat-hidden">{{ UtilStockMessages.chatHidden(t, row.m) }}</p>
+                                <!-- 스티커 메시지 — 큰 카드 한 장(머리 띠 · 스티커 44px · 한 마디 · 시:분). 가리면 위의 보통 가린 줄 -->
+                                <StockChatStickerCard
+                                    v-else-if="row.sticker && row.m.sticker"
+                                    :name="nameOf(row.m)"
+                                    :avatar="avatarOf(row.m)"
+                                    :sticker="row.m.sticker"
+                                    :note="clean(UtilStockChatSticker.note(row.m.sticker))"
+                                    :created-at="row.m.createdAt"
+                                />
                                 <template v-else>
                                     <p v-if="row.m.html || row.m.stock" class="m-0 inline" :class="row.m.state === 'sending' ? 'opacity-60' : ''">
                                         <!-- 종목 칩 — 시세 항목은 누르면 그 차트(사용자 2026-12-08 · 채팅 설정에서 끄면 글자만), 국내 상장사(시세 없음)는 이름과 「—」만 -->
@@ -265,7 +280,7 @@
                                 </template>
                                 <!-- 시:분 — 말풍선마다 한 번, 마지막 줄 끝 오른쪽 아래(카드만 있는 줄은 카드 아래 오른쪽) -->
                                 <time
-                                    v-if="row.bottom"
+                                    v-if="row.bottom && !row.sticker"
                                     :datetime="row.m.createdAt"
                                     :title="time.full(row.m.createdAt)"
                                     class="whitespace-nowrap text-[10px] leading-none tabular-nums"
@@ -399,7 +414,10 @@
             </button>
             <!-- 새 속보 알림(최대 3개 · 30초 · 누르면 인용 — 사용자 2026-12-14) — 메시지 위에 뜬다(설정 판보다 아래) -->
             <StockChatBreakingToasts :posts="breaking" :world="breakingWorld" :now="now" @quote="emit('quote', $event)" />
+            <!-- 스티커 팡 — 실시간으로 막 온 것만, 하나씩 차례로(목록 칸 안에만 덮는다) -->
+            <StockChatStickerBurst v-if="burst" :key="burst.id" :item="burst" @done="nextBurst" />
             <StockChatSettings v-if="settingsOpen" v-model:tab="settingsTab" :now="now" @close="closeSettings" />
+            <StockChatStickerRank v-if="rankOpen" @close="rankOpen = false" />
         </div>
 
         <div class="relative shrink-0 px-3 pb-3 pt-1.5">
@@ -612,6 +630,22 @@
                             >
                                 <i class="pi pi-image text-sm" aria-hidden="true" />
                             </button>
+                            <!-- 🎁 스티커(회원만 · 상품을 받았을 때) — 입력 상자 위 고르기 창 -->
+                            <button
+                                v-if="member && stickerReady"
+                                type="button"
+                                :class="[COMPOSER_TOOL, stickerOpen ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' : 'text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-surface-800']"
+                                aria-haspopup="dialog"
+                                :aria-expanded="stickerOpen"
+                                :aria-label="t('stock.chatSticker.open')"
+                                :title="t('stock.chatSticker.open')"
+                                data-sticker-toggle
+                                data-testid="stock-chat-tool-sticker"
+                                @mousedown.prevent
+                                @click="toggleSticker"
+                            >
+                                <i class="pi pi-gift text-sm" aria-hidden="true" />
+                            </button>
                         </div>
                         <button
                             type="submit"
@@ -665,6 +699,18 @@
                         </li>
                     </ul>
                 </div>
+                <!-- 스티커 고르기 창 — 입력 상자 위에 뜬다 -->
+                <StockChatStickerPicker
+                    v-if="stickerOpen && member && stickerReady"
+                    class="absolute inset-x-3 bottom-full z-20 mb-1.5"
+                    :items="stickerItems"
+                    :all-free="stickerAllFree"
+                    :interval-sec="stickerInterval"
+                    :sending="stickerSending"
+                    :error="stickerError"
+                    @send="sendSticker"
+                    @close="closeSticker"
+                />
                 <input v-if="member" ref="fileRef" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" tabindex="-1" aria-hidden="true" data-testid="stock-chat-file" @change="onFile" />
                 <!-- 비회원만 — 로그인 권유 한 줄. 글자 수 표시는 뺐다(사용자 2026-12-08 「글자 수도 없애고」 — 넘치면 입력 칸 테두리가 빨개지고 보낼 때 안내) -->
                 <p v-if="!member" class="m-0 mt-1.5 truncate text-[0.6875rem] text-muted-color" data-testid="stock-chat-guest-hint">
@@ -715,6 +761,8 @@ import UtilStockChat from '~/utils/util-stock-chat';
 import UtilStockMessages from '~/utils/util-stock-messages';
 import UtilRichFormats from '#layers/rich-editor/utils/util-rich-formats';
 import UtilStockChatPrefs from '~/utils/util-stock-chat-prefs';
+import UtilStockChatSticker from '~/utils/util-stock-chat-sticker';
+import type { StockChatStickerQty } from '~/composables/stock/api/useStockChatStickerApi.types';
 
 interface Props {
     messages: StockChatLine[];
@@ -856,8 +904,10 @@ interface ChatRow {
     grade: GradeLook | null;
     /** 나를 부른 글 — 말풍선을 따로 떼어 호박색 테두리 */
     mention: boolean;
-    /** 인용 카드 · 사진만 있는 줄 — 말풍선 바탕 없이 카드 자체가 말풍선 */
+    /** 인용 카드 · 사진만 있는 줄 — 말풍선 바탕 없이 카드 자체가 말풍선(스티커 메시지도) */
     bare: boolean;
+    /** 스티커 메시지(가리지 않은) — 큰 카드 한 장, 앞뒤 묶음을 끊고 이름 줄 없이 */
+    sticker: boolean;
     /** 이 줄에서 말풍선이 시작한다(위 모서리 · 위 안 여백) */
     top: boolean;
     /** 이 줄에서 말풍선이 끝난다(아래 모서리 · 시:분 · 그림자) */
@@ -913,14 +963,17 @@ const rows = computed<ChatRow[]>(() => {
         const fresh = m.id === freshId.value;
         // 같은 분 = 표시 시간대의 연 · 월 · 일 · 시 · 분이 같다(시각을 못 읽으면 묶지 않는다)
         const minute = p ? `${key}-${p.h}-${p.mi}` : `?${m.id}`;
-        const first = !prev || !!day || fresh || UtilStockChat.authorKey(prev.m) !== UtilStockChat.authorKey(m) || minute !== prevMinute;
+        // 스티커 메시지는 큰 카드 한 장 — 앞뒤 말풍선 묶음을 끊는다(다음 줄은 이름 줄부터 새로)
+        const sticker = !m.hidden && !!m.sticker;
+        const first = !prev || !!day || fresh || sticker || prev.sticker || UtilStockChat.authorKey(prev.m) !== UtilStockChat.authorKey(m) || minute !== prevMinute;
         const mention = mentionsMe(m);
-        const bare = !m.hidden && !m.html && !m.stock && (!!m.quote || !!m.image);
+        const bare = sticker || (!m.hidden && !m.html && !m.stock && (!!m.quote || !!m.image));
         // 앞 줄이 카드 · 나를 부른 글 · 보내는 중/실패면 거기서 말풍선이 끝났다. 이 줄이 카드 · 나를 부른 글이면 새 조각
         const top = first || bare || mention || !prev || prev.bare || prev.mention || !!prev.m.state;
         if (prev) prev.bottom = top;
-        const named = first && !m.mine;
-        const row: ChatRow = { m, index: out.length, first, named, grade: named ? gradeOf(m.grade) : null, mention, bare, top, bottom: true, day, fresh };
+        // 스티커 카드는 머리 띠에 아바타 · 닉네임이 있어 이름 줄을 붙이지 않는다
+        const named = first && !m.mine && !sticker;
+        const row: ChatRow = { m, index: out.length, first, named, grade: named ? gradeOf(m.grade) : null, mention, bare, sticker, top, bottom: true, day, fresh };
         out.push(row);
         prev = row;
         prevDay = key;
@@ -968,6 +1021,8 @@ function avatarOf(m: StockChatLine): string | null {
  */
 function blockColumns(block: ChatBlock): string {
     const head = block.rows[0]!;
+    // 스티커 카드는 내 것도 남의 것도 왼쪽 끝부터 전체 폭
+    if (head.sticker) return '0px minmax(0, 1fr)';
     if (head.bare) return head.m.mine ? '30px minmax(0, 1fr)' : '0px minmax(0, 1fr)';
     return head.m.mine ? 'minmax(0, 1fr) fit-content(calc(100% - 30px))' : '0px fit-content(100%) minmax(0, 1fr)';
 }
@@ -1284,11 +1339,67 @@ const settingsOpen = ref(false);
 const settingsTab = ref<StockChatSettingsTab>('settings');
 function openSettings(tab: StockChatSettingsTab): void {
     actionFor.value = null;
+    rankOpen.value = false;
     settingsTab.value = tab;
     settingsOpen.value = true;
 }
 function closeSettings(): void {
     settingsOpen.value = false;
+}
+
+// ── 채팅 스티커(stock-chat-sticker-contract — 상태 · 서버는 문맥 `useStockChatStickers`) ──
+const {
+    ready: stickerReady,
+    items: stickerItems,
+    allFree: stickerAllFree,
+    sendIntervalSec: stickerInterval,
+    pinSec: stickerPinSec,
+    chips: stickerChips,
+    bursts: stickerBursts,
+    sending: stickerSending,
+    send: stickerSend,
+    nextBurst,
+} = useStockChatStickers();
+/** 위 띠 칩 — 차단한 사람 것은 뺀다(채팅 설정) */
+const stripChips = computed(() => {
+    const blocked = new Set(prefs.value.blocked.map((b) => b.key));
+    return blocked.size ? stickerChips.value.filter((c) => !blocked.has(UtilStockChatPrefs.who({ nickname: c.nickname, guestCode: null }))) : stickerChips.value;
+});
+/** 지금 터뜨릴 팡(대기열 맨 앞) — 스티커 효과를 끄면 없다 */
+const burst = computed(() => (prefs.value.stickerFx ? (stickerBursts.value[0] ?? null) : null));
+/** 순위 창(🏆) — 채팅 설정 판과 같은 자리라 하나만 연다 */
+const rankOpen = ref(false);
+function openRank(): void {
+    actionFor.value = null;
+    settingsOpen.value = false;
+    rankOpen.value = true;
+}
+/** 🎁 고르기 창 · 막힌 까닭 */
+const stickerOpen = ref(false);
+const stickerError = ref('');
+function toggleSticker(): void {
+    if (stickerOpen.value) closeSticker();
+    else {
+        stickerError.value = '';
+        colorOpen.value = false;
+        stickerOpen.value = true;
+    }
+}
+function closeSticker(): void {
+    stickerOpen.value = false;
+    stickerError.value = '';
+}
+/** 스티커 보내기 — 보내면 창을 닫고(목록 맨 아래로 내려가 팡), 막히면 창 안에 까닭 */
+async function sendSticker(stickerId: string, qty: StockChatStickerQty, message: string): Promise<void> {
+    stickerError.value = '';
+    const problem = await stickerSend(stickerId, qty, message);
+    if (problem) {
+        stickerError.value = problem;
+        return;
+    }
+    closeSticker();
+    // 내가 보내면 「새 메시지」 선은 없앤다(보통 메시지와 같다)
+    lineOff.value = true;
 }
 
 /** 인용 출처 글자 — 글은 게시판 이름, 그 밖은 「종류 · 출처」(공시 · 회사 · 경제 일정 · 날짜 …) */
@@ -1356,12 +1467,22 @@ function jumpToNick(nick: string, from: StockChatLine): void {
         emit('notice', t('stock.chatMentionNotLoaded', { name: nick }));
         return;
     }
+    flashRow(log, el, target.id);
+}
+/** 위 띠의 스티커 칩 → 기록 속 그 메시지로 옮겨 가 잠깐 빛난다(부르기 이동과 같은 동작). 기록에 없으면(오래돼 안 불러옴 · 거름) 아무것도 안 한다 */
+function jumpToMessage(id: string): void {
+    const log = logEl.value;
+    const el = log?.querySelector<HTMLElement>(`[data-msg-id="${CSS.escape(id)}"]`) ?? null;
+    if (log && el) flashRow(log, el, id);
+}
+/** 그 줄을 목록 가운데로 굴리고(페이지는 그대로) 잠깐 빛낸다 */
+function flashRow(log: HTMLElement, el: HTMLElement, id: StockChatLine['id']): void {
     const top = log.scrollTop + (el.getBoundingClientRect().top - log.getBoundingClientRect().top) - (log.clientHeight - el.offsetHeight) / 2;
     log.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     clearTimeout(flashTimer);
     flashId.value = null;
     void nextTick(() => {
-        flashId.value = target.id;
+        flashId.value = id;
         flashTimer = setTimeout(() => (flashId.value = null), 1600);
     });
 }
@@ -1541,11 +1662,17 @@ function onKey(e: KeyboardEvent): void {
         } else if (settingsOpen.value) {
             closeSettings();
             e.preventDefault();
+        } else if (rankOpen.value) {
+            rankOpen.value = false;
+            e.preventDefault();
+        } else if (stickerOpen.value) {
+            closeSticker();
+            e.preventDefault();
         }
         return;
     }
     const target = e.target as HTMLElement | null;
-    if (e.ctrlKey || e.metaKey || e.altKey || settingsOpen.value || !target || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || settingsOpen.value || rankOpen.value || !target || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
     if (e.key === '/') {
         e.preventDefault();
         inputRef.value?.focus();

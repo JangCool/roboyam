@@ -8,7 +8,8 @@
              거래소가 상품을 닫거나 값이 계속 「확인 중」이면 여기서 끄거나 배수를 맞춘다.
           ③ 경제 일정(`events`) — 30일 전부터 목록, 더하기·고치기·지우기(날짜 · 시각(선택) · 제목 · 나라 · 중요도).
           ④ 채팅 제한(`chat`) — 공개 채팅 「불장연구소」에서 운영진 · 주식 게시판 스텝이 건 강퇴 · 영구 차단 중 지금 유효한 것(대상 · 종류 · 끝 시각 · 누른 사람 · 시각), 줄마다 「풀기」(확인 뒤).
-        권한: 조회 `site.read`(메뉴가 거른다), 바꾸기 `site.manage` — 없으면 저장 줄·고치기·더하기·풀기가 사라지고 읽기 전용 안내. 감추는 것은 편의이고 막는 것은 서버다.
+          ⑤ 채팅 스티커(`stickers`) — 상품 표 · 더하기/고치기(그림 올리기) · 순서 · 설정(보내기 간격 · 위 띠 머무는 시간). `StockChatStickerAdminSection`(stock-chat-sticker-contract 「관리자」).
+        권한: 조회 `site.read`(메뉴가 거른다), 바꾸기 `site.manage` — 없으면 저장 줄·고치기·더하기·풀기·순서·켜기가 사라지고 읽기 전용 안내. 감추는 것은 편의이고 막는 것은 서버다.
         서버 API: `useStockAdminApi`.
     -->
     <div class="flex min-w-0 flex-col gap-4">
@@ -22,6 +23,7 @@
                 <Tab value="items">{{ t('stock.tabItems') }}</Tab>
                 <Tab value="events">{{ t('stock.tabEvents') }}</Tab>
                 <Tab value="chat">{{ t('stock.tabChat') }}</Tab>
+                <Tab value="stickers">{{ t('stock.tabStickers') }}</Tab>
             </TabList>
             <TabPanels class="px-0!">
                 <!-- ① 설정 -->
@@ -337,6 +339,11 @@
                         </DataTable>
                     </AppGadget>
                 </TabPanel>
+
+                <!-- ⑤ 채팅 스티커 -->
+                <TabPanel value="stickers">
+                    <StockChatStickerAdminSection :active="tab === 'stickers'" :can-manage="canManage" @dirty="(v: boolean) => (stickerDirty = v)" />
+                </TabPanel>
             </TabPanels>
         </Tabs>
 
@@ -411,7 +418,7 @@
 import type { StockChatRestriction, StockEvent, StockEventImportance, StockEventRequest, StockItem, StockItemRequest, StockRestAccess, StockSettings, StockSettingsRequest } from '~/composables/stock/api/useStockAdminApi.types';
 
 type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
-type Tab = 'settings' | 'items' | 'events' | 'chat';
+type Tab = 'settings' | 'items' | 'events' | 'chat' | 'stickers';
 
 const { t, locale } = useI18n();
 useSeoMeta({ title: () => t('stock.title') });
@@ -442,7 +449,9 @@ const COUNTRIES = ['KR', 'US', 'CN', 'JP', 'EU', 'GB'] as const;
 const IMPORTANCE_SEVERITY: Record<StockEventImportance, Severity> = { HIGH: 'danger', NORMAL: 'secondary', HOLIDAY: 'info' };
 
 // ── 탭(주소 ?tab=) ──
-const TABS: readonly Tab[] = ['settings', 'items', 'events', 'chat'];
+const TABS: readonly Tab[] = ['settings', 'items', 'events', 'chat', 'stickers'];
+/** 채팅 스티커 탭의 설정을 고치다 말았다 — 떠날 때 묻는다 */
+const stickerDirty = ref(false);
 const tab = computed<Tab>(() => (TABS.includes(route.query.tab as Tab) ? (route.query.tab as Tab) : 'settings'));
 function setTab(next: string): void {
     void router.replace({ query: { ...route.query, tab: next === 'settings' ? undefined : next } });
@@ -823,7 +832,7 @@ onMounted(() => {
 });
 
 onBeforeRouteLeave(async () => {
-    if (!dirty.value) return true;
+    if (!dirty.value && !stickerDirty.value) return true;
     return await confirm({ title: t('stock.leaveTitle'), message: t('stock.leaveText'), confirmLabel: t('stock.leaveConfirm') });
 });
 </script>

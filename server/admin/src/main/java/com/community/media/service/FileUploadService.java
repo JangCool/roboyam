@@ -129,8 +129,10 @@ public class FileUploadService {
         }
         try {
             FilePurpose purpose = FilePurpose.valueOf(text.strip());
-            // 글 이미지·사업자 광고 이미지·소모임 대표 이미지는 공개 사이트에서만, 가젯 제목 아이콘은 그 전용 주소(POST /api/admin/home-layouts/icons)에서만 올린다
-            return purpose == FilePurpose.POST_IMAGE || purpose == FilePurpose.BIZ_AD_IMAGE || purpose == FilePurpose.GROUP_IMAGE || purpose == FilePurpose.GADGET_ICON ? null : purpose;
+            // 글 이미지·사업자 광고 이미지·소모임 대표 이미지는 공개 사이트에서만, 가젯 제목 아이콘 · 채팅 스티커 그림은 그 전용 주소(POST /api/admin/home-layouts/icons ·
+            // /api/admin/stock/stickers/images)에서만 올린다
+            return purpose == FilePurpose.POST_IMAGE || purpose == FilePurpose.BIZ_AD_IMAGE || purpose == FilePurpose.GROUP_IMAGE || purpose == FilePurpose.GADGET_ICON
+                    || purpose == FilePurpose.CHAT_STICKER ? null : purpose;
         } catch (IllegalArgumentException e) {
             return null;
         }
@@ -146,6 +148,7 @@ public class FileUploadService {
             case GADGET_IMAGE -> Permission.LAYOUT_SETTINGS;
             case POST_IMAGE, BIZ_AD_IMAGE, GROUP_IMAGE -> throw new IllegalStateException("글 이미지·사업자 광고 이미지·소모임 대표 이미지는 관리자 앱에서 올리지 않는다");
             case GADGET_ICON -> throw new IllegalStateException("가젯 제목 아이콘은 GadgetIconUploadService 가 올린다");
+            case CHAT_STICKER -> throw new IllegalStateException("채팅 스티커 그림은 StockChatStickerAdminService 가 올린다");
         };
     }
 }

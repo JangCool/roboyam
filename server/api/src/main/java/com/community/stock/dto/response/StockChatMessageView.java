@@ -21,9 +21,30 @@ import java.time.Instant;
  * @param hidden    운영자가 가렸다
  * @param quote     인용(글 · 공시 — 「채팅에 인용」) — 없거나 가렸으면 null
  * @param hiddenBy  가린 쪽(stock-page-contract 「채팅 메시지 삭제」) — {@code AUTHOR} 쓴 사람이 지움(「삭제된 메시지」) · {@code STAFF} 운영자가 가림 · 운영진이 지움(「운영자가 가린 메시지」). 가리지 않았으면 null
+ * @param sticker   스티커(stock-chat-sticker-contract) — 스티커 메시지만, 그 밖 · 가렸으면 null. 스티커 메시지의 {@code html} · {@code text} 는 「🎁 상품명 x3 한 마디」(스티커를 모르는 화면용)
  */
 public record StockChatMessageView(String id, String nickname, Integer level, String grade, String avatarUrl, String avatarStillUrl, String guestCode, String guestIp, StockChatStockView stock, String html, String text, Image image,
-                                   Instant createdAt, boolean mine, boolean hidden, Quote quote, String hiddenBy) {
+                                   Instant createdAt, boolean mine, boolean hidden, Quote quote, String hiddenBy, Sticker sticker) {
+
+    /** 스티커 없는 줄(예전 모양 — 시험 · 다른 부르는 곳) */
+    public StockChatMessageView(String id, String nickname, Integer level, String grade, String avatarUrl, String avatarStillUrl, String guestCode, String guestIp, StockChatStockView stock,
+                                String html, String text, Image image, Instant createdAt, boolean mine, boolean hidden, Quote quote, String hiddenBy) {
+        this(id, nickname, level, grade, avatarUrl, avatarStillUrl, guestCode, guestIp, stock, html, text, image, createdAt, mine, hidden, quote, hiddenBy, null);
+    }
+
+    /**
+     * 스티커 — 보낸 때의 상품 스냅숏.
+     *
+     * @param id          상품 ID(문자열 — 상품이 지워졌으면 null)
+     * @param name        상품명(가격을 덧붙이지 않는다)
+     * @param imageUrl    그림 주소
+     * @param qty         수량(1 · 3 · 5 · 10)
+     * @param points      가격 × 수량(지금은 0)
+     * @param message     함께 보낸 한 마디(없으면 null)
+     * @param pinnedUntil 위 띠에 머무는 끝 시각
+     */
+    public record Sticker(String id, String name, String imageUrl, int qty, int points, String message, Instant pinnedUntil) {
+    }
 
     /** 붙은 이미지 — 서버가 올린 그림 주소와 크기 */
     public record Image(String url, int width, int height) {
@@ -52,6 +73,6 @@ public record StockChatMessageView(String id, String nickname, Integer level, St
     }
 
     public StockChatMessageView withMine(boolean value) {
-        return value == mine ? this : new StockChatMessageView(id, nickname, level, grade, avatarUrl, avatarStillUrl, guestCode, guestIp, stock, html, text, image, createdAt, value, hidden, quote, hiddenBy);
+        return value == mine ? this : new StockChatMessageView(id, nickname, level, grade, avatarUrl, avatarStillUrl, guestCode, guestIp, stock, html, text, image, createdAt, value, hidden, quote, hiddenBy, sticker);
     }
 }

@@ -1,4 +1,4 @@
-import type { StockChatRestriction, StockChatRestrictionList, StockEvent, StockEventRequest, StockItem, StockItemRequest, StockSettings, StockSettingsRequest } from '~/composables/stock/api/useStockAdminApi.types';
+import type { StockChatRestriction, StockChatRestrictionList, StockChatStickerAdmin, StockChatStickerDeleteResult, StockChatStickerMove, StockChatStickerPage, StockChatStickerSaveRequest, StockChatStickerSettings, StockChatStickerUploadedImage, StockEvent, StockEventRequest, StockItem, StockItemRequest, StockSettings, StockSettingsRequest } from '~/composables/stock/api/useStockAdminApi.types';
 
 /**
  * 주식 페이지 관리 API — 서버 주소 문자열(`/api/admin/stock…`)이 있는 **유일한 곳**이다. 상태는 없다. 보기 `site.read`, 바꾸기 `site.manage`.
@@ -14,6 +14,10 @@ import type { StockChatRestriction, StockChatRestrictionList, StockEvent, StockE
  *  - `GET  /api/admin/stock/chat/restrictions` → `StockChatRestrictionList`(채팅 강퇴 · 차단 — 유효한 것만 새것부터 최대 500, `site.read`)
  *  - `POST /api/admin/stock/chat/restrictions/{id}/lift` → `StockChatRestriction`(풀기 — `site.manage`, 이미 풀렸으면 그대로)
  *      · 오류: `404 STOCK_CHAT_RESTRICTION_NOT_FOUND`
+ *  - 채팅 스티커(stock-chat-sticker-contract 「관리자」 — 보기 `site.read` · 바꾸기 `site.manage`)
+ *      `GET /api/admin/stock/stickers` → `StockChatStickerPage` · `POST` · `PUT /{id}` → `StockChatStickerAdmin`(400 `fields.name`·`imageFileId`)
+ *      `DELETE /{id}` → `StockChatStickerDeleteResult`(보낸 적이 있으면 끄기만) · `POST /{id}/move {direction}` → `StockChatStickerPage` · `PUT /settings` → `StockChatStickerSettings`(`fields.sendIntervalSec`·`pinSec`)
+ *      `POST /images`(multipart `file` — GIF·PNG·WEBP·SVG, 1MB) → 201 `StockChatStickerUploadedImage`(`fields.file`) · 없는 상품 404 `STOCK_STICKER_NOT_FOUND`
  */
 const PATH = {
     settings: '/api/admin/stock/settings',
@@ -24,6 +28,11 @@ const PATH = {
     event: (id: string) => `/api/admin/stock/events/${encodeURIComponent(id)}`,
     chatRestrictions: '/api/admin/stock/chat/restrictions',
     chatRestrictionLift: (id: string) => `/api/admin/stock/chat/restrictions/${encodeURIComponent(id)}/lift`,
+    stickers: '/api/admin/stock/stickers',
+    sticker: (id: string) => `/api/admin/stock/stickers/${encodeURIComponent(id)}`,
+    stickerMove: (id: string) => `/api/admin/stock/stickers/${encodeURIComponent(id)}/move`,
+    stickerSettings: '/api/admin/stock/stickers/settings',
+    stickerImages: '/api/admin/stock/stickers/images',
 };
 
 export function useStockAdminApi() {
@@ -46,5 +55,21 @@ export function useStockAdminApi() {
 
         chatRestrictions: (): Promise<StockChatRestrictionList> => client.get<StockChatRestrictionList>(PATH.chatRestrictions),
         liftChatRestriction: (id: string): Promise<StockChatRestriction> => client.post<StockChatRestriction>(PATH.chatRestrictionLift(id)),
+
+        /** 채팅 스티커 상품(차례대로) + 설정 */
+        chatStickers: (): Promise<StockChatStickerPage> => client.get<StockChatStickerPage>(PATH.stickers),
+        createChatSticker: (body: StockChatStickerSaveRequest): Promise<StockChatStickerAdmin> => client.post<StockChatStickerAdmin>(PATH.stickers, body),
+        updateChatSticker: (id: string, body: StockChatStickerSaveRequest): Promise<StockChatStickerAdmin> => client.put<StockChatStickerAdmin>(PATH.sticker(id), body),
+        /** 지우기 — 보낸 적이 있으면 서버가 지우지 않고 끈다(`deleted` false) */
+        removeChatSticker: (id: string): Promise<StockChatStickerDeleteResult> => client.del<StockChatStickerDeleteResult>(PATH.sticker(id)),
+        /** 한 칸 위 · 아래로 — 상품 표 전체 */
+        moveChatSticker: (id: string, direction: StockChatStickerMove): Promise<StockChatStickerPage> => client.post<StockChatStickerPage>(PATH.stickerMove(id), { direction }),
+        saveChatStickerSettings: (body: StockChatStickerSettings): Promise<StockChatStickerSettings> => client.put<StockChatStickerSettings>(PATH.stickerSettings, body),
+        /** 스티커 그림 올리기 — 받은 `fileId` 를 저장 본문 `imageFileId` 로(움직이는 GIF 를 그대로 두는 전용 경로 — 일반 파일 API 는 GIF 첫 장면만 남긴다) */
+        uploadChatStickerImage: (file: File): Promise<StockChatStickerUploadedImage> => {
+            const form = new FormData();
+            form.append('file', file);
+            return client.post<StockChatStickerUploadedImage>(PATH.stickerImages, form);
+        },
     };
 }
