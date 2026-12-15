@@ -49,6 +49,7 @@ import com.community.post.dto.response.PostNeighborView;
 import com.community.post.dto.response.PostNewsCardView;
 import com.community.post.dto.PostSource;
 import com.community.board.service.BoardFields;
+import com.community.board.service.RichText;
 import com.community.post.dto.response.PostPrefixRefView;
 import com.community.post.dto.response.PostProtectionView;
 import com.community.post.dto.response.PostRowView;
@@ -400,7 +401,15 @@ public class PostQueryService {
         for (PostEntity p : posts.findAllById(ids)) {
             PostSource source = PostSources.fromJson(p.getSources()).stream()
                     .filter(x -> x.url().startsWith("http://") || x.url().startsWith("https://")).findFirst().orElse(null);
-            String summary = blockedWords.forPost(s, b.id()).text(PostSummaries.firstSentence(p.plainContent()));
+            // 회원 글의 「핵심 포인트」 양식 머리는 건너뛰고 본문 첫 문장을 요약으로(write-templates-contract 「핵심 포인트 양식」 — 글 보기는 그 머리를 상자로 그린다)
+            String plain = p.plainContent();
+            if (p.getContentFormat() == ContentFormat.HTML) {
+                String body = PostKeyPoints.withoutTemplateHead(p.getContent());
+                if (body != null && body != p.getContent()) {
+                    plain = RichText.plainText(body);
+                }
+            }
+            String summary = blockedWords.forPost(s, b.id()).text(PostSummaries.firstSentence(plain));
             List<String> tagList = tags.getOrDefault(p.getId(), List.of());
             out.put(p.getId(), new PostNewsCardView(summary, source == null ? null : source.name(), source == null ? null : source.url(),
                     tagList.size() > PostSummaries.TAGS_MAX ? tagList.subList(0, PostSummaries.TAGS_MAX) : tagList));

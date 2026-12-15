@@ -2,7 +2,9 @@ package com.community.post.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.web.util.HtmlUtils;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -30,6 +32,19 @@ public final class PostKeyPoints {
     };
     private static final Pattern BULLET = Pattern.compile("^[\\s\\-*•·●▪◦‣・+>]*(?:\\(?\\d{1,2}[.)]\\s+)?[\\s\\-*•·●▪◦‣・+>]*");
     private static final Pattern URL = Pattern.compile("(?i)\\b(?:https?://|www\\.)\\S+");
+    /** 빈 문단(공백·{@code <br>}만) */
+    private static final String BLANK_P = "(?:<p(?:\\s[^>]*)?>(?:\\s|&nbsp;|<br\\s*/?>)*</p>\\s*)*";
+    /** 「핵심 포인트」 양식 머리 — 빈 문단 · 소제목(group h) 또는 굵은 글자 문단(group s) · 빈 문단 · 목록 · 빈 문단 · 구분선(있으면) */
+    private static final Pattern TEMPLATE_HEAD = Pattern.compile(
+            "\\s*" + BLANK_P
+                    + "(?:<h([1-4])(?:\\s[^>]*)?>(?<h>.*?)</h\\1>|<p(?:\\s[^>]*)?>\\s*<strong(?:\\s[^>]*)?>(?<s>.*?)</strong>\\s*</p>)\\s*"
+                    + BLANK_P
+                    + "<(ul|ol)(?:\\s[^>]*)?>.*?</\\4>\\s*"
+                    + BLANK_P
+                    + "(?:<hr\\s*/?>\\s*)?" + BLANK_P,
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    /** 양식 머리로 보는 소제목 글자(그림 글자·기호·띄어쓰기를 뺀 것) — 화면 {@code UtilPost.KEY_POINTS_HEADING} 과 같다 */
+    private static final Pattern HEAD_LABEL = Pattern.compile("핵심포인트|키포인트|keypoints?", Pattern.CASE_INSENSITIVE);
 
     private PostKeyPoints() {
     }
@@ -68,6 +83,30 @@ public final class PostKeyPoints {
             s = s.substring(0, s.offsetByCodePoints(0, POINT_MAX - 1)).strip() + "…";
         }
         return s;
+    }
+
+    /**
+     * 회원 글의 「핵심 포인트」 양식 머리를 뗀 본문(write-templates-contract 「핵심 포인트 양식」, 사용자 2026-12-15) — 화면 {@code UtilPost.templateKeyPoints} 와 같은 모양만:
+     * 맨 앞(빈 문단 건너뜀)이 소제목({@code h1}~{@code h4}, 또는 굵은 글자만 있는 문단)이고 그림 글자·기호·띄어쓰기를 뺀 글자가 「핵심포인트」·「키포인트」·「KEYPOINTS」이며
+     * 바로 다음이 목록({@code ul}·{@code ol})이면 소제목·목록·바로 뒤 구분선({@code hr})을 뗀다. 뉴스형 목록의 한 줄 요약이 그 머리가 아니라 본문 첫 문장이 되게 한다.
+     * 그런 머리가 없으면 받은 그대로(같은 객체)를 돌려준다.
+     *
+     * @param safeHtml 서버가 정화한 글 본문(HTML)
+     */
+    public static String withoutTemplateHead(String safeHtml) {
+        if (safeHtml == null || safeHtml.isEmpty()) {
+            return safeHtml;
+        }
+        Matcher m = TEMPLATE_HEAD.matcher(safeHtml);
+        if (!m.lookingAt()) {
+            return safeHtml;
+        }
+        String label = m.group("h") != null ? m.group("h") : m.group("s");
+        String letters = HtmlUtils.htmlUnescape(label.replaceAll("<[^>]*>", "")).replaceAll("[^\\p{L}\\p{N}]", "");
+        if (!HEAD_LABEL.matcher(letters).matches()) {
+            return safeHtml;
+        }
+        return safeHtml.substring(m.end());
     }
 
     /** 저장 값 — JSON 배열 문자열, 비면 null */

@@ -223,8 +223,8 @@
                         hide-class="flex justify-center pb-2"
                         data-testid="post-folded"
                     >
-                        <!-- 뉴스 글 핵심 포인트(AI 기자 뉴스 글만 — 서버 `keyPoints`) — 제목 아래·본문 위. 없으면 그리지 않는다 -->
-                        <PostKeyPoints :points="post.keyPoints?.length ? post.keyPoints : worldSummary?.points" class="mt-4" />
+                        <!-- 핵심 포인트 — AI 기자 뉴스 글(서버 `keyPoints`) · 속보 「· 」 요약 · 회원 글의 「핵심 포인트」 양식 머리. 제목 아래·본문 위, 없으면 그리지 않는다 -->
+                        <PostKeyPoints :points="post.keyPoints?.length ? post.keyPoints : (worldSummary?.points ?? templatePoints?.points)" class="mt-4" />
                         <!--
                             구입 경로 표시 상자(trial-group-contract 「광고 표시」·「구현 결정」 5) — 본문 맨 위. 체험단·협찬이면 서버 문구(`purchase.disclosure` — 글쓴이가 못 지운다),
                             그 밖은 구입 경로 한 줄. 내 돈으로 산 글은 구매 인증 상태 — 승인 「구매 인증된 글」 · 내 글이고 확인 대기 「확인 중」 · 내 글이고 없음 [구매 인증하기](대화상자)
@@ -743,8 +743,10 @@ const newsOriginalUrl = computed(() => (board.value?.layout === 'NEWS' ? (postSo
 const qaLayout = computed(() => board.value?.layout === 'QA' && !post.value?.group);
 /** 질문·답변형 글의 양식 상자 — 에디터 글 본문 맨 앞 표(`UtilLab.splitSpec`). 없으면 null(본문 그대로) */
 const qaSpec = computed(() => (qaLayout.value && post.value?.contentFormat === 'HTML' ? UtilLab.splitSpec(post.value.content) : null));
-/** 그릴 에디터 본문 — 양식 상자로 뗀 표를 뺀 나머지, 그 밖은 서버 본문 그대로 */
-const bodyHtml = computed(() => qaSpec.value?.rest ?? post.value?.content ?? '');
+/** 회원 글의 「핵심 포인트」 양식 머리(`UtilPost.templateKeyPoints`) — 핵심 포인트 상자로 옮기고 본문에서 뺀다. 질문 양식 상자를 뗀 글은 보지 않는다 */
+const templatePoints = computed(() => (post.value && !qaSpec.value ? UtilPost.templateKeyPoints(post.value) : null));
+/** 그릴 에디터 본문 — 양식 상자로 뗀 표·핵심 포인트 양식 머리를 뺀 나머지, 그 밖은 서버 본문 그대로 */
+const bodyHtml = computed(() => qaSpec.value?.rest ?? templatePoints.value?.rest ?? post.value?.content ?? '');
 const postAi = computed(() => (post.value?.author.kind === 'MEMBER' ? (post.value.author.ai ?? null) : null));
 /** 읽을 수 없는 비밀글(`403 SECRET_POST` 의 extras `boardSlug` — 서버 후보) — [목록으로]가 갈 게시판. 없으면 뒤로 */
 const secretBoardSlug = ref<string | null>(null);

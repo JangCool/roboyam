@@ -33,9 +33,11 @@
                 <p class="m-0 text-xs font-semibold text-color">{{ localizedName(post.board.name, post.board.nameEn) }}</p>
                 <PostHeadMeta :post="post" class="mt-1.5" />
             </header>
-            <!-- 서버가 정화한 HTML — 글 상세 본문(`pages/posts/[id]`)과 같은 값을 같은 방식으로 그린다 -->
+            <!-- 핵심 포인트 — 글 상세와 같은 상자·같은 규칙(AI 기자 뉴스 글 `keyPoints` · 속보 「· 」 요약 · 회원 글의 「핵심 포인트」 양식 머리, 사용자 2026-12-15 「똑같이 보여줘야」) -->
+            <PostKeyPoints :points="post.keyPoints?.length ? post.keyPoints : (worldSummary?.points ?? templatePoints?.points)" class="mt-4" />
+            <!-- 서버가 정화한 HTML — 글 상세 본문(`pages/posts/[id]`)과 같은 값을 같은 방식으로 그린다(핵심 포인트 양식 머리는 뺀다) -->
             <!-- eslint-disable-next-line vue/no-v-html -->
-            <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-4 text-[0.9375rem]" data-testid="gadget-post-quick-view-body" v-html="post.content" />
+            <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-4 text-[0.9375rem]" data-testid="gadget-post-quick-view-body" v-html="bodyHtml" />
             <div v-else class="py-4 text-[0.9375rem] leading-relaxed" data-testid="gadget-post-quick-view-body">
                 <p v-for="(lines, i) in paragraphs" :key="i" class="mb-4 break-words last:mb-0">
                     <template v-for="(line, j) in lines" :key="j">
@@ -138,12 +140,18 @@ const boardTo = computed<string | null>(() => {
     return `/boards/${p.board.slug}`;
 });
 
-const paragraphs = computed(() => (post.value ? UtilPost.paragraphs(post.value.content) : []));
+/** 속보 글의 「· 」 요약(글 상세와 같다) — 상자로 옮기고 본문에는 남은 것만 */
+const worldSummary = computed(() => (post.value ? UtilPost.worldSummary(post.value) : null));
+/** 회원 글의 「핵심 포인트」 양식 머리(글 상세와 같다) — 상자로 옮기고 본문에서 뺀다 */
+const templatePoints = computed(() => (post.value ? UtilPost.templateKeyPoints(post.value) : null));
+/** 그릴 에디터 본문 — 양식 머리를 뺀 나머지, 그 밖은 서버 본문 그대로 */
+const bodyHtml = computed(() => templatePoints.value?.rest ?? post.value?.content ?? '');
+const paragraphs = computed(() => (post.value ? UtilPost.paragraphs(worldSummary.value ? worldSummary.value.rest : post.value.content) : []));
 
 /** 에디터 글 본문 손질 — 글 상세와 같다(유튜브 · 이미지 실패 자리 · 이모티콘 · 내 짤) */
 const htmlBody = ref<HTMLElement | null>(null);
 watch(
-    [htmlBody, () => post.value?.content],
+    [htmlBody, bodyHtml],
     () => {
         if (htmlBody.value) UtilRichBody.enhance(t, htmlBody.value);
     },
@@ -151,7 +159,7 @@ watch(
 );
 const emoticonCatalog = useEmoticonCatalog();
 watch(
-    [htmlBody, () => post.value?.content, emoticonCatalog.version],
+    [htmlBody, bodyHtml, emoticonCatalog.version],
     () => {
         const el = htmlBody.value;
         if (!el || !UtilRichEmoticon.has(post.value?.content)) return;
@@ -162,7 +170,7 @@ watch(
 );
 const jjalCatalog = useJjalCatalog();
 watch(
-    [htmlBody, () => post.value?.content, jjalCatalog.version],
+    [htmlBody, bodyHtml, jjalCatalog.version],
     () => {
         const el = htmlBody.value;
         const content = post.value?.content;

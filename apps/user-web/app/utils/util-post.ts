@@ -113,6 +113,46 @@ export default class UtilPost {
         return { points: lines.map((line) => line.slice(2).trim()), rest: others.join('\n\n') };
     }
 
+    /** 글 양식 「핵심 포인트」 머리로 보는 소제목 — 그림 글자·기호·띄어쓰기를 뺀 글자(「📌 핵심 포인트」「KEY POINTS」「키포인트」) */
+    static readonly KEY_POINTS_HEADING = /^(핵심포인트|키포인트|keypoints?)$/i;
+
+    /**
+     * 회원 글의 「핵심 포인트」 양식 머리를 핵심 포인트 상자로 옮긴다(사용자 2026-12-15 「일반회원도 키포인트 양식」 B안 — 서버는 그대로, 글 보기만).
+     * 서버가 핵심 포인트를 주지 않은 에디터 글에서, 맨 앞 요소(빈 문단은 건너뛴다)가 소제목(`h1`~`h4`, 간단 에디터는 굵은 글자만 있는 문단)이고 그 글자가
+     * {@link UtilPost.KEY_POINTS_HEADING} 이며 바로 다음이 목록(`ul`·`ol`)이면 목록 칸을 상자로, 소제목·목록·바로 뒤 구분선(`hr`)은 본문에서 뺀다.
+     * 칸이 모두 비었으면(양식을 채우지 않음) 상자 없이 그 머리만 뺀다. 게시판은 가리지 않는다(양식을 둔 게시판이면 어디든).
+     * 입력은 서버가 정화한 글 본문이고, 남은 본문은 같은 노드를 다시 적은 것이라 새 태그가 생기지 않는다(`UtilLab.splitSpec` 과 같은 방식). 글 내용은 바꾸지 않는다.
+     * @param {{ content: string; contentFormat?: ContentFormat; keyPoints?: string[] | null }} post - 글.
+     * @returns {{ points: string[]; rest: string } | null} 양식 머리가 없으면 null.
+     */
+    static templateKeyPoints(post: { content: string; contentFormat?: ContentFormat; keyPoints?: string[] | null }): { points: string[]; rest: string } | null {
+        if (post.contentFormat !== 'HTML' || (post.keyPoints?.length ?? 0) > 0 || !post.content || typeof DOMParser === 'undefined') return null;
+        const body = new DOMParser().parseFromString(post.content, 'text/html').body;
+        const blank = (el: Element) => el.tagName === 'P' && !el.textContent?.trim() && !el.querySelector('img');
+        const skipBlank = (el: Element | null) => {
+            let cur = el;
+            while (cur && blank(cur)) cur = cur.nextElementSibling;
+            return cur;
+        };
+        const heading = skipBlank(body.firstElementChild);
+        if (!heading) return null;
+        const isHeading = /^H[1-4]$/.test(heading.tagName) || (heading.tagName === 'P' && heading.children.length === 1 && heading.firstElementChild?.tagName === 'STRONG' && heading.textContent?.trim() === heading.firstElementChild.textContent?.trim());
+        if (!isHeading || !UtilPost.KEY_POINTS_HEADING.test((heading.textContent ?? '').replace(/[^\p{L}\p{N}]/gu, ''))) return null;
+        const list = skipBlank(heading.nextElementSibling);
+        if (!list || (list.tagName !== 'UL' && list.tagName !== 'OL')) return null;
+        const points = Array.from(list.children)
+            .filter((li) => li.tagName === 'LI')
+            .map((li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim())
+            .filter((line) => line !== '');
+        const rule = skipBlank(list.nextElementSibling);
+        heading.remove();
+        list.remove();
+        if (rule?.tagName === 'HR') rule.remove();
+        // 뗀 자리 위의 빈 문단은 본문 맨 앞 여백이 되므로 뺀다
+        while (body.firstElementChild && blank(body.firstElementChild)) body.firstElementChild.remove();
+        return { points, rest: body.innerHTML };
+    }
+
     /**
      * 한 줄을 글자·링크 조각으로 나눈다. `http(s)` 주소만 링크다(다른 스킴은 글자로 남는다)
      * @param {string} line - 한 줄.
