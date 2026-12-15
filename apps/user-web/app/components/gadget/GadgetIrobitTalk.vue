@@ -10,6 +10,8 @@
             비회원 답은 게시판의 공개 지연(기본 180분)을 그대로 따른다 — 올린 뒤 「N시간 뒤에 보여요」 안내, 답 수·최근 답은 덮지 않는다. 게시판이 비회원 댓글을 막으면 지금처럼 로그인 안내(`useLoginPrompt('comment')`).
             이모지 단추는 비회원도 연다(이모지만 — 로보티콘 팩은 회원 것). 홈에서 바로 그 글의 댓글(`POST /api/posts/{postId}/comments`, 100자 — 서버가 다시 검사)로 달고,
             성공하면 답 수 +1 · 최근 답을 내 답으로 바꾼다(다음 가젯 응답이 정본). 실패는 서버 문구로 알린다.
+          · 질문 제목·「답 N」을 누르면 글 상세로 가지 않고 홈 위에 시트(`IrobitTalkSheet` — 시안 talk-sheet v2 A′)가 뜬다. 열림은 주소 쿼리 `?talk={postId}`(뒤로 가기로 닫힘, 홈 스크롤 그대로).
+            링크 주소(href)는 글 상세 그대로라 새 창·가운데 클릭은 지금처럼 글 상세 — 일반 클릭만 가로챈다. 시트 칩을 누르면 가젯 칩도 같이 바뀐다. 답하기 칸은 가젯과 시트가 같은 `IrobitTalkAnswerForm`.
           · 한 열(모바일): 머리는 카드 밖, 본문은 글 카드와 같은 면(`gadget-news-card`) 한 장 — 일정 가젯과 같은 모양.
         색은 주황 `#d97706`(공지 파랑과 구분) — 글자는 다크 모드에서 amber-400(`UtilIrobitTalk.TEXT_CLASS`).
     -->
@@ -17,7 +19,7 @@
         <template #head>
             <div role="tablist" :aria-label="t('irobitTalk.topics')" class="flex shrink-0 grow-[999] items-center justify-end gap-0.5" data-testid="home-irobit-talk-chips">
                 <button
-                    v-for="topic in talk?.topics ?? []"
+                    v-for="topic in topics"
                     :id="tabId(topic.key)"
                     :key="topic.key"
                     type="button"
@@ -40,13 +42,15 @@
 
         <div v-if="current" :id="panelId" role="tabpanel" :aria-labelledby="tabId(current.key)" :class="cards ? 'gadget-news-card mt-1 px-3.5 pb-3.5 pt-3' : 'pt-2.5'" data-testid="home-irobit-talk">
             <p class="m-0 truncate text-xs text-muted-color" data-testid="home-irobit-talk-board">{{ t('irobitTalk.boardLine', { board: boardName }) }}</p>
-            <NuxtLink
-                :to="postPath"
+            <a
+                :href="postHref"
                 class="mt-1 line-clamp-2 text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                aria-haspopup="dialog"
                 data-testid="home-irobit-talk-question"
+                @click="openSheet"
             >
                 {{ current.post.title }}
-            </NuxtLink>
+            </a>
             <div class="mt-1.5 flex min-w-0 items-center gap-2 text-[0.8125rem]">
                 <span v-if="current.recentAvatars.length" class="flex shrink-0 items-center" role="img" :aria-label="t('irobitTalk.recentAnswerers')">
                     <img
@@ -60,9 +64,16 @@
                         decoding="async"
                     />
                 </span>
-                <NuxtLink :to="postPath" class="shrink-0 font-bold tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-primary" :class="UtilIrobitTalk.TEXT_CLASS" data-testid="home-irobit-talk-count">
+                <a
+                    :href="postHref"
+                    class="shrink-0 font-bold tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                    :class="UtilIrobitTalk.TEXT_CLASS"
+                    aria-haspopup="dialog"
+                    data-testid="home-irobit-talk-count"
+                    @click="openSheet"
+                >
                     {{ t('irobitTalk.answers', { n: current.commentCount.toLocaleString() }) }}
-                </NuxtLink>
+                </a>
                 <span v-if="current.latestComment" class="min-w-0 flex-1 truncate text-muted-color" data-testid="home-irobit-talk-latest">
                     <span class="sr-only">{{ t('irobitTalk.latestAnswer', { nickname: current.latestComment.nickname, body: latestText }) }}</span>
                     <!-- 로보티콘은 글자 높이 작은 그림(사용자 2026-12-14 — 「(로보티콘)」 글자 대신). 카탈로그에 없으면 「(로보티콘)」 -->
@@ -79,61 +90,15 @@
                     >
                 </span>
             </div>
-            <form class="mt-2.5 flex items-center gap-2" data-testid="home-irobit-talk-form" @submit.prevent="submit">
-                <label :for="inputId" class="sr-only">{{ t('irobitTalk.answerPlaceholder') }}</label>
-                <!-- 이모지·로보티콘 고르기(사용자 2026-12-14) — 칸 안 왼쪽 앞. 로보티콘은 토큰 글자(`:emo-ID:`)로 들어가 아래 칩으로 미리 보인다(짤은 없음). 주식 칩이면 불장콘이 이모지 바로 옆. 비회원도 연다 — 이모지만(로보티콘 팩은 회원 것이라 고르개가 「로그인하면…」 안내만, 사용자 2026-12-14) -->
-                <div class="relative min-w-0 flex-1">
-                    <span class="absolute left-1 top-1/2 z-[1] -translate-y-1/2">
-                        <LazyEmoticonPicker icon :lead-pack="leadPack" :disabled="busy" button-class="size-8! p-0! rounded-full!" @emoji="insertEmoji" @emoticon="insertEmoji(UtilRichEmoticon.token($event))" />
-                    </span>
-                    <input
-                        :id="inputId"
-                        ref="inputEl"
-                        v-model="draft"
-                        type="text"
-                        enterkeyhint="send"
-                        autocomplete="off"
-                        :maxlength="UtilIrobitTalk.ANSWER_MAX"
-                        :placeholder="t('irobitTalk.answerPlaceholder')"
-                        :readonly="!user && !guestOpen"
-                        :aria-invalid="tooLong || undefined"
-                        class="irobit-talk-input h-10 w-full min-w-0 rounded-full border bg-transparent pl-10 pr-4 text-sm text-color placeholder:text-muted-color focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-amber-600"
-                        data-testid="home-irobit-talk-input"
-                        @focus="guardFocus"
-                    />
-                </div>
-                <button
-                    type="submit"
-                    :disabled="busy"
-                    class="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#d97706] px-4 text-sm font-bold text-white hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 disabled:cursor-default disabled:opacity-60"
-                    data-testid="home-irobit-talk-submit"
-                >
-                    {{ t('irobitTalk.answerSubmit') }}
-                </button>
-            </form>
-            <!-- 비회원 칸 — 이름 · 비밀번호(수정·삭제용) · 자동입력 방지. 댓글 폼과 같은 부품(`BoardGuestFields` 의 `comment` 배치)을 위아래로 -->
-            <div v-if="!user && guestOpen && guestBoard" class="talk-guest-grid mt-2 grid gap-1.5" data-testid="home-irobit-talk-guest">
-                <BoardGuestFields
-                    v-model:name="guestName"
-                    v-model:password="guestPassword"
-                    v-model:captcha-token="captchaToken"
-                    :rules="guestBoard.guestRules"
-                    :name-error="nameError"
-                    :password-error="passwordError"
-                    :captcha-error="captchaError"
-                    :submitting="busy"
-                    layout="comment"
-                    @update:captcha-problem="captchaProblem = $event"
-                />
-                <p class="m-0 px-1 text-xs text-muted-color [grid-area:note]">{{ guestNote }}</p>
-            </div>
-            <LazyEmoticonTokenPreview v-if="hasToken" :text="draft" class="mt-1.5" @remove="draft = UtilRichEmoticon.removeAt(draft, $event)" />
-            <p v-if="tooLong" class="m-0 mt-1 px-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ t('irobitTalk.answerTooLong', { max: UtilIrobitTalk.ANSWER_MAX }) }}</p>
+            <!-- 답하기 칸 — 시트와 같은 부품(이모지·로보티콘 고르기 · 비회원 칸 · 100자, `IrobitTalkAnswerForm`) -->
+            <IrobitTalkAnswerForm class="mt-2.5" :post-id="current.post.id" :board-slug="current.board.slug" :stock="current.key === 'STOCK'" testid="home-irobit-talk" @sent="onSent" />
         </div>
         <div v-else :class="cards ? 'gadget-news-card mt-1 px-3.5 py-5' : 'py-5'" class="flex flex-col items-center justify-center gap-1 text-center" data-testid="home-irobit-talk-empty">
             <p class="m-0 text-sm font-bold text-color">{{ t('irobitTalk.empty') }}</p>
             <p class="m-0 text-xs text-muted-color">{{ t('irobitTalk.emptyHint') }}</p>
         </div>
+        <!-- 홈 위 시트(`?talk={postId}`) — 처음 열 때 부품을 받는다. Dialog 는 body 로 옮겨 그린다 -->
+        <LazyIrobitTalkSheet v-if="sheetShown" :visible="sheetTopic !== null" :topics="topics" :topic="sheetShown" @close="closeSheet" @pick="sheetPick" @sent="onSent" />
     </GadgetFrame>
 </template>
 
@@ -141,16 +106,11 @@
 import UtilRichEmoticon from '#layers/rich-editor/utils/util-rich-emoticon';
 import UtilRichJjal from '#layers/rich-editor/utils/util-rich-jjal';
 import type { Gadget, IrobitTalkTopic, IrobitTalkTopicKey } from '~/composables/gadget/api/useGadgetApi.types';
+import type { IrobitTalkAnswerSent } from '~/composables/irobittalk/useIrobitTalkAnswer.types';
 import UtilAvatar from '~/utils/util-avatar';
-import UtilBoardMessages from '~/utils/util-board-messages';
-import UtilEmoticon from '~/utils/util-emoticon';
 import UtilEmoticonMessages from '~/utils/util-emoticon-messages';
 import UtilGadget from '~/utils/util-gadget';
 import UtilIrobitTalk from '~/utils/util-irobit-talk';
-import UtilPost from '~/utils/util-post';
-import UtilPostMessages from '~/utils/util-post-messages';
-import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
-import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 
 interface Props {
     gadget: Gadget;
@@ -161,16 +121,14 @@ const props = withDefaults(defineProps<Props>(), {});
 const { t } = useI18n();
 const { localizedName } = useLocalizedName();
 const { user } = useAuth();
-const { prompt } = useLoginPrompt();
-const toast = useAppToast();
-const commentApi = useCommentApi();
+const route = useRoute();
+const router = useRouter();
 
 /** 한 열(모바일) — 본문을 글 카드와 같은 면 한 장에 */
 const cards = useGadgetStacked();
 
 const uid = useId();
 const panelId = `${uid}-panel`;
-const inputId = `${uid}-input`;
 
 function tabId(key: IrobitTalkTopicKey): string {
     return `${uid}-tab-${key}`;
@@ -207,18 +165,24 @@ if (import.meta.server || !useNuxtApp().isHydrating) {
 /** 내가 방금 단 답 — 글 ID 별로 답 수 · 최근 답을 덮는다(다음 가젯 응답이 정본) */
 const localAnswers = ref<Record<string, { added: number; nickname: string; body: string; createdAt: string }>>({});
 
+/** 주제 목록 — 방금 단 답을 덮은 값(가젯 본문과 시트가 같이 본다) */
+const topics = computed<IrobitTalkTopic[]>(() =>
+    (talk.value?.topics ?? []).map((topic) => {
+        const mine = localAnswers.value[topic.post.id];
+        return mine ? { ...topic, commentCount: topic.commentCount + mine.added, latestComment: { nickname: mine.nickname, body: mine.body, createdAt: mine.createdAt } } : topic;
+    }),
+);
+
 const current = computed<IrobitTalkTopic | null>(() => {
     const data = talk.value;
     if (!data) return null;
-    const topic = data.topics.find((v) => v.key === picked.value) ?? data.topics.find((v) => v.key === data.initialTopic) ?? data.topics[0] ?? null;
-    if (!topic) return null;
-    const mine = localAnswers.value[topic.post.id];
-    if (!mine) return topic;
-    return { ...topic, commentCount: topic.commentCount + mine.added, latestComment: { nickname: mine.nickname, body: mine.body, createdAt: mine.createdAt } };
+    const list = topics.value;
+    return list.find((v) => v.key === picked.value) ?? list.find((v) => v.key === data.initialTopic) ?? list[0] ?? null;
 });
 
 const boardName = computed(() => (current.value ? localizedName(current.value.board.name, current.value.board.nameEn) : ''));
-const postPath = computed(() => (current.value ? `/posts/${encodeURIComponent(current.value.post.id)}` : '/'));
+/** 질문 글 주소 — 링크의 href(새 창·가운데 클릭은 글 상세로). 일반 클릭은 시트를 연다 */
+const postHref = computed(() => (current.value ? router.resolve(`/posts/${encodeURIComponent(current.value.post.id)}`).href : '/'));
 
 function pick(key: IrobitTalkTopicKey): void {
     picked.value = key;
@@ -231,7 +195,7 @@ function onHover(e: PointerEvent, key: IrobitTalkTopicKey): void {
 
 /** 화살표로 칩 옮기기(탭 목록 키보드 규칙) */
 function step(delta: number): void {
-    const list = talk.value?.topics ?? [];
+    const list = topics.value;
     if (list.length === 0 || !current.value) return;
     const at = list.findIndex((v) => v.key === current.value!.key);
     const next = list[(at + delta + list.length) % list.length]!;
@@ -239,15 +203,6 @@ function step(delta: number): void {
     document.getElementById(tabId(next.key))?.focus();
 }
 
-const draft = ref('');
-const busy = ref(false);
-const tooLong = computed(() => UtilIrobitTalk.length(draft.value.trim()) > UtilIrobitTalk.ANSWER_MAX);
-
-const inputEl = ref<HTMLInputElement | null>(null);
-/** 넣은 로보티콘이 있으면 칸 아래 칩으로 보인다 */
-const hasToken = computed(() => UtilRichEmoticon.has(draft.value));
-/** 주식 칩이면 불장콘 팩을 고르기 창 맨 앞에 */
-const leadPack = computed(() => (current.value?.key === 'STOCK' ? UtilEmoticon.STOCK_PACK_PATH : undefined));
 /** 최근 답 한 줄 — 로보티콘·짤 토큰은 「(이모티콘)」 같은 말로 */
 const latestText = computed(() => UtilEmoticonMessages.summary(t, current.value?.latestComment?.body));
 const emoticons = useEmoticonCatalog();
@@ -265,145 +220,67 @@ watch(
     { immediate: true },
 );
 
-/** 고른 이모지를 커서 자리에 넣고 칸으로 돌아간다(커서는 넣은 글자 뒤) */
-function insertEmoji(value: string): void {
-    const el = inputEl.value;
-    const start = el?.selectionStart ?? draft.value.length;
-    const end = el?.selectionEnd ?? start;
-    draft.value = draft.value.slice(0, start) + value + draft.value.slice(end);
-    void nextTick(() => {
-        if (!el) return;
-        el.focus();
-        const at = start + value.length;
-        el.setSelectionRange(at, at);
-    });
+/**
+ * 답을 달았다(가젯 칸·시트 칸 모두) — 회원 답이면 그 글의 답 수 +1 · 최근 답을 내 답으로.
+ * 비회원 답은 공개 지연이 있어 덮지 않는다(지금까지와 같다)
+ */
+function onSent(sent: IrobitTalkAnswerSent): void {
+    if (sent.guest) return;
+    const prev = localAnswers.value[sent.postId];
+    localAnswers.value = {
+        ...localAnswers.value,
+        [sent.postId]: { added: (prev?.added ?? 0) + 1, nickname: user.value?.nickname ?? '', body: sent.body.slice(0, 80), createdAt: sent.created.createdAt },
+    };
 }
 
-/* ── 비회원 답(사용자 2026-12-14) — 그 게시판이 비회원 댓글을 받으면 이름·비밀번호를 펼쳐 바로 단다 ── */
+/* ── 홈 위 시트 — 열림은 주소 쿼리 `?talk={postId}`(뒤로 가기로 닫힘). 가젯의 주제 중 그 글이 있을 때만 연다 ── */
 
-const boardApi = useBoardApi();
-/** 질문 글 게시판 정보(비회원 규칙·댓글 가능 여부·공개 지연) — 게시판별로 한 번 받는다 */
-const boardCache = new Map<string, BoardDetail>();
-const guestBoard = ref<BoardDetail | null>(null);
-const guestOpen = ref(false);
-const guestNameMemory = useGuestNameMemory();
-const guestName = ref(guestNameMemory.defaultName.value);
-const guestPassword = ref('');
-const captchaToken = ref('');
-const captchaProblem = ref<GuestCaptchaProblem | null>(null);
-const guestTried = ref(false);
-
-const guestRules = computed(() => guestBoard.value?.guestRules ?? null);
-const nameProblem = computed(() => (guestRules.value ? UtilPost.guestNameProblem(guestName.value, guestRules.value) : null));
-const passwordProblem = computed(() => (guestRules.value ? UtilPost.guestPasswordProblem(guestPassword.value, guestRules.value) : null));
-const captchaMissing = computed(() => !!guestRules.value?.captchaRequired && (captchaProblem.value !== null || !captchaToken.value));
-const nameError = computed(() => (guestTried.value && guestRules.value ? UtilPostMessages.guestName(t, nameProblem.value, guestRules.value) : ''));
-const passwordError = computed(() => (guestTried.value && guestRules.value ? UtilPostMessages.guestPassword(t, passwordProblem.value, guestRules.value) : ''));
-const captchaError = computed(() => (guestTried.value && captchaMissing.value ? UtilPostMessages.guestCaptcha(t, captchaProblem.value ?? 'PENDING') : ''));
-/** 공개 지연 안내 — 0 이면 바로 보인다 */
-const delayMinutes = computed(() => guestBoard.value?.policy.commentGuestDelayMinutes ?? 0);
-const guestNote = computed(() => (delayMinutes.value > 0 ? t('irobitTalk.guestDelayNote', { time: UtilIrobitTalk.delayText(t, delayMinutes.value) }) : t('irobitTalk.guestNote')));
-
-/** 주제를 바꾸면 그 게시판 규칙으로 다시(펼친 칸은 접는다) */
+/** 시트가 보이는 질문 — 쿼리의 글이 이 가젯 주제에 없으면 null(열지 않는다) */
+const sheetTopic = computed<IrobitTalkTopic | null>(() => {
+    const id = route.query.talk;
+    return typeof id === 'string' && id ? (topics.value.find((v) => v.post.id === id) ?? null) : null;
+});
+/**
+ * 시트에 그리는 질문 — 마지막으로 연 질문을 닫힌 뒤에도 잡아 둔다(닫히며 내려가는 동안 빈 시트가 되지 않게). 처음 열 때 시트 부품을 받는다(홈 첫 화면에 싣지 않는다)
+ */
+const sheetShown = ref<IrobitTalkTopic | null>(null);
 watch(
-    () => current.value?.board.slug,
-    () => {
-        guestOpen.value = false;
-        guestBoard.value = null;
+    sheetTopic,
+    (topic) => {
+        if (topic) sheetShown.value = topic;
     },
+    { immediate: true },
 );
+/** 이 가젯이 쿼리를 쌓아(push) 열었는가 — 그러면 닫기 = 뒤로 가기(쌓인 기록을 남기지 않는다) */
+let sheetPushed = false;
 
-/** 비회원이 칸을 열 때 — 게시판이 비회원 댓글을 받으면 칸을 펼치고 true, 아니면 로그인 안내 후 false */
-async function openGuest(): Promise<boolean> {
+/** 질문·「답 N」 클릭 — 일반 클릭만 시트로(새 창·새 탭·가운데 클릭은 링크 그대로 글 상세) */
+function openSheet(e: MouseEvent): void {
     const topic = current.value;
-    if (!topic) return false;
-    if (guestOpen.value && guestBoard.value) return true;
-    let board = boardCache.get(topic.board.slug) ?? null;
-    if (!board) {
-        try {
-            board = await boardApi.board(topic.board.slug);
-            boardCache.set(topic.board.slug, board);
-        } catch {
-            board = null;
-        }
-    }
-    if (!board || !board.viewer.canComment) {
-        prompt('comment');
-        return false;
-    }
-    guestBoard.value = board;
-    captchaProblem.value = board.guestRules.captchaRequired ? 'PENDING' : null;
-    guestName.value = guestNameMemory.initial();
-    guestOpen.value = true;
-    return true;
+    if (!topic || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    sheetPushed = true;
+    void router.push({ query: { ...route.query, talk: topic.post.id } });
 }
 
-/** 손님이 칸을 누르면 — 비회원 댓글을 받는 게시판이면 이름·비밀번호를 펼치고, 아니면 로그인 안내(시트가 뜨면 칸에서 나온다) */
-function guardFocus(e: FocusEvent): void {
-    if (user.value || guestOpen.value) return;
-    const el = e.target as HTMLInputElement | null;
-    void openGuest().then((ok) => {
-        if (ok) void nextTick(() => el?.focus());
-        else el?.blur();
-    });
-}
-
-async function submitGuest(topic: IrobitTalkTopic, body: string): Promise<void> {
-    if (!(await openGuest())) return;
-    guestTried.value = true;
-    if (nameProblem.value || passwordProblem.value || captchaMissing.value) return;
-    busy.value = true;
-    try {
-        guestNameMemory.remember(guestName.value);
-        await commentApi.create(topic.post.id, {
-            content: body,
-            contentFormat: 'TEXT',
-            parentId: null,
-            replyToId: null,
-            guest: { name: guestName.value.trim(), password: guestPassword.value, captchaToken: guestRules.value?.captchaRequired ? captchaToken.value : '' },
-        });
-        draft.value = '';
-        guestPassword.value = '';
-        guestTried.value = false;
-        guestOpen.value = false;
-        // 비회원 답은 공개 지연 뒤에 보인다 — 답 수·최근 답은 덮지 않는다
-        toast.success(delayMinutes.value > 0 ? t('irobitTalk.guestSentDelayed', { time: UtilIrobitTalk.delayText(t, delayMinutes.value) }) : t('irobitTalk.answerSent'));
-    } catch (e) {
-        toast.error(UtilBoardMessages.of(t, e));
-    } finally {
-        busy.value = false;
-    }
-}
-
-async function submit(): Promise<void> {
-    const topic = current.value;
-    const body = draft.value.trim();
-    if (!user.value) {
-        if (!topic || busy.value) return;
-        if (!guestOpen.value) {
-            await openGuest();
-            return;
-        }
-        if (!UtilIrobitTalk.sendable(body, UtilIrobitTalk.ANSWER_MAX)) return;
-        await submitGuest(topic, body);
+function closeSheet(): void {
+    if (!sheetTopic.value) return;
+    if (sheetPushed) {
+        sheetPushed = false;
+        router.back();
         return;
     }
-    if (!topic || busy.value || !UtilIrobitTalk.sendable(body, UtilIrobitTalk.ANSWER_MAX)) return;
-    busy.value = true;
-    try {
-        const created = await commentApi.create(topic.post.id, { content: body, contentFormat: 'TEXT', parentId: null, replyToId: null, guest: null });
-        const prev = localAnswers.value[topic.post.id];
-        localAnswers.value = {
-            ...localAnswers.value,
-            [topic.post.id]: { added: (prev?.added ?? 0) + 1, nickname: user.value?.nickname ?? '', body: body.slice(0, 80), createdAt: created.createdAt },
-        };
-        draft.value = '';
-        toast.success(t('irobitTalk.answerSent'));
-    } catch (e) {
-        toast.error(UtilBoardMessages.of(t, e));
-    } finally {
-        busy.value = false;
-    }
+    const query = { ...route.query };
+    delete query.talk;
+    void router.replace({ query });
+}
+
+/** 시트 안 칩 — 가젯 칩도 같이 바꾸고 쿼리는 갈아 끼운다(기록을 더 쌓지 않는다) */
+function sheetPick(key: IrobitTalkTopicKey): void {
+    const topic = topics.value.find((v) => v.key === key);
+    if (!topic) return;
+    pick(key);
+    void router.replace({ query: { ...route.query, talk: topic.post.id } });
 }
 </script>
 
@@ -416,7 +293,7 @@ async function submit(): Promise<void> {
 .irobit-talk-chip--soft {
     background: color-mix(in srgb, #d97706 12%, transparent);
 }
-:global([data-color-scheme='dark']) .irobit-talk-chip--soft {
+html[data-color-scheme='dark'] .irobit-talk-chip--soft {
     background: color-mix(in srgb, #d97706 22%, transparent);
 }
 /* 칩의 누르는 영역 — 보이지 않게 위아래로 넓힌다(18px → 44px), 옆 칩과 겹치지 않게 좌우는 간격의 절반만 */
@@ -424,15 +301,6 @@ async function submit(): Promise<void> {
     content: '';
     position: absolute;
     inset: -13px -1px;
-}
-/* 비회원 칸 — 이름·비밀번호 한 줄(`cred`) · 자동입력 방지(`captcha`) · 공개 안내(`note`)를 위아래로 */
-.talk-guest-grid {
-    grid-template-areas: 'cred' 'captcha' 'note';
-}
-/* 한 줄 답 칸 — 옅은 주황 테두리, 다크에서도 보이게 */
-.irobit-talk-input {
-    border-color: color-mix(in srgb, #d97706 40%, transparent);
-    background: color-mix(in srgb, #d97706 3%, transparent);
 }
 </style>
 

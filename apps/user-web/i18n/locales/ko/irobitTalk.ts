@@ -70,4 +70,29 @@ export default {
     suggestSent: '질문 제안을 보냈어요. 고마워요!',
     moreTitle: '이 이야기 더 하는 곳',
     moreGo: '게시판 가기',
+
+    // ── 홈 위 시트(가젯의 질문·「답 N」을 누르면) ─
+    /** 질문 말풍선 위 작은 줄 — 「자유 게시판에서 묻습니다 · 12월 14일」의 앞부분 */
+    askedIn: '{board} 게시판에서 묻습니다',
+    /** 정렬 단추 묶음(화면 읽기) */
+    sortLabel: '답 정렬',
+    sortLatest: '최신',
+    sortOldest: '오래된',
+    /** 내 답 표시 */
+    mine: '나',
+    /** 방금 단 답 */
+    newAnswer: '새 답',
+    /** ♡ 단추(화면 읽기) — 「공감 3」 */
+    likeLabel: '공감 {n}',
+    /** 최신순일 때 아래에 더 있는 답 */
+    olderAnswers: '이전 답 더 보기',
+    /** 오래된순일 때 아래에 더 있는 답 */
+    moreAnswers: '답 더 보기',
+    answersLoading: '답을 불러오는 중',
+    answersEmpty: '아직 답이 없어요. 첫 답을 달아 보세요!',
+    /** 아래 고정 줄 왼쪽 — 그 게시판의 한 줄 토크 말머리 목록 */
+    pastTalks: '지난 토크',
+    /** 아래 고정 줄 오른쪽 앞마디 — 뒤에 「{게시판}에 글로 쓰기 ›」 */
+    sheetWriteLead: '할 말이 많다면',
+    answerPlaceholderSheet: '이 질문에 한 줄로 답하기…',
 };

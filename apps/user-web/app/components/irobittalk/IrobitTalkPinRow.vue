@@ -42,7 +42,7 @@ const dateLabel = computed(() => {
 .irobit-talk-pin {
     background: color-mix(in srgb, #d97706 8%, transparent);
 }
-:global([data-color-scheme='dark']) .irobit-talk-pin {
+html[data-color-scheme='dark'] .irobit-talk-pin {
     background: color-mix(in srgb, #d97706 14%, transparent);
 }
 </style>
