@@ -46,7 +46,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li><b>소재</b> = 켜진 속보 출처({@code BREAKING})의 안 쓴 항목 중 최근 {@value #FRESH_HOURS}시간 안에 받은 것(발행 시각이 있으면 그것도 {@value #FRESH_HOURS}시간 안) —
  *       오래된 것부터 바퀴마다 최대 {@value #PER_TICK}건. 오래된 항목은 쓰지 않고 그대로 둔다(7일 뒤 수집 정리가 지운다).</li>
  *   <li><b>쓰는 곳</b> = 뉴스 게시판(그 계정이 쓸 수 있을 때 — {@link AiNewsSources#newsTarget}). 못 쓰면 쓰지 않는다(다른 게시판으로 되돌리지 않음).</li>
- *   <li><b>글</b> = 제목(모델이 한국어로 다시 쓴 것) · 본문 = 한 줄 요약({@value AiPrompts#BREAKING_BODY_MAX}자) · 말머리(뉴스 게시판 주제 말머리 중) ·
+ *   <li><b>글</b> = 제목(모델이 한국어로 다시 쓴 것) · 본문 = 「· 」 요약 1~{@value AiPrompts#BREAKING_LINES}줄({@value AiPrompts#BREAKING_BODY_MAX}자 — 화면은 핵심 포인트 상자) · 말머리(뉴스 게시판 주제 말머리 중) ·
  *       태그(「속보」 + 모델 제안, 최대 {@value AiNewsSources#TAG_MAX}개) · 출처 칸(출처 이름 + 원문 링크 — 출처 칸을 못 쓰는 게시판이면 본문 끝 꼬리). 원문 본문은 읽지 않는다.</li>
  *   <li><b>결과</b>: 보통 생성 줄과 같다 — 바로 게시 대상이면 곧바로 등록, 아니면 검수 대기함. 항목은 실패해도 쓴 것으로 표시한다(같은 속보를 바퀴마다 다시 부르지 않게).</li>
  * </ul>
@@ -277,13 +277,18 @@ public class AiNewsBreakingWriter {
                 return true;
             }
             String text = marketCheck ? AiPrompts.withoutMarketLine(result.text()) : result.text();
-            AiPrompts.NewsAnswer answer = world ? AiPrompts.splitNews(text, config, AiPrompts.WORLD_BODY_MAX, false)
-                    : AiPrompts.splitNews(text, config, AiPrompts.BREAKING_BODY_MAX);
-            String body = world ? AiPrompts.worldLines(answer.body()) // 5줄 — 줄마다 「· 」
-                    : answer.body().replaceAll("\\s*\\n+\\s*", " ").strip(); // 한 줄 요약 — 문단 나누기를 되돌린다
+            AiPrompts.NewsAnswer answer = AiPrompts.splitNews(text, config, world ? AiPrompts.WORLD_BODY_MAX : AiPrompts.BREAKING_BODY_MAX, false);
+            // 줄마다 「· 」 — 외신 5줄, 공식 발표·언론 속보 1~2줄(화면이 핵심 포인트 상자로 그린다, 사용자 2026-12-15)
+            String body = AiPrompts.worldLines(answer.body(), world ? AiPrompts.WORLD_LINES : AiPrompts.BREAKING_LINES);
             if (body.isBlank() || answer.title().isBlank()) {
                 finish(AiDraftEntity.failed(id, a.getId(), target, a.getProvider(), a.getModel(), result.inputTokens(), result.outputTokens(), AiLlmException.EMPTY, now()),
                         item.getId(), false);
+                return true;
+            }
+            if (AiPrompts.looksLikeNotes(answer.title()) || AiPrompts.looksLikeNotes(body)) {
+                // 기사 대신 생각 메모(지시 되풀이·영어 메모)를 쓴 답 — 올리지 않는다(2026-12-15 연합뉴스 속보 글에 「must be 해라체 …」가 실렸다)
+                finish(AiDraftEntity.failed(id, a.getId(), target, a.getProvider(), a.getModel(), result.inputTokens(), result.outputTokens(), AiLlmException.EMPTY,
+                        notesDetail(answer.title()), now()), item.getId(), false);
                 return true;
             }
             BoardPrefixInfo prefix = AiNewsSources.resolvePrefix(board, answer.prefix());
@@ -330,6 +335,12 @@ public class AiNewsBreakingWriter {
     /** 건너뛴 까닭 글(제공사 메시지 칸 — 300자) */
     private static String notMarketDetail(String title) {
         String d = "주식 영향 없음 — 쓰지 않음: " + (title == null ? "" : title);
+        return d.length() > 300 ? d.substring(0, 300) : d;
+    }
+
+    /** 생각 메모 답이라 버린 까닭 글(제공사 메시지 칸 — 300자) */
+    private static String notesDetail(String title) {
+        String d = "기사 대신 생각 메모 같은 답 — 쓰지 않음: " + (title == null ? "" : title);
         return d.length() > 300 ? d.substring(0, 300) : d;
     }
 

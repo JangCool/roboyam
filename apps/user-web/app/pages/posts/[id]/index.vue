@@ -1325,7 +1325,7 @@ async function onTalkSuggestSubmit(body: string): Promise<void> {
     if (!post.value) return;
     if (await talkPost.sendSuggest(body, post.value.id)) toast.success(t('irobitTalk.suggestSent'));
 }
-/** 외신 속보 글의 5줄 요약 — 핵심 포인트 상자로 옮기고 본문에는 남은 것만(사용자 2026-12-14) */
+/** 속보 글(외신·공식 발표·연합뉴스)의 「· 」 요약 — 핵심 포인트 상자로 옮기고 본문에는 남은 것만(사용자 2026-12-14 · 12-15) */
 const worldSummary = computed(() => (post.value ? UtilPost.worldSummary(post.value) : null));
 const paragraphs = computed(() => (post.value ? UtilPost.paragraphs(worldSummary.value ? worldSummary.value.rest : post.value.content) : []));
 /** 접는 까닭 — 서버의 `blocked`(`USER|WORD|null`)에 이 기기에서 방금 바꾼 차단을 겹친다(게시판 글 목록과 같다). 내 글은 접지 않는다 */
