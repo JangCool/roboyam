@@ -426,6 +426,7 @@ export default {
         stripLabel: 'Stickers on display',
         chipJump: '{name} · {sticker} — show in chat',
         burstBy: ' · {sticker}',
+        replay: 'Tap to replay',
         cardLabel: 'Sticker from {name} · {sticker}',
         rankOpen: 'Cheer ranking',
         rankClose: 'Close ranking',

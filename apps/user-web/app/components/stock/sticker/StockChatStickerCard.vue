@@ -2,9 +2,17 @@
     <!--
         채팅 기록의 스티커 메시지 카드(stock-chat-sticker-contract 「기록 카드」 — 시안 m-card-icon-size 가운데 「스티커 44px」로 확정).
         같은 분 말풍선 묶음과 따로 한 장: 머리 띠(보라 → 분홍, 유료 땐 가격대 색) = 아바타 22px · 닉네임 · 「· 상품명 x3」 · 오른쪽 「무료」 / 「1,000P」,
-        몸 = 스티커 44px + 한 마디(없으면 생략) + 시:분. 메뉴(⋯ · 길게 누르기)와 가린 줄은 부르는 채팅 카드가 보통 메시지와 같게 맡는다.
+        몸 = 스티커 44px + 한 마디(없으면 생략) + 시:분. 누르면 팡 다시 보기(`replay` — 사용자 2026-12-15 「지나치면 못 봐서 아쉽다」). 메뉴(⋯ · 길게 누르기)와 가린 줄은 부르는 채팅 카드가 보통 메시지와 같게 맡는다.
     -->
-    <article class="overflow-hidden rounded-[10px] border border-[#f1d5f6] bg-[linear-gradient(100deg,#faf5ff,#fdf2f8)] dark:border-[#4a2b57] dark:bg-[linear-gradient(100deg,#221a33,#2b1a2d)]" :aria-label="t('stock.chatSticker.cardLabel', { name, sticker: label })" data-testid="stock-chat-sticker-card">
+    <article
+        role="button"
+        tabindex="0"
+        :title="t('stock.chatSticker.replay')"
+        class="cursor-pointer overflow-hidden rounded-[10px] transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-primary border border-[#f1d5f6] bg-[linear-gradient(100deg,#faf5ff,#fdf2f8)] dark:border-[#4a2b57] dark:bg-[linear-gradient(100deg,#221a33,#2b1a2d)]" :aria-label="t('stock.chatSticker.cardLabel', { name, sticker: label })" data-testid="stock-chat-sticker-card"
+        @click="emit('replay')"
+        @keydown.enter.prevent="emit('replay')"
+        @keydown.space.prevent="emit('replay')"
+    >
         <div class="flex h-[30px] min-w-0 items-center gap-1.5 px-2 text-white" :style="{ background: tone }">
             <img v-if="avatar" :src="avatar" alt="" class="size-[22px] shrink-0 rounded-full bg-white object-cover" loading="lazy" decoding="async" />
             <span v-else class="size-[22px] shrink-0 rounded-full bg-white/40" aria-hidden="true" />
@@ -38,6 +46,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { avatar: null, note: '' });
+const emit = defineEmits<{ replay: [] }>();
 
 const { t } = useI18n();
 const time = useDisplayTime();
