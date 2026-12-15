@@ -27,6 +27,8 @@ export interface StockChatPrefs {
     profanity: boolean;
     /** 채팅방 위 속보 알림(기본 켬 — 사용자 2026-12-14) */
     breakingToast: boolean;
+    /** 스티커 효과(팡 — stock-chat-sticker-contract, 기본 켬). 끄면 팡만 없고 위 띠 · 기록은 그대로 */
+    stickerFx: boolean;
     blocked: StockChatBlocked[];
     bookmarks: StockChatBookmark[];
 }
@@ -87,7 +89,7 @@ export default class UtilStockChatPrefs {
     static readonly BOOKMARK_TEXT_MAX = 200;
 
     static defaults(): StockChatPrefs {
-        return { fontStep: UtilStockChatPrefs.FONT_DEFAULT, mentionSound: false, membersOnly: false, stockLink: true, profanity: true, breakingToast: true, blocked: [], bookmarks: [] };
+        return { fontStep: UtilStockChatPrefs.FONT_DEFAULT, mentionSound: false, membersOnly: false, stockLink: true, profanity: true, breakingToast: true, stickerFx: true, blocked: [], bookmarks: [] };
     }
 
     /** 저장된 글자(JSON) → 설정. 없거나 깨졌으면 기본, 칸마다 꼴이 틀리면 그 칸만 기본 */
@@ -121,6 +123,7 @@ export default class UtilStockChatPrefs {
             stockLink: bool(o.stockLink, base.stockLink),
             profanity: bool(o.profanity, base.profanity),
             breakingToast: bool(o.breakingToast, base.breakingToast),
+            stickerFx: bool(o.stickerFx, base.stickerFx),
             blocked,
             bookmarks,
         };

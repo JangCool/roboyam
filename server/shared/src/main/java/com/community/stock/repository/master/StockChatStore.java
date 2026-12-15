@@ -64,9 +64,41 @@ public class StockChatStore extends IrobitRepositoryQDSL {
      * @param imageKey 붙은 이미지의 저장소 키(없으면 null)
      * @param quote    인용(shared V317 — 글 · 공시) — 없으면 null
      * @param hiddenBy 가린 쪽의 공개 구분(V337 — {@code AUTHOR} 본인 삭제 · {@code STAFF} 운영자가 가림/운영진 삭제, {@link StockChatMessageEntity#publicHiddenBy}) — 가리지 않았으면 null
+     * @param sticker  스티커(shared V354) — 스티커 메시지가 아니거나 가렸으면 null
      */
     public record MessageRow(long id, Long authorId, String guestId, String guestCode, String guestIp, String nickname, Integer level, String gradeKey, String profileImage, String stockKey, String html, String text,
-                             String imageKey, Integer imageWidth, Integer imageHeight, boolean hidden, Instant createdAt, Quote quote, String hiddenBy) {
+                             String imageKey, Integer imageWidth, Integer imageHeight, boolean hidden, Instant createdAt, Quote quote, String hiddenBy, Sticker sticker) {
+
+        /** 스티커 없는 줄(예전 모양 — 시험 · 다른 부르는 곳) */
+        public MessageRow(long id, Long authorId, String guestId, String guestCode, String guestIp, String nickname, Integer level, String gradeKey, String profileImage, String stockKey,
+                          String html, String text, String imageKey, Integer imageWidth, Integer imageHeight, boolean hidden, Instant createdAt, Quote quote, String hiddenBy) {
+            this(id, authorId, guestId, guestCode, guestIp, nickname, level, gradeKey, profileImage, stockKey, html, text, imageKey, imageWidth, imageHeight, hidden, createdAt, quote,
+                    hiddenBy, null);
+        }
+    }
+
+    /**
+     * 스티커 메시지의 스냅숏(shared V354 — 보낸 때의 값).
+     *
+     * @param id          상품 ID(상품이 지워졌으면 null)
+     * @param image       그림 값(정적 경로 또는 저장소 키 — {@code StockStickerImages#url})
+     * @param points      가격 × 수량
+     * @param message     함께 보낸 한 마디(없으면 null)
+     * @param pinnedUntil 위 띠에 머무는 끝 시각
+     */
+    public record Sticker(Long id, String name, String image, int qty, int points, String message, Instant pinnedUntil) {
+    }
+
+    /** 기간 안 회원 한 명의 스티커 합계(순위) — 개수 = 수량 합, 포인트 = 가격×수량 합, 마지막 = 그 합에 도달한 시각 */
+    public record StickerTotal(long authorId, long count, long points, Instant lastAt) {
+    }
+
+    /** 기간 안 회원 · 상품별 수량 합(대표 상품 고르기) */
+    public record StickerFavorite(long authorId, long stickerId, long count, Instant lastAt) {
+    }
+
+    /** 회원 이름표(순위 줄) — 닉네임 · 고른 아바타 값 */
+    public record Member(long userId, String nickname, String profileImage) {
     }
 
     /** 가려진 메시지 ID 와 공개 구분({@code AUTHOR} · {@code STAFF}) */
@@ -186,6 +218,70 @@ public class StockChatStore extends IrobitRepositoryQDSL {
                 .map(t -> new AdminRow(row(t), t.get(M.ipHash), t.get(M.hiddenReason), t.get(M.hiddenBy), t.get(M.hiddenAt))).findFirst();
     }
 
+    // ── 스티커(shared V354 — stock-chat-sticker-contract) ──
+
+    /** 이 회원의 마지막 스티커 메시지 시각(가린 것도 — 보내기 간격) — 없으면 빈 값. 색인 {@code ix_stock_chat_messages_sticker_author} */
+    public Optional<Instant> lastStickerAt(long authorId) {
+        return Optional.ofNullable(query.select(M.createdAt.max()).from(M).where(M.authorId.eq(authorId), M.stickerName.isNotNull()).fetchOne());
+    }
+
+    /** 지금 위 띠에 머무는 스티커 메시지(가리지 않은 것) — 새것부터 {@code limit} 줄 */
+    public List<MessageRow> pinnedStickers(Instant now, Instant since, int limit) {
+        return rows(select().where(M.stickerName.isNotNull(), M.hidden.isFalse(), M.createdAt.goe(since), M.stickerPinnedUntil.gt(now))
+                .orderBy(M.createdAt.desc(), M.id.desc()).limit(limit));
+    }
+
+    /** {@code from} 뒤 가리지 않은 스티커 메시지의 회원별 합계(모든 회원 — 정렬은 부르는 쪽) */
+    public List<StickerTotal> stickerTotals(Instant from) {
+        var count = M.stickerQty.castToNum(Long.class).sum();
+        var points = M.stickerPoints.castToNum(Long.class).sum();
+        var last = M.createdAt.max();
+        return query.select(M.authorId, count, points, last).from(M)
+                .where(M.stickerName.isNotNull(), M.hidden.isFalse(), M.createdAt.goe(from), M.authorId.isNotNull())
+                .groupBy(M.authorId).fetch().stream()
+                .map(t -> new StickerTotal(t.get(M.authorId), nz(t.get(count)), nz(t.get(points)), t.get(last))).toList();
+    }
+
+    /** {@code from} 뒤 가리지 않은 스티커 메시지의 회원 · 상품별 수량 합 — {@code authorIds} 만(상품이 지워진 줄은 뺀다) */
+    public List<StickerFavorite> stickerFavorites(Instant from, Collection<Long> authorIds) {
+        if (authorIds.isEmpty()) {
+            return List.of();
+        }
+        var count = M.stickerQty.castToNum(Long.class).sum();
+        var last = M.createdAt.max();
+        return query.select(M.authorId, M.stickerId, count, last).from(M)
+                .where(M.stickerName.isNotNull(), M.hidden.isFalse(), M.createdAt.goe(from), M.authorId.in(authorIds), M.stickerId.isNotNull())
+                .groupBy(M.authorId, M.stickerId).fetch().stream()
+                .map(t -> new StickerFavorite(t.get(M.authorId), t.get(M.stickerId), nz(t.get(count)), t.get(last))).toList();
+    }
+
+    /** 상품별 보낸 수(수량 합 — 가린 것 포함, 30일 보관 안의 기록) — 관리자 표 · 지우기 판단 */
+    public java.util.Map<Long, Long> stickerSentCounts() {
+        var count = M.stickerQty.castToNum(Long.class).sum();
+        java.util.Map<Long, Long> out = new java.util.HashMap<>();
+        query.select(M.stickerId, count).from(M).where(M.stickerId.isNotNull()).groupBy(M.stickerId).fetch()
+                .forEach(t -> out.put(t.get(M.stickerId), nz(t.get(count))));
+        return out;
+    }
+
+    /** 이 상품으로 보낸 메시지가 있는가(가린 것 포함) */
+    public boolean stickerUsed(long stickerId) {
+        return query.selectOne().from(M).where(M.stickerId.eq(stickerId)).fetchFirst() != null;
+    }
+
+    /** 회원 이름표(닉네임 · 고른 아바타 값) — 프로필이 없는 회원은 빠진다 */
+    public List<Member> members(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return List.of();
+        }
+        return query.select(P.userId, P.nickname, P.profileImage).from(P).where(P.userId.in(userIds)).fetch().stream()
+                .map(t -> new Member(t.get(P.userId), t.get(P.nickname), t.get(P.profileImage))).toList();
+    }
+
+    private static long nz(Number n) {
+        return n == null ? 0 : n.longValue();
+    }
+
     // ── 이미지 ──
 
     /** 이 회원이 {@code from} 뒤에 올린 이미지 시각 — 오래된 것부터 */
@@ -298,7 +394,8 @@ public class StockChatStore extends IrobitRepositoryQDSL {
 
     private static Expression<?>[] columns(Expression<?>... extra) {
         Expression<?>[] base = {M.id, M.authorId, M.guestId, M.guestCode, M.guestIp, P.nickname, P.level, P.gradeKey, P.profileImage, M.stockKey, M.html, M.text,
-                IMG.storageKey, IMG.width, IMG.height, M.hidden, M.createdAt, M.quoteKind, M.quoteRef, M.quoteTitle, M.quoteSource, M.quoteUrl, M.quoteTone, M.quoteChart, M.hiddenKind};
+                IMG.storageKey, IMG.width, IMG.height, M.hidden, M.createdAt, M.quoteKind, M.quoteRef, M.quoteTitle, M.quoteSource, M.quoteUrl, M.quoteTone, M.quoteChart, M.hiddenKind,
+                M.stickerId, M.stickerName, M.stickerImage, M.stickerQty, M.stickerPoints, M.stickerMessage, M.stickerPinnedUntil};
         Expression<?>[] out = Arrays.copyOf(base, base.length + extra.length);
         System.arraycopy(extra, 0, out, base.length, extra.length);
         return out;
@@ -312,7 +409,17 @@ public class StockChatStore extends IrobitRepositoryQDSL {
         Long authorId = t.get(M.authorId);
         return new MessageRow(t.get(M.id), authorId, t.get(M.guestId), t.get(M.guestCode), authorId == null ? t.get(M.guestIp) : null, authorId == null ? null : t.get(P.nickname),
                 authorId == null ? null : t.get(P.level), authorId == null ? null : t.get(P.gradeKey), authorId == null ? null : t.get(P.profileImage), t.get(M.stockKey), t.get(M.html), t.get(M.text), t.get(IMG.storageKey), t.get(IMG.width), t.get(IMG.height),
-                Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.createdAt), quote(t), StockChatMessageEntity.publicHiddenBy(Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.hiddenKind)));
+                Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.createdAt), quote(t), StockChatMessageEntity.publicHiddenBy(Boolean.TRUE.equals(t.get(M.hidden)), t.get(M.hiddenKind)), sticker(t));
+    }
+
+    private static Sticker sticker(Tuple t) {
+        String name = t.get(M.stickerName);
+        if (name == null || Boolean.TRUE.equals(t.get(M.hidden))) {
+            return null;
+        }
+        Short qty = t.get(M.stickerQty);
+        Integer points = t.get(M.stickerPoints);
+        return new Sticker(t.get(M.stickerId), name, t.get(M.stickerImage), qty == null ? 1 : qty, points == null ? 0 : points, t.get(M.stickerMessage), t.get(M.stickerPinnedUntil));
     }
 
     private static Quote quote(Tuple t) {

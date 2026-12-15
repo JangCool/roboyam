@@ -465,6 +465,14 @@ public final class AuditActions {
     public static final String STOCK_CHAT_DELETE = "STOCK_CHAT_DELETE";
     /** 주식 채팅 강퇴 · 차단 해제(관리자) — 대상 STOCK/{@code chat-restriction:<ID>}, {@code kind}·{@code until}·{@code target}. 일반 */
     public static final String STOCK_CHAT_UNRESTRICT = "STOCK_CHAT_UNRESTRICT";
+    /** 채팅 스티커 상품 더하기(stock-chat-sticker-contract) — 대상 STOCK/{@code sticker:<ID>}, {@code name}·{@code enabled}. 일반 */
+    public static final String STOCK_STICKER_CREATE = "STOCK_STICKER_CREATE";
+    /** 채팅 스티커 상품 고치기 · 순서 옮기기 — 대상 STOCK/{@code sticker:<ID>}, 바뀐 칸 {@code before}·{@code after} 또는 {@code move}·{@code from}·{@code to}. 일반 */
+    public static final String STOCK_STICKER_UPDATE = "STOCK_STICKER_UPDATE";
+    /** 채팅 스티커 상품 지우기(보낸 적 있으면 끄기만 — {@code disabled} true) — 대상 STOCK/{@code sticker:<ID>}, {@code name}·{@code disabled}. 일반 */
+    public static final String STOCK_STICKER_DELETE = "STOCK_STICKER_DELETE";
+    /** 채팅 스티커 설정 저장(보내기 간격 · 위 띠 머무는 시간) — 대상 STOCK/{@code sticker-settings}, {@code before}·{@code after}. 일반 */
+    public static final String STOCK_STICKER_SETTINGS_UPDATE = "STOCK_STICKER_SETTINGS_UPDATE";
 
     // ── 커머스 1-2 포인트 상점(commerce-stage1-contract 「B」) — 대상 POINT_SHOP_ITEM·POINT_SHOP_AVATARS·POINT_SHOP_SETTINGS·POINT_SHOP_PURCHASE ──
     /** 품목 만들기 — 대상 POINT_SHOP_ITEM + 품목 ID, {@code code}·{@code kind}·{@code after}(칸 값) */

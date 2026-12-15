@@ -134,6 +134,8 @@ public class SecurityConfig {
                         // 이미지 올리기(/api/stock/chat/images)는 여기 없으므로 아래 규칙대로 로그인 필요(공개 사이트 서버(api)에만 있는 주소)
                         .requestMatchers(HttpMethod.GET, "/api/stock/chat", "/api/stock/chat/stream", "/api/stock/chat/stocks", "/api/stock/chat/quote", "/api/stock/chat/summary").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/stock/chat", "/api/stock/chat/leave", "/api/stock/chat/presence").permitAll()
+                        // 채팅 스티커(stock-chat-sticker-contract) — 상품 목록 · 위 띠 · 순위는 비회원도, 보내기(/api/stock/chat/stickers/send)는 여기 없으므로 로그인 필요
+                        .requestMatchers(HttpMethod.GET, "/api/stock/chat/stickers", "/api/stock/chat/stickers/pinned", "/api/stock/chat/stickers/rank").permitAll()
                         // 채팅 메시지 삭제(「채팅 메시지 삭제」) — 손님 본인 삭제(브라우저 ID)도 있어 비회원도 부른다(CSRF 그대로, 본인 · 운영진 판정은 서비스)
                         .requestMatchers(HttpMethod.DELETE, "/api/stock/chat/*").permitAll()
                         // 비회원 글·댓글의 자동입력 방지 문제(guest-captcha-contract) — 비회원이 받는다(공개 사이트 서버(api)에만 있는 주소)

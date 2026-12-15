@@ -133,3 +133,59 @@ export interface StockEventRequest {
     country: string;
     importance: StockEventImportance;
 }
+
+// ── 채팅 스티커(docs/features/stock-chat-sticker-contract.md 「관리자」 — 서버 `StockStickerAdminView`, `/api/admin/stock/stickers`) ──
+
+/** 채팅 스티커 상품 한 줄 */
+export interface StockChatStickerAdmin {
+    id: string;
+    /** 상품명(1~12자, 아무 글자 — 「5,000P」 도 된다) */
+    name: string;
+    /** 그림 주소 — 처음 상품은 공개 화면 정적 경로(`/emoticons/bulljang/…` · `/stickers/point-coin.svg`), 올린 그림은 저장소 주소 */
+    imageUrl: string;
+    /** 개당 가격(포인트) — 지금은 모두 0, 화면은 읽기 전용(유료 전환 때 연다) */
+    pricePoints: number;
+    enabled: boolean;
+    /** 차례(작을수록 앞) */
+    sortOrder: number;
+    /** 보낸 수(수량 합 · 가린 것 포함 — 채팅 보관 30일 안). 0 보다 크면 「지우기」가 끄기만 한다 */
+    sentCount: number;
+    createdAt: string;
+    updatedAt: string;
+}
+
+/** 채팅 스티커 설정 — 보내기 간격(초, 10~600) · 위 띠 머무는 시간(초, 30~3600) */
+export interface StockChatStickerSettings {
+    sendIntervalSec: number;
+    pinSec: number;
+}
+
+/** `GET /api/admin/stock/stickers` · 순서 옮기기 응답 — 상품(차례대로, 켠 것 · 끈 것 모두) + 설정 */
+export interface StockChatStickerPage {
+    stickers: StockChatStickerAdmin[];
+    settings: StockChatStickerSettings;
+}
+
+/** `POST /api/admin/stock/stickers` · `PUT /{id}` 본문 — 가격은 보내지 않는다(읽기 전용) */
+export interface StockChatStickerSaveRequest {
+    name: string;
+    /** 올린 그림(`POST /images` 의 `fileId`) — 더하기는 필수, 고치기에서 null 이면 그림을 그대로 둔다 */
+    imageFileId: string | null;
+    enabled: boolean;
+}
+
+/** 순서 옮기기 방향 */
+export type StockChatStickerMove = 'UP' | 'DOWN';
+
+/** `DELETE /api/admin/stock/stickers/{id}` — 보낸 적 없으면 지움(`deleted` true), 있으면 끄기만(`deleted` false · 끈 상품) */
+export interface StockChatStickerDeleteResult {
+    deleted: boolean;
+    sticker: StockChatStickerAdmin | null;
+}
+
+/** `POST /api/admin/stock/stickers/images`(multipart `file`) 응답(201) — `fileId` 를 저장 본문 `imageFileId` 로 */
+export interface StockChatStickerUploadedImage {
+    fileId: string;
+    url: string;
+    svg: boolean;
+}

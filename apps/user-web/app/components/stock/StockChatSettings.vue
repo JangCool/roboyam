@@ -1,7 +1,7 @@
 <template>
     <!--
         채팅 설정(톱니 — 사용자 2026-12-09 「야선지지 모바일 채팅방 환경설정 참고해서 할 수 있는 것」). 채팅 카드의 메시지 영역을 덮는 판이다(입력 줄은 그대로).
-        탭: 설정(글자 크기 · 속보 알림 · 알림 소리 · 회원 채팅만 · 종목 칩 이동 · 비속어 가림) · 북마크 · 차단 · 단축키. 값은 이 브라우저에만(`useStockChatPrefs`).
+        탭: 설정(글자 크기 · 속보 알림 · 스티커 효과 · 알림 소리 · 회원 채팅만 · 종목 칩 이동 · 비속어 가림) · 북마크 · 차단 · 단축키. 값은 이 브라우저에만(`useStockChatPrefs`).
         Esc · ✕ 로 닫는다. 야선지지의 봇 알림 · 화제 채팅 고정 · 뉴스 카드 · 브라우저 푸시 · 닉네임 흐르는 효과는 우리 채팅에 그 기능이 없어 두지 않았다.
     -->
     <div
@@ -130,7 +130,7 @@ const titleId = useId();
 const { prefs, set, stepFont, unblock, removeBookmark } = useStockChatPrefs();
 
 const TABS: StockChatSettingsTab[] = ['settings', 'bookmarks', 'blocked', 'keys'];
-const SWITCHES = ['breakingToast', 'mentionSound', 'membersOnly', 'stockLink', 'profanity'] as const satisfies ReadonlyArray<keyof StockChatPrefs>;
+const SWITCHES = ['breakingToast', 'stickerFx', 'mentionSound', 'membersOnly', 'stockLink', 'profanity'] as const satisfies ReadonlyArray<keyof StockChatPrefs>;
 const KEYS = [
     { key: 'focus', label: '/' },
     { key: 'escape', label: 'Esc' },

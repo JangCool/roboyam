@@ -127,7 +127,17 @@ public class StockChatViews {
                 : new StockChatMessageView.Image(storage.publicUrl(r.imageKey()), r.imageWidth() == null ? 0 : r.imageWidth(), r.imageHeight() == null ? 0 : r.imageHeight());
         return new StockChatMessageView(Long.toString(r.id()), member ? Objects.requireNonNullElse(r.nickname(), "") : "", member ? Objects.requireNonNullElse(r.level(), 1) : null, member ? r.gradeKey() : null,
                 avatar == null ? null : avatar.url(), avatar == null ? null : avatar.stillUrl(), member ? null : r.guestCode(), member ? null : r.guestIp(), r.stockKey() == null ? null : stocks.get(r.stockKey()), r.hidden() ? "" : r.html(), r.hidden() ? "" : r.text(), image,
-                r.createdAt(), mine(r.authorId(), r.guestId(), viewerId, viewerGuestId), r.hidden(), quote(r), r.hiddenBy());
+                r.createdAt(), mine(r.authorId(), r.guestId(), viewerId, viewerGuestId), r.hidden(), quote(r), r.hiddenBy(), sticker(r));
+    }
+
+    /** 스티커 — 가린 줄 · 보통 메시지는 없다 */
+    public StockChatMessageView.Sticker sticker(MessageRow r) {
+        com.community.stock.repository.master.StockChatStore.Sticker s = r.sticker();
+        if (r.hidden() || s == null) {
+            return null;
+        }
+        return new StockChatMessageView.Sticker(s.id() == null ? null : Long.toString(s.id()), s.name(), StockStickerImages.url(s.image(), storage), s.qty(), s.points(),
+                s.message(), s.pinnedUntil());
     }
 
     /** 인용 — 가린 줄은 없다 */

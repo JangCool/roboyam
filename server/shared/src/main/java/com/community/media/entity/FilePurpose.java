@@ -35,5 +35,11 @@ public enum FilePurpose {
      * 광고 가젯의 「광고가 없을 때」 대신 보일 그림(PNG·JPG·GIF·WEBP — GIF 는 첫 장면 PNG, 하이라이트 대표 이미지와 같은 검사·다시 만들기 2MB) — 저장소 키 {@code gadget-image/{버전}/image.{확장자}}.
      * 운영자가 올리고({@code POST /api/admin/files} purpose GADGET_IMAGE, 권한 layout.settings — V287) 가젯 저장의 {@code config.fallback.imageFileId} 로 쓰이면 IN_USE(ad-gadget-fallback-contract)
      */
-    GADGET_IMAGE
+    GADGET_IMAGE,
+
+    /**
+     * 채팅 스티커 그림(GIF · PNG · WEBP · SVG — 위험 요소 거절, 1MB — 움직이는 GIF 는 그대로) — 저장소 키 {@code chat-sticker/{버전}/sticker.{확장자}}.
+     * 운영자가 올리고({@code POST /api/admin/stock/stickers/images}, 권한 site.manage — V354) 상품 저장에 쓰이면 IN_USE(stock-chat-sticker-contract)
+     */
+    CHAT_STICKER
 }

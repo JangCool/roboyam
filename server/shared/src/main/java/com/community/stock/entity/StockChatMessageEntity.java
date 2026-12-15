@@ -58,8 +58,31 @@ public class StockChatMessageEntity {
     /** 인용 카드 작은 차트(V319 — JSON {@code {type:LINE,points,base}} · {@code {type:GAUGE,value}}, 없으면 null) */
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     private String quoteChart;
+    /**
+     * 스티커(shared V354 — stock-chat-sticker-contract) — 스티커 메시지면 상품 ID · 보낸 때의 이름 · 그림 값 · 수량 · 가격×수량 · 한 마디 · 위 띠에 머무는 끝 시각, 아니면 모두 null.
+     * 상품이 지워지면 {@code stickerId} 만 비고 나머지 스냅숏은 남는다.
+     */
+    private Long stickerId;
+    private String stickerName;
+    private String stickerImage;
+    private Short stickerQty;
+    private Integer stickerPoints;
+    private String stickerMessage;
+    private Instant stickerPinnedUntil;
 
     protected StockChatMessageEntity() {
+    }
+
+    /** 스티커 붙이기(보낼 때 — 검사는 서비스가 끝냈다). {@code points} = 가격 × 수량 */
+    public StockChatMessageEntity sticker(long stickerId, String name, String image, int qty, int points, String message, Instant pinnedUntil) {
+        this.stickerId = stickerId;
+        this.stickerName = name;
+        this.stickerImage = image;
+        this.stickerQty = (short) qty;
+        this.stickerPoints = points;
+        this.stickerMessage = message;
+        this.stickerPinnedUntil = pinnedUntil;
+        return this;
     }
 
     /** 회원 메시지 */
@@ -159,6 +182,8 @@ public class StockChatMessageEntity {
         this.quoteUrl = null;
         this.quoteTone = null;
         this.quoteChart = null;
+        // 스티커는 상품 스냅숏(보낸 기록 · 「보낸 수」)을 남기고 회원이 쓴 한 마디만 비운다 — 위 띠 · 순위는 hidden 으로 뺀다
+        this.stickerMessage = null;
     }
 
     public Long getId() {
@@ -247,5 +272,33 @@ public class StockChatMessageEntity {
 
     public String getQuoteUrl() {
         return quoteUrl;
+    }
+
+    public Long getStickerId() {
+        return stickerId;
+    }
+
+    public String getStickerName() {
+        return stickerName;
+    }
+
+    public String getStickerImage() {
+        return stickerImage;
+    }
+
+    public Short getStickerQty() {
+        return stickerQty;
+    }
+
+    public Integer getStickerPoints() {
+        return stickerPoints;
+    }
+
+    public String getStickerMessage() {
+        return stickerMessage;
+    }
+
+    public Instant getStickerPinnedUntil() {
+        return stickerPinnedUntil;
     }
 }
