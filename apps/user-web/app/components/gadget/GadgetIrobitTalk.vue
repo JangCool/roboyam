@@ -12,6 +12,8 @@
             성공하면 답 수 +1 · 최근 답을 내 답으로 바꾼다(다음 가젯 응답이 정본). 실패는 서버 문구로 알린다.
           · 질문 제목·「답 N」을 누르면 글 상세로 가지 않고 홈 위에 시트(`IrobitTalkSheet` — 시안 talk-sheet v2 A′)가 뜬다. 열림은 주소 쿼리 `?talk={postId}`(뒤로 가기로 닫힘, 홈 스크롤 그대로).
             링크 주소(href)는 글 상세 그대로라 새 창·가운데 클릭은 지금처럼 글 상세 — 일반 클릭만 가로챈다. 시트 칩을 누르면 가젯 칩도 같이 바뀐다. 답하기 칸은 가젯과 시트가 같은 `IrobitTalkAnswerForm`.
+          · 끌어서 넘기기(사용자 2026-12-15): 본문을 마우스·손가락으로 왼쪽에서 오른쪽으로 끌면 다음 주제, 반대로 끌면 이전 주제(끝에서 처음으로 돈다).
+            답하기 칸·단추에서 시작한 끌기는 넘기지 않는다. 끈 뒤의 클릭(질문 링크)은 버린다. 세로 스크롤은 그대로(touch-action: pan-y).
           · 한 열(모바일): 머리는 카드 밖, 본문은 글 카드와 같은 면(`gadget-news-card`) 한 장 — 일정 가젯과 같은 모양.
         색은 주황 `#d97706`(공지 파랑과 구분) — 글자는 다크 모드에서 amber-400(`UtilIrobitTalk.TEXT_CLASS`).
     -->
@@ -40,12 +42,26 @@
             </div>
         </template>
 
-        <div v-if="current" :id="panelId" role="tabpanel" :aria-labelledby="tabId(current.key)" :class="cards ? 'gadget-news-card mt-1 px-3.5 pb-3.5 pt-3' : 'pt-2.5'" data-testid="home-irobit-talk">
+        <div
+            v-if="current"
+            :id="panelId"
+            ref="panelEl"
+            role="tabpanel"
+            :aria-labelledby="tabId(current.key)"
+            class="touch-pan-y"
+            :class="cards ? 'gadget-news-card mt-1 px-3.5 pb-3.5 pt-3' : 'pt-2.5'"
+            data-testid="home-irobit-talk"
+            @pointerdown="swipeStart"
+            @pointerup="swipeEnd"
+            @pointercancel="swipeCancel"
+            @click.capture="swipeClick"
+        >
             <p class="m-0 truncate text-xs text-muted-color" data-testid="home-irobit-talk-board">{{ t('irobitTalk.boardLine', { board: boardName }) }}</p>
             <a
                 :href="postHref"
                 class="mt-1 line-clamp-2 text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                 aria-haspopup="dialog"
+                draggable="false"
                 data-testid="home-irobit-talk-question"
                 @click="openSheet"
             >
@@ -69,6 +85,7 @@
                     class="shrink-0 font-bold tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                     :class="UtilIrobitTalk.TEXT_CLASS"
                     aria-haspopup="dialog"
+                    draggable="false"
                     data-testid="home-irobit-talk-count"
                     @click="openSheet"
                 >
@@ -201,6 +218,50 @@ function step(delta: number): void {
     const next = list[(at + delta + list.length) % list.length]!;
     pick(next.key);
     document.getElementById(tabId(next.key))?.focus();
+}
+
+/* ── 끌어서 넘기기 — 왼쪽 → 오른쪽 = 다음 주제, 오른쪽 → 왼쪽 = 이전 주제 ── */
+const panelEl = ref<HTMLElement | null>(null);
+/** 넘기는 거리(px) — 이보다 짧거나 세로로 더 움직였으면 넘기지 않는다 */
+const SWIPE_MIN_PX = 40;
+let swipeFrom: { x: number; y: number; id: number } | null = null;
+/** 방금 끌어서 넘겼다 — 뒤따르는 클릭(질문 링크)을 버린다 */
+let swiped = false;
+
+function swipeStart(e: PointerEvent): void {
+    swiped = false;
+    if (e.button !== 0 || topics.value.length < 2) return;
+    // 답하기 칸 · 단추 · 입력에서 시작한 끌기는 그 부품 몫
+    if ((e.target as HTMLElement | null)?.closest('input, textarea, button, select, [contenteditable="true"], form')) return;
+    swipeFrom = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    // 마우스로 끌 때 글자가 잡히지 않게
+    if (e.pointerType === 'mouse') e.preventDefault();
+}
+function swipeEnd(e: PointerEvent): void {
+    const from = swipeFrom;
+    swipeFrom = null;
+    if (!from || from.id !== e.pointerId) return;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    swiped = true;
+    const delta = dx > 0 ? 1 : -1;
+    const list = topics.value;
+    const at = list.findIndex((v) => v.key === current.value?.key);
+    pick(list[(at + delta + list.length) % list.length]!.key);
+    // 새 주제가 끈 쪽에서 밀려 들어온다
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        panelEl.value?.animate([{ transform: `translateX(${delta * -28}px)`, opacity: 0.35 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    }
+}
+function swipeCancel(): void {
+    swipeFrom = null;
+}
+function swipeClick(e: MouseEvent): void {
+    if (!swiped) return;
+    swiped = false;
+    e.preventDefault();
+    e.stopPropagation();
 }
 
 /** 최근 답 한 줄 — 로보티콘·짤 토큰은 「(이모티콘)」 같은 말로 */
