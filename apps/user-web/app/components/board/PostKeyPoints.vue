@@ -1,6 +1,7 @@
 <template>
     <!--
-        뉴스 글 핵심 포인트 상자(ai-news-reporter-contract 「핵심 포인트」 — 서버 `PostDetail.keyPoints`, AI 기자 뉴스 글만 3문장). 글 상세 제목(머리) 아래·본문 위, 데스크톱·모바일 같은 모양.
+        뉴스 글 핵심 포인트 상자(ai-news-reporter-contract 「핵심 포인트」 — 서버 `PostDetail.keyPoints`, AI 기자 뉴스 글 3문장 · 속보 「· 」 요약 `UtilPost.worldSummary`
+        · 회원 글의 「핵심 포인트」 양식 머리 `UtilPost.templateKeyPoints`). 글 상세 제목(머리) 아래·본문 위, 데스크톱·모바일 같은 모양.
         맨 위 작은 영문 머리 「KEY POINTS」(primary) · 큰 제목 「핵심 포인트」 · 파란 점 불릿. 문장은 평문이라 글자로만 그린다(v-html 금지). 쓸 문장이 없으면 상자를 그리지 않는다.
     -->
     <section v-if="items.length" class="rounded-xl border border-surface bg-surface-50 px-5 py-5 sm:px-6 dark:bg-surface-800/60" :aria-labelledby="headingId" data-testid="post-key-points">
