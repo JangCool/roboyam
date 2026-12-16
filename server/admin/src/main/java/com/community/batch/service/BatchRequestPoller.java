@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li>{@code irobit.batch.enabled=false} 인 서버는 집지 않는다(화면의 요청은 배치를 켠 다른 서버가 집는다). 서버가 뜬 뒤({@link #start}) 부터 집는다.</li>
+ *   <li>상시 작업 스위치({@link WorkerSwitches}, 배치 화면)가 꺼진 동안은 집지 않는다 — 요청은 대기로 남는다. 이미 집은 실행은 끝까지 간다.</li>
  *   <li>동시에 {@code irobit.batch.pool-size} 개까지 실행한다 — 빈 자리가 있을 때만 집는다(긴 배치가 다른 배치의 요청을 막지 않게, 그리고 못 돌릴 요청을 미리 집어 두지 않게).</li>
  *   <li>한 바퀴마다 워커 기록({@code worker_heartbeats}, 키 {@value #WORKER_KEY})을 남긴다 — 일이 없으면 간격마다 한 번만.</li>
  * </ul>
@@ -33,14 +34,16 @@ public class BatchRequestPoller {
     private final BatchProperties properties;
     private final BatchRequestExecutor executor;
     private final WorkerHeartbeats heartbeats;
+    private final WorkerSwitches switches;
     private final Semaphore slots;
     private final ThreadPoolTaskExecutor threads;
     private volatile boolean started;
 
-    public BatchRequestPoller(BatchProperties properties, BatchRequestExecutor executor, WorkerHeartbeats heartbeats) {
+    public BatchRequestPoller(BatchProperties properties, BatchRequestExecutor executor, WorkerHeartbeats heartbeats, WorkerSwitches switches) {
         this.properties = properties;
         this.executor = executor;
         this.heartbeats = heartbeats;
+        this.switches = switches;
         int size = Math.max(1, properties.poolSize());
         this.slots = new Semaphore(size);
         this.threads = new ThreadPoolTaskExecutor();
@@ -69,12 +72,12 @@ public class BatchRequestPoller {
     /**
      * 한 바퀴 — 빈 자리만큼 대기 요청을 집어 실행 스레드에 넘긴다.
      *
-     * @return 이번 바퀴에 집은 요청 수(배치를 끈 서버·시작 전이면 0 이고 아무것도 읽지 않는다)
+     * @return 이번 바퀴에 집은 요청 수(배치를 끈 서버·시작 전·상시 작업 스위치가 꺼졌으면 0 이고 아무것도 읽지 않는다)
      */
     @Scheduled(initialDelayString = "${irobit.batch.request-poll-millis:2000}", fixedDelayString = "${irobit.batch.request-poll-millis:2000}")
     public int poll() {
-        if (!properties.enabled() || !started) {
-            return 0;
+        if (!properties.enabled() || !started || !switches.isOn(WORKER_KEY)) {
+            return 0; // 꺼진 동안 요청은 대기(PENDING)로 남는다 — 켜면 이어서 집는다
         }
         int claimed = 0;
         try {

@@ -16,7 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <ul>
  *   <li>{@code before} · {@code after} (칸 이름 → 값 맵) — 칸마다 전후. 한쪽에만 있는 칸은 만들기·지우기.</li>
- *   <li>{@code from} · {@code to} (맵이 아닌 값 한 쌍) — 한 칸. 칸 이름은 작업마다({@code BATCH_TOGGLE}=enabled, {@code BATCH_SCHEDULE_CHANGE}=schedule, 그 밖에 value).
+ *   <li>{@code from} · {@code to} (맵이 아닌 값 한 쌍) — 한 칸. 칸 이름은 작업마다({@code BATCH_TOGGLE}·{@code WORKER_TOGGLE}=enabled, {@code BATCH_SCHEDULE_CHANGE}=schedule, 그 밖에 value).
  *       {@code SITE_DISPLAY_UPDATE} 의 {@code 언어/시간대/시간형식/날짜형식} 한 줄은 네 칸으로 푼다.</li>
  *   <li>값이 {@code {from, to}} 맵이면 그 칸의 전후. {@code 전 -> 후} 글자(사이트 이름·소개)는 둘로 가른다.</li>
  *   <li>목록은 쉼표로 이은 글자 — {@code revoked}·{@code rolesRevoked}·{@code deleted} 는 「없어진 것」(전), 그 밖은 「생긴 것」(후).</li>
@@ -108,7 +108,7 @@ final class AuditChangeFormatter {
             }
         }
         String field = switch (action) {
-            case AuditActions.BATCH_TOGGLE -> "enabled";
+            case AuditActions.BATCH_TOGGLE, AuditActions.WORKER_TOGGLE -> "enabled";
             case AuditActions.BATCH_SCHEDULE_CHANGE -> "schedule";
             default -> "value";
         };

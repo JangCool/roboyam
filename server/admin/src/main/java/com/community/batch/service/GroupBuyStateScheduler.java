@@ -19,6 +19,8 @@ import org.springframework.stereotype.Component;
  * (대량 환불이 마감·만료를 막지 않게). 한 바퀴의 일은 shared 의 워커가 한다 — 배치 서버로 뗄 때 이 클래스만 옮긴다(15-2). {@code PaymentCancelScheduler} 와 같은 모양이다.
  *
  * <ul>
+ *   <li>상시 작업 스위치({@link WorkerSwitches}, 배치 화면)가 꺼진 워커는 그 바퀴를 건너뛴다 — 워커마다 따로(상태·환불·발송·요청·기한 점검). 대상은 「시각이 지난 것」이라
+ *       켜면 지난 것부터 처리한다(마감 임박 알림만 이미 마감된 공구는 건너뛴다).</li>
  *   <li>{@code irobit.batch.enabled=false} 인 서버는 돌지 않는다(선점 만료는 회원이 주문할 때 본인 것을 그 자리에서 정리하므로 워커가 잠시 멈춰도 판매가 틀어지지 않는다 — 15-4).</li>
  *   <li>관리자 서버를 여러 대(배치를 켠 서버가 둘 이상) 띄워도 워커마다 DB 어드바이저리 잠금({@link BatchLockService}, 키 = 워커 키)으로 한 바퀴는 한 곳에서만 돈다 — 잡지 못한
  *       서버는 그 바퀴를 건너뛰고 -1({@code AiMemberScheduler} 와 같은 방식, 배치 합치기 2026-12-16). 워커는 조건부 전이라 겹쳐 돌아도 결과는 같지만 같은 일을 두 곳에서 훑지 않게 한다.
@@ -38,9 +40,11 @@ public class GroupBuyStateScheduler {
     private final GroupBuyDeadlineWatch deadlineWatch;
     private final WorkerHeartbeats heartbeats;
     private final BatchLockService locks;
+    private final WorkerSwitches switches;
 
     public GroupBuyStateScheduler(BatchProperties properties, GroupBuyStateWorker stateWorker, GroupBuyRefundWorker refundWorker, GroupBuyFulfillmentWorker fulfillmentWorker,
-                                  GroupBuyDeadlineWatch deadlineWatch, WorkerHeartbeats heartbeats, BatchLockService locks) {
+                                  GroupBuyDeadlineWatch deadlineWatch, WorkerHeartbeats heartbeats, BatchLockService locks, WorkerSwitches switches) {
+        this.switches = switches;
         this.properties = properties;
         this.stateWorker = stateWorker;
         this.refundWorker = refundWorker;
@@ -75,10 +79,10 @@ public class GroupBuyStateScheduler {
     }
 
     /**
-     * 한 바퀴 — 배치를 끈 서버면 -1, 다른 관리자 서버가 그 워커의 잠금을 쥐고 있으면 건너뛰고 -1. 돌았으면 워커 기록을 남기고 다룬 건수(실패면 가린 오류 한 줄 + 0).
+     * 한 바퀴 — 배치를 끈 서버·그 워커의 상시 작업 스위치가 꺼졌으면 -1, 다른 관리자 서버가 그 워커의 잠금을 쥐고 있으면 건너뛰고 -1. 돌았으면 워커 기록을 남기고 다룬 건수(실패면 가린 오류 한 줄 + 0).
      */
     private int tick(String workerKey, IntSupplier work, String failureLog) {
-        if (!properties.enabled()) {
+        if (!properties.enabled() || !switches.isOn(workerKey)) {
             return -1;
         }
         try (BatchLockService.BatchLock lock = locks.tryAcquire(workerKey).orElse(null)) {

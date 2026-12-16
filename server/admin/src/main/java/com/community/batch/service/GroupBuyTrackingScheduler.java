@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * {@code GroupBuyStateScheduler} 와 같은 모양이다.
  *
  * <ul>
- *   <li>{@code irobit.batch.enabled=false} 인 서버는 돌지 않는다(api 서버에는 이 예약이 없다). 배치를 켠 서버가 여럿이어도 줄마다 {@code SKIP LOCKED} + 임대로 겹치지 않는다.</li>
+ *   <li>{@code irobit.batch.enabled=false} 인 서버, 상시 작업 스위치({@link WorkerSwitches})가 꺼진 동안은 돌지 않는다(api 서버에는 이 예약이 없다). 배치를 켠 서버가 여럿이어도 줄마다 {@code SKIP LOCKED} + 임대로 겹치지 않는다.</li>
  *   <li>바퀴마다 워커 기록({@code worker_heartbeats}) — 일이 없으면 간격마다 한 번만, 실패하면 가린 오류 한 줄.</li>
  * </ul>
  */
@@ -26,17 +26,19 @@ public class GroupBuyTrackingScheduler {
     private final BatchProperties properties;
     private final ParcelTrackingService tracking;
     private final WorkerHeartbeats heartbeats;
+    private final WorkerSwitches switches;
 
-    public GroupBuyTrackingScheduler(BatchProperties properties, ParcelTrackingService tracking, WorkerHeartbeats heartbeats) {
+    public GroupBuyTrackingScheduler(BatchProperties properties, ParcelTrackingService tracking, WorkerHeartbeats heartbeats, WorkerSwitches switches) {
         this.properties = properties;
         this.tracking = tracking;
         this.heartbeats = heartbeats;
+        this.switches = switches;
     }
 
-    /** @return 이번 바퀴에 다룬 건수(배치를 끈 서버면 -1) */
+    /** @return 이번 바퀴에 다룬 건수(배치를 끈 서버·상시 작업 스위치가 꺼졌으면 -1) */
     @Scheduled(initialDelayString = "${irobit.groupbuy.tracking-poll-millis:300000}", fixedDelayString = "${irobit.groupbuy.tracking-poll-millis:300000}")
     public int trackingTick() {
-        if (!properties.enabled()) {
+        if (!properties.enabled() || !switches.isOn(ParcelTrackingService.WORKER_KEY)) {
             return -1;
         }
         try {

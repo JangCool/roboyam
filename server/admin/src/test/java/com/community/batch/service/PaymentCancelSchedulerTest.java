@@ -22,6 +22,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 class PaymentCancelSchedulerTest {
 
+    /** 상시 작업 스위치 — 모두 켜짐(줄 없음). 꺼짐·다시 켜짐은 WorkerJobSwitchTest 가 본다 */
+    private static final WorkerSwitches ALL_ON = new WorkerSwitches(Map::of, Duration.ZERO, Clock.systemUTC());
+
     private static DataSource dataSource;
     private static JdbcTemplate jdbc;
 
@@ -52,7 +55,7 @@ class PaymentCancelSchedulerTest {
         jdbc.update("DELETE FROM worker_heartbeats WHERE worker_key = 'payment-cancel'");
         AtomicInteger calls = new AtomicInteger();
         PaymentCancelScheduler scheduler = new PaymentCancelScheduler(properties(false), counting(calls, 3),
-                new WorkerHeartbeats(dataSource, 911, Duration.ZERO, Clock.systemUTC()));
+                new WorkerHeartbeats(dataSource, 911, Duration.ZERO, Clock.systemUTC()), ALL_ON);
         assertThat(scheduler.tick()).isEqualTo(-1);
         assertThat(calls.get()).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM worker_heartbeats WHERE worker_key = 'payment-cancel'", Integer.class)).isZero();
@@ -62,7 +65,7 @@ class PaymentCancelSchedulerTest {
     void 배치를_켠_서버는_한_바퀴_돌고_워커_기록에_건수를_남긴다() {
         AtomicInteger calls = new AtomicInteger();
         PaymentCancelScheduler scheduler = new PaymentCancelScheduler(properties(true), counting(calls, 3),
-                new WorkerHeartbeats(dataSource, 912, Duration.ZERO, Clock.systemUTC()));
+                new WorkerHeartbeats(dataSource, 912, Duration.ZERO, Clock.systemUTC()), ALL_ON);
         assertThat(scheduler.tick()).isEqualTo(3);
         assertThat(calls.get()).isEqualTo(1);
         Map<String, Object> row = jdbc.queryForMap("SELECT node_id, last_success_at, last_count FROM worker_heartbeats WHERE worker_key = 'payment-cancel'");
@@ -81,7 +84,7 @@ class PaymentCancelSchedulerTest {
                 throw new IllegalStateException("db down for kim@example.com");
             }
         };
-        PaymentCancelScheduler scheduler = new PaymentCancelScheduler(properties(true), broken, new WorkerHeartbeats(dataSource, 913, Duration.ZERO, Clock.systemUTC()));
+        PaymentCancelScheduler scheduler = new PaymentCancelScheduler(properties(true), broken, new WorkerHeartbeats(dataSource, 913, Duration.ZERO, Clock.systemUTC()), ALL_ON);
         assertThat(scheduler.tick()).isZero();
         String error = jdbc.queryForObject("SELECT last_error FROM worker_heartbeats WHERE worker_key = 'payment-cancel'", String.class);
         assertThat(error).contains("IllegalStateException").doesNotContain("kim@example.com");

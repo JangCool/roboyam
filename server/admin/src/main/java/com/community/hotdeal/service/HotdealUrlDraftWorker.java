@@ -2,6 +2,8 @@ package com.community.hotdeal.service;
 
 import com.community.batch.config.BatchProperties;
 import com.community.batch.core.BatchLockService;
+import com.community.batch.core.WorkerHeartbeats;
+import com.community.batch.service.WorkerSwitches;
 import com.community.hotdeal.entity.HotdealUrlDraftEntity;
 import com.community.hotdeal.entity.HotdealUrlDraftStatus;
 import com.community.hotdeal.repository.master.HotdealUrlDraftQueries;
@@ -41,6 +43,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       거짓이면 소개를 비운다. 실패해도 검수 대기) → 짧은 트랜잭션에서
  *       줄을 잠그고 <b>아직 만드는 중이고 내가 집은 그대로일 때만</b> 결과를 쓴다(그사이 다시 시도로 새로 집혔으면 버린다).</li>
  *   <li>일 도중 예외는 로그만 남기고 집은 채로 둔다 — {@link #STALE} 뒤 훑기가 다시 집는다.</li>
+ *   <li><b>상시 작업 스위치</b>({@link WorkerSwitches}, 배치 화면 — 키 {@value #LOCK_KEY})가 꺼진 동안은 바로 시작도 주기 훑기도 하지 않는다. 만들기·다시 시도한 줄은
+ *       아무도 집지 않은 만드는 중({@code claimed_at} 빈 칸)으로 남고, 켜면 훑기가 오래된 차례로 집는다(꺼지기 전에 집어 둔 줄은 {@link #STALE} 뒤 다시 집힌다).</li>
+ *   <li>훑기 바퀴마다 워커 기록({@code worker_heartbeats}, 키 {@value #LOCK_KEY}) — 일이 없으면 간격마다 한 번만, 실패하면 가린 오류 한 줄. 잠금을 못 잡아 건너뛴 바퀴는 남기지 않는다.</li>
  * </ul>
  */
 @Component
@@ -48,7 +53,7 @@ public class HotdealUrlDraftWorker {
 
     private static final Logger log = LoggerFactory.getLogger(HotdealUrlDraftWorker.class);
 
-    static final String LOCK_KEY = "hotdeal-url-draft";
+    public static final String LOCK_KEY = "hotdeal-url-draft";
     /** 집은 뒤 이만큼 지나도 결과가 없으면 다른 서버가 다시 집는다 — 링크(6초)·그림(6초)·AI(응답 제한 60초)보다 넉넉히 */
     static final Duration STALE = Duration.ofMinutes(3);
     static final int MAX_ATTEMPTS = 3;
@@ -62,12 +67,17 @@ public class HotdealUrlDraftWorker {
     private final HotdealDraftIntroWriter intro;
     private final BatchProperties batch;
     private final BatchLockService locks;
+    private final WorkerHeartbeats heartbeats;
+    private final WorkerSwitches switches;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final ThreadPoolExecutor pool;
 
     public HotdealUrlDraftWorker(HotdealUrlDraftQueries queries, HotdealUrlDraftRepository drafts, HotdealUrlDraftReader reader, HotdealDraftIntroWriter intro,
-                                 BatchProperties batch, BatchLockService locks, PlatformTransactionManager transactions, ObjectProvider<Clock> clocks) {
+                                 BatchProperties batch, BatchLockService locks, WorkerHeartbeats heartbeats, WorkerSwitches switches, PlatformTransactionManager transactions,
+                                 ObjectProvider<Clock> clocks) {
+        this.heartbeats = heartbeats;
+        this.switches = switches;
         this.queries = queries;
         this.drafts = drafts;
         this.reader = reader;
@@ -112,6 +122,10 @@ public class HotdealUrlDraftWorker {
     }
 
     private void submit(List<Long> ids) {
+        if (!switches.isOn(LOCK_KEY)) {
+            log.info("주소로 핫딜 쓰기 — 상시 작업이 꺼져 있어 켜진 뒤 주기 훑기에 맡긴다 count={}", ids.size());
+            return;
+        }
         for (Long id : ids) {
             try {
                 pool.execute(() -> runQuietly(id));
@@ -121,10 +135,10 @@ public class HotdealUrlDraftWorker {
         }
     }
 
-    /** @return 이번 훑기에 집어 끝낸 수(돌지 않았으면 -1) */
+    /** @return 이번 훑기에 집어 끝낸 수(배치를 끈 서버·상시 작업 스위치가 꺼졌거나 다른 서버가 훑는 중이면 -1) */
     @Scheduled(initialDelayString = "${irobit.hotdeal.url-draft-poll-millis:15000}", fixedDelayString = "${irobit.hotdeal.url-draft-poll-millis:15000}")
     public int sweep() {
-        if (!batch.enabled()) {
+        if (!batch.enabled() || !switches.isOn(LOCK_KEY)) {
             return -1;
         }
         try (BatchLockService.BatchLock lock = locks.tryAcquire(LOCK_KEY).orElse(null)) {
@@ -139,9 +153,11 @@ public class HotdealUrlDraftWorker {
                     done++;
                 }
             }
+            heartbeats.success(LOCK_KEY, done);
             return done;
         } catch (RuntimeException e) {
             log.error("주소로 핫딜 쓰기 훑기가 실패했다 원인={}", e.getClass().getSimpleName(), e);
+            heartbeats.failure(LOCK_KEY, e);
             return 0;
         }
     }

@@ -20,7 +20,8 @@ import org.springframework.stereotype.Component;
  * 공개 사이트 쓰기 경로와 같은 판정 코드로 한다(그래서 api 서버에는 실행기가 없다).
  *
  * <ul>
- *   <li>{@code irobit.batch.enabled=false} 인 서버, 또는 {@code irobit.ai-member.runner-enabled=false}(환경 변수 {@code IROBIT_AI_MEMBER_RUNNER})인 서버는 돌지 않는다.</li>
+ *   <li>{@code irobit.batch.enabled=false} 인 서버, 또는 {@code irobit.ai-member.runner-enabled=false}(환경 변수 {@code IROBIT_AI_MEMBER_RUNNER})인 서버는 돌지 않는다.
+ *       상시 작업 스위치({@link WorkerSwitches}, 배치 화면)가 꺼진 동안도 돌지 않는다.</li>
  *   <li>한 바퀴({@code irobit.ai-member.poll-millis}, 기본 1분): ① 승인 줄 등록 ② AI 연애상담소({@link CounselRunner} — 판정·분류·상담사 답) ②-1 질문·답변 AI 첫 답({@link QaRunner} — V329 판정·도우미 답) ③ 속보 글({@link AiNewsBreakingWriter} — V315) ④ 할 일 생성.
  *       전체 정지 중에는 모두 하지 않는다(각 부품이 본다).</li>
  *   <li>관리자 서버를 여러 대(배치를 켠 서버가 둘 이상) 띄워도 DB 어드바이저리 잠금({@link BatchLockService}, 키 {@value #LOCK_KEY})으로 한 바퀴는 한 곳에서만 돈다
@@ -45,9 +46,11 @@ public class AiMemberScheduler {
     private final CounselRunner counsel;
     private final QaRunner qa;
     private final AiNewsBreakingWriter breaking;
+    private final WorkerSwitches switches;
 
     public AiMemberScheduler(BatchProperties batch, AiMemberProperties properties, BatchLockService locks, AiDraftPublisher publisher, AiDraftGenerator generator,
-                             WorkerHeartbeats heartbeats, CounselRunner counsel, AiNewsBreakingWriter breaking, QaRunner qa) {
+                             WorkerHeartbeats heartbeats, CounselRunner counsel, AiNewsBreakingWriter breaking, QaRunner qa, WorkerSwitches switches) {
+        this.switches = switches;
         this.qa = qa;
         this.counsel = counsel;
         this.breaking = breaking;
@@ -62,7 +65,7 @@ public class AiMemberScheduler {
     /** @return 이번 바퀴에 등록·생성한 수(돌지 않았으면 -1) */
     @Scheduled(initialDelayString = "${irobit.ai-member.poll-millis:60000}", fixedDelayString = "${irobit.ai-member.poll-millis:60000}")
     public int tick() {
-        if (!batch.enabled() || !properties.runnerEnabled()) {
+        if (!batch.enabled() || !properties.runnerEnabled() || !switches.isOn(LOCK_KEY)) {
             return -1;
         }
         try (BatchLockService.BatchLock lock = locks.tryAcquire(LOCK_KEY).orElse(null)) {

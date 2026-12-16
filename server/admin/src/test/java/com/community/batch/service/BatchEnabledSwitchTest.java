@@ -49,6 +49,9 @@ class BatchEnabledSwitchTest {
     private static final String RUN_SUFFIX = Long.toString(System.nanoTime() % 1_000_000L, 36);
     private static final AtomicInteger KEYS = new AtomicInteger();
 
+    /** 상시 작업 스위치 — 모두 켜짐(줄 없음) */
+    private static final WorkerSwitches ALL_ON = new WorkerSwitches(Map::of, Duration.ZERO, java.time.Clock.systemUTC());
+
     private static DataSource dataSource;
     private static JdbcTemplate jdbc;
     private static PlatformTransactionManager transactions;
@@ -104,7 +107,7 @@ class BatchEnabledSwitchTest {
         BatchRegistry registry = BatchRegistry.forJobs(List.of(job));
         BatchRunner runner = new BatchRunner(locks, recorder, BatchTestParts.failures(ids), registry, transactions);
         BatchRequestExecutor executor = new BatchRequestExecutor(queue, runner, registry, new DbBatchCaller(dataSource), recorder);
-        return new BatchRequestPoller(properties(enabled), executor, heartbeats);
+        return new BatchRequestPoller(properties(enabled), executor, heartbeats, ALL_ON);
     }
 
     private static String requestStatus(long requestId) {

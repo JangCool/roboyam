@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li>{@code irobit.batch.enabled=false} 인 서버는 돌지 않는다(결정 17 — 관리자 서버가 꺼지면 메일이 늦어질 뿐 사라지지 않는다).</li>
+ *   <li>상시 작업 스위치({@link WorkerSwitches}, 배치 화면)가 꺼져 있으면 그 바퀴를 건너뛴다 — 메일은 대기열(PENDING)에 남았다가 켜면 이어서 보낸다.</li>
  *   <li>바퀴마다 워커 기록({@code worker_heartbeats}, 키 {@value MailOutboxWorker#WORKER_KEY}) — 일이 없으면 간격마다 한 번만, 실패하면 가린 오류 한 줄.</li>
  * </ul>
  */
@@ -25,17 +26,19 @@ public class MailOutboxScheduler {
     private final BatchProperties properties;
     private final MailOutboxWorker worker;
     private final WorkerHeartbeats heartbeats;
+    private final WorkerSwitches switches;
 
-    public MailOutboxScheduler(BatchProperties properties, MailOutboxWorker worker, WorkerHeartbeats heartbeats) {
+    public MailOutboxScheduler(BatchProperties properties, MailOutboxWorker worker, WorkerHeartbeats heartbeats, WorkerSwitches switches) {
         this.properties = properties;
         this.worker = worker;
         this.heartbeats = heartbeats;
+        this.switches = switches;
     }
 
-    /** @return 이번 바퀴에 다룬 줄 수(배치를 끈 서버면 아무것도 읽지 않고 -1) */
+    /** @return 이번 바퀴에 다룬 줄 수(배치를 끈 서버·상시 작업 스위치가 꺼졌으면 아무것도 읽지 않고 -1) */
     @Scheduled(initialDelayString = "${irobit.mail-outbox.poll-millis:30000}", fixedDelayString = "${irobit.mail-outbox.poll-millis:30000}")
     public int tick() {
-        if (!properties.enabled()) {
+        if (!properties.enabled() || !switches.isOn(MailOutboxWorker.WORKER_KEY)) {
             return -1;
         }
         try {

@@ -107,7 +107,7 @@ public final class AuditRetention {
             AuditActions.ROLE_CREATE, AuditActions.ROLE_UPDATE, AuditActions.ROLE_DELETE, AuditActions.ROLE_PERMISSIONS_CHANGE,
             AuditActions.OPERATOR_CREATE, AuditActions.OPERATOR_UPDATE, AuditActions.OPERATOR_STATUS_CHANGE, AuditActions.OPERATOR_REJECT,
             AuditActions.INVITATION_CREATE, AuditActions.INVITATION_CANCEL, AuditActions.GRADE_UPDATE,
-            AuditActions.BATCH_TOGGLE, AuditActions.BATCH_SCHEDULE_CHANGE, AuditActions.BATCH_RUN,
+            AuditActions.BATCH_TOGGLE, AuditActions.BATCH_SCHEDULE_CHANGE, AuditActions.BATCH_RUN, AuditActions.WORKER_TOGGLE,
             AuditActions.SITE_BASIC_UPDATE, AuditActions.SITE_LOGO_CHANGE, AuditActions.SITE_LOGO_REMOVE, AuditActions.SITE_LOGO_NAME_CHANGE, AuditActions.SITE_LOGO_BUNDLE_CREATE,
             AuditActions.SITE_LOGO_BUNDLE_UPDATE, AuditActions.SITE_LOGO_RULES_UPDATE, AuditActions.SITE_ICON_CHANGE, AuditActions.SITE_ICON_RESET,
             AuditActions.SITE_OG_CHANGE, AuditActions.SITE_OG_RESET, AuditActions.SITE_DISPLAY_UPDATE, AuditActions.SITE_THEME_UPDATE,

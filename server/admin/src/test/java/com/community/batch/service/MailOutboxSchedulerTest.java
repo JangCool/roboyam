@@ -26,6 +26,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 class MailOutboxSchedulerTest {
 
+    /** 상시 작업 스위치 — 모두 켜짐(줄 없음). 꺼짐·다시 켜짐은 WorkerJobSwitchTest 가 본다 */
+    private static final WorkerSwitches ALL_ON = new WorkerSwitches(Map::of, Duration.ZERO, Clock.systemUTC());
+
     private static DataSource dataSource;
     private static JdbcTemplate jdbc;
 
@@ -57,7 +60,7 @@ class MailOutboxSchedulerTest {
     void 배치를_끈_서버는_돌지_않고_워커_기록도_없다() {
         jdbc.update("DELETE FROM worker_heartbeats WHERE worker_key = 'mail-outbox'");
         MailOutboxScheduler scheduler = new MailOutboxScheduler(properties(false), worker(new AtomicInteger()),
-                new WorkerHeartbeats(dataSource, 901, Duration.ZERO, Clock.systemUTC()));
+                new WorkerHeartbeats(dataSource, 901, Duration.ZERO, Clock.systemUTC()), ALL_ON);
         assertThat(scheduler.tick()).isEqualTo(-1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM worker_heartbeats WHERE worker_key = 'mail-outbox'", Integer.class)).isZero();
     }
@@ -65,7 +68,7 @@ class MailOutboxSchedulerTest {
     @Test
     void 배치를_켠_서버는_한_바퀴_돌고_워커_기록을_남긴다() {
         MailOutboxScheduler scheduler = new MailOutboxScheduler(properties(true), worker(new AtomicInteger()),
-                new WorkerHeartbeats(dataSource, 902, Duration.ZERO, Clock.systemUTC()));
+                new WorkerHeartbeats(dataSource, 902, Duration.ZERO, Clock.systemUTC()), ALL_ON);
         assertThat(scheduler.tick()).isZero();
         Map<String, Object> row = jdbc.queryForMap("SELECT node_id, last_success_at, last_count FROM worker_heartbeats WHERE worker_key = 'mail-outbox'");
         assertThat(row.get("node_id")).isEqualTo(902);
@@ -82,7 +85,7 @@ class MailOutboxSchedulerTest {
                 throw new IllegalStateException("db down for kim@example.com");
             }
         };
-        MailOutboxScheduler scheduler = new MailOutboxScheduler(properties(true), broken, new WorkerHeartbeats(dataSource, 903, Duration.ZERO, Clock.systemUTC()));
+        MailOutboxScheduler scheduler = new MailOutboxScheduler(properties(true), broken, new WorkerHeartbeats(dataSource, 903, Duration.ZERO, Clock.systemUTC()), ALL_ON);
         assertThat(scheduler.tick()).isZero();
         String error = jdbc.queryForObject("SELECT last_error FROM worker_heartbeats WHERE worker_key = 'mail-outbox'", String.class);
         assertThat(error).contains("IllegalStateException").doesNotContain("kim@example.com");
