@@ -59,7 +59,8 @@
         >
             <div class="flex min-w-0 items-center gap-2">
                 <p class="m-0 min-w-0 flex-1 truncate text-xs text-muted-color" data-testid="home-irobit-talk-board">{{ t('irobitTalk.boardLine', { board: boardName }) }}</p>
-                <!-- 넘기기 「‹ 1/3 ›」(사용자 2026-12-16 시안 B, 작게) — 주제가 둘 이상일 때만. 칩과 같은 옅은 주황 알약, 누르는 영역은 보이지 않게 넓힌다 -->
+                <!-- 넘기기 「‹ 1/3 ›」(사용자 2026-12-16 시안 B, 작게) — 주제가 둘 이상일 때만. 칩과 같은 옅은 주황 알약, 누르는 영역은 보이지 않게 넓힌다.
+                     세로 가운데(사용자 2026-12-16): 화살은 가운데에 그린 선 그림(글꼴 아이콘은 글자 줄 위치에 따라 떠 보임), 숫자는 글자 상자를 대문자 높이~기준선으로 잘라(text-box) 알약 가운데에 -->
                 <div v-if="topics.length >= 2" class="irobit-talk-pager flex h-[18px] shrink-0 items-center rounded-full" data-testid="home-irobit-talk-pager">
                     <button
                         type="button"
@@ -68,9 +69,9 @@
                         data-testid="home-irobit-talk-prev"
                         @click="turn(-1)"
                     >
-                        <i class="pi pi-angle-left text-[9px]" aria-hidden="true" />
+                        <svg viewBox="0 0 6 10" class="block h-2 w-[5px]" aria-hidden="true"><path d="M4.6 1.2 1.2 5l3.4 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     </button>
-                    <span class="px-px text-[10px] font-semibold leading-none tabular-nums text-amber-800/60 dark:text-amber-300/60" :aria-label="t('irobitTalk.pagerPosition', { n: currentIndex + 1, total: topics.length })"
+                    <span class="block px-px text-[10px] font-semibold leading-none tabular-nums [text-box:trim-both_cap_alphabetic] text-amber-800/60 dark:text-amber-300/60" :aria-label="t('irobitTalk.pagerPosition', { n: currentIndex + 1, total: topics.length })"
                         ><b class="font-bold text-amber-700 dark:text-amber-400">{{ currentIndex + 1 }}</b>/{{ topics.length }}</span
                     >
                     <button
@@ -80,7 +81,7 @@
                         data-testid="home-irobit-talk-next"
                         @click="turn(1, true)"
                     >
-                        <i class="pi pi-angle-right text-[9px]" aria-hidden="true" />
+                        <svg viewBox="0 0 6 10" class="block h-2 w-[5px]" aria-hidden="true"><path d="M1.4 1.2 4.8 5 1.4 8.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     </button>
                 </div>
             </div>
