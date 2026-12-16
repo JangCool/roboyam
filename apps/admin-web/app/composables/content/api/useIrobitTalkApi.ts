@@ -1,5 +1,7 @@
 import type {
     IrobitTalkAiDraftRequest,
+    IrobitTalkAvatarGroups,
+    IrobitTalkAvatarOption,
     IrobitTalkCandidate,
     IrobitTalkCandidatePage,
     IrobitTalkCandidateQuery,
@@ -18,6 +20,7 @@ import type {
  *   - `POST /publish { topic, boardId, body }` → `{ postId }`(후보 없이) · `POST /candidates/{id}/hide` · `/unhide`
  *   - `POST /ai-drafts { topic, boardId, days, sourceCount, count }` → 만든 후보들(PENDING) · 키·모델 없음·성인·익명 게시판 400
  *   - `GET /history?page=` → `{ items, total }`
+ *   - `PUT /questions/{postId}/avatars { groups: string[][] }` → `{ groups }` — 질문의 「아바타 줄」(묶음 1~4 · 묶음마다 1~3 · 합쳐 6 이하, 카탈로그 ID 만, `[]` 은 지움) · `irobit-talk.manage`
  * 서버가 아직 없다 — 계약의 모양 그대로 부른다(목업 없음, 지금은 404·오류 화면이 보인다).
  */
 const BASE = '/api/admin/irobit-talk';
@@ -30,6 +33,8 @@ const PATH = {
     candidatePublish: (id: string) => `${BASE}/candidates/${encodeURIComponent(id)}/publish`,
     candidateHide: (id: string) => `${BASE}/candidates/${encodeURIComponent(id)}/hide`,
     candidateUnhide: (id: string) => `${BASE}/candidates/${encodeURIComponent(id)}/unhide`,
+    questionAvatars: (postId: string) => `${BASE}/questions/${encodeURIComponent(postId)}/avatars`,
+    avatarOptions: `${BASE}/avatar-options`,
 };
 
 export function useIrobitTalkApi() {
@@ -61,5 +66,9 @@ export function useIrobitTalkApi() {
 
         /** 지난 질문 */
         history: (page: number): Promise<IrobitTalkHistoryPage> => client.get<IrobitTalkHistoryPage>(PATH.history, { query: { page } }),
+
+        /** 질문의 「아바타 줄」 저장(`groups: []` 이면 지움) — 저장된 묶음을 돌려준다 */
+        avatarOptions: (): Promise<IrobitTalkAvatarOption[]> => client.get<IrobitTalkAvatarOption[]>(PATH.avatarOptions),
+        saveAvatars: (postId: string, body: IrobitTalkAvatarGroups): Promise<IrobitTalkAvatarGroups> => client.put<IrobitTalkAvatarGroups>(PATH.questionAvatars(postId), body),
     };
 }

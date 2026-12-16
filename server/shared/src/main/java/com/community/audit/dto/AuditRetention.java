@@ -234,6 +234,7 @@ public final class AuditRetention {
             // AI 상담소·AI 문답 설정 · IROBIT 한 줄 토크 발행·후보 숨김·AI 초안(irobit-talk-contract) — 일반 운영(돈·개인정보가 움직이지 않는 운영 설정·콘텐츠 관리)
             AuditActions.AI_COUNSEL_SETTINGS_UPDATE, AuditActions.AI_QA_SETTINGS_UPDATE,
             AuditActions.IROBIT_TALK_PUBLISH, AuditActions.IROBIT_TALK_CANDIDATE_HIDE, AuditActions.IROBIT_TALK_CANDIDATE_UNHIDE, AuditActions.IROBIT_TALK_AI_DRAFTS,
+            AuditActions.IROBIT_TALK_QUESTION_AVATARS_UPDATE,
             // 사업자 신원 심사(business-contract) — 승인·반려·정지·해제·국세청 조회(표에 빠져 있던 것을 더함)
             AuditActions.BUSINESS_APPROVE, AuditActions.BUSINESS_REJECT, AuditActions.BUSINESS_SUSPEND, AuditActions.BUSINESS_UNSUSPEND, AuditActions.BUSINESS_SERVICE_SUSPEND, AuditActions.BUSINESS_SERVICE_RESUME, AuditActions.BUSINESS_NTS_CHECK,
             AuditActions.BUSINESS_NTS_OVERRIDE, AuditActions.BUSINESS_DELETE,

@@ -435,7 +435,11 @@ export interface IrobitTalkLatestComment {
 export interface IrobitTalkTopic {
     key: IrobitTalkTopicKey;
     board: { slug: string; name: string; nameEn: string | null };
-    post: { id: string; title: string; createdAt: string };
+    /**
+     * 질문 글. `avatarGroups` = 운영자가 질문에 붙인 「아바타 줄」(예: [청년 남·여] › [중년 남·여] › [노년 남·여]) — 묶음마다 그림 주소(해시 붙은 완전한 경로, 그대로 `<img src>`).
+     * 질문 제목 줄 오른쪽에 보인다. 없으면 `[]`(관리자 저장 규칙: 묶음 1~4 · 묶음마다 1~3 · 합쳐 6 이하 — 화면은 넘치는 것을 버린다)
+     */
+    post: { id: string; title: string; createdAt: string; avatarGroups: string[][] };
     commentCount: number;
     recentAvatars: IrobitTalkAvatar[];
     latestComment: IrobitTalkLatestComment | null;

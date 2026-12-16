@@ -25,8 +25,11 @@ export interface IrobitTalkCurrent {
     topic: IrobitTalkTopic;
     /** 주제에 게시판이 하나도 없으면 null(화면은 그 칸을 거른다) */
     board: IrobitTalkBoardRef;
-    /** 그 주제에 걸린 질문 글(없으면 null — 홈에서 그 칩이 숨는다) */
-    post: { id: string; title: string; createdAt: string; authorNickname: string | null } | null;
+    /**
+     * 그 주제에 걸린 질문 글(없으면 null — 홈에서 그 칩이 숨는다). `avatarGroups` = 질문에 붙인 「아바타 줄」(묶음마다 아바타 카탈로그 ID, 없으면 `[]`) —
+     * 홈 가젯 질문 제목 줄 오른쪽에 26px 로 보인다(`PUT /questions/{postId}/avatars` 로 바꾼다)
+     */
+    post: { id: string; title: string; createdAt: string; authorNickname: string | null; avatarGroups: string[][] } | null;
     commentCount: number;
     /** 올린 지 날 수(오늘 올렸으면 0) */
     days: number;
@@ -81,6 +84,21 @@ export interface IrobitTalkPublishRequest {
 /** `POST /publish` 본문 — 후보 없이 바로 올리기 */
 export interface IrobitTalkDirectPublishRequest extends IrobitTalkPublishRequest {
     topic: IrobitTalkTopic;
+}
+
+/**
+ * `PUT /questions/{postId}/avatars` 본문·응답 — 질문의 「아바타 줄」. 묶음(단계) 1~4개 · 묶음마다 1~3개 · 합쳐 6개 이하, 아바타 카탈로그 ID 만(올린 그림·움직이는 아바타 제외).
+ * `[]` 를 보내면 지운다. 응답은 저장된 `groups`
+ */
+export interface IrobitTalkAvatarGroups {
+    groups: string[][];
+}
+
+/** `GET /avatar-options` — 아바타 줄에 고를 수 있는 아바타(카탈로그 정지 그림, 카탈로그 차례). 권한 irobit-talk.manage */
+export interface IrobitTalkAvatarOption {
+    id: string;
+    name: string;
+    category: string;
 }
 
 /** 올리기 결과 — 만든 글 번호 */

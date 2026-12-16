@@ -11,18 +11,23 @@ import com.community.board.dto.EffectiveBoard;
 import com.community.board.service.BoardCatalog;
 import com.community.board.service.ContentRules;
 import com.community.home.service.HomeLayoutJson;
+import com.community.irobittalk.dto.request.IrobitTalkAvatarsRequest;
 import com.community.irobittalk.dto.request.IrobitTalkPublishRequest;
 import com.community.irobittalk.dto.response.IrobitTalkAdminViews;
 import com.community.irobittalk.entity.IrobitTalkCandidateEntity;
+import com.community.irobittalk.entity.IrobitTalkQuestionAvatarsEntity;
 import com.community.irobittalk.exception.IrobitTalkCandidateNotFoundException;
 import com.community.irobittalk.exception.IrobitTalkCandidateStateException;
 import com.community.irobittalk.exception.IrobitTalkWriterNotLinkedException;
 import com.community.irobittalk.repository.master.IrobitTalkCandidateRepository;
 import com.community.irobittalk.repository.master.IrobitTalkQueries;
+import com.community.irobittalk.repository.master.IrobitTalkQuestionAvatarsRepository;
 import com.community.operator.repository.master.OperatorMemberAccountStore.Link;
 import com.community.operator.service.OperatorMemberAccountService;
 import com.community.permission.dto.AdminActor;
+import com.community.pointshop.service.AvatarCatalog;
 import com.community.post.entity.PostEntity;
+import com.community.post.exception.AdminPostNotFoundException;
 import com.community.post.repository.master.PostRepository;
 import com.community.post.service.PostContentFields;
 import com.community.user.repository.master.ProfileRepository;
@@ -77,10 +82,14 @@ public class IrobitTalkAdminService {
     private final OperatorMemberAccountService accounts;
     private final SnowflakeIdGenerator ids;
     private final AuditLogService audit;
+    private final IrobitTalkQuestionAvatarsRepository questionAvatars;
+    private final AvatarCatalog avatarCatalog;
 
     public IrobitTalkAdminService(IrobitTalkQueries queries, IrobitTalkCandidateRepository candidates, IrobitTalkTopics topics, BoardCatalog catalog,
                                   PostRepository posts, ProfileRepository profiles, OperatorMemberAccountService accounts, SnowflakeIdGenerator ids,
-                                  AuditLogService audit) {
+                                  AuditLogService audit, IrobitTalkQuestionAvatarsRepository questionAvatars, AvatarCatalog avatarCatalog) {
+        this.questionAvatars = questionAvatars;
+        this.avatarCatalog = avatarCatalog;
         this.queries = queries;
         this.candidates = candidates;
         this.topics = topics;
@@ -106,6 +115,11 @@ public class IrobitTalkAdminService {
             queries.latest(talkPrefixIds(t.boards()), now).ifPresent(p -> found.put(t.key(), p));
         }
         Map<Long, String> nicknames = nicknames(found.values().stream().map(IrobitTalkQueries.TalkPost::authorId).filter(Objects::nonNull).toList());
+        Map<Long, List<List<String>>> avatarGroups = new HashMap<>();
+        if (!found.isEmpty()) {
+            questionAvatars.findAllById(found.values().stream().map(IrobitTalkQueries.TalkPost::id).distinct().toList())
+                    .forEach(row -> avatarGroups.put(row.getPostId(), IrobitTalk.avatarGroupsOf(row.getAvatarGroups())));
+        }
         for (IrobitTalk.Topic t : list) {
             IrobitTalkQueries.TalkPost p = found.get(t.key());
             if (p == null) {
@@ -115,7 +129,8 @@ public class IrobitTalkAdminService {
             IrobitTalkAdminViews.BoardRef board = s.board(p.boardId()).map(IrobitTalkAdminService::boardRef).orElse(null);
             int days = (int) Math.max(0, ChronoUnit.DAYS.between(ServiceTime.dateOf(p.createdAt()), ServiceTime.dateOf(now)));
             out.add(new IrobitTalkAdminViews.Current(t.key(), board,
-                    new IrobitTalkAdminViews.CurrentPost(Long.toString(p.id()), p.title(), p.createdAt(), p.authorId() == null ? null : nicknames.get(p.authorId())),
+                    new IrobitTalkAdminViews.CurrentPost(Long.toString(p.id()), p.title(), p.createdAt(), p.authorId() == null ? null : nicknames.get(p.authorId()),
+                            avatarGroups.getOrDefault(p.id(), List.of())),
                     p.comments(), days));
         }
         return out;
@@ -246,6 +261,90 @@ public class IrobitTalkAdminService {
                 .target(TARGET_POST, Long.toString(w.postId())).with("boardId", Long.toString(w.board().id())).with("authorUserId", Long.toString(w.writer()))
                 .with("title", w.title());
         return topic == null ? e : e.with("topic", topic);
+    }
+
+    // ── 질문 아바타 줄 ──────────────────────────────────────────────────────
+
+    /** 아바타 줄에 고를 수 있는 아바타(저장 검사와 같은 거름 — 움직이는 아바타 · 올린 그림 제외). */
+    public List<IrobitTalkAdminViews.AvatarOption> avatarOptions() {
+        return avatarCatalog.all().stream().filter(a -> !a.animated() && !AvatarCatalog.UPLOAD_CATEGORY.equals(a.category()))
+                .map(a -> new IrobitTalkAdminViews.AvatarOption(a.id(), a.name(), a.category())).toList();
+    }
+
+    /**
+     * 질문 글의 아바타 줄을 저장한다(통째로 바꾼다 — 빈 목록이면 지운다). 검사 차례: 글(없음·형식이 틀린 번호·지움 404 {@code POST_NOT_FOUND}) →
+     * 한 줄 토크 말머리 글인가(400 fields.postId) → 묶음 모양(400 fields.groups {@code irobitTalk.avatars.shape}) → 아바타 ID(400 fields.groups {@code irobitTalk.avatars.unknown} —
+     * 카탈로그에 없음 · 내가 올린 아바타 · 움직이는 아바타). 같은 글을 동시에 저장해도 넣기가 겹치지 않게 글 행을 잠근다. 바뀐 것이 있을 때만 감사 기록을 남긴다.
+     * 홈 가젯 캐시({@code gadget.IROBIT_TALK} 60초)는 질문 올리기처럼 비우지 않는다.
+     */
+    @Transactional
+    public IrobitTalkAdminViews.AvatarGroups saveAvatars(AdminActor actor, String postIdText, IrobitTalkAvatarsRequest body) {
+        Long postId = parseId(postIdText);
+        Instant now = Instant.now();
+        PostEntity post = postId == null ? null : posts.findWithLockById(postId).orElse(null);
+        if (post == null || post.isGoneAt(now)) {
+            throw new AdminPostNotFoundException();
+        }
+        EffectiveBoard board = catalog.snapshot().board(post.getBoardId()).orElseThrow(AdminPostNotFoundException::new);
+        if (!IrobitTalk.isTalkPrefix(board, post.getPrefixId())) {
+            throw ValidationException.of("postId", new MessageRef("irobitTalk.avatars.notTalkPost"));
+        }
+        List<List<String>> groups = checkAvatarGroups(body == null ? null : body.groups());
+        Optional<IrobitTalkQuestionAvatarsEntity> row = questionAvatars.findById(postId);
+        List<List<String>> before = row.map(r -> IrobitTalk.avatarGroupsOf(r.getAvatarGroups())).orElse(List.of());
+        if (groups.isEmpty()) {
+            row.ifPresent(questionAvatars::delete);
+        } else if (row.isPresent()) {
+            row.get().change(IrobitTalk.avatarGroupsJson(groups), actor.operatorId(), now);
+        } else {
+            questionAvatars.persist(IrobitTalkQuestionAvatarsEntity.create(postId, IrobitTalk.avatarGroupsJson(groups), actor.operatorId(), now));
+        }
+        if (!before.equals(groups)) {
+            audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.IROBIT_TALK_QUESTION_AVATARS_UPDATE, AuditResult.SUCCESS)
+                    .target(TARGET_POST, Long.toString(postId)).with("boardId", Long.toString(board.id())).with("before", before).with("after", groups));
+            log.info("IROBIT 한 줄 토크 질문 아바타 줄 저장 postId={} groups={} by operatorId={}", postId, groups, actor.operatorId());
+        }
+        return new IrobitTalkAdminViews.AvatarGroups(groups);
+    }
+
+    /** 묶음 목록 검사 — 묶음 1~{@value IrobitTalk#QUESTION_AVATAR_GROUPS_MAX}개 · 묶음마다 1~{@value IrobitTalk#QUESTION_AVATAR_GROUP_SIZE_MAX}개 · 모두 {@value IrobitTalk#QUESTION_AVATARS_TOTAL_MAX}개 이하, 카탈로그의 정지 아바타만 */
+    private List<List<String>> checkAvatarGroups(List<List<String>> raw) {
+        MessageRef shape = new MessageRef("irobitTalk.avatars.shape", 1, IrobitTalk.QUESTION_AVATAR_GROUPS_MAX, 1, IrobitTalk.QUESTION_AVATAR_GROUP_SIZE_MAX,
+                IrobitTalk.QUESTION_AVATARS_TOTAL_MAX);
+        if (raw == null) {
+            throw ValidationException.of("groups", shape);
+        }
+        if (raw.isEmpty()) {
+            return List.of();
+        }
+        if (raw.size() > IrobitTalk.QUESTION_AVATAR_GROUPS_MAX) {
+            throw ValidationException.of("groups", shape);
+        }
+        int total = 0;
+        for (List<String> g : raw) {
+            if (g == null || g.isEmpty() || g.size() > IrobitTalk.QUESTION_AVATAR_GROUP_SIZE_MAX) {
+                throw ValidationException.of("groups", shape);
+            }
+            total += g.size();
+        }
+        if (total > IrobitTalk.QUESTION_AVATARS_TOTAL_MAX) {
+            throw ValidationException.of("groups", shape);
+        }
+        List<List<String>> out = new ArrayList<>();
+        for (List<String> g : raw) {
+            List<String> ids = new ArrayList<>();
+            for (String raw1 : g) {
+                String id = raw1 == null ? "" : raw1.strip();
+                AvatarCatalog.Avatar a = id.isEmpty() || AvatarCatalog.UPLOAD_ID.equals(id) ? null
+                        : avatarCatalog.find(id).filter(x -> !x.animated() && !AvatarCatalog.UPLOAD_CATEGORY.equals(x.category())).orElse(null);
+                if (a == null) {
+                    throw ValidationException.of("groups", new MessageRef("irobitTalk.avatars.unknown", id));
+                }
+                ids.add(a.id());
+            }
+            out.add(List.copyOf(ids));
+        }
+        return List.copyOf(out);
     }
 
     // ── 지난 질문 ──────────────────────────────────────────────────────────

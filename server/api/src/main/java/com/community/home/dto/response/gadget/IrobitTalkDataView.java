@@ -23,8 +23,11 @@ public record IrobitTalkDataView(String initialTopic, List<Topic> topics) {
     public record Board(String slug, String name, String nameEn) {
     }
 
-    /** @param title 금지어 가림 적용 */
-    public record Post(String id, String title, Instant createdAt) {
+    /**
+     * @param title        금지어 가림 적용
+     * @param avatarGroups 운영자가 붙인 아바타 줄(묶음 목록 — 아바타 그림 주소, 내용 해시 붙음). 없으면 빈 배열(카탈로그에서 사라진 아바타·그래서 빈 묶음은 뺀다)
+     */
+    public record Post(String id, String title, Instant createdAt, List<List<String>> avatarGroups) {
     }
 
     public record Avatar(String nickname, String avatarUrl, @JsonIgnore Long authorId) {

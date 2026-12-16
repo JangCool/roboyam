@@ -1,7 +1,7 @@
 import type { Translate } from '#layers/i18n/utils/util-i18n';
 import type { DisplayTime } from '#layers/display-time/utils/util-time';
 import type { IrobitTalkCandidate, IrobitTalkCurrent } from '~/composables/content/api/useIrobitTalkApi.types';
-import UtilIrobitTalk, { type IrobitTalkFormProblem } from '~/utils/util-irobit-talk';
+import UtilIrobitTalk, { type IrobitTalkAvatarProblem, type IrobitTalkFormProblem } from '~/utils/util-irobit-talk';
 
 /** 근거 줄에 이름을 보일 근거 글 수 — 나머지는 「외 N개」 */
 const EVIDENCE_SHOWN = 2;
@@ -22,6 +22,20 @@ export default class UtilIrobitTalkMessages {
         if (problem === 'BODY_REQUIRED') return t('irobitTalk.bodyRequired');
         if (problem === 'BODY_TOO_LONG') return t('irobitTalk.bodyTooLong', { max: UtilIrobitTalk.BODY_MAX });
         return t('irobitTalk.boardRequired');
+    }
+
+    /**
+     * 「아바타 줄」 문제 한 줄 — 저장 단추 아래 짧은 안내
+     * @param {Translate} t - 문구.
+     * @param {IrobitTalkAvatarProblem} problem - 문제.
+     * @returns {string} 안내.
+     */
+    static avatarProblem(t: Translate, problem: IrobitTalkAvatarProblem): string {
+        const limit = UtilIrobitTalk.AVATAR_LIMIT;
+        if (problem === 'TOO_MANY_GROUPS') return t('irobitTalk.avatarTooManyGroups', { max: limit.groups });
+        if (problem === 'EMPTY_GROUP') return t('irobitTalk.avatarEmptyGroup');
+        if (problem === 'GROUP_TOO_BIG') return t('irobitTalk.avatarGroupTooBig', { max: limit.perGroup });
+        return t('irobitTalk.avatarTooMany', { max: limit.total });
     }
 
     /**

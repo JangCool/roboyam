@@ -1,6 +1,7 @@
 package com.community.irobittalk.controller;
 
 import com.community.irobittalk.dto.request.IrobitTalkAiDraftRequest;
+import com.community.irobittalk.dto.request.IrobitTalkAvatarsRequest;
 import com.community.irobittalk.dto.request.IrobitTalkPublishRequest;
 import com.community.irobittalk.dto.response.IrobitTalkAdminViews;
 import com.community.irobittalk.service.IrobitTalkAdminService;
@@ -15,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>{@code POST /ai-drafts {topic, boardId, days, sourceCount, count}} — 만든 후보 배열(후보 목록 줄과 같은 모양). 400 {@code VALIDATION} · 400 {@code IROBIT_TALK_AI_UNAVAILABLE} ·
  *       503 {@code IROBIT_TALK_AI_FAILED}</li>
  *   <li>{@code GET /history?page=} — 지난 질문 {@code {items, total}}</li>
+ *   <li>{@code PUT /questions/{postId}/avatars {groups}} — 질문 글 아바타 줄 저장(빈 배열이면 지움) → {@code {groups}}. 404 {@code POST_NOT_FOUND} · 400 {@code VALIDATION}(postId · groups)</li>
  * </ul>
  */
 @RestController
@@ -93,6 +96,19 @@ public class IrobitTalkAdminController {
     @PostMapping("/ai-drafts")
     public ResponseEntity<ApiResponse<List<IrobitTalkAdminViews.Candidate>>> aiDrafts(@RequestBody(required = false) IrobitTalkAiDraftRequest body, AdminActor actor) {
         return noStore(aiDrafts.draft(actor, body));
+    }
+
+    @RequirePermission(Permission.IROBIT_TALK_MANAGE)
+    @GetMapping("/avatar-options")
+    public ResponseEntity<ApiResponse<List<IrobitTalkAdminViews.AvatarOption>>> avatarOptions() {
+        return noStore(service.avatarOptions());
+    }
+
+    @RequirePermission(Permission.IROBIT_TALK_MANAGE)
+    @PutMapping("/questions/{postId}/avatars")
+    public ResponseEntity<ApiResponse<IrobitTalkAdminViews.AvatarGroups>> saveAvatars(@PathVariable String postId,
+                                                                                    @RequestBody(required = false) IrobitTalkAvatarsRequest body, AdminActor actor) {
+        return noStore(service.saveAvatars(actor, postId, body));
     }
 
     @RequirePermission(Permission.IROBIT_TALK_READ)

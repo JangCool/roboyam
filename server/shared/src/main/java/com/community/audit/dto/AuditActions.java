@@ -878,6 +878,8 @@ public final class AuditActions {
     public static final String IROBIT_TALK_CANDIDATE_UNHIDE = "IROBIT_TALK_CANDIDATE_UNHIDE";
     /** IROBIT 한 줄 토크 AI 초안 만들기 — 대상 BOARD + 게시판 ID, {@code topic}·{@code days}·{@code sourceCount}·{@code created}(넣은 후보 수)·{@code provider}·{@code model} */
     public static final String IROBIT_TALK_AI_DRAFTS = "IROBIT_TALK_AI_DRAFTS";
+    /** IROBIT 한 줄 토크 질문 글의 아바타 줄 저장(V358 — 빈 목록이면 지움) — 대상 POST + 글 ID, {@code before}/{@code after}(아바타 ID 묶음 목록) */
+    public static final String IROBIT_TALK_QUESTION_AVATARS_UPDATE = "IROBIT_TALK_QUESTION_AVATARS_UPDATE";
 
     /** 모든 행위 이름 — 선언한 차례. 감사 로그 조회의 거르기 선택지(작업)가 이 목록을 원천으로 한다(상수를 더하면 자동으로 따라온다) */
     private static final List<String> ALL = collect();

@@ -25,8 +25,21 @@ public final class IrobitTalkAdminViews {
 
     // ── GET /current ──
 
-    /** @param authorNickname 글쓴이(운영자 회원 계정) 별명 */
-    public record CurrentPost(String id, String title, Instant createdAt, String authorNickname) {
+    /**
+     * @param authorNickname 글쓴이(운영자 회원 계정) 별명
+     * @param avatarGroups   아바타 줄(묶음 목록 — 아바타 카탈로그 ID, 저장된 그대로), 없으면 빈 배열
+     */
+    public record CurrentPost(String id, String title, Instant createdAt, String authorNickname, List<List<String>> avatarGroups) {
+    }
+
+    // ── PUT /questions/{postId}/avatars ──
+
+    /** 저장된 아바타 줄(묶음 목록 — 아바타 카탈로그 ID, 지웠으면 빈 배열) */
+    public record AvatarGroups(List<List<String>> groups) {
+    }
+
+    /** 아바타 줄에 고를 수 있는 아바타 — 카탈로그 정지 그림(올린 그림·움직이는 아바타 제외), 카탈로그 차례 */
+    public record AvatarOption(String id, String name, String category) {
     }
 
     /**

@@ -4,7 +4,7 @@
           · 머리: 로봇 아이콘(사이트 로고 로봇 — 꾸미기 아이콘 자리를 이 그림으로) + 「IROBIT 한 줄 토크」(자간 -0.02em, 좁으면 말줄임) + 오른쪽 주제 칩(커뮤니티 · AI·로봇 · 주식).
             칩은 글자 10.5px · 안 여백 2/5px · 간격 2px · 높이 18px, 누르는 영역은 보이지 않게 위아래로 넓힌다(44px). 처음 칩 = 올라온 주제 중 무작위(사용자 2026-12-14 — 볼 때마다 셋 중 하나, `data.initialTopic` 은 고를 수 없을 때만).
             칩을 누르면(PC 는 마우스를 올려도) 그 주제 질문으로 바뀐다. 질문 없는 주제의 칩은 없다(서버가 빼고 `UtilGadget.irobitTalk` 가 한 번 더 거른다). 셋 다 없어도 자리는 두고 「아직 올라온 질문이 없어요」를 보인다.
-          · 본문: 굵은 질문(16px, 누르면 질문 글) → 최근 답한 회원 아바타 3 + 「답 N」(주황) + 최근 답 한 줄(“…”) → 「한 줄로 답하기…」 칸 + 주황 「답하기」 → (주제 둘 이상) 넘기기 점.
+          · 본문: 굵은 질문(16px, 누르면 질문 글 — 같은 줄 오른쪽에 운영자가 붙인 「아바타 줄」 26px, 없으면 제목만) → 최근 답한 회원 아바타 3 + 「답 N」(주황) + 최근 답 한 줄(“…”) → 「한 줄로 답하기…」 칸 + 주황 「답하기」 → (주제 둘 이상) 넘기기 점.
             본문에 「아이로빗이 묻습니다」 같은 문구·로봇 말풍선은 넣지 않는다.
           · 답하기: 회원은 바로, 비회원도 그 게시판이 비회원 댓글을 받으면 칸을 누를 때 아래에 이름·비밀번호(+ 자동입력 방지)가 펼쳐져 거기서 단다(사용자 2026-12-14 「가젯 안에 펼치기」).
             비회원 답은 게시판의 공개 지연(기본 180분)을 그대로 따른다 — 올린 뒤 「N시간 뒤에 보여요」 안내, 답 수·최근 답은 덮지 않는다. 게시판이 비회원 댓글을 막으면 지금처럼 로그인 안내(`useLoginPrompt('comment')`).
@@ -65,17 +65,42 @@
                     ></i18n-t
                 >
             </p>
-            <a
-                :href="postHref"
-                class="mt-1 text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                :class="cards ? 'line-clamp-2' : 'line-clamp-1'"
-                aria-haspopup="dialog"
-                draggable="false"
-                data-testid="home-irobit-talk-question"
-                @click="openSheet"
-            >
-                {{ current.post.title }}
-            </a>
+            <!--
+                질문 제목 줄 — 오른쪽에 운영자가 질문에 붙인 「아바타 줄」(사용자 2026-12-17 시안 확정 — 예: [청년 남·여] › [중년 남·여] › [노년 남·여], 26px).
+                카드 높이가 고정이라 새 줄을 만들지 않고 제목과 같은 줄에 둔다: 제목이 줄어들고(min-w-0, 말줄임) 아바타 줄은 오른쪽에 그대로 · 세로 가운데(모바일 두 줄 제목도).
+                아바타 줄은 위아래 -2px 라 줄 높이(16px × 1.375 = 22px)를 늘리지 않는다 — 아래 「답 N」·답하기 칸이 밀리지 않는다. 묶음이 없으면 제목만(지금과 같다).
+                바탕은 흰색 92%(다크에서도 그림이 보이게), 같은 묶음 안 2px · 묶음 사이 작은 회색 「›」. 꾸밈이라 읽기 도구에서는 감춘다
+            -->
+            <div class="mt-1 flex min-w-0 items-center gap-2">
+                <a
+                    :href="postHref"
+                    class="min-w-0 flex-1 text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                    :class="cards ? 'line-clamp-2' : 'line-clamp-1'"
+                    aria-haspopup="dialog"
+                    draggable="false"
+                    data-testid="home-irobit-talk-question"
+                    @click="openSheet"
+                >
+                    {{ current.post.title }}
+                </a>
+                <span v-if="current.post.avatarGroups.length" class="-my-0.5 flex shrink-0 items-center" aria-hidden="true" data-testid="home-irobit-talk-avatars">
+                    <template v-for="(group, gi) in current.post.avatarGroups" :key="gi">
+                        <span v-if="gi > 0" class="mx-[3px] text-xs leading-none text-muted-color">›</span>
+                        <span class="flex items-center gap-0.5">
+                            <img
+                                v-for="(src, i) in group"
+                                :key="`${gi}-${i}`"
+                                :src="src"
+                                alt=""
+                                class="size-[26px] rounded-full bg-white/92 object-cover"
+                                loading="lazy"
+                                decoding="async"
+                                draggable="false"
+                            />
+                        </span>
+                    </template>
+                </span>
+            </div>
             <div class="flex min-w-0 items-center gap-2 text-[0.8125rem]" :class="cards ? 'mt-1.5' : 'mt-1'">
                 <span v-if="current.recentAvatars.length" class="flex shrink-0 items-center" role="img" :aria-label="t('irobitTalk.recentAnswerers')">
                     <img

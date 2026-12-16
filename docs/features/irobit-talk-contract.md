@@ -91,6 +91,12 @@
 - **관리자 응답**: 목록 `page` 는 0부터, 한 쪽 20줄. `/ai-drafts` 응답은 만든 후보 배열(후보 목록 `items` 줄과 같은 모양). `hide`·`unhide` 는 204. `/current` 의 `days` 는 한국 시각 날짜 차이(오늘 올렸으면 0), 질문이 없는 주제는 `post:null`·`board` = 그 주제 첫 게시판(없으면 null). `/history` 는 모든 게시판의 IROBIT_TALK 글(최신순), `topic` 은 지금 가젯 설정 기준(어느 주제에도 없는 게시판이면 null). 올린 글은 평문(TEXT), 제목 = 질문, 본문 = 「한 줄로 답을 남겨 주세요. 답은 댓글로 달리고 100자까지 쓸 수 있어요.」
 - **권한**: `irobit-talk.read`·`irobit-talk.manage`(축·종류는 하이라이트와 같음). V348 이 지금 `highlight.read`/`highlight.manage` 를 가진 운영자 역할에 함께 준다. 설치 프리셋의 운영자 역할 권한 줄(`role_permissions`)에는 더하지 않았다(V342 선례) — 새 설치의 프리셋 역할은 관리자 화면에서 켠다.
 
+## 질문 아바타 줄 (사용자 2026-12-17 「제목 줄 안으로 개발」)
+- 질문마다 운영자가 「아바타 줄」을 붙일 수 있다 — 예: 「꿈꾸던 어른이 되었나요?」에 [청년 남·여] › [중년 남·여] › [노년 남·여](`basic-adult-*` · `job-middle-aged-*` · `job-grandpa`/`job-grandma`).
+- 가젯: 질문 제목과 **같은 줄** 오른쪽에 26px(제목이 줄어들어 말줄임). 새 줄을 만들지 않는다 — 카드 높이가 고정이라 답하기 칸이 밀리면 안 됨(사용자 「영역이 밀려나면 안되지」; 「답 0」 줄 18px 안·글 본문 그림 안은 버림). 시안은 운영 홈 위 DOM 만 바꿔 캡처.
+- 값: 묶음(단계) `string[][]`(아바타 카탈로그 ID) — 묶음 1~4 · 묶음마다 1~3 · 합쳐 6 이하 · 올린 그림·움직이는 아바타 제외, 묶음 사이 「›」. 표 `irobit_talk_question_avatars`(V358, post_id 기준, FK 없음).
+- 관리자: 「지금 홈에 걸린 질문」 칸의 「아바타 줄」 → `PUT /api/admin/irobit-talk/questions/{postId}/avatars {groups}`(`[]` = 지움, irobit-talk.manage). 가젯 data `post.avatarGroups`(그림 주소).
+
 ## API 후보
 - 공개: 홈 가젯 응답의 새 종류 `data` — 칩별 `{ topic, board {slug,name}, post {id,title,createdAt}, commentCount, recentAvatars[3], latestComment }`, 처음 칩. 홈 답하기 = 기존 댓글 쓰기 API(100자 검사는 서버). 질문 제안 `POST` (회원, 1~100자). 채팅 가젯 `data` — `{ online, lastMessageAt, messages[3] }`.
 - 관리자: 지금 걸린 질문 3칸 조회 · 후보 목록/숨기기 · 후보 올리기(운영자 계정으로 글 생성) · AI 초안 만들기(동기 또는 작업) · 지난 질문 목록. 권한은 서버 `Permission`·`AdminScreenRegistry` 에서 하이라이트와 같은 묶음 후보.

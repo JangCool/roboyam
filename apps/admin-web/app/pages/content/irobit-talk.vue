@@ -5,6 +5,7 @@
         머리: 로봇(사이트 로고 심볼) + 제목·설명 + [질문 직접 쓰기](`irobit-talk.manage`) · [가젯 설정](홈 배치 편집기 `/settings/theme` — ⚙ 에서 주제마다 볼 게시판, `layout.read`) · [새로 고침].
         왼쪽: 전체 후보 / 주제별(커뮤니티 · AI·로봇 · 주식 — 아래 줄은 ①의 게시판 이름) / 지난 질문 · 숨긴 후보. 고른 보기는 주소 `?view=`(전체 후보는 뺀다). 개수는 들어올 때·처리 뒤 한꺼번에 받는다(`Promise.allSettled` — 하나가 막혀도 나머지).
         ① 지금 홈에 걸린 질문(`GET /current`) — 칸마다 주제 칩 · 게시판 · 상태(오늘 올림 · N일째, 올린 지 3일 이상이면 주황 테두리 + 「⚠ N일째 그대로」) · 질문 · 「며칠부터 · 답 N · 올린 사람」 · [글 보기](공개 사이트 새 탭 — `useUserWebOrigin`) · [새 질문 올리기](그 주제·게시판으로 직접 쓰기 창).
+           질문에 붙인 「아바타 줄」(홈 가젯 질문 제목 오른쪽 — 사용자 2026-12-17) 작은 미리보기 + [아바타 줄] → `IrobitTalkAvatarDialog`(단계 더하기·빼기 · 고르기 · 미리보기 · 저장 `PUT /questions/{postId}/avatars` · 모두 지우기), 저장 뒤 ① 을 새로 받는다.
         ② 질문 후보함(`GET /candidates`) — 탭 전체 · AI 초안 · 회원 제안(개수는 응답 `counts`). 줄 = 출처 · 주제 칩 · 질문 · 근거(AI: 근거 글 제목·조회수·만든 시각 / 제안: 회원·시각) · 올릴 게시판 · [올리기](확인 후 그대로 게시) · [고쳐서 올리기](문장·게시판 고치는 창) · [숨기기].
            「숨긴 후보」 보기에서는 [다시 보이기]만. 주제 보기에서는 그 주제의 후보만.
         ③ AI 초안 만들기(`POST /ai-drafts`) — 주제 · 게시판 · 기간(기본 어제 하루, 최대 7일) · 근거 글 수(조회수 순 상위 N, 기본 5) · 만들 질문 수(기본 3). 만든 것은 후보함 「AI 초안」 탭에 보이고(새 줄 옅은 강조) 자동으로 올라가지 않는다.
@@ -94,6 +95,11 @@
                                 <p class="m-0 text-xs tabular-nums text-muted-color">
                                     {{ t('irobitTalk.currentMeta', { date: time.date(row.post.createdAt), n: row.commentCount, author: row.post.authorNickname ?? '—' }) }}
                                 </p>
+                                <!-- 지금 붙은 아바타 줄(홈 가젯 질문 제목 오른쪽) 작은 미리보기 -->
+                                <div v-if="row.post.avatarGroups.length" class="flex min-w-0 items-center gap-2" :data-testid="`irobit-talk-current-avatars-${row.topic}`">
+                                    <span class="shrink-0 text-[11px] text-muted-color">{{ t('irobitTalk.avatarTitle') }}</span>
+                                    <IrobitTalkAvatarLine :groups="row.post.avatarGroups" :size="20" :label="avatarLabel(row.post.avatarGroups)" />
+                                </div>
                             </template>
                             <p v-else class="m-0 text-xs leading-relaxed text-muted-color">{{ t('irobitTalk.currentNone') }}</p>
                             <div class="mt-auto flex flex-wrap gap-1.5 pt-1">
@@ -117,6 +123,17 @@
                                     size="small"
                                     :variant="UtilIrobitTalk.stale(row) || !row.post ? undefined : 'outlined'"
                                     @click="openWrite(row.topic, row.board.id)"
+                                />
+                                <Button
+                                    v-if="canManage && row.post"
+                                    type="button"
+                                    :label="t('irobitTalk.avatarTitle')"
+                                    icon="pi pi-users"
+                                    size="small"
+                                    severity="secondary"
+                                    variant="outlined"
+                                    :data-testid="`irobit-talk-avatars-${row.topic}`"
+                                    @click="openAvatars(row)"
                                 />
                             </div>
                         </li>
@@ -331,10 +348,24 @@
             :form-error="dialogFormError"
             @submit="onDialogSubmit"
         />
+
+        <IrobitTalkAvatarDialog
+            v-model:visible="avatarOpen"
+            :question="avatarRow?.post?.title ?? ''"
+            :groups="avatarRow?.post?.avatarGroups ?? []"
+            :choices="avatarChoices"
+            :choices-loading="avatarChoicesLoading"
+            :choices-unavailable="avatarChoicesUnavailable"
+            :saving="avatarSaving"
+            :form-error="avatarFormError"
+            @load-choices="loadAvatarChoices"
+            @submit="onAvatarSubmit"
+        />
     </div>
 </template>
 
 <script setup lang="ts">
+import type { AiAvatarChoice } from '~/components/aimember/AiAvatarPicker.types';
 import type { BoardListItem } from '~/composables/board/api/useBoardApi.types';
 import type {
     IrobitTalkCandidate,
@@ -451,7 +482,10 @@ async function loadCurrent(): Promise<void> {
     currentBusy.value = true;
     currentError.value = '';
     try {
-        current.value = (await api.current()).filter((row) => row.board != null); // 주제에 게시판이 없으면 서버가 board null 을 준다 — 칸을 그리지 않는다
+        // 주제에 게시판이 없으면 서버가 board null 을 준다 — 칸을 그리지 않는다. 아바타 줄이 빠진 응답은 빈 줄로
+        current.value = (await api.current())
+            .filter((row) => row.board != null)
+            .map((row) => (row.post ? { ...row, post: { ...row.post, avatarGroups: Array.isArray(row.post.avatarGroups) ? row.post.avatarGroups : [] } } : row));
     } catch (e) {
         currentError.value = errorOf(e).message;
         if (current.value) toast.error(currentError.value, 8000);
@@ -704,6 +738,65 @@ async function onDialogSubmit(input: IrobitTalkPublishInput): Promise<void> {
         if (!Object.keys(inline).length || Object.keys(fields).length > Object.keys(inline).length) dialogFormError.value = error.message;
     } finally {
         dialogSaving.value = false;
+    }
+}
+
+/* ── 아바타 줄(지금 걸린 질문의 제목 오른쪽 아바타 — 사용자 2026-12-17) ── */
+
+const avatarOpen = ref(false);
+const avatarRow = ref<IrobitTalkCurrent | null>(null);
+const avatarSaving = ref(false);
+const avatarFormError = ref('');
+
+/** 칸 미리보기의 읽기 도구 이름 — 「아바타 줄 3단계 · 6개」 */
+function avatarLabel(groups: readonly (readonly string[])[]): string {
+    return t('irobitTalk.avatarSummary', { steps: groups.length, n: groups.reduce((n, g) => n + g.length, 0) });
+}
+
+function openAvatars(row: IrobitTalkCurrent): void {
+    if (!row.post) return;
+    avatarRow.value = row;
+    avatarFormError.value = '';
+    avatarOpen.value = true;
+}
+
+/**
+ * 고를 거리 — `GET /avatar-options`(카탈로그 정지 아바타 전부 — 올린 그림·움직이는 아바타 없음, 권한 irobit-talk.manage)를 처음 고르기를 열 때 한 번 받는다.
+ * 권한이 없으면(403) 고르기만 막는다(빼기·지우기는 된다)
+ */
+const avatarChoices = ref<AiAvatarChoice[] | null>(null);
+const avatarChoicesLoading = ref(false);
+const avatarChoicesUnavailable = ref(false);
+
+async function loadAvatarChoices(): Promise<void> {
+    if (avatarChoices.value || avatarChoicesLoading.value || avatarChoicesUnavailable.value) return;
+    avatarChoicesLoading.value = true;
+    try {
+        const options = await api.avatarOptions();
+        avatarChoices.value = options.map((a) => ({ avatarId: a.id, name: a.name, category: a.category }));
+    } catch (e) {
+        const error = errorOf(e);
+        if (error.status === 403) avatarChoicesUnavailable.value = true;
+        else toast.error(error.message, 8000);
+    } finally {
+        avatarChoicesLoading.value = false;
+    }
+}
+
+async function onAvatarSubmit(groups: string[][]): Promise<void> {
+    const postId = avatarRow.value?.post?.id;
+    if (!postId || avatarSaving.value) return;
+    avatarSaving.value = true;
+    avatarFormError.value = '';
+    try {
+        await api.saveAvatars(postId, { groups });
+        avatarOpen.value = false;
+        toast.success(groups.length ? t('irobitTalk.avatarSaved') : t('irobitTalk.avatarCleared'));
+        void loadCurrent();
+    } catch (e) {
+        avatarFormError.value = errorOf(e).message;
+    } finally {
+        avatarSaving.value = false;
     }
 }
 

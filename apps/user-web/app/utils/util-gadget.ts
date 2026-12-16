@@ -118,6 +118,32 @@ function safePath(value: unknown): string | null {
     return value.length <= 300 ? value : null;
 }
 
+/** 한 줄 토크 「아바타 줄」 한도 — 관리자 저장 규칙(묶음 1~4 · 묶음마다 1~3 · 합쳐 6 이하)과 같다. 넘치는 것은 버린다 */
+const TALK_AVATAR_LIMIT = { groups: 4, perGroup: 3, total: 6 } as const;
+
+/** 그림 주소로 쓸 수 있는가 — 사이트 안 경로(`/…`, `//` 아님) 또는 http(s) 주소, 공백 없이 500자까지 */
+function imageSrc(value: unknown): string | null {
+    if (typeof value !== 'string' || value.length > 500 || /\s/.test(value)) return null;
+    return (value.startsWith('/') && !value.startsWith('//')) || /^https?:\/\//i.test(value) ? value : null;
+}
+
+/** 한 줄 토크 질문의 「아바타 줄」 — 묶음(단계)마다 그림 주소. 빈 묶음·모르는 값은 버리고 한도를 넘으면 자른다 */
+function talkAvatarGroups(value: unknown): string[][] {
+    const out: string[][] = [];
+    let total = 0;
+    for (const raw of list(value)) {
+        if (out.length >= TALK_AVATAR_LIMIT.groups || total >= TALK_AVATAR_LIMIT.total) break;
+        const group = list(raw)
+            .map(imageSrc)
+            .filter((v): v is string => v !== null)
+            .slice(0, Math.min(TALK_AVATAR_LIMIT.perGroup, TALK_AVATAR_LIMIT.total - total));
+        if (group.length === 0) continue;
+        out.push(group);
+        total += group.length;
+    }
+    return out;
+}
+
 /** 게시판이 섞인 글 줄로 쓸 수 있는가 — 그릴 때 꼭 필요한 칸만 본다 */
 function isFeedRow(value: unknown): value is PostFeedRow {
     const v = obj(value);
@@ -740,7 +766,7 @@ export default class UtilGadget {
             byKey.set(key, {
                 key,
                 board: { slug: board.slug, name: board.name, nameEn: typeof board.nameEn === 'string' && board.nameEn.trim() !== '' ? board.nameEn : null },
-                post: { id: postId, title: text(post.title, '', 200), createdAt: text(post.createdAt, '', 40) },
+                post: { id: postId, title: text(post.title, '', 200), createdAt: text(post.createdAt, '', 40), avatarGroups: talkAvatarGroups(post.avatarGroups) },
                 commentCount: int(v.commentCount, 0, 0, 999_999),
                 recentAvatars: list(v.recentAvatars)
                     .map((a): IrobitTalkAvatar | null => {

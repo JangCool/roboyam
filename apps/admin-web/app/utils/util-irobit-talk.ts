@@ -8,6 +8,9 @@ export type IrobitTalkView = 'ALL' | IrobitTalkTopic | 'HISTORY' | 'HIDDEN';
 /** 질문 문장 문제 — 비었음 · 100자 넘음 · 게시판 안 고름 */
 export type IrobitTalkFormProblem = 'BODY_REQUIRED' | 'BODY_TOO_LONG' | 'BOARD_REQUIRED';
 
+/** 「아바타 줄」 문제 — 묶음이 너무 많음 · 빈 묶음 · 묶음 하나에 너무 많음 · 합쳐 너무 많음 */
+export type IrobitTalkAvatarProblem = 'TOO_MANY_GROUPS' | 'EMPTY_GROUP' | 'GROUP_TOO_BIG' | 'TOO_MANY';
+
 /** 게시판 고르기 선택지 — 이 주제에 묶인 게시판이면 `topics` 에 그 주제 */
 export interface IrobitTalkBoardOption {
     value: string;
@@ -32,6 +35,8 @@ export default class UtilIrobitTalk {
     static readonly AI_COUNT = { min: 1, max: 5, initial: 3 } as const;
     /** 후보함·지난 질문 한 쪽 줄 수(서버 기본 쪽 크기로 가정) */
     static readonly PAGE_SIZE = 20;
+    /** 질문의 「아바타 줄」 한도 — 묶음(단계) 수 · 묶음마다 · 합쳐서(서버 저장 규칙과 같다) */
+    static readonly AVATAR_LIMIT = { groups: 4, perGroup: 3, total: 6 } as const;
 
     /**
      * 주소의 보기(없거나 모르는 값이면 전체 후보)
@@ -114,5 +119,19 @@ export default class UtilIrobitTalk {
     static firstBoard(options: readonly IrobitTalkBoardOption[], topic: IrobitTalkTopic | null): string | null {
         if (!topic) return null;
         return options.find((o) => o.topics.includes(topic))?.value ?? null;
+    }
+
+    /**
+     * 「아바타 줄」 저장 전 검사 — 서버와 같은 규칙(묶음 1~4 · 묶음마다 1~3 · 합쳐 6 이하, 빈 줄 `[]` 은 지우기라 문제 없음). 판정은 서버다
+     * @param {readonly (readonly string[])[]} groups - 묶음마다 아바타 카탈로그 ID.
+     * @returns {IrobitTalkAvatarProblem | null} 첫 문제(없으면 null).
+     */
+    static avatarProblem(groups: readonly (readonly string[])[]): IrobitTalkAvatarProblem | null {
+        const limit = UtilIrobitTalk.AVATAR_LIMIT;
+        if (groups.length > limit.groups) return 'TOO_MANY_GROUPS';
+        if (groups.some((g) => g.length === 0)) return 'EMPTY_GROUP';
+        if (groups.some((g) => g.length > limit.perGroup)) return 'GROUP_TOO_BIG';
+        if (groups.reduce((n, g) => n + g.length, 0) > limit.total) return 'TOO_MANY';
+        return null;
     }
 }

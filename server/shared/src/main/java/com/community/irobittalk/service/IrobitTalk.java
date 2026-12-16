@@ -52,6 +52,10 @@ public final class IrobitTalk {
     public static final int AVATARS_MAX = 3;
     /** 가젯 최근 답 한 줄 글자 수 */
     public static final int LATEST_COMMENT_MAX = 80;
+    /** 질문 글 아바타 줄(shared V358) — 묶음(단계) 수 · 묶음 하나의 아바타 수 · 모두 합친 아바타 수 */
+    public static final int QUESTION_AVATAR_GROUPS_MAX = 4;
+    public static final int QUESTION_AVATAR_GROUP_SIZE_MAX = 3;
+    public static final int QUESTION_AVATARS_TOTAL_MAX = 6;
 
     private IrobitTalk() {
     }
@@ -174,6 +178,40 @@ public final class IrobitTalk {
             }
         }
         return null;
+    }
+
+    /** 질문 글 아바타 줄 JSON({@code irobit_talk_question_avatars.avatar_groups}) → 묶음 목록. 글자가 아닌 칸·빈 묶음은 뺀다(배열이 아니거나 비면 빈 목록) */
+    public static List<List<String>> avatarGroupsOf(String json) {
+        JsonNode root = HomeLayoutJson.read(json);
+        if (root == null || !root.isArray()) {
+            return List.of();
+        }
+        List<List<String>> out = new ArrayList<>();
+        for (JsonNode g : root) {
+            if (g == null || !g.isArray()) {
+                continue;
+            }
+            List<String> ids = new ArrayList<>();
+            for (JsonNode v : g) {
+                if (v != null && v.isString() && !v.asString().isBlank()) {
+                    ids.add(v.asString());
+                }
+            }
+            if (!ids.isEmpty()) {
+                out.add(List.copyOf(ids));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** 묶음 목록 → 아바타 줄 JSON */
+    public static String avatarGroupsJson(List<List<String>> groups) {
+        ArrayNode out = HomeLayoutJson.array();
+        for (List<String> g : groups) {
+            ArrayNode ids = out.addArray();
+            g.forEach(ids::add);
+        }
+        return HomeLayoutJson.write(out);
     }
 
     private static Map<String, List<String>> defaults() {

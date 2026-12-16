@@ -10,13 +10,18 @@ import com.community.board.service.BlockedWordDisplay;
 import com.community.board.service.RichText;
 import com.community.comment.entity.CommentEntity;
 import com.community.home.dto.response.gadget.IrobitTalkDataView;
+import com.community.irobittalk.entity.IrobitTalkQuestionAvatarsEntity;
 import com.community.irobittalk.repository.master.IrobitTalkQueries;
+import com.community.irobittalk.repository.master.IrobitTalkQuestionAvatarsRepository;
+import com.community.pointshop.service.AvatarCatalog;
 import com.community.post.dto.response.PostAuthorView;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -27,7 +32,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * 홈 「IROBIT 한 줄 토크」 가젯 데이터(irobit-talk-contract 「가젯 IROBIT_TALK」) — 보는 사람 없이 만든다(캐시 {@code gadget.IROBIT_TALK} 60초).
- * 주제마다: 그 주제 게시판들의 한 줄 토크 말머리 글 중 가장 최근 보이는 글 · 댓글 수 · 최근 답한 회원 3명 · 최근 답 한 줄. 질의 = 주제마다 글 1 + 댓글 1 + 프로필 1.
+ * 주제마다: 그 주제 게시판들의 한 줄 토크 말머리 글 중 가장 최근 보이는 글 · 댓글 수 · 최근 답한 회원 3명 · 최근 답 한 줄. 질의 = 주제마다 글 1 + 댓글 1 + 프로필 1, 그리고 질문 글들의 아바타 줄 1(한 번에 — shared V358).
  * 보는 사람 몫(차단한 회원의 아바타·답 빼기)은 {@link #forViewer}.
  */
 @Component
@@ -40,8 +45,13 @@ public class IrobitTalkGadgetReader {
     private final AuthorViews authors;
     private final BlockedWordDisplay blockedWords;
     private final ViewerBlocks viewerBlocks;
+    private final IrobitTalkQuestionAvatarsRepository questionAvatars;
+    private final AvatarCatalog avatarCatalog;
 
-    public IrobitTalkGadgetReader(IrobitTalkQueries queries, AuthorViews authors, BlockedWordDisplay blockedWords, ViewerBlocks viewerBlocks) {
+    public IrobitTalkGadgetReader(IrobitTalkQueries queries, AuthorViews authors, BlockedWordDisplay blockedWords, ViewerBlocks viewerBlocks,
+                                  IrobitTalkQuestionAvatarsRepository questionAvatars, AvatarCatalog avatarCatalog) {
+        this.questionAvatars = questionAvatars;
+        this.avatarCatalog = avatarCatalog;
         this.queries = queries;
         this.authors = authors;
         this.blockedWords = blockedWords;
@@ -65,6 +75,7 @@ public class IrobitTalkGadgetReader {
             return new IrobitTalkDataView(null, List.of());
         }
         String initial = found.stream().max(Comparator.comparing((Found f) -> f.post().createdAt()).thenComparing(f -> f.post().id())).map(f -> f.topic().key()).orElse(null);
+        Map<Long, List<List<String>>> avatarGroups = avatarGroups(found.stream().map(f -> f.post().id()).distinct().toList());
 
         List<IrobitTalkDataView.Topic> topics = new ArrayList<>();
         for (Found f : found) {
@@ -94,9 +105,31 @@ public class IrobitTalkGadgetReader {
                 last = new IrobitTalkDataView.LatestComment(a.name(), body, latest.getCreatedAt(), latest.getAuthorId());
             }
             topics.add(new IrobitTalkDataView.Topic(f.topic().key(), new IrobitTalkDataView.Board(b.slug(), b.name(), b.nameEn()),
-                    new IrobitTalkDataView.Post(Long.toString(p.id()), blockedWords.forPost(s, b.id()).text(p.title()), p.createdAt()), p.comments(), avatars, last));
+                    new IrobitTalkDataView.Post(Long.toString(p.id()), blockedWords.forPost(s, b.id()).text(p.title()), p.createdAt(),
+                            avatarGroups.getOrDefault(p.id(), List.of())), p.comments(), avatars, last));
         }
         return new IrobitTalkDataView(topics.isEmpty() ? null : initial, topics);
+    }
+
+    /** 질문 글들의 아바타 줄(한 번에 읽는다) — 글 ID → 그림 주소 묶음 목록. 카탈로그에 없는 ID·움직이는 아바타는 조용히 빼고, 그래서 빈 묶음도 뺀다 */
+    private Map<Long, List<List<String>>> avatarGroups(List<Long> postIds) {
+        Map<Long, List<List<String>>> out = new HashMap<>();
+        if (postIds.isEmpty()) {
+            return out;
+        }
+        for (IrobitTalkQuestionAvatarsEntity row : questionAvatars.findAllById(postIds)) {
+            List<List<String>> groups = new ArrayList<>();
+            for (List<String> g : IrobitTalk.avatarGroupsOf(row.getAvatarGroups())) {
+                List<String> urls = g.stream().map(avatarCatalog::find).flatMap(Optional::stream).filter(a -> !a.animated()).map(AvatarCatalog.Avatar::url).toList();
+                if (!urls.isEmpty()) {
+                    groups.add(urls);
+                }
+            }
+            if (!groups.isEmpty()) {
+                out.put(row.getPostId(), List.copyOf(groups));
+            }
+        }
+        return out;
     }
 
     /** 보는 사람이 차단한 회원(또는 차단 단어가 든 답)을 뺀다 — 비로그인이면 그대로 */
