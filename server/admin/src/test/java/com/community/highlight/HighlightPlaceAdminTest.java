@@ -130,15 +130,19 @@ class HighlightPlaceAdminTest extends CommerceAdminTestBase {
         HighlightItemView b = create(pageKey, post("나"));
         HighlightItemView other = create("tips", post("다"));
 
+        assertThat(b.order()).as("새 하이라이트는 맨 앞").isEqualTo(1);
+        assertThat(service.list(pageKey).items()).extracting(HighlightItemView::id, HighlightItemView::order)
+                .as("먼저 만든 것은 한 칸 뒤로").containsExactly(org.assertj.core.groups.Tuple.tuple(b.id(), 1), org.assertj.core.groups.Tuple.tuple(a.id(), 2));
+
         assertThatThrownBy(() -> service.order(root, new HighlightOrderRequest(pageKey, List.of(b.id(), a.id(), other.id()))))
                 .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.getFields()).containsKey("ids"));
         assertThatThrownBy(() -> service.order(root, new HighlightOrderRequest(null, List.of(b.id(), a.id()))))
                 .as("곳을 비우면 home 의 집합과 비교한다").isInstanceOf(ValidationException.class);
 
-        service.order(root, new HighlightOrderRequest(pageKey, List.of(b.id(), a.id())));
+        service.order(root, new HighlightOrderRequest(pageKey, List.of(a.id(), b.id())));
 
         assertThat(service.list(pageKey).items()).extracting(HighlightItemView::id, HighlightItemView::order)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(b.id(), 1), org.assertj.core.groups.Tuple.tuple(a.id(), 2));
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(a.id(), 1), org.assertj.core.groups.Tuple.tuple(b.id(), 2));
         AuditRow audit = lastAudit(root.operatorId(), "HIGHLIGHT_ORDER");
         assertThat(audit.detail()).contains("\"place\"").contains(pageKey);
     }
