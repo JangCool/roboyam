@@ -99,6 +99,8 @@ export default class UtilStock {
     static readonly PATH = '/stock';
     /** 경제 일정 전체(달력 타임라인) 화면 */
     static readonly EVENTS_PATH = '/stock/events';
+    /** 경제 일정 전체 화면 제목 글자색 — 게시판 제목의 표시색처럼(색 프리셋, `UtilBoard.textStyle`, 연구소 대회·일정과 같은 머리) */
+    static readonly EVENTS_COLOR = 'BLUE';
     /** 경제 일정 중요도 칩 색 — 높음 = 빨강 옅은 칩 · 보통 = 주 색상 옅은 칩 · 휴장 = 회색(늘 글자와 함께) */
     /** 채팅 인용 카드 색(왼쪽 줄 · 출처 글자) — 인용 `tone`(뱃지 색), 없으면 주 색 */
     static quoteTone(tone: string | null | undefined): { bar: string; text: string } {
