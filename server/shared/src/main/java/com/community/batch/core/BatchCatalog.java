@@ -320,11 +320,11 @@ public enum BatchCatalog implements BatchDefinition {
      */
     BIZ_PAYMENT_EXPIRE("biz-payment-expire", BatchCategory.MEMBER, BatchSource.JAVA, "0 */10 * * * *", true),
 
-    /** 사업자 신청 건 결제 기한 임박 알림(24시간 전 한 번 — F9, Java 배치 {@code BizPaymentDueNoticeJob}). 기본 매시 05분 */
+    /**
+     * 사업자 신청 건 임박 알림(24시간 전 한 번씩 — F9, Java 배치 {@code BizApplicationNoticeJob}, 단계 payment-due·start·end). 기본 매시 05분.
+     * 예전 「시작·종료 임박 알림」({@code biz-schedule-notice}, 매시 15분)을 단계로 합쳤다(배치 합치기 2026-12-16 — 키는 결제 기한 임박 알림의 것을 이어 쓴다)
+     */
     BIZ_PAYMENT_DUE_NOTICE("biz-payment-due-notice", BatchCategory.MEMBER, BatchSource.JAVA, "0 5 * * * *", true),
-
-    /** 사업자 신청 건 시작·종료 임박 알림(24시간 전 한 번씩 — F9, Java 배치 {@code BizScheduleNoticeJob}, 단계 start·end). 기본 매시 15분 */
-    BIZ_SCHEDULE_NOTICE("biz-schedule-notice", BatchCategory.MEMBER, BatchSource.JAVA, "0 15 * * * *", true),
 
     /**
      * 사업자 핫딜 글 게시 — 시작 시각이 지난 예약 HOTDEAL_POST 건 중 게시 결과가 없는 것을 글로 올리거나(게시 직전 재판정) 게시 실패로 남긴다(Java 배치 {@code BizHotdealPublishJob},
