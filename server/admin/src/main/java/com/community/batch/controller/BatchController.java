@@ -1,16 +1,19 @@
 package com.community.batch.controller;
 
+import com.community.batch.dto.request.BatchBulkToggleRequest;
 import com.community.batch.dto.request.BatchFailureSearchRequest;
 import com.community.batch.dto.request.BatchLogSearchRequest;
 import com.community.batch.dto.request.BatchRunRequestBody;
 import com.community.batch.dto.request.BatchScheduleRequest;
 import com.community.batch.dto.request.BatchToggleRequest;
+import com.community.batch.dto.response.BatchBulkResultView;
 import com.community.batch.dto.response.BatchFailurePage;
 import com.community.batch.dto.response.BatchJobView;
 import com.community.batch.dto.response.BatchLogPage;
 import com.community.batch.dto.response.BatchRunDetailView;
 import com.community.batch.dto.response.BatchRunRequestView;
 import com.community.batch.service.BatchAdminService;
+import com.community.batch.service.BatchBulkService;
 import com.community.batch.service.BatchQueryService;
 import com.community.permission.annotation.RequirePermission;
 import com.community.permission.dto.AdminActor;
@@ -38,8 +41,10 @@ public class BatchController {
 
     private final BatchQueryService queries;
     private final BatchAdminService service;
+    private final BatchBulkService bulk;
 
-    public BatchController(BatchQueryService queries, BatchAdminService service) {
+    public BatchController(BatchQueryService queries, BatchAdminService service, BatchBulkService bulk) {
+        this.bulk = bulk;
         this.queries = queries;
         this.service = service;
     }
@@ -56,6 +61,13 @@ public class BatchController {
     @PutMapping("/batch-jobs/{jobName}")
     public ApiResponse<List<BatchJobView>> toggle(@PathVariable String jobName, @Valid @RequestBody BatchToggleRequest body, AdminActor actor) {
         return ApiResponse.success(service.toggle(actor, jobName, body.enabled()));
+    }
+
+    /** 고른 배치 한 번에 켜기·끄기 — 배치마다 위 켜고 끄기와 같은 검사·감사로 따로(200 {@code { done, failed, jobs }}) */
+    @RequirePermission(Permission.BATCH_MANAGE)
+    @PostMapping("/batch-jobs/bulk-toggle")
+    public ApiResponse<BatchBulkResultView> bulkToggle(@RequestBody(required = false) BatchBulkToggleRequest body, AdminActor actor) {
+        return ApiResponse.success(bulk.toggle(actor, body));
     }
 
     /** cron 을 바꾼다(재기동 없이 반영) — 바뀐 목록 전체를 돌려준다 */
