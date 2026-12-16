@@ -27,10 +27,6 @@ export default {
     latestAnswer: '최근 답: {nickname} — {body}',
     /** 최근 답한 회원 아바타 묶음(화면 읽기) */
     recentAnswerers: '최근 답한 회원',
-    /** 위 줄 오른쪽 넘기기 「‹ 1/3 ›」(화면 읽기) */
-    prevTopic: '이전 주제',
-    nextTopic: '다음 주제',
-    pagerPosition: '주제 {n}/{total}',
     answerPlaceholder: '한 줄로 답하기…',
     /** 홈 가젯 — 걸린 질문이 하나도 없을 때(자리는 그대로 둔다) */
     empty: '아직 올라온 질문이 없어요',

@@ -19,9 +19,6 @@ export default {
     answers: '{n} answers',
     latestAnswer: 'Latest answer: {nickname} — {body}',
     recentAnswerers: 'Recent answerers',
-    prevTopic: 'Previous topic',
-    nextTopic: 'Next topic',
-    pagerPosition: 'Topic {n} of {total}',
     answerPlaceholder: 'Answer in one line…',
     /** Home gadget — no question yet (the area stays) */
     empty: 'No questions yet',
