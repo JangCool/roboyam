@@ -2,6 +2,8 @@ import type { AdminPostRef } from '~/composables/content/api/usePopularApi.types
 import type {
     HighlightAutoFillRequest,
     HighlightBoardPlace,
+    HighlightBulkAction,
+    HighlightBulkResult,
     HighlightCandidateQuery,
     HighlightCandidatesView,
     HighlightItem,
@@ -21,6 +23,7 @@ import type {
  *   - `GET /candidates?days=&minLikes=&boardId=&place=` → 그 곳에 없는 추천 많은 순 30개 · 400 `fields.days|minLikes|boardId`
  *   - `POST`(본문 `place` — 만든 뒤 못 바꿈, 없는 곳 400 `fields.place`) → 201 한 줄 · `PUT /{id}` → 200 한 줄(모든 칸) · 400 `fields.postId|title|summary|showUntil|imageFileId` · 400 `HIGHLIGHT_POST_INVALID` · 409 `HIGHLIGHT_DUPLICATE`(같은 곳 안에서만) · 404 `HIGHLIGHT_NOT_FOUND`
  *   - `PUT /order { place, ids }` → 204(그 곳 전체 ID 의 새 차례, 집합이 다르면 400 `fields.ids`) · `PUT /{id}/visible { visible }` → 200 한 줄 · `DELETE /{id}` → 204
+ *   - `POST /bulk { action: HIDE|SHOW|DELETE, ids }` → 200 `{ done, failed: [{ id, code }] }`(하이라이트마다 따로, 1~100개 · 400 `fields.action|ids`)
  * 게시판 곳(board-recommend-contract — 곳 키 `board-{boardId}`, 일반 게시판만): 위 API 를 그대로 쓰고 목록 응답에 `board`(이름·자동 채우기)가, 곳 목록 줄에 `boardId`·`autoFill` 이 실린다.
  *   - `GET /boards` → `HighlightBoardPlace[]` — 게시판 곳을 열 수 있는 일반 게시판 전체(꺼진 게시판 포함, 게시판 차례 — 「+ 게시판 곳 추가」)
  *   - `PUT /places/{place}/auto-fill { autoFill }` → 200 `HighlightBoardPlace` — 「모자라면 추천 많은 글로 자동 채우기」 · 400 `fields.autoFill`
@@ -32,6 +35,7 @@ const PATH = {
     search: '/api/admin/highlights/post-search',
     candidates: '/api/admin/highlights/candidates',
     order: '/api/admin/highlights/order',
+    bulk: '/api/admin/highlights/bulk',
     autoFill: (place: string) => `/api/admin/highlights/places/${encodeURIComponent(place)}/auto-fill`,
     one: (id: string) => `/api/admin/highlights/${encodeURIComponent(id)}`,
     visible: (id: string) => `/api/admin/highlights/${encodeURIComponent(id)}/visible`,
@@ -72,5 +76,8 @@ export function useHighlightApi() {
 
         /** 하이라이트만 지운다(글·그 글의 토론·의견·입장은 그대로, 대표 이미지 파일은 지운다) */
         remove: (id: string): Promise<void> => client.del<void>(PATH.one(id)),
+
+        /** 고른 하이라이트를 한 번에 노출 끄기(내리기)·켜기·지우기 — 하이라이트마다 따로 처리한 결과 */
+        bulk: (action: HighlightBulkAction, ids: string[]): Promise<HighlightBulkResult> => client.post<HighlightBulkResult>(PATH.bulk, { action, ids }),
     };
 }

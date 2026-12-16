@@ -1,10 +1,12 @@
 package com.community.highlight.controller;
 
 import com.community.highlight.dto.request.HighlightAutoFillRequest;
+import com.community.highlight.dto.request.HighlightBulkRequest;
 import com.community.highlight.dto.request.HighlightOrderRequest;
 import com.community.highlight.dto.request.HighlightSaveRequest;
 import com.community.highlight.dto.request.HighlightVisibleRequest;
 import com.community.highlight.dto.response.HighlightBoardPlaceView;
+import com.community.highlight.dto.response.HighlightBulkResultView;
 import com.community.highlight.dto.response.HighlightCandidatesView;
 import com.community.highlight.dto.response.HighlightItemView;
 import com.community.highlight.dto.response.HighlightListView;
@@ -30,7 +32,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 하이라이트 관리 API(관리자 앱) — 목록·글 찾기·후보는 {@code highlight.read}, 나머지(만들기·고치기·순서·노출·지우기)는 {@code highlight.manage}(CSRF).
+ * 하이라이트 관리 API(관리자 앱) — 목록·글 찾기·후보는 {@code highlight.read}, 나머지(만들기·고치기·순서·노출·지우기·일괄)는 {@code highlight.manage}(CSRF).
  * 규칙은 {@link HighlightAdminService}. 토론 의견 관리는 글 번호 기준 {@code /api/admin/debates/{postId}/…} 로 옮겼다(docs/features/post-debate-contract.md). 대표 이미지는 {@code POST /api/admin/files}(purpose HIGHLIGHT_IMAGE)로 먼저 올린다.
  * 목록·글 찾기·후보는 쿼리 {@code place}, 만들기·순서는 본문 {@code place} 로 한 곳을 고른다(비우면 home — tips-contract 「서버 구현 결과」).
  * 모든 응답은 {@code Cache-Control: no-store}.
@@ -97,6 +99,13 @@ public class HighlightController {
     @PostMapping
     public ResponseEntity<ApiResponse<HighlightItemView>> create(@RequestBody(required = false) HighlightSaveRequest body, AdminActor actor) {
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(ApiResponse.success(service.create(actor, body)));
+    }
+
+    /** 일괄 노출 끄기(내리기)·켜기·지우기 — 하이라이트마다 따로(200 {@code { done, failed }}) */
+    @RequirePermission(Permission.HIGHLIGHT_MANAGE)
+    @PostMapping("/bulk")
+    public ResponseEntity<ApiResponse<HighlightBulkResultView>> bulk(@RequestBody(required = false) HighlightBulkRequest body, AdminActor actor) {
+        return noStore(service.bulk(actor, body));
     }
 
     /** 순서 바꾸기(204) — 경로가 {@code /{id}} 보다 먼저 맞는다 */

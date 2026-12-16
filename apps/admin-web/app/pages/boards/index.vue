@@ -1,7 +1,7 @@
 <template>
     <!--
         게시판 관리(목록) — 게시판을 만들고, 켜고 끄고, 순서를 정하고, 행을 눌러 게시판 설정(`/boards/[slug]`)으로 간다. community 관리자 앱 `boards/index.vue` 를 irobit 에 맞게 옮겼다.
-        표: 순서(위·아래) · 이름(+영문명)·slug · 종류(읽기 전용 배지: 일반/핫딜/직접홍보/소모임) · 목록 모양 · 글 수 · 매니저·스텝 수 · 기본값과 다른 설정 N개 · 사용 여부(켜고 끄기).
+        표: 고르기 체크박스(머리 = 보이는 줄 전체 → 바닥 일괄 줄 「켜기 N · 끄기 N」, `POST …/bulk-active` — 게시판마다 한 개 켜고 끄기와 같은 검사, 끌 때는 개수와 함께 확인 한 번) · 순서(위·아래 — 끌기가 없어 단추 그대로) · 이름(+영문명)·slug · 종류(읽기 전용 배지: 일반/핫딜/직접홍보/소모임) · 목록 모양 · 글 수 · 매니저·스텝 수 · 기본값과 다른 설정 N개 · 사용 여부(켜고 끄기).
         **소모임 게시판**(종류 `GROUP` — 메뉴·게시판 페이지가 없고 소모임 글을 담는다, community ADM-006·ADM-007):
           · 표 맨 아래 별도 묶음(노란 머리 「소모임 게시판 · 메뉴·게시판 페이지가 없어요」). 소모임 게시판이 있으면 일반 게시판 위에도 「일반 게시판」 묶음 머리가 선다.
           · 그 줄에 분류 알약(누르면 `/group-categories?category=ID`, `group.read` 가 없으면 글자만) 또는 회색 「분류 없음 · 「전체」에서만 보여요」. 일반 게시판 줄에는 분류 표시가 없다.
@@ -98,6 +98,18 @@
                         </EmptyState>
                     </template>
 
+                    <!-- 여러 개 고르기 — 머리 = 지금 보이는(걸러진) 줄 전체 -->
+                    <Column v-if="canManage" style="width: 2.75rem">
+                        <template #header>
+                            <Checkbox binary :model-value="allSelected" :indeterminate="selection.length > 0 && !allSelected" :disabled="filtered.length === 0 || busy" :aria-label="t('board.selectAll')" data-testid="board-select-all" @update:model-value="toggleAll" />
+                        </template>
+                        <template #body="{ data }">
+                            <span data-select-cell @click.stop>
+                                <Checkbox binary :model-value="selection.includes(data.id)" :disabled="busy" :aria-label="t('board.selectRow', { name: nameOf(data) })" data-testid="board-select" @update:model-value="toggleSelect(data.id)" />
+                            </span>
+                        </template>
+                    </Column>
+
                     <Column :header="t('board.col.order')" style="width: 5.5rem">
                         <template #body="{ data }">
                             <!-- 소모임 게시판은 순서를 옮기지 않는다(일반 게시판끼리만) -->
@@ -187,6 +199,22 @@
                 {{ t('board.orderNote') }}
                 <NuxtLink v-if="canReadMenu" to="/menus/public" class="ml-1 whitespace-nowrap text-primary hover:underline">{{ t('board.orderMenuLink') }}<i class="pi pi-arrow-right ml-1 text-[10px]" aria-hidden="true" /></NuxtLink>
             </p>
+
+            <!-- 일괄 줄 — 게시글 관리·하이라이트와 같은 모양, 목록 아래·화면 바닥에 붙는다 -->
+            <div
+                v-if="canManage && selection.length > 0"
+                class="sticky bottom-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 shadow-lg dark:border-primary-800 dark:bg-primary-950"
+                role="region"
+                :aria-label="t('board.bulkRegion')"
+                data-testid="board-bulk-bar"
+            >
+                <b class="text-sm">{{ t('board.selected', { n: selection.length }) }}</b>
+                <span class="ml-auto flex flex-wrap gap-2">
+                    <Button type="button" :label="t('board.bulkActivate', { n: bulkTargets(true).length })" size="small" :loading="bulkRunning === true" :disabled="busy || bulkTargets(true).length === 0" @click="runBulk(true)" />
+                    <Button type="button" :label="t('board.bulkDeactivate', { n: bulkTargets(false).length })" size="small" severity="danger" :loading="bulkRunning === false" :disabled="busy || bulkTargets(false).length === 0" @click="runBulk(false)" />
+                    <Button type="button" :label="t('board.bulkClear')" size="small" severity="secondary" variant="outlined" :disabled="busy" @click="selection = []" />
+                </span>
+            </div>
         </template>
 
         <!-- 게시판 만들기 — 이 화면 전용 대화상자 -->
@@ -373,7 +401,7 @@ function clearFilter() {
 /** 행을 누르면 설정 화면으로 — 줄 안의 단추·스위치·링크를 누른 것은 그 동작만 한다 */
 function onRowClick(event: DataTableRowClickEvent) {
     const target = event.originalEvent.target as HTMLElement | null;
-    if (target?.closest('button, a, input, [role="switch"], .p-toggleswitch')) return;
+    if (target?.closest('button, a, input, [role="switch"], .p-toggleswitch, [data-select-cell]')) return;
     void router.push(`/boards/${(event.data as BoardListItem).slug}`);
 }
 
@@ -397,6 +425,69 @@ async function move(board: BoardListItem, step: -1 | 1) {
         toast.error(`${t('board.orderFailed')} — ${UtilBoardMessages.of(t, e)}`, 8000);
     } finally {
         busy.value = false;
+    }
+}
+
+// ── 여러 개 고르기 · 일괄 켜기·끄기 ─
+// 줄 단위 동작 중 여러 개에 걸어도 뜻이 맞는 것은 켜고 끄기뿐이다(순서는 한 칸 옮기기라 일괄 뜻이 없고, 삭제는 이 목록에 없다 — 설정 화면·`board.delete`).
+
+/** 고른 게시판 ID — 걸러진 줄에서 빠지면 함께 뺀다 */
+const selection = ref<string[]>([]);
+/** 일괄 처리 중인 동작(켜기 true · 끄기 false) */
+const bulkRunning = ref<boolean | null>(null);
+const allSelected = computed(() => filtered.value.length > 0 && filtered.value.every((row) => selection.value.includes(row.id)));
+
+watch(filtered, (rows) => {
+    const shown = new Set(rows.map((row) => row.id));
+    if (selection.value.some((id) => !shown.has(id))) selection.value = selection.value.filter((id) => shown.has(id));
+});
+
+function toggleSelect(id: string): void {
+    selection.value = selection.value.includes(id) ? selection.value.filter((x) => x !== id) : [...selection.value, id];
+}
+
+function toggleAll(): void {
+    selection.value = allSelected.value ? [] : filtered.value.map((row) => row.id);
+}
+
+/** 그 동작이 실제로 바꾸는 고른 게시판 — 켜기는 꺼진 것, 끄기는 켜진 것 */
+function bulkTargets(active: boolean): BoardListItem[] {
+    return (boards.value ?? []).filter((board) => selection.value.includes(board.id) && board.active !== active);
+}
+
+/** 확인(끌 때는 개수와 함께 한 번) → 서버 일괄(게시판마다 한 개 켜고 끄기와 같은 검사) → 결과 토스트 · 목록 다시 받기 */
+async function runBulk(active: boolean) {
+    const targets = bulkTargets(active);
+    if (targets.length === 0 || busy.value) return;
+    const n = targets.length;
+    const ok = await confirm({
+        title: t(active ? 'board.bulkActivateTitle' : 'board.bulkDeactivateTitle', { n }),
+        message: t(active ? 'board.bulkActivateMessage' : 'board.deactivateMessage'),
+        confirmLabel: t(active ? 'board.bulkActivate' : 'board.bulkDeactivate', { n }),
+        cancelLabel: t('common.cancel'),
+        tone: active ? 'primary' : 'danger',
+    });
+    if (!ok) return;
+    busy.value = true;
+    bulkRunning.value = active;
+    try {
+        const result = await api.bulkActive(
+            targets.map((board) => board.id),
+            active,
+        );
+        const done = new Map(result.done.map((board) => [board.id, board]));
+        boards.value = (boards.value ?? []).map((board) => done.get(board.id) ?? board);
+        selection.value = selection.value.filter((id) => !done.has(id));
+        if (result.failed.length === 0) toast.success(t('board.bulkDone', { n: result.done.length }));
+        else {
+            toast.error(t('board.bulkPartial', { done: result.done.length, failed: result.failed.length }), 8000);
+            void load(); // 그사이 지워졌을 수 있다 — 목록을 새로 받는다
+        }
+    } catch (e) {
+        toast.error(`${t('board.activeFailed')} — ${UtilBoardMessages.of(t, e)}`, 8000);
+    } finally {
+        busy.value = false;
+        bulkRunning.value = null;
     }
 }
 

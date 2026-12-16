@@ -172,3 +172,12 @@ export interface HighlightSaveRequest {
     /** 놓일 곳 키 — 만들 때만 받는다(null = home). 고칠 때는 서버가 무시한다(곳은 바꾸지 않는다) */
     place: string | null;
 }
+
+/** 일괄 동작 — HIDE 노출 끄기(내리기) · SHOW 노출 켜기 · DELETE 지우기(글은 그대로) */
+export type HighlightBulkAction = 'HIDE' | 'SHOW' | 'DELETE';
+
+/** `POST /api/admin/highlights/bulk` — 하이라이트마다 따로 처리한 결과(못 한 것은 까닭 코드, 예: HIGHLIGHT_NOT_FOUND) */
+export interface HighlightBulkResult {
+    done: string[];
+    failed: { id: string; code: string }[];
+}

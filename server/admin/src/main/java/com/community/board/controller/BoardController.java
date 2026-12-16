@@ -1,15 +1,18 @@
 package com.community.board.controller;
 
 import com.community.board.dto.request.BoardActiveRequest;
+import com.community.board.dto.request.BoardBulkActiveRequest;
 import com.community.board.dto.request.BoardCreateRequest;
 import com.community.board.dto.request.BoardOrderRequest;
 import com.community.board.dto.request.BoardSaveRequest;
 import com.community.board.dto.request.BoardStaffAppointRequest;
+import com.community.board.dto.response.BoardBulkResultView;
 import com.community.board.dto.response.BoardDetailView;
 import com.community.board.dto.response.BoardListItemView;
 import com.community.board.dto.response.BoardListResponse;
 import com.community.board.dto.response.BoardStaffCandidateView;
 import com.community.board.dto.response.BoardStaffMemberView;
+import com.community.board.service.BoardBulkService;
 import com.community.board.service.BoardService;
 import com.community.board.service.BoardStaffService;
 import com.community.permission.annotation.RequirePermission;
@@ -40,8 +43,10 @@ public class BoardController {
 
     private final BoardService service;
     private final BoardStaffService staff;
+    private final BoardBulkService bulk;
 
-    public BoardController(BoardService service, BoardStaffService staff) {
+    public BoardController(BoardService service, BoardStaffService staff, BoardBulkService bulk) {
+        this.bulk = bulk;
         this.service = service;
         this.staff = staff;
     }
@@ -82,6 +87,13 @@ public class BoardController {
     @PatchMapping("/{boardId}/active")
     public ApiResponse<BoardListItemView> setActive(@PathVariable String boardId, @RequestBody BoardActiveRequest body, AdminActor actor) {
         return ApiResponse.success(service.setActive(actor, boardId, body));
+    }
+
+    /** 고른 게시판 한 번에 켜기·끄기 — 게시판마다 한 개 켜고 끄기({@code PATCH /{id}/active})와 같은 검사·감사로 따로 처리(200 {@code { done, failed }}) */
+    @RequirePermission(Permission.BOARD_MANAGE)
+    @PostMapping("/bulk-active")
+    public ApiResponse<BoardBulkResultView> bulkActive(@RequestBody(required = false) BoardBulkActiveRequest body, AdminActor actor) {
+        return ApiResponse.success(bulk.setActive(actor, body));
     }
 
     @RequirePermission(Permission.BOARD_MANAGE)

@@ -144,3 +144,12 @@ export interface PopularExcludeRequest {
     reason: PopularExcludeReason;
     memo: string | null;
 }
+
+/** 일괄 동작 — EXCLUDE 인기글에서 빼기(같은 사유·메모) · RESTORE 다시 넣기 */
+export type PopularBulkAction = 'EXCLUDE' | 'RESTORE';
+
+/** `POST /api/admin/popular-posts/exclusions/bulk` — 글마다 따로 처리한 결과(못 한 것은 까닭 코드, 예: POST_NOT_FOUND) */
+export interface PopularBulkResult {
+    done: string[];
+    failed: { id: string; code: string }[];
+}

@@ -735,3 +735,9 @@ export interface BoardPrivacyRunResult {
     axis: BoardPrivacyAxis;
     processed: number;
 }
+
+/** `POST /api/admin/boards/bulk-active` — 게시판마다 따로 처리한 결과(못 한 것은 까닭 코드, 예: BOARD_NOT_FOUND) */
+export interface BoardBulkActiveResult {
+    done: BoardListItem[];
+    failed: { id: string; code: string }[];
+}
