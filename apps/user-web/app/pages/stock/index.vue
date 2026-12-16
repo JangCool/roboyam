@@ -479,12 +479,14 @@ function aborted(e: unknown): boolean {
 const board = ref<StockBoard | null>(null);
 const boardStatus = ref<LoadStatus>('loading');
 const boardError = ref('');
-async function loadBoard(): Promise<void> {
-    boardStatus.value = 'loading';
+/** @param quiet 열어 둔 동안 다시 읽기 — 「불러오는 중」을 띄우지 않고, 실패하면 보던 값을 그대로 둔다 */
+async function loadBoard(quiet = false): Promise<void> {
+    if (!quiet) boardStatus.value = 'loading';
     try {
         board.value = await api.board();
         boardStatus.value = 'ready';
     } catch (e) {
+        if (quiet) return;
         boardError.value = messageOf(e);
         boardStatus.value = 'error';
     }
@@ -507,13 +509,14 @@ const tape = computed(() =>
 const universe = ref<StockBoard | null>(null);
 const universeStatus = ref<'idle' | LoadStatus>('idle');
 const universeError = ref('');
-async function loadUniverse(): Promise<void> {
+async function loadUniverse(quiet = false): Promise<void> {
     if (universeStatus.value === 'loading') return;
-    universeStatus.value = 'loading';
+    if (!quiet) universeStatus.value = 'loading';
     try {
         universe.value = await api.universe();
         universeStatus.value = 'ready';
     } catch (e) {
+        if (quiet) return;
         universeError.value = messageOf(e);
         universeStatus.value = 'error';
     }
@@ -549,12 +552,13 @@ async function loadIssue(): Promise<void> {
 const night = ref<StockNight | null>(null);
 const nightStatus = ref<LoadStatus>('loading');
 const nightError = ref('');
-async function loadNight(): Promise<void> {
-    nightStatus.value = 'loading';
+async function loadNight(quiet = false): Promise<void> {
+    if (!quiet) nightStatus.value = 'loading';
     try {
         night.value = await api.night();
         nightStatus.value = 'ready';
     } catch (e) {
+        if (quiet) return;
         nightError.value = messageOf(e);
         nightStatus.value = 'error';
     }
@@ -564,16 +568,43 @@ async function loadNight(): Promise<void> {
 const day = ref<StockDay | null>(null);
 const dayStatus = ref<LoadStatus>('loading');
 const dayError = ref('');
-async function loadDay(): Promise<void> {
-    dayStatus.value = 'loading';
+async function loadDay(quiet = false): Promise<void> {
+    if (!quiet) dayStatus.value = 'loading';
     try {
         day.value = await api.day();
         dayStatus.value = 'ready';
     } catch (e) {
+        if (quiet) return;
         dayError.value = messageOf(e);
         dayStatus.value = 'error';
     }
 }
+
+// ── 열어 둔 동안 시세 다시 읽기(사용자 2026-12-16 「페이지에서도 움직여 보여야지」) ──
+// 서버 수집 주기(30초)마다 시세 목록 · 코스피200 주간·야간 카드(+ 받아 둔 전체 목록)를 조용히 다시 읽는다.
+// 탭이 가려진 동안은 읽지 않고, 다시 보일 때 마지막으로 읽은 지 주기가 지났으면 바로 읽는다.
+let quotesAt = Date.now();
+let quotesTimer: ReturnType<typeof setInterval> | null = null;
+function refreshQuotes(): void {
+    quotesAt = Date.now();
+    void loadBoard(true);
+    void loadNight(true);
+    void loadDay(true);
+    if (universeStatus.value === 'ready') void loadUniverse(true);
+}
+function onQuotesVisible(): void {
+    if (document.visibilityState === 'visible' && Date.now() - quotesAt >= UtilStock.QUOTE_POLL_MS) refreshQuotes();
+}
+onMounted(() => {
+    quotesTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') refreshQuotes();
+    }, UtilStock.QUOTE_POLL_MS);
+    document.addEventListener('visibilitychange', onQuotesVisible);
+});
+onBeforeUnmount(() => {
+    if (quotesTimer) clearInterval(quotesTimer);
+    document.removeEventListener('visibilitychange', onQuotesVisible);
+});
 
 // ── 차트 ──
 const period = ref<StockPeriod>('DAY');
