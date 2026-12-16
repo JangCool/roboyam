@@ -17,7 +17,7 @@ import java.util.List;
 import org.springframework.stereotype.Repository;
 
 /**
- * 핫딜 정리 배치({@code hotdeal-cleanup} — {@code DealCleanupService})의 질의 — OG 사본 고르기·지움 표시·딜 이미지 칸 비우기, 오래된 수정 이력 지우기. <b>트랜잭션은 부르는 서비스가 연다</b>(덩어리마다).
+ * 핫딜 정리({@code DealCleanupService} — 저장소 파일 정리 배치 {@code file-orphan-cleanup} 의 단계)의 질의 — OG 사본 고르기·지움 표시·딜 이미지 칸 비우기, 오래된 수정 이력 지우기. <b>트랜잭션은 부르는 서비스가 연다</b>(덩어리마다).
  */
 @Repository
 public class DealCleanupRepositoryQDSL extends IrobitRepositoryQDSL {

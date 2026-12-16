@@ -1,4 +1,7 @@
--- DB 배치 `analytics-visit-mark-cleanup` — 방문자 「그 날 셌다」 표시(analytics_visit_marks — analytics V6 부터 한국 날짜 하루 파티션) 조각 유지.
+-- 방문자 「그 날 셌다」 표시(analytics_visit_marks — analytics V6 부터 한국 날짜 하루 파티션) 조각 함수.
+-- 배치 합치기(2026-12-16): 예전에는 이 파일이 DB 배치 `analytics-visit-mark-cleanup`(매일 00:35, 프로시저 batch_analytics_visit_mark_cleanup)도 정의했다. 이제 조각을 만들고 지우는 일은
+-- 분석 DB 파티션 조각 관리 배치 `analytics-page-view-partitions`(R__analytics_10, 00:25)의 대상 ② 가 하고, 옛 pg_cron 등록·정의·프로시저는 analytics V9 가 지웠다. 이 파일에는
+-- 함수(앱 VisitFlusher 도 부른다)와 마이그레이션 때 한 번 만들기만 남는다 — 아래 「기본 실행」「결과」「호출」은 그 배치의 대상 ② 로 읽는다.
 -- docs/features/site-analytics-contract.md 「주기 작업」·「3단계 결정 ⑥」(판정 표는 날짜 파티션 + DROP — 큰 DELETE 를 두지 않는다).
 -- analytics 스트림의 반복 마이그레이션 — 공통 함수는 메인 DB(shared R__batch_00)에 있다(R__analytics_10 머리말). 키는 1단계(날마다 줄 DELETE)의 것을 이어 쓴다.
 -- 규칙:
@@ -54,51 +57,6 @@ BEGIN
 END
 $fn$;
 
-CREATE OR REPLACE PROCEDURE batch_analytics_visit_mark_cleanup(p_trigger text DEFAULT 'SCHEDULED', p_operator bigint DEFAULT NULL, INOUT p_run_id bigint DEFAULT NULL)
-LANGUAGE plpgsql AS $proc$
-DECLARE
-    c_job     CONSTANT text := 'analytics-visit-mark-cleanup';
-    v_created bigint := 0;
-    v_dropped bigint := 0;
-    v_err     text;
-    v_state   text;
-    v_msg     text;
-BEGIN
-    p_run_id := batch_run_begin(c_job, p_trigger, p_operator);
-    IF p_run_id IS NULL THEN
-        RETURN; -- 이미 돌고 있다
-    END IF;
-    COMMIT; -- 시작 줄을 바로 보이게(실행 중 표시)
-
-    -- ① 조각 만들기
-    BEGIN
-        v_created := analytics_ensure_visit_mark_partitions(NULL);
-    EXCEPTION WHEN OTHERS THEN
-        GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-        v_err := batch_error_text(v_state, v_msg);
-    END;
-    COMMIT;
-
-    -- ② 어제보다 앞선 조각 통째로 지우기
-    IF v_err IS NULL THEN
-        BEGIN
-            SET LOCAL lock_timeout = '5s';
-            v_dropped := analytics_drop_old_visit_mark_partitions((now() AT TIME ZONE 'Asia/Seoul')::date - 1);
-        EXCEPTION WHEN OTHERS THEN
-            GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-            v_err := batch_error_text(v_state, v_msg);
-        END;
-        COMMIT;
-    END IF;
-
-    PERFORM batch_run_close(p_run_id, c_job, v_created + v_dropped, v_err,
-        'batch.result.analyticsVisitMarkPartitions', batch_args(v_created::text, v_dropped::text),
-        'batch.result.analyticsVisitMarkPartitions.none', NULL);
-    COMMIT;
-END
-$proc$;
-
 -- 마이그레이션 때 조각을 만들어 둔다(V6 가 만든 뒤 날이 바뀌었을 수 있다 — 빈 조각이라 비용이 없다).
 -- chunk_size · max_per_run 은 3단계부터 쓰지 않는다(줄 DELETE 가 없다) — 이미 있는 값은 그대로 둔다
 SELECT analytics_ensure_visit_mark_partitions(NULL);
-SELECT batch_define('analytics-visit-mark-cleanup', 'batch_analytics_visit_mark_cleanup', 0, 35);

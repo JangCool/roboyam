@@ -1,4 +1,8 @@
--- DB 배치 `ad-view-mark-cleanup` — 공개 광고 하루 1번 판정 표(ad_view_marks — V118, V194 부터 한국 날짜 하루 범위 파티션) 조각 유지.
+-- 공개 광고 하루 1번 판정 표(ad_view_marks — V118, V194 부터 한국 날짜 하루 범위 파티션) 조각 함수.
+-- 배치 합치기(2026-12-16): 예전에는 이 파일이 DB 배치 `ad-view-mark-cleanup`(매일 04:15, 프로시저 batch_ad_view_mark_cleanup, 설정값 retention_days)도 정의했다. 이제 조각을 만들고
+-- 지우는 일은 메인 DB 파티션 조각 관리 배치 `board-post-partitions`(R__batch_17, 00:20)의 대상 ③ 이 하고(보관 일수는 그 배치의 ad_view_retention_days — V355 가 옛 값을 옮겼다),
+-- 옛 pg_cron 등록·정의·프로시저·설정값은 V355 가 지웠다. 이 파일에는 함수(앱 PublicAdStore 도 부른다)와 마이그레이션 때 한 번 만들기만 남는다 — 아래 「기본 실행」「결과」「호출」은
+-- 그 배치(R__batch_17)의 대상 ③ 으로 읽는다.
 -- docs/features/ad-contract.md 「공개 노출 목업」 확정 결정(2026-11-01) · docs/features/site-analytics-contract.md 「3단계」 결정 ⑥(날짜 파티션 + DROP, 2026-11-11).
 -- 번호: develop 의 반복 마이그레이션 shared R__batch_32 · admin R__batch_30 다음(배치 키·기록은 V118 때 그대로 — 배치 화면의 실행 기록이 이어진다).
 -- 규칙:
@@ -57,52 +61,5 @@ BEGIN
 END
 $fn$;
 
-CREATE OR REPLACE PROCEDURE batch_ad_view_mark_cleanup(p_trigger text DEFAULT 'SCHEDULED', p_operator bigint DEFAULT NULL, INOUT p_run_id bigint DEFAULT NULL)
-LANGUAGE plpgsql AS $proc$
-DECLARE
-    c_job     CONSTANT text := 'ad-view-mark-cleanup';
-    v_keep    bigint := batch_param(c_job, 'retention_days', 2, 2, 30);
-    v_created bigint := 0;
-    v_dropped bigint := 0;
-    v_err     text;
-    v_state   text;
-    v_msg     text;
-BEGIN
-    p_run_id := batch_run_begin(c_job, p_trigger, p_operator);
-    IF p_run_id IS NULL THEN
-        RETURN; -- 이미 돌고 있다
-    END IF;
-    COMMIT; -- 시작 줄을 바로 보이게(실행 중 표시)
-
-    -- ① 조각 만들기
-    BEGIN
-        v_created := ad_ensure_view_mark_partitions(NULL);
-    EXCEPTION WHEN OTHERS THEN
-        GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-        v_err := batch_error_text(v_state, v_msg);
-    END;
-    COMMIT;
-
-    -- ② 보관 일수보다 오래된 조각 통째로 지우기 — 남길 첫 날(한국 날짜)은 기본 2 면 어제
-    IF v_err IS NULL THEN
-        BEGIN
-            SET LOCAL lock_timeout = '5s';
-            v_dropped := ad_drop_old_view_mark_partitions((now() AT TIME ZONE 'Asia/Seoul')::date - (v_keep::int - 1));
-        EXCEPTION WHEN OTHERS THEN
-            GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-            v_err := batch_error_text(v_state, v_msg);
-        END;
-        COMMIT;
-    END IF;
-
-    PERFORM batch_run_close(p_run_id, c_job, v_created + v_dropped, v_err,
-        'batch.result.adViewMarkPartitions', batch_args(v_created::text, v_dropped::text, v_keep::text),
-        'batch.result.adViewMarkPartitions.none', batch_args(v_keep::text));
-    COMMIT;
-END
-$proc$;
-
-SELECT batch_param_seed('ad-view-mark-cleanup', 'retention_days', 2);
 -- 마이그레이션 때 조각을 만들어 둔다(V194 가 만든 뒤 날이 바뀌었을 수 있다 — 빈 조각이라 비용이 없다)
 SELECT ad_ensure_view_mark_partitions(NULL);
-SELECT batch_define('ad-view-mark-cleanup', 'batch_ad_view_mark_cleanup', 4, 15);

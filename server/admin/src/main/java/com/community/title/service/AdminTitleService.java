@@ -10,7 +10,7 @@ import com.community.batch.entity.BatchRequestKind;
 import com.community.board.dto.BoardCatalogSnapshot;
 import com.community.board.service.BoardCatalog;
 import com.community.permission.dto.AdminActor;
-import com.community.title.batch.TitleAutoGrantJob;
+import com.community.point.batch.PointPopularRewardJob;
 import com.community.title.dto.TitleCondition;
 import com.community.title.dto.TitleSpec;
 import com.community.title.dto.request.AdminTitleRequest;
@@ -180,14 +180,17 @@ public class AdminTitleService {
         return view(t, queries.holders().getOrDefault(t.getId(), 0L));
     }
 
-    /** 저장 시 소급 — 자동 칭호만, 그 칭호만 배치 「지금 실행」(끝나지 않은 요청이 있으면 넣지 않는다) */
+    /**
+     * 저장 시 소급 — 자동 칭호만, 그 칭호만 배치 「지금 실행」(끝나지 않은 요청이 있으면 넣지 않는다). 칭호 판정은 인기글 보상 배치의 단계 {@code title} 이라(배치 합치기 2026-12-16)
+     * 그 단계만 골라 요청한다 — 고를 수 없는 뽑기 단계는 늘 돌지만 이미 뽑은 날짜면 아무것도 하지 않고, 포인트 지급 단계는 돌지 않는다.
+     */
     private void retro(AdminActor actor, TitleEntity t, AdminTitleRequest body) {
         if (body == null || Boolean.FALSE.equals(body.retroactive()) || t.getMethod() != TitleMethod.AUTO || !t.isEnabled()) {
             return;
         }
-        if (!batchQueue.hasOpen(BatchCatalog.TITLE_AUTO_GRANT.key())) {
-            batchQueue.enqueue(BatchCatalog.TITLE_AUTO_GRANT.key(), BatchRequestKind.NOW, Map.of(TitleAutoGrantJob.PARAM_TITLE, t.getTitleKey()), List.of(), null,
-                    actor.operatorId());
+        if (!batchQueue.hasOpen(BatchCatalog.POINT_POPULAR_REWARD.key())) {
+            batchQueue.enqueue(BatchCatalog.POINT_POPULAR_REWARD.key(), BatchRequestKind.NOW, Map.of(PointPopularRewardJob.PARAM_TITLE, t.getTitleKey()),
+                    List.of(PointPopularRewardJob.STEP_TITLE), null, actor.operatorId());
         }
     }
 

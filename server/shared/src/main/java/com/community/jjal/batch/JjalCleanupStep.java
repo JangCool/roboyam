@@ -1,18 +1,11 @@
 package com.community.jjal.batch;
 
-import com.community.batch.core.BatchCatalog;
-import com.community.batch.core.BatchContext;
-import com.community.batch.core.BatchJob;
-import com.community.batch.core.BatchResult;
-import com.community.batch.core.BatchStep;
-import com.community.batch.core.BatchStepDefinition;
 import com.community.jjal.config.JjalProperties;
 import com.community.jjal.entity.JjalFileEntity;
 import com.community.jjal.entity.JjalFileStatus;
 import com.community.jjal.repository.master.JjalFileRepository;
 import com.community.jjal.repository.master.JjalRepositoryQDSL;
 import com.community.media.service.ImageStorage;
-import com.community.zconfiguration.message.MessageRef;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -23,8 +16,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 내 짤 정리(Java 배치 {@code jjal-cleanup} — 한 단계 {@code main}, 「언제 돌릴지」는 관리자 서버의 배치 실행기). 저장소 파일을 지우므로 DB 배치가 아니다
- * (my-jjal-contract 정책 4 — 파일은 가리키는 보관함 줄도, 쓰는 글·댓글도 없을 때 지운다).
+ * 내 짤 정리 — 저장소 파일 정리 배치 {@code file-orphan-cleanup}({@code StorageCleanupJob})의 단계 {@code jjal}. 예전에는 따로 도는 Java 배치 {@code jjal-cleanup}(03:55)였다
+ * (배치 합치기 2026-12-16 — 일은 그대로). 저장소 파일을 지우므로 DB 배치가 아니다(my-jjal-contract 정책 4 — 파일은 가리키는 보관함 줄도, 쓰는 글·댓글도 없을 때 지운다).
  * <ol>
  *   <li>죽은 쓰임 — 지운 글(예약 삭제 시각 지남 · 글 행 없음)·지운 댓글의 {@code jjal_uses} 줄을 지운다.</li>
  *   <li>안 쓰는 파일 — 보이는(ACTIVE) 파일 중 만든 지 {@code irobit.jjal.orphan-hours}(24시간)가 지났고 보관함 줄도 쓰임도 없는 것. 파일 행을 쓰기 잠금으로 다시 읽어 확인한 뒤
@@ -32,12 +25,12 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       내려간(BLOCKED) 파일은 지우지 않는다(같은 해시 다시 올리기 거절에 해시가 필요하다).</li>
  *   <li>올리기 속도 기록 — {@code irobit.jjal.upload-log-days}(2일)보다 오래된 줄.</li>
  * </ol>
- * 덩어리 처리 도우미를 쓰지 않는다(저장소 삭제는 되돌릴 수 없다 — {@code FileOrphanCleanupJob} 과 같은 까닭). 단계 건수: 읽음 = 살펴본 파일 후보 수, 처리 = 지운 파일 수, 건너뜀 = 나머지.
+ * 덩어리 처리 도우미를 쓰지 않는다(저장소 삭제는 되돌릴 수 없다 — 파일 정리 단계와 같은 까닭). 단계 건수: 읽음 = 살펴본 파일 후보 수, 처리 = 지운 파일 수, 건너뜀 = 나머지.
  */
 @Component
-public class JjalCleanupJob implements BatchJob {
+public class JjalCleanupStep {
 
-    private static final Logger log = LoggerFactory.getLogger(JjalCleanupJob.class);
+    private static final Logger log = LoggerFactory.getLogger(JjalCleanupStep.class);
     private static final int CHUNK = 100;
 
     private final JjalFileRepository files;
@@ -46,7 +39,7 @@ public class JjalCleanupJob implements BatchJob {
     private final JjalProperties props;
     private final TransactionTemplate tx;
 
-    public JjalCleanupJob(JjalFileRepository files, JjalRepositoryQDSL queries, ImageStorage storage, JjalProperties props, PlatformTransactionManager txManager) {
+    public JjalCleanupStep(JjalFileRepository files, JjalRepositoryQDSL queries, ImageStorage storage, JjalProperties props, PlatformTransactionManager txManager) {
         this.files = files;
         this.queries = queries;
         this.storage = storage;
@@ -54,14 +47,12 @@ public class JjalCleanupJob implements BatchJob {
         this.tx = new TransactionTemplate(txManager);
     }
 
-    @Override
-    public BatchCatalog definition() {
-        return BatchCatalog.JJAL_CLEANUP;
+    /** 정리 결과 — 살펴본 파일 후보 수 · 지운 파일 수 */
+    public record Result(long examined, long deleted) {
     }
 
-    @Override
-    public BatchResult run(BatchContext context) {
-        BatchStep step = context.step(BatchStepDefinition.MAIN);
+    /** 한 번 정리한다(죽은 쓰임 → 안 쓰는 파일 → 올리기 속도 기록) */
+    public Result clean() {
         Instant now = Instant.now();
         long deadUses = 0;
         while (true) {
@@ -103,9 +94,8 @@ public class JjalCleanupJob implements BatchJob {
         }
 
         Long uploads = tx.execute(status -> queries.deleteUploadsBefore(now.minus(Duration.ofDays(props.uploadLogDays()))));
-        step.record(examined, deleted, examined - deleted);
         log.info("내 짤 정리 deadUses={} examined={} deletedFiles={} uploadLogs={}", deadUses, examined, deleted, uploads);
-        return BatchResult.of(deleted == 0 ? new MessageRef("batch.result.jjalCleanup.none") : new MessageRef("batch.result.jjalCleanup", String.valueOf(deleted)));
+        return new Result(examined, deleted);
     }
 
     /** 잠가 다시 읽고 여전히 지울 것이면 장부 행을 지운다 — 지웠으면 저장소 키, 아니면 null */

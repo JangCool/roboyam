@@ -3,6 +3,7 @@ package com.community.point;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.community.batch.core.BatchParameters;
+import com.community.batch.core.BatchStep;
 import com.community.batch.core.BatchRunner;
 import com.community.batch.core.BatchRunner.RunReport;
 import com.community.batch.entity.BatchRequestKind;
@@ -15,6 +16,7 @@ import com.community.point.repository.master.PointPendingGrantStore;
 import com.community.point.repository.master.PointPopularRewardStore;
 import com.community.point.service.PointService.HeldRelease;
 import com.community.testsupport.JpaTestContext;
+import com.community.title.batch.TitleAutoGrantStep;
 import com.community.zconfiguration.id.SnowflakeIdGenerator;
 import com.community.zconfiguration.time.ServiceTime;
 import java.sql.Timestamp;
@@ -31,6 +33,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +41,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 게시판 등급별 포인트의 관리자 배치(point-board-tier-contract) — 보류 확정 {@code point-pending-release}(SKIP LOCKED·한 번만)와 인기글 보상 {@code point-popular-reward}(전날 상위 N ·
- * 글쓴이 상한 · 다시 돌려도 한 번 · 목록 고정). 실제 PostgreSQL 위에서 배치 core 로 돌린다. DB 를 다른 시험과 같이 쓰므로 자기 행만 본다.
+ * 글쓴이 상한 · 다시 돌려도 한 번 · 목록 고정). 인기글 보상 배치는 칭호 자동 판정과 합쳤다(2026-12-16 — 단계 pick → reward → title): 뽑기는 한 실행에 한 번, 칭호는 지급 뒤,
+ * 단계마다 따로 실패하고 따로 다시 돈다. 칭호 판정 자체는 관리자 시험(MemberTitleAdminHttpTest)이 보고 여기서는 칭호 단계를 대역으로 둔다.
+ * 실제 PostgreSQL 위에서 배치 core 로 돌린다. DB 를 다른 시험과 같이 쓰므로 자기 행만 본다.
  */
 class PointBoardTierBatchTest extends PointTestBase {
 
@@ -46,6 +51,7 @@ class PointBoardTierBatchTest extends PointTestBase {
     private static PointPendingGrantStore pendingStore;
     private static PointPendingReleaseJob releaseJob;
     private static PointPopularRewardJob popularJob;
+    private static TitleProbe titleProbe;
 
     private long board;
 
@@ -54,7 +60,8 @@ class PointBoardTierBatchTest extends PointTestBase {
         batch = new PointBatchTestSupport(kit);
         pendingStore = JpaTestContext.create(PointPendingGrantStore.class);
         releaseJob = new PointPendingReleaseJob(pendingStore, kit.points, batch.clocks, batch.transactions);
-        popularJob = new PointPopularRewardJob(JpaTestContext.create(PointPopularRewardStore.class), kit.points, kit.policy, batch.clocks, batch.transactions);
+        titleProbe = new TitleProbe();
+        popularJob = new PointPopularRewardJob(JpaTestContext.create(PointPopularRewardStore.class), kit.points, kit.policy, batch.clocks, batch.transactions, titleProbe);
     }
 
     @BeforeEach
@@ -177,7 +184,12 @@ class PointBoardTierBatchTest extends PointTestBase {
 
     /** 어제(한국 시간) 정오에 쓴 글 — 추천 수로 순위를 정한다. 글 ID 는 그 시각의 Snowflake(인기글 후보가 ID 범위로 가지치기한다) */
     private long yesterdayPost(Long author, int likes, int seq) {
-        Instant noon = LocalDate.now(ServiceTime.ZONE).minusDays(1).atTime(12, 0).atZone(ServiceTime.ZONE).toInstant();
+        return postOn(LocalDate.now(ServiceTime.ZONE).minusDays(1), author, likes, seq);
+    }
+
+    /** 그 날(한국 시간) 정오에 쓴 글 */
+    private long postOn(LocalDate day, Long author, int likes, int seq) {
+        Instant noon = day.atTime(12, 0).atZone(ServiceTime.ZONE).toInstant();
         long id = SnowflakeIdGenerator.floorIdAt(noon) + (kit.ids.nextId() % 1_000_000L) * 64 + seq;
         if (author == null) {
             kit.jdbc.update("INSERT INTO posts (id, board_id, guest_name, author_ip, title, content, like_count, created_at, updated_at) "
@@ -224,15 +236,132 @@ class PointBoardTierBatchTest extends PointTestBase {
     }
 
     @Test
-    void 인기글_보상_정책이_0이면_꺼짐이다() {
-        String day = LocalDate.now(ServiceTime.ZONE).minusDays(2).toString();
+    void 인기글_보상_정책이_0이면_지급은_꺼지고_칭호용_목록은_상위_10개로_뽑는다() {
+        // 합치기 전에는 보상 배치가 아무것도 하지 않고 칭호 배치(00:10)가 같은 뽑기를 했다 — 합친 뒤에도 남는 목록은 같다
+        LocalDate day = LocalDate.now(ServiceTime.ZONE).minusDays(3);
         long a = kit.newMember();
-        kit.withSettings(Map.of("popular_reward_points", 0), () -> {
-            RunReport report = run(batch.runner(popularJob), popularJob, Map.of("day", day));
+        long post = postOn(day, a, 950_000 + (int) (kit.ids.nextId() % 1000), 1);
+        kit.withSettings(Map.of("popular_reward_points", 0, "popular_reward_top_n", 0), () -> {
+            RunReport report = run(batch.runner(popularJob), popularJob, Map.of("day", day.toString()));
             assertThat(report.status()).isIn(BatchRunStatus.OK, BatchRunStatus.SKIP);
+            assertThat(kit.jdbc.queryForObject("SELECT message_key FROM batch_runs WHERE id = ?", String.class, report.runId()))
+                    .isIn("batch.result.popularRewardTitles.noReward", "batch.result.popularRewardTitles.none");
         });
-        assertThat(kit.count("SELECT count(*) FROM point_popular_rewards WHERE day = ?::date", day)).isZero();
+        assertThat(kit.count("SELECT count(*) FROM point_popular_rewards WHERE day = ?::date AND post_id = " + post, day.toString())).as("포인트와 상관없이 뽑는다").isEqualTo(1);
+        assertThat(kit.count("SELECT count(*) FROM point_popular_rewards WHERE day = ?::date", day.toString())).as("상위 개수 0 이면 10").isBetween(1, 10);
         assertThat(ledger(a, "POPULAR")).isEmpty();
+    }
+
+    // ── 합친 배치(인기글 보상 + 칭호 자동 판정, 2026-12-16) ─────────────────────────
+
+    /** 칭호 단계 대역 — 불린 때 뽑은 목록·지급 원장이 이미 있었나를 남기고, {@link #fail} 이면 단계째 실패한다 */
+    static final class TitleProbe extends TitleAutoGrantStep {
+
+        volatile boolean fail;
+        volatile LocalDate day;
+        volatile Long author;
+        final List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        final AtomicInteger calls = new AtomicInteger();
+
+        TitleProbe() {
+            super(null, null, null, null, null, null);
+        }
+
+        @Override
+        public Result grant(BatchStep step, Optional<String> only) {
+            if (!step.active()) {
+                return Result.NONE;
+            }
+            calls.incrementAndGet();
+            if (fail) {
+                throw new IllegalStateException("칭호 단계 실패 시험");
+            }
+            if (day != null) {
+                seen.add("picked=" + kit.count("SELECT count(*) FROM point_popular_rewards WHERE day = ?::date", day.toString()));
+            }
+            if (author != null) {
+                seen.add("paid=" + kit.count("SELECT count(*) FROM point_ledger WHERE user_id = " + author + " AND reason = 'POPULAR'"));
+            }
+            step.record(0, 0, 0);
+            return Result.NONE;
+        }
+    }
+
+    /** 뽑기 호출 수를 세는 저장소 */
+    private static PointPopularRewardStore countingStore(AtomicInteger picks) {
+        return new PointPopularRewardStore(JpaTestContext.query(), JpaTestContext.entityManager()) {
+            @Override
+            public int pick(LocalDate day, Instant from, Instant to, Instant now, int topN) {
+                picks.incrementAndGet();
+                return super.pick(day, from, to, now, topN);
+            }
+        };
+    }
+
+    private List<Map<String, Object>> steps(long runId) {
+        return kit.jdbc.queryForList("SELECT step_name, status, started_at, finished_at FROM batch_run_steps WHERE run_id = ? ORDER BY step_order", runId);
+    }
+
+    @Test
+    void 합친_배치는_뽑기를_한_번만_하고_지급이_끝난_뒤에_칭호를_판정한다() {
+        LocalDate day = LocalDate.now(ServiceTime.ZONE).minusDays(4);
+        long a = kit.newMember();
+        postOn(day, a, 960_000 + (int) (kit.ids.nextId() % 1000), 1);
+        AtomicInteger picks = new AtomicInteger();
+        TitleProbe probe = new TitleProbe();
+        probe.day = day;
+        probe.author = a;
+        PointPopularRewardJob job = new PointPopularRewardJob(countingStore(picks), kit.points, kit.policy, batch.clocks, batch.transactions, probe);
+
+        kit.withSettings(Map.of("popular_reward_points", 100, "popular_reward_top_n", 50), () -> {
+            RunReport first = run(batch.runner(job), job, Map.of("day", day.toString()));
+            assertThat(first.status()).isEqualTo(BatchRunStatus.OK);
+            assertThat(picks.get()).as("한 실행에 뽑기는 한 번").isEqualTo(1);
+            assertThat(ledger(a, "POPULAR")).containsExactly(100);
+            assertThat(probe.calls.get()).isEqualTo(1);
+            assertThat(probe.seen).as("칭호 단계는 뽑은 목록과 지급이 끝난 뒤에 돈다").contains("paid=1").noneMatch(seen -> seen.equals("picked=0"));
+            List<Map<String, Object>> steps = steps(first.runId());
+            assertThat(steps).extracting(row -> row.get("step_name") + ":" + row.get("status")).containsExactly("pick:OK", "reward:OK", "title:OK");
+            assertThat(((Timestamp) steps.get(1).get("finished_at")).toInstant()).as("지급이 끝난 뒤 칭호 시작")
+                    .isBeforeOrEqualTo(((Timestamp) steps.get(2).get("started_at")).toInstant());
+            assertThat(kit.jdbc.queryForObject("SELECT message_key FROM batch_runs WHERE id = ?", String.class, first.runId())).isEqualTo("batch.result.popularRewardTitles");
+
+            RunReport again = run(batch.runner(job), job, Map.of("day", day.toString()));
+            assertThat(again.status()).isIn(BatchRunStatus.OK, BatchRunStatus.SKIP);
+            assertThat(picks.get()).as("이미 뽑은 날짜는 다시 뽑지 않는다").isEqualTo(1);
+            assertThat(ledger(a, "POPULAR")).as("다시 돌려도 한 번").containsExactly(100);
+            assertThat(probe.calls.get()).isEqualTo(2);
+        });
+        kit.assertInvariants(a);
+    }
+
+    @Test
+    void 칭호_단계가_실패해도_지급은_남고_칭호_단계만_골라_다시_돌린다() {
+        LocalDate day = LocalDate.now(ServiceTime.ZONE).minusDays(5);
+        long a = kit.newMember();
+        postOn(day, a, 970_000 + (int) (kit.ids.nextId() % 1000), 1);
+        AtomicInteger picks = new AtomicInteger();
+        TitleProbe probe = new TitleProbe();
+        probe.fail = true;
+        PointPopularRewardJob job = new PointPopularRewardJob(countingStore(picks), kit.points, kit.policy, batch.clocks, batch.transactions, probe);
+
+        kit.withSettings(Map.of("popular_reward_points", 100, "popular_reward_top_n", 50), () -> {
+            RunReport failed = run(batch.runner(job), job, Map.of("day", day.toString()));
+            assertThat(failed.status()).isEqualTo(BatchRunStatus.FAIL);
+            assertThat(steps(failed.runId())).extracting(row -> row.get("step_name") + ":" + row.get("status")).containsExactly("pick:OK", "reward:OK", "title:FAIL");
+            assertThat(ledger(a, "POPULAR")).as("앞 단계(지급)는 확정돼 남는다").containsExactly(100);
+
+            probe.fail = false;
+            RunReport titleOnly = batch.runner(job).runRequested(new BatchRunner.RunRequest(job.definition(), BatchRequestKind.NOW, null,
+                    BatchParameters.of(Map.of("day", day.toString())), List.of(PointPopularRewardJob.STEP_TITLE), null, null));
+            assertThat(titleOnly.status()).isIn(BatchRunStatus.OK, BatchRunStatus.SKIP);
+            assertThat(steps(titleOnly.runId())).extracting(row -> row.get("step_name") + ":" + row.get("status"))
+                    .as("고를 수 없는 뽑기는 늘 돌고(이미 뽑아 0건) 지급은 건너뛴다").containsExactly("pick:OK", "reward:SKIP", "title:OK");
+            assertThat(picks.get()).as("뽑기는 처음 한 번뿐").isEqualTo(1);
+            assertThat(ledger(a, "POPULAR")).containsExactly(100);
+            assertThat(probe.calls.get()).isEqualTo(2);
+        });
+        kit.assertInvariants(a);
     }
 
     @Test
@@ -244,7 +373,9 @@ class PointBoardTierBatchTest extends PointTestBase {
             }
             for (String key : List.of(releaseJob.definition().nameKey(), releaseJob.definition().descriptionKey(), popularJob.definition().nameKey(),
                     popularJob.definition().descriptionKey(), "batch.result.pointPendingRelease", "batch.result.pointPendingRelease.none",
-                    "batch.result.pointPopularReward", "batch.result.pointPopularReward.none", "batch.result.pointPopularReward.off",
+                    "batch.result.popularRewardTitles", "batch.result.popularRewardTitles.noReward", "batch.result.popularRewardTitles.none",
+                    "batch.job.point-popular-reward.step.pick", "batch.job.point-popular-reward.step.reward", "batch.job.point-popular-reward.step.title",
+                    "batch.target.TITLE_AUTO", "title.batch.notAuto",
                     "batch.target." + PointPendingReleaseJob.TARGET, "batch.target." + PointPopularRewardJob.TARGET, "point.popularReward.day.notPast",
                     "point.reason.POST_FEATURED", "point.reason.POST_FEATURED_REVOKE", "audit.action.POST_FEATURE", "audit.action.POST_UNFEATURE")) {
                 assertThat(messages.getProperty(key)).as(language + " " + key).isNotBlank();

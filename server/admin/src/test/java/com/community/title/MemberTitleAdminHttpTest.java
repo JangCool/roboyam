@@ -10,13 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.community.batch.core.BatchParameters;
 import com.community.batch.core.BatchRunner;
+import com.community.point.batch.PointPopularRewardJob;
 import com.community.batch.entity.BatchRequestKind;
 import com.community.batch.entity.BatchRunStatus;
 import com.community.board.service.BoardCatalog;
 import com.community.commerce.Commerce04AdminTestBase;
 import com.community.menu.service.AdminScreenRegistry;
 import com.community.permission.entity.Permission;
-import com.community.title.batch.TitleAutoGrantJob;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import java.io.IOException;
@@ -47,7 +47,7 @@ class MemberTitleAdminHttpTest extends Commerce04AdminTestBase {
     @Autowired
     private BatchRunner runner;
     @Autowired
-    private TitleAutoGrantJob autoGrant;
+    private PointPopularRewardJob autoGrant; // 칭호 자동 판정 = 인기글 보상 배치의 단계 title(배치 합치기 2026-12-16)
     @Autowired
     private BoardCatalog catalog;
 
@@ -360,7 +360,9 @@ class MemberTitleAdminHttpTest extends Commerce04AdminTestBase {
 
     private BatchRunner.RunReport runAuto(String titleKey) {
         Map<String, String> params = titleKey == null ? Map.of("day", "1999-01-01") : Map.of("day", "1999-01-01", "title", titleKey);
-        return runner.runRequested(new BatchRunner.RunRequest(autoGrant.definition(), BatchRequestKind.NOW, null, BatchParameters.of(params), null, null, null));
+        // 칭호 저장 때의 소급처럼 단계 title 만(뽑기 단계는 고를 수 없어 늘 돈다)
+        return runner.runRequested(new BatchRunner.RunRequest(autoGrant.definition(), BatchRequestKind.NOW, null, BatchParameters.of(params),
+                List.of(PointPopularRewardJob.STEP_TITLE), null, null));
     }
 
     private void popularDays(long author, int days) {
@@ -448,13 +450,15 @@ class MemberTitleAdminHttpTest extends Commerce04AdminTestBase {
     void 저장_시_소급은_자동_칭호만_그_칭호_파라미터로_배치_요청을_넣는다() throws Exception {
         String body = mvc.perform(get("/api/admin/titles").cookie(manager)).andReturn().getResponse().getContentAsString();
         Map<String, Object> row = JsonPath.<List<Map<String, Object>>>read(body, "$.data[?(@.key == 'attendance-100')]").get(0);
-        jdbc.update("DELETE FROM batch_run_requests WHERE job_key = 'title-auto-grant' AND status = 'PENDING'");
+        jdbc.update("DELETE FROM batch_run_requests WHERE job_key = 'point-popular-reward' AND status = 'PENDING'");
         mvc.perform(withCsrf(put("/api/admin/titles/attendance-100"), manager).content(new tools.jackson.databind.ObjectMapper().writeValueAsString(row)))
                 .andExpect(status().isOk());
-        String params = jdbc.queryForObject("SELECT params::text FROM batch_run_requests WHERE job_key = 'title-auto-grant' AND status = 'PENDING' ORDER BY requested_at DESC LIMIT 1",
+        String params = jdbc.queryForObject("SELECT params::text FROM batch_run_requests WHERE job_key = 'point-popular-reward' AND status = 'PENDING' ORDER BY requested_at DESC LIMIT 1",
                 String.class);
         assertThat(params).contains("attendance-100");
-        jdbc.update("DELETE FROM batch_run_requests WHERE job_key = 'title-auto-grant' AND status = 'PENDING'");
+        assertThat(jdbc.queryForObject("SELECT steps::text FROM batch_run_requests WHERE job_key = 'point-popular-reward' AND status = 'PENDING' ORDER BY requested_at DESC LIMIT 1",
+                String.class)).as("칭호 단계만 — 포인트 지급은 돌리지 않는다").contains("title").doesNotContain("reward");
+        jdbc.update("DELETE FROM batch_run_requests WHERE job_key = 'point-popular-reward' AND status = 'PENDING'");
     }
 
     // ── 카탈로그 사본 ───────────────────────────────────────────────────────

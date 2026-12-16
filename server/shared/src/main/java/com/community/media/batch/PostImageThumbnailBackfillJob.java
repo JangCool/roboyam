@@ -36,7 +36,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 단계 건수: 읽음 = 살펴본 파일 수, 처리 = 만든 썸네일 수, 건너뜀 = 나머지.
  *
  * <p>덩어리 처리 도우미({@link BatchStep#chunks})를 쓰지 않는다 — 저장소 쓰기는 트랜잭션으로 되돌릴 수 없고, 그림 처리 동안 DB 연결을 붙잡지 않으려고
- * ({@link FileOrphanCleanupJob} 과 같은 까닭). 그래서 건별 실패 기록·「실패 지점부터 다시」는 없다.
+ * ({@link StorageCleanupJob} 과 같은 까닭). 그래서 건별 실패 기록·「실패 지점부터 다시」는 없다.
  */
 @Component
 public class PostImageThumbnailBackfillJob implements BatchJob {

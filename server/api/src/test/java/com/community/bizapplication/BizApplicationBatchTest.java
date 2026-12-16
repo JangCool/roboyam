@@ -9,9 +9,8 @@ import com.community.batch.core.BatchParameters;
 import com.community.batch.core.BatchRegistry;
 import com.community.batch.core.BatchRunner;
 import com.community.batch.entity.BatchRequestKind;
-import com.community.bizapplication.batch.BizPaymentDueNoticeJob;
+import com.community.bizapplication.batch.BizApplicationNoticeJob;
 import com.community.bizapplication.batch.BizPaymentExpireJob;
-import com.community.bizapplication.batch.BizScheduleNoticeJob;
 import com.community.bizapplication.entity.BizApplicationStatus;
 import com.community.bizapplication.entity.BizProduct;
 import com.community.bizapplication.service.BizPeriods;
@@ -24,24 +23,27 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * 배치 3개(설계 8절) — 결제 기한 만료(EXPIRED · 자리 반납 · 열린 결제 먼저 닫기 · 기한 전은 그대로) · 결제 기한 임박 알림(한 번) · 시작·종료 임박 알림(한 번씩). 배치 실행기로 「지금 실행」한다.
+ * 배치 2개(설계 8절) — 결제 기한 만료(EXPIRED · 자리 반납 · 열린 결제 먼저 닫기 · 기한 전은 그대로) · 임박 알림(결제 기한 · 시작 · 종료 — 한 번씩, 2026-12-16 한 배치의 세 단계로 합침).
+ * 배치 실행기로 「지금 실행」한다.
  */
 class BizApplicationBatchTest extends BizApplicationApiTestBase {
 
     @Autowired
     private BizPaymentExpireJob expireJob;
     @Autowired
-    private BizPaymentDueNoticeJob dueJob;
-    @Autowired
-    private BizScheduleNoticeJob scheduleJob;
+    private BizApplicationNoticeJob noticeJob;
     @Autowired
     private BizSlotService slots;
 
     private BatchRunner.RunReport run(BatchJob job) {
+        return run(job, null);
+    }
+
+    private BatchRunner.RunReport run(BatchJob job, List<String> steps) {
         // 앱의 트랜잭션 관리자(JPA) — 서비스의 @Transactional 이 덩어리 트랜잭션에 참여하게(운영과 같다)
         BatchRunner runner = new BatchRunner(new BatchLockService(dataSource), BatchTestParts.recorder(context, ids, 953), BatchTestParts.failures(context, ids),
                 BatchRegistry.forJobs(List.of(job)), transactions);
-        BatchRunner.RunReport report = runner.runRequested(new BatchRunner.RunRequest(job.definition(), BatchRequestKind.NOW, null, BatchParameters.of(Map.of()), null, null, null));
+        BatchRunner.RunReport report = runner.runRequested(new BatchRunner.RunRequest(job.definition(), BatchRequestKind.NOW, null, BatchParameters.of(Map.of()), steps, null, null));
         if (report.runId() != null) {
             Map<String, Object> row = jdbc.queryForMap("SELECT status, error_message, message_key FROM batch_runs WHERE id = ?", report.runId());
             assertThat(row.get("status")).as(String.valueOf(row)).isIn("OK", "SKIP");
@@ -84,11 +86,13 @@ class BizApplicationBatchTest extends BizApplicationApiTestBase {
         long user = approvedBusiness();
         long id = submitTextLine(user, 0, 3, "ONLINE");
         approve(id, "ONLINE", freshPeriod(3));
-        run(dueJob);
+        run(noticeJob);
         assertThat(notices(user, "PAYMENT_DUE")).isZero(); // 72시간 남음
         clock.set(app(id).paymentDeadlineAt().minus(Duration.ofHours(5)));
-        run(dueJob);
-        run(dueJob);
+        run(noticeJob, List.of(BizApplicationNoticeJob.STEP_START, BizApplicationNoticeJob.STEP_END));
+        assertThat(notices(user, "PAYMENT_DUE")).as("결제 기한 단계를 고르지 않으면 돌지 않는다(단계마다 따로)").isZero();
+        run(noticeJob);
+        run(noticeJob);
         assertThat(notices(user, "PAYMENT_DUE")).isEqualTo(1);
     }
 
@@ -100,13 +104,13 @@ class BizApplicationBatchTest extends BizApplicationApiTestBase {
         approve(id, "ONLINE", p);
         pay(user, id);
         clock.set(p.start().minus(Duration.ofHours(10)));
-        run(scheduleJob);
-        run(scheduleJob);
+        run(noticeJob);
+        run(noticeJob);
         assertThat(notices(user, "START_SOON")).isEqualTo(1);
         assertThat(notices(user, "END_SOON")).isZero();
         clock.set(p.end().minus(Duration.ofHours(3)));
-        run(scheduleJob);
-        run(scheduleJob);
+        run(noticeJob);
+        run(noticeJob);
         assertThat(notices(user, "END_SOON")).isEqualTo(1);
     }
 }

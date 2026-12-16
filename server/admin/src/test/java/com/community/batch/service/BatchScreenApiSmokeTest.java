@@ -42,6 +42,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(classes = AdminApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 class BatchScreenApiSmokeTest {
 
+    /** 저장소 파일 정리 — 2026-12-16 부터 단계 넷(files · jjal · hotdeal-og · hotdeal-revisions). 시험 DB 를 다른 시험과 같이 쓰므로 files 단계만 골라 돌린다 */
     private static final String JOB = "file-orphan-cleanup";
 
     @DynamicPropertySource
@@ -83,21 +84,20 @@ class BatchScreenApiSmokeTest {
     void 지금_실행_요청부터_실행_상세까지_한_바퀴() {
         AdminActor actor = operator();
 
-        BatchRunRequestView requested = service.requestRun(actor, JOB, null);
+        BatchRunRequestView requested = service.requestRun(actor, JOB, new BatchRunRequestBody(null, List.of("files")));
         assertThat(requested.status()).isEqualTo("PENDING");
         assertThat(requested.kind()).isEqualTo("NOW");
         assertThat(requested.operatorName()).isEqualTo(actor.operatorName());
         assertThat(requested.params()).isEmpty();
-        assertThat(requested.steps()).isNull();
+        assertThat(requested.steps()).containsExactly("files");
         assertThatThrownBy(() -> service.requestRun(actor, JOB, null)).as("끝나지 않은 요청이 있으면 409").isInstanceOf(BatchRunningException.class);
         assertThatThrownBy(() -> service.requestRun(actor, JOB, new BatchRunRequestBody(Map.of("x", "1"), null))).isInstanceOf(BatchRunningException.class);
 
         BatchJobView listed = queries.list().stream().filter(job -> job.jobName().equals(JOB)).findFirst().orElseThrow();
         assertThat(listed.pendingRequest()).isNotNull();
         assertThat(listed.pendingRequest().requestId()).isEqualTo(requested.requestId());
-        assertThat(listed.steps()).hasSize(1);
-        assertThat(listed.steps().get(0).name()).isEqualTo("main");
-        assertThat(listed.steps().get(0).label()).isEqualTo("실행");
+        assertThat(listed.steps()).extracting(step -> step.name()).containsExactly("files", "jjal", "hotdeal-og", "hotdeal-revisions");
+        assertThat(listed.steps().get(0).label()).isEqualTo("올리다 만 파일·지운 글 이미지");
         assertThat(listed.params()).isEmpty();
         assertThat(listed.resumable()).isFalse();
 
@@ -116,8 +116,7 @@ class BatchScreenApiSmokeTest {
         assertThat(detail.requestId()).isEqualTo(requested.requestId());
         assertThat(detail.trigger()).isEqualTo("MANUAL");
         assertThat(detail.operatorName()).isEqualTo(actor.operatorName());
-        assertThat(detail.steps()).hasSize(1);
-        assertThat(detail.steps().get(0).status()).isEqualTo("OK");
+        assertThat(detail.steps()).extracting(step -> step.name() + ":" + step.status()).containsExactly("files:OK", "jjal:SKIP", "hotdeal-og:SKIP", "hotdeal-revisions:SKIP");
         assertThat(detail.steps().get(0).processedCount()).isZero();
         assertThat(detail.unresolvedFailureCount()).isZero();
         assertThat(detail.canResume()).isFalse();
@@ -190,7 +189,7 @@ class BatchScreenApiSmokeTest {
         assertThat(db.available()).isFalse();
         assertThat(db.steps()).hasSize(1);
         assertThat(db.resumable()).isFalse();
-        assertThatThrownBy(() -> service.requestRun(actor, JOB, new BatchRunRequestBody(null, List.of("main")))).as("고를 수 없는 단계")
+        assertThatThrownBy(() -> service.requestRun(actor, JOB, new BatchRunRequestBody(null, List.of("main")))).as("이 작업에 없는 단계")
                 .isInstanceOf(ValidationException.class);
     }
 }

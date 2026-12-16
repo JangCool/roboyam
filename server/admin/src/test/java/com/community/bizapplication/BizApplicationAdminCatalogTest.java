@@ -170,11 +170,14 @@ class BizApplicationAdminCatalogTest {
         assertThat(MemberNotificationType.valueOf("BIZ_APPLICATION")).isNotNull();
         assertThat(MemberEvent.BIZ_APPLICATION.type()).isEqualTo(MemberNotificationType.BIZ_APPLICATION);
         assertThat(PaymentOrderType.valueOf("BIZ_APPLICATION")).isNotNull();
-        for (BatchCatalog job : List.of(BatchCatalog.BIZ_PAYMENT_EXPIRE, BatchCatalog.BIZ_PAYMENT_DUE_NOTICE, BatchCatalog.BIZ_SCHEDULE_NOTICE)) {
+        for (BatchCatalog job : List.of(BatchCatalog.BIZ_PAYMENT_EXPIRE, BatchCatalog.BIZ_PAYMENT_DUE_NOTICE)) {
             assertThat(job.isJava()).as(job.key()).isTrue();
             assertThat(job.defaultEnabled()).isTrue();
         }
         assertThat(BatchCatalog.BIZ_PAYMENT_EXPIRE.defaultCron()).isEqualTo("0 */10 * * * *");
+        // 임박 알림 둘(결제 기한 · 시작·종료)은 한 배치의 단계로 합쳤다(2026-12-16) — 키는 결제 기한 임박 알림의 것, 매시 05분
+        assertThat(BatchCatalog.BIZ_PAYMENT_DUE_NOTICE.defaultCron()).isEqualTo("0 5 * * * *");
+        assertThat(java.util.Arrays.stream(BatchCatalog.values()).map(BatchCatalog::key)).doesNotContain("biz-schedule-notice");
         // 사업자 핫딜 글 게시(V123) — Java · 1분마다 · 켬
         assertThat(BatchCatalog.BIZ_HOTDEAL_PUBLISH.key()).isEqualTo("biz-hotdeal-publish");
         assertThat(BatchCatalog.BIZ_HOTDEAL_PUBLISH.isJava()).isTrue();
@@ -202,14 +205,13 @@ class BizApplicationAdminCatalogTest {
                 "ad.advertiser.email", "ad.reason.invalid", "ad.weight.range", "ad.takedown.mail.subject", "ad.takedown.mail.body", "ad.takedown.mail.reason",
                 "ad.advertiser.archived", "ad.advertiser.businessName"));
         keys.addAll(List.of("batch.result.bizHotdealPublish", "batch.result.bizHotdealPublish.none"));
-        for (BatchCatalog job : List.of(BatchCatalog.BIZ_PAYMENT_EXPIRE, BatchCatalog.BIZ_PAYMENT_DUE_NOTICE, BatchCatalog.BIZ_SCHEDULE_NOTICE,
-                BatchCatalog.BIZ_HOTDEAL_PUBLISH)) {
+        for (BatchCatalog job : List.of(BatchCatalog.BIZ_PAYMENT_EXPIRE, BatchCatalog.BIZ_PAYMENT_DUE_NOTICE, BatchCatalog.BIZ_HOTDEAL_PUBLISH)) {
             keys.add(job.nameKey());
             keys.add(job.descriptionKey());
         }
-        keys.addAll(List.of("batch.job.biz-schedule-notice.step.start", "batch.job.biz-schedule-notice.step.end", "batch.target.BIZ_APPLICATION",
-                "batch.result.bizPaymentExpire", "batch.result.bizPaymentExpire.none", "batch.result.bizPaymentDueNotice", "batch.result.bizPaymentDueNotice.none",
-                "batch.result.bizScheduleNotice", "batch.result.bizScheduleNotice.none", "member.notification.BIZ_APPLICATION.title",
+        keys.addAll(List.of("batch.job.biz-payment-due-notice.step.payment-due", "batch.job.biz-payment-due-notice.step.start",
+                "batch.job.biz-payment-due-notice.step.end", "batch.target.BIZ_APPLICATION",
+                "batch.result.bizPaymentExpire", "batch.result.bizPaymentExpire.none", "batch.result.bizApplicationNotice", "batch.result.bizApplicationNotice.none", "member.notification.BIZ_APPLICATION.title",
                 "member.notification.BIZ_APPLICATION.body", "member.event.BIZ_APPLICATION.name", "member.event.BIZ_APPLICATION.description",
                 "member.event.BIZ_APPLICATION.recipients", "bizapp.admin.policyVersion"));
         for (com.community.bizapplication.service.BizApplicationNotices.Kind kind : com.community.bizapplication.service.BizApplicationNotices.Kind.values()) {

@@ -14,7 +14,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 핫딜 정리(배치 {@code hotdeal-cleanup}) — OG 사본(D1)과 딜 칸 수정 이력(D3). 덩어리마다 트랜잭션을 확정하고, 저장소 파일은 <b>확정 뒤</b> 지운다(되돌릴 수 없는 일 — 실패하면 로그만,
+ * 핫딜 정리(저장소 파일 정리 배치 {@code file-orphan-cleanup} 의 단계 hotdeal-og·hotdeal-revisions — 2026-12-16 전에는 배치 {@code hotdeal-cleanup}) — OG 사본(D1)과 딜 칸 수정 이력(D3). 덩어리마다 트랜잭션을 확정하고, 저장소 파일은 <b>확정 뒤</b> 지운다(되돌릴 수 없는 일 — 실패하면 로그만,
  * 장부는 이미 「지움」이라 다음 실행이 다시 집지 않는다 — 남은 파일은 저장소 정리 몫).
  *
  * <ul>

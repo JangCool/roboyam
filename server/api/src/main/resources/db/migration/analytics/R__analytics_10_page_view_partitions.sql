@@ -1,4 +1,14 @@
--- DB 배치 `analytics-page-view-partitions` — 방문 원본(analytics_page_views, analytics V1) 월 조각 유지 + 보관 기간 지난 달 조각 지우기.
+-- DB 배치 `analytics-page-view-partitions` — 분석 DB 파티션 조각 관리(배치 합치기 2026-12-16: 방문 원본 월 조각 + 방문 판정 하루 조각 + 주·월 순방문자 기간 조각).
+-- 예전에는 셋이 따로 돌았다 — analytics-page-view-partitions(00:25) · analytics-visit-mark-cleanup(00:35, R__analytics_11) · analytics-period-mark-partitions(00:55, R__analytics_16).
+-- 가장 이른 이 키·시각·프로시저를 이어 쓰고, 옛 두 작업의 pg_cron 등록·정의·프로시저는 analytics V9 가 정리했다. 조각을 만들고 지우는 함수는 각 파일에 그대로 있다(앱 VisitFlusher·
+-- AnalyticsWriteStore 도 부른다). 분석 DB 스트림만 묶는다 — 메인 DB 의 조각 배치(board-post-partitions)와 섞지 않는다. docs/features/batch-contract.md 「배치 합치기」.
+-- 대상(차례대로, 대상마다 COMMIT — 한 대상이 실패해도 나머지는 돈다. 실패는 대상 이름을 붙여 모아 FAIL 로 남긴다):
+--   ① 방문 원본(analytics_page_views, analytics V1) 월 조각 유지 + 보관 기간 지난 달 조각 지우기 — 아래 「규칙」.
+--   ② 방문자 「그 날 셌다」 표시(analytics_visit_marks) — 어제~모레 조각 만들기 + 어제보다 앞선 조각 DROP(규칙은 R__analytics_11 머리말).
+--   ③ 주·월 순방문자 표시(analytics V8 네 표) — 이번·다음 주와 달 조각 만들기 + 끝나고 3일 지난 기간 조각 DROP(규칙은 R__analytics_16 머리말).
+--   ②③ 은 설정과 상관없이 돈다. DROP 은 부모 표 잠금을 오래 기다리지 않는다(lock_timeout 5초). 만들기가 실패한 대상은 지우기를 건너뛴다.
+-- 아래 「규칙」「결과」는 대상 ① 의 것이다. 합친 결과: 처리 건수 = 셋의 만든 조각 + 지운 조각, 0 이면 SKIP. 요약 batch.result.analyticsPartitionUpkeep 의 인자 =
+-- 원본 만듦 · 원본 지움 · 보관 개월 · 방문 표시 만듦 · 방문 표시 지움 · 기간 표시 만듦 · 기간 표시 지움.
 -- docs/features/site-analytics-contract.md 「주기 작업」·「3단계 결정 ①」(원본 보관 = 달 단위, 기본 2개월).
 -- analytics 스트림의 반복 마이그레이션이다. 공통 함수(batch_run_begin · batch_define …, shared R__batch_00)와 설정 표(stats_collection_settings, shared V133·V193)는 메인 DB 에 있다 —
 -- 지금 분석 DB = 메인 DB 라 그대로 쓴다(분석 DB 를 따로 두게 되면 이 파일·설정 읽기를 그 DB 에 맞게 옮겨야 한다 — 계약 「미확정」).
@@ -59,15 +69,21 @@ $fn$;
 CREATE OR REPLACE PROCEDURE batch_analytics_page_view_partitions(p_trigger text DEFAULT 'SCHEDULED', p_operator bigint DEFAULT NULL, INOUT p_run_id bigint DEFAULT NULL)
 LANGUAGE plpgsql AS $proc$
 DECLARE
-    c_job     CONSTANT text := 'analytics-page-view-partitions';
-    v_on      boolean;
-    v_months  int;
-    v_cutoff  timestamptz;
-    v_created bigint := 0;
-    v_dropped bigint := 0;
-    v_err     text;
-    v_state   text;
-    v_msg     text;
+    c_job           CONSTANT text := 'analytics-page-view-partitions';
+    c_grace_days    CONSTANT int := 3; -- 기간 표시 조각 정리 여유(R__analytics_16)
+    v_on            boolean;
+    v_months        int;
+    v_cutoff        timestamptz;
+    v_created       bigint := 0;
+    v_dropped       bigint := 0;
+    v_visit_created bigint := 0;
+    v_visit_dropped bigint := 0;
+    v_period_created bigint := 0;
+    v_period_dropped bigint := 0;
+    v_failed        boolean;
+    v_err           text;
+    v_state         text;
+    v_msg           text;
 BEGIN
     p_run_id := batch_run_begin(c_job, p_trigger, p_operator);
     IF p_run_id IS NULL THEN
@@ -82,34 +98,79 @@ BEGIN
     -- 남길 첫 달 = 이번 달부터 (n - 1)달 앞(한국 달 경계) — 그 달의 시작보다 끝이 이른(이하) 조각을 지운다
     v_cutoff := (date_trunc('month', now() AT TIME ZONE 'Asia/Seoul') - make_interval(months => v_months - 1)) AT TIME ZONE 'Asia/Seoul';
 
-    -- ① 조각 만들기(켜져 있을 때만)
+    -- ① 방문 원본 — 조각 만들기(켜져 있을 때만)
+    v_failed := false;
     IF v_on THEN
         BEGIN
             v_created := analytics_ensure_page_view_partitions(1);
         EXCEPTION WHEN OTHERS THEN
             GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-            v_err := batch_error_text(v_state, v_msg);
+            v_err := concat_ws(' / ', v_err, '[page-views] ' || batch_error_text(v_state, v_msg));
+            v_failed := true;
         END;
         COMMIT;
     END IF;
 
-    -- ② 기한 앞 조각 통째로 지우기 — 부모 표 잠금을 오래 기다리지 않는다(쓰기가 몰리면 다음 날 다시)
-    IF v_err IS NULL THEN
+    -- ① 방문 원본 — 기한 앞 조각 통째로 지우기 — 부모 표 잠금을 오래 기다리지 않는다(쓰기가 몰리면 다음 날 다시)
+    IF NOT v_failed THEN
         BEGIN
             SET LOCAL lock_timeout = '5s';
             v_dropped := analytics_drop_expired_page_view_partitions(v_cutoff);
         EXCEPTION WHEN OTHERS THEN
             GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-            v_err := batch_error_text(v_state, v_msg);
+            v_err := concat_ws(' / ', v_err, '[page-views] ' || batch_error_text(v_state, v_msg));
         END;
         COMMIT;
     END IF;
 
     -- (3단계부터 기한에 걸친 조각의 줄 DELETE 는 없다 — 보관이 달 단위라 조각이 통째로 기한 앞이 된다. 지난달은 늘 통째로 있다)
 
-    PERFORM batch_run_close(p_run_id, c_job, v_created + v_dropped, v_err,
-        'batch.result.analyticsRawMonths', batch_args(v_created::text, v_dropped::text, v_months::text),
-        'batch.result.analyticsRawMonths.none', batch_args(v_months::text));
+    -- ② 방문 표시 — 조각 만들기, 어제보다 앞선 조각 지우기
+    v_failed := false;
+    BEGIN
+        v_visit_created := analytics_ensure_visit_mark_partitions(NULL);
+    EXCEPTION WHEN OTHERS THEN
+        GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
+        v_err := concat_ws(' / ', v_err, '[visit-marks] ' || batch_error_text(v_state, v_msg));
+        v_failed := true;
+    END;
+    COMMIT;
+    IF NOT v_failed THEN
+        BEGIN
+            SET LOCAL lock_timeout = '5s';
+            v_visit_dropped := analytics_drop_old_visit_mark_partitions((now() AT TIME ZONE 'Asia/Seoul')::date - 1);
+        EXCEPTION WHEN OTHERS THEN
+            GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
+            v_err := concat_ws(' / ', v_err, '[visit-marks] ' || batch_error_text(v_state, v_msg));
+        END;
+        COMMIT;
+    END IF;
+
+    -- ③ 주·월 순방문자 표시 — 조각 만들기, 끝나고 정리 여유가 지난 기간의 조각 지우기
+    v_failed := false;
+    BEGIN
+        v_period_created := analytics_ensure_period_mark_partitions(NULL);
+    EXCEPTION WHEN OTHERS THEN
+        GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
+        v_err := concat_ws(' / ', v_err, '[period-marks] ' || batch_error_text(v_state, v_msg));
+        v_failed := true;
+    END;
+    COMMIT;
+    IF NOT v_failed THEN
+        BEGIN
+            SET LOCAL lock_timeout = '5s';
+            v_period_dropped := analytics_drop_old_period_mark_partitions((now() AT TIME ZONE 'Asia/Seoul')::date, c_grace_days);
+        EXCEPTION WHEN OTHERS THEN
+            GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
+            v_err := concat_ws(' / ', v_err, '[period-marks] ' || batch_error_text(v_state, v_msg));
+        END;
+        COMMIT;
+    END IF;
+
+    PERFORM batch_run_close(p_run_id, c_job, v_created + v_dropped + v_visit_created + v_visit_dropped + v_period_created + v_period_dropped, v_err,
+        'batch.result.analyticsPartitionUpkeep', batch_args(v_created::text, v_dropped::text, v_months::text, v_visit_created::text, v_visit_dropped::text,
+                                                            v_period_created::text, v_period_dropped::text),
+        'batch.result.analyticsPartitionUpkeep.none', batch_args(v_months::text));
     COMMIT;
 END
 $proc$;

@@ -121,9 +121,14 @@ abstract class HotdealStage2TestBase extends HotdealApiTestBase {
 
     /** 배치를 「지금 실행」으로 한 번 돌린다(운영과 같은 실행기 — 결과가 OK·SKIP 이어야 한다) */
     protected BatchRunner.RunReport run(BatchJob job) {
+        return run(job, null);
+    }
+
+    /** 단계를 골라 「지금 실행」(null 이면 모두) */
+    protected BatchRunner.RunReport run(BatchJob job, List<String> steps) {
         BatchRunner runner = new BatchRunner(new BatchLockService(dataSource), BatchTestParts.recorder(context, ids, 954), BatchTestParts.failures(context, ids),
                 BatchRegistry.forJobs(List.of(job)), transactions);
-        BatchRunner.RunReport report = runner.runRequested(new BatchRunner.RunRequest(job.definition(), BatchRequestKind.NOW, null, BatchParameters.of(Map.of()), null,
+        BatchRunner.RunReport report = runner.runRequested(new BatchRunner.RunRequest(job.definition(), BatchRequestKind.NOW, null, BatchParameters.of(Map.of()), steps,
                 null, null));
         assertThat(report.runId()).as(String.valueOf(report)).isNotNull();
         Map<String, Object> row = jdbc.queryForMap("SELECT status, error_message, message_key FROM batch_runs WHERE id = ?", report.runId());

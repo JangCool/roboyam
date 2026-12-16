@@ -126,3 +126,20 @@
 - 알림(배치 실패 알림)·실행 이력의 상세 처리 내역(건별)·감사 로그 조회 화면·`batch_params` 를 고치는 화면은 후속.
 - 서버가 내려가 있던 동안 놓친 Java 배치 예약은 따라잡지 않는다(다음 시각부터). DB 배치는 DB 가 내려가 있던 동안 놓친 시각을 pg_cron 이 따라잡지 않는다.
 - **정책이 없어 DB 배치로 만들지 않은 것**: 탈퇴 회원(`users.deleted_at`) 개인정보 파기, 이메일 인증을 끝내지 않은 가입 계정 정리 — 보관 기간 정책 확정 뒤에 추가한다. **탈퇴 쪽 정책은 `docs/domain/commerce.md` 17-3 으로 확정(2026-10-23)**: 개인정보는 탈퇴 즉시 익명화(회원 행은 지우지 않음), 거래 기록(포인트 원장·결제·주문·환불)은 마지막 거래일부터 5년, 재가입 제한 해시는 30일 — 배치는 탈퇴 기능과 함께 만든다(분담은 commerce.md 15-5). 미인증 가입 계정 정리는 여전히 정책 없음. 세션 표(`spring_session`, `admin_spring_session`)는 Spring Session 이 매분 정리하므로 배치를 두지 않았다(아래 표).
+
+## 배치 합치기(2026-12-16)
+사용자 결정(2026-12-16): 같은 일을 하는 작은 배치를 묶어 목록·로그를 줄인다. 일(규칙) 자체는 그대로이고, 묶인 일은 단계(Java) 또는 대상(DB 프로시저)으로 남아 따로 실패한다.
+
+| 새 배치(키 · 시각 KST) | 합친 옛 배치 | 방식 |
+|---|---|---|
+| `point-popular-reward` · 00:00 「인기글 보상·칭호 자동 판정」 | `title-auto-grant`(00:10) | Java 단계 `pick`(고를 수 없음, 인기글을 한 번만 뽑는다) → `reward` → `title`. 칭호는 지급 뒤. 칭호 다시 판정은 `title` 단계만 골라 돈다(`AdminTitleService.retro`) |
+| `biz-payment-due-notice` · 매시 05분 | `biz-schedule-notice`(매시 15분) | Java 단계 `payment-due` → `start` → `end`(`BizApplicationNoticeJob`) |
+| `file-orphan-cleanup` · 03:45 「저장소 파일 정리」 | `jjal-cleanup`(03:55) · `hotdeal-cleanup`(04:05) | Java 단계 `files` → `jjal` → `hotdeal-og` → `hotdeal-revisions`(`StorageCleanupJob`) |
+| `board-post-partitions` · 00:20 「DB 조각 관리」(메인 DB) | `deal-click-partitions`(00:50) · `ad-view-mark-cleanup`(04:15) | 프로시저 `batch_board_post_partitions` 의 대상 ①글 ②클릭 판정 ③광고 판정(대상마다 COMMIT, 실패는 `[대상]` 을 붙여 모아 FAIL). 광고 보관 일수 = `board-post-partitions.ad_view_retention_days`(옛 `retention_days` 를 V355 가 옮김) |
+| `analytics-page-view-partitions` · 00:25 「방문 통계 조각 관리」(분석 DB) | `analytics-visit-mark-cleanup`(00:35) · `analytics-period-mark-partitions`(00:55) | 프로시저 `batch_analytics_page_view_partitions` 의 대상 ①원본 ②방문 판정 ③주·월 판정. 메인 DB 와 섞지 않는다(`IROBIT_ANALYTICS_DB_URL`) |
+
+- **마이그레이션**: shared **V355**(`V355__batch_merge_partition_jobs.sql`) · analytics **V9**(`V9__analytics_batch_merge_partition_jobs.sql`). pg_cron 을 쓸 수 있을 때만 옛 작업을 `cron.unschedule`(못 지우면 WARNING 만), 옛 `batch_db_jobs`·`batch_params` 줄과 프로시저를 지운다. 조각을 만들고 지우는 함수(앱 `BoardPartitionBootstrap`·`DealQueries`·`PublicAdStore`·`VisitFlusher`·`AnalyticsWriteStore` 도 부름)는 그대로. 옛 R__ 파일(`R__batch_33`·`43`, `R__analytics_11`·`16`)은 지우지 않고 함수만 남겼다(지우면 Flyway 가 「적용됐는데 파일 없음」으로 멈춘다).
+- **Java 배치 키**: 옛 키 `title-auto-grant`·`biz-schedule-notice`·`jjal-cleanup`·`hotdeal-cleanup` 은 카탈로그에서 빠져 `batch_jobs` 줄이 관리자 서버 기동 때 지워진다(`BatchCatalogSynchronizer`). 옛 키로 남은 대기 요청은 집히지 않는다. 옛 실행 기록의 결과 문구 키는 번들에 남겼다.
+- **배포 주의**: 새 jar 로 마이그레이션한 DB 에 **옛 jar 를 띄우지 않는다** — 옛 R__ 가 다시 적용돼 옛 크론을 다시 등록한다. 배포 뒤 확인: `SELECT jobname, schedule, active FROM cron.job WHERE jobname IN ('deal-click-partitions','ad-view-mark-cleanup','analytics-visit-mark-cleanup','analytics-period-mark-partitions');` → 0줄이어야 한다(남았으면 `SELECT cron.unschedule(jobid)`). `SELECT job_key FROM batch_db_jobs` 에도 옛 키가 없어야 한다.
+- **함께 고친 것**: `dm-retention` 주석·문서를 실제 등록 시각 04:20 으로(등록은 그대로). 관리자 서버의 `GroupBuyStateScheduler`(60초 네 바퀴)·`StockLiveScheduler`(5초)에 워커 키 어드바이저리 잠금(`BatchLockService`) — 관리자 서버가 여러 대여도 한 대만 돈다.
+- **남긴 것**: admin-web 문구(`visitAnalytics` 크론 이름, 개인정보 처리방침 템플릿의 배치 키 언급)는 화면 담당 후속.
