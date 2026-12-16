@@ -14,7 +14,7 @@
             링크 주소(href)는 글 상세 그대로라 새 창·가운데 클릭은 지금처럼 글 상세 — 일반 클릭만 가로챈다. 시트 칩을 누르면 가젯 칩도 같이 바뀐다. 답하기 칸은 가젯과 시트가 같은 `IrobitTalkAnswerForm`.
           · 끌어서 넘기기(사용자 2026-12-15): 본문을 마우스·손가락으로 왼쪽에서 오른쪽으로 끌면 다음 주제, 반대로 끌면 이전 주제(끝에서 처음으로 돈다).
             답하기 칸·단추에서 시작한 끌기는 넘기지 않는다. 끈 뒤의 클릭(질문 링크)은 버린다. 세로 스크롤은 그대로(touch-action: pan-y).
-            넘기기 표시(사용자 2026-12-16 시안 C): 답하기 칸 아래 가운데 점(지금 것은 길쭉한 주황) — 누르면 그 주제로, 주제가 하나면 없다. 「{게시판} · 답은 댓글로 달려요」 줄은 뺐다(사용자 「불필요」).
+            넘기기 표시(사용자 2026-12-16 시안 C, `IrobitTalkDots`): 점(지금 것은 길쭉한 주황) — 모바일은 답하기 칸 아래 가운데, PC 격자는 게시판 뱃지 줄 오른쪽(칸 높이가 행 수로 정해져 줄을 더 쓰지 않음). 누르면 그 주제로, 주제가 하나면 없다. 질문 위 줄은 「{게시판} · 답은 댓글로 달려요」 대신 게시판 뱃지만.
           · 한 열(모바일): 머리는 카드 밖, 본문은 글 카드와 같은 면(`gadget-news-card`) 한 장 — 일정 가젯과 같은 모양.
         색은 주황 `#d97706`(공지 파랑과 구분) — 글자는 다크 모드에서 amber-400(`UtilIrobitTalk.TEXT_CLASS`).
     -->
@@ -57,16 +57,21 @@
             @pointercancel="swipeCancel"
             @click.capture="swipeClick"
         >
+            <!-- 게시판 뱃지 — 질문 위 한 줄(사용자 2026-12-16 「뱃지는 원래 있던 자리, 제목 위」 — 예전 「{게시판} · 답은 댓글로 달려요」 줄 자리). 최신글 가젯 게시판 칩과 같은 모양 -->
+            <div class="flex min-w-0 items-center gap-2">
+                <span class="inline-block min-w-0 max-w-full truncate rounded border border-surface px-1.5 py-[3px] text-[0.6875rem] font-semibold leading-none text-color" data-testid="home-irobit-talk-board">{{ boardName }}</span>
+                <!-- PC 격자: 칸 높이가 행 수로 정해져 점을 뱃지 줄 오른쪽에(줄을 더 쓰지 않는다 — 두 줄 제목에서도 답하기 칸이 잘리지 않게) -->
+                <IrobitTalkDots v-if="!cards && topics.length >= 2" class="ml-auto shrink-0" :topics="topics" :index="currentIndex" @pick="(i) => turn(i - currentIndex, i > currentIndex)" />
+            </div>
             <a
                 :href="postHref"
-                class="line-clamp-2 text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                class="mt-1 line-clamp-2 text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                 aria-haspopup="dialog"
                 draggable="false"
                 data-testid="home-irobit-talk-question"
                 @click="openSheet"
             >
-                <!-- 게시판 뱃지(사용자 2026-12-16 「제목 앞에 게시판 뱃지」 — 최신글 가젯 게시판 칩과 같은 모양, inline-block 이라 링크 밑줄이 안 그어진다) -->
-                <span class="mr-1.5 inline-block max-w-[9em] truncate rounded border border-surface px-1.5 py-[3px] align-[2px] text-[0.6875rem] font-semibold leading-none text-color" data-testid="home-irobit-talk-board">{{ boardName }}</span>{{ current.post.title }}
+                {{ current.post.title }}
             </a>
             <div class="mt-1.5 flex min-w-0 items-center gap-2 text-[0.8125rem]">
                 <span v-if="current.recentAvatars.length" class="flex shrink-0 items-center" role="img" :aria-label="t('irobitTalk.recentAnswerers')">
@@ -112,20 +117,8 @@
             <!-- 격자(PC): 칸 높이는 행 수 그대로라 남는 자리는 질문·답 줄과 답하기 칸 사이로 — 답하기 칸 · 점이 카드 아래 끝에 붙어 아래가 비지 않는다(사용자 2026-12-16 「데스크탑 아래 여백」) -->
             <div v-if="!cards" class="flex-1" aria-hidden="true" />
             <IrobitTalkAnswerForm class="mt-2.5" :post-id="current.post.id" :board-slug="current.board.slug" :stock="current.key === 'STOCK'" testid="home-irobit-talk" @sent="onSent" />
-            <!-- 넘기기 점(사용자 2026-12-16 시안 C — 「‹ 1/3 ›」·게시판 안내 줄 대신) — 주제가 둘 이상일 때만, 지금 것은 길쭉한 주황. 눌러도 넘어간다(누르는 영역은 보이지 않게 넓힘) -->
-            <div v-if="topics.length >= 2" class="mt-2.5 flex items-center justify-center gap-1.5" role="group" :aria-label="t('irobitTalk.topics')" data-testid="home-irobit-talk-dots">
-                <button
-                    v-for="(topic, i) in topics"
-                    :key="topic.key"
-                    type="button"
-                    class="irobit-talk-dot relative h-1.5 cursor-pointer rounded-full transition-[width,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
-                    :class="i === currentIndex ? 'w-4 bg-[#d97706]' : 'w-1.5 bg-surface-300 hover:bg-surface-400 dark:bg-surface-600 dark:hover:bg-surface-500'"
-                    :aria-label="t(`irobitTalk.topic.${topic.key}`)"
-                    :aria-current="i === currentIndex ? 'true' : undefined"
-                    :data-testid="`home-irobit-talk-dot-${topic.key}`"
-                    @click="turn(i - currentIndex, i > currentIndex)"
-                />
-            </div>
+            <!-- 넘기기 점(사용자 2026-12-16 시안 C — 「‹ 1/3 ›」·게시판 안내 줄 대신) — 모바일(한 열)은 답하기 칸 아래 가운데, 주제가 둘 이상일 때만 -->
+            <IrobitTalkDots v-if="cards && topics.length >= 2" class="mt-2.5" :topics="topics" :index="currentIndex" @pick="(i) => turn(i - currentIndex, i > currentIndex)" />
         </div>
         <div v-else :class="cards ? 'gadget-news-card mt-1 px-3.5 py-5' : 'py-5'" class="flex flex-col items-center justify-center gap-1 text-center" data-testid="home-irobit-talk-empty">
             <p class="m-0 text-sm font-bold text-color">{{ t('irobitTalk.empty') }}</p>
@@ -389,12 +382,6 @@ html[data-color-scheme='dark'] .irobit-talk-chip--soft {
     content: '';
     position: absolute;
     inset: -13px -1px;
-}
-/* 넘기기 점의 누르는 영역 — 보이지 않게 넓힌다(6px → 약 28px), 옆 점과 겹치지 않게 좌우는 간격의 절반만 */
-.irobit-talk-dot::before {
-    content: '';
-    position: absolute;
-    inset: -11px -3px;
 }
 </style>
 
