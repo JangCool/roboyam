@@ -334,7 +334,7 @@ class VisitDiagnosticsAdminServiceTest {
         // 5분마다 — 마지막 10:10:29 → 10:15 · 10:20 을 지나쳤다(지금 10:20:30)
         runs.latest.put("analytics-log-cleanup", run("analytics-log-cleanup", BatchRunStatus.OK, kst(5, 20, 10, 10, 29)));
         // 마지막 10:15:01 → 10:20 하나만 지났다
-        runs.latest.put("analytics-visit-mark-cleanup", run("analytics-visit-mark-cleanup", BatchRunStatus.SKIP, kst(5, 20, 10, 15, 1)));
+        runs.latest.put("analytics-page-view-partitions", run("analytics-page-view-partitions", BatchRunStatus.SKIP, kst(5, 20, 10, 15, 1)));
 
         VisitAnalyticsAdmin.Health h = service().health();
 
@@ -343,7 +343,7 @@ class VisitDiagnosticsAdminServiceTest {
         assertThat(failed.lastStatus()).isEqualTo("FAIL");
         assertThat(failed.message()).isEqualTo("SQLSTATE XX000: qa");
         assertThat(failed.processed()).isEqualTo(3);
-        assertThat(h.crons().stream().filter(c -> c.job().equals("analytics-visit-mark-cleanup")).findFirst().orElseThrow().late()).isFalse();
+        assertThat(h.crons().stream().filter(c -> c.job().equals("analytics-page-view-partitions")).findFirst().orElseThrow().late()).isFalse();
     }
 
     @Test

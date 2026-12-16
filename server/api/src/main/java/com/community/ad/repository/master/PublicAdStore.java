@@ -113,7 +113,7 @@ public class PublicAdStore extends IrobitRepositoryQDSL {
     /**
      * 하루 1번 집계 — 같은 날·방문자·종류·건·버전·자리가 처음이면 일별 집계에 +1. Native SQL 인 이유는 클래스 설명.
      *
-     * <p>판정 표는 V194 부터 한국 날짜 하루 파티션이다(조각은 DB 배치 {@code ad-view-mark-cleanup} 이 오늘~모레를 미리 만든다 — R__batch_33). 그 날 조각이 없으면 PostgreSQL 이
+     * <p>판정 표는 V194 부터 한국 날짜 하루 파티션이다(조각은 DB 배치 {@code board-post-partitions}(2026-12-16 전에는 {@code ad-view-mark-cleanup}) 이 오늘~모레를 미리 만든다 — R__batch_33). 그 날 조각이 없으면 PostgreSQL 이
      * 23514 로 거절하므로 조각을 한 번 만든 뒤({@code ad_ensure_view_mark_partitions} — 잠금 아래 한 번만) 다시 넣는다. 트랜잭션 안에서 불리면 <b>JDBC 세이브포인트</b>로 그 문장만
      * 되돌린다(세이브포인트가 없으면 실패한 문장이 업무 트랜잭션 전체를 못 쓰게 한다). 안의 문장은 JDBC 뿐이다(세이브포인트 안에서 JPA 질의가 실패하면 롤백 전용이 된다 — repository.md).
      * {@code RETURNING} 은 상수 {@code 1} 이다 — 파티션 표는 시스템 칸({@code xmax}·{@code ctid})을 돌려주지 못한다(0A000).

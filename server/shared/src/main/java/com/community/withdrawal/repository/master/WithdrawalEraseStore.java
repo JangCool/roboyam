@@ -131,7 +131,7 @@ public class WithdrawalEraseStore extends IrobitRepositoryQDSL {
         deleteByUser(QGroupEventResponseEntity.groupEventResponseEntity, QGroupEventResponseEntity.groupEventResponseEntity.userId, userId);
         deleteByUser(QDmBoxEntity.dmBoxEntity, QDmBoxEntity.dmBoxEntity.userId, userId);
         deleteByUserNative("member_addresses", userId);
-        // 내 짤(V261 — 사용자 결정 2026-11-20): 보관함 줄 · 처음 안내 기록 · 올리기 기록을 지우고, 처음 올린 회원 칸을 비운다. 파일은 다른 보관함·글·댓글이 안 쓰면 정리 배치(jjal-cleanup)가 지운다
+        // 내 짤(V261 — 사용자 결정 2026-11-20): 보관함 줄 · 처음 안내 기록 · 올리기 기록을 지우고, 처음 올린 회원 칸을 비운다. 파일은 다른 보관함·글·댓글이 안 쓰면 정리 배치(file-orphan-cleanup 의 단계 jjal — 예전 jjal-cleanup)가 지운다
         deleteByUser(QJjalBoxItemEntity.jjalBoxItemEntity, QJjalBoxItemEntity.jjalBoxItemEntity.userId, userId);
         deleteByUser(QJjalMemberStateEntity.jjalMemberStateEntity, QJjalMemberStateEntity.jjalMemberStateEntity.userId, userId);
         deleteByUser(QJjalUploadEventEntity.jjalUploadEventEntity, QJjalUploadEventEntity.jjalUploadEventEntity.userId, userId);

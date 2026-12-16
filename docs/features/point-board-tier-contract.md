@@ -70,6 +70,6 @@
 - 적립 제외: 운영팀 계정 = `operator_member_accounts` 에 이어진 회원(스위치로 끌 수 있음). AI 회원은 스위치와 상관없이 늘 제외(ai-members 정책).
 - 우수 글: 공개 글만 선정, 취소는 상태와 상관없이. 확정 뒤 회수는 본인·운영자·스텝 삭제 모두(추천 보너스와 같은 규칙), 글 복구 때 되돌림. 오류 404 `POST_NOT_FOUND`·409 `POST_STATE_INVALID`, 감사 `POST_FEATURE`·`POST_UNFEATURE`. 권한 `post.feature`(역할 기본 부여 없음 — 루트만, 역할 편집에서 준다).
 - 보류: 정상·동결 아닌 회원일 때만 시작. 추천 보너스 하루 횟수는 시작 때(오늘 원장 + 오늘 대기 중 보류). 취소 까닭 `DELETED`·`HIDDEN`·`UNFEATURED`·`TARGET_GONE`·`MEMBER_INACTIVE`·`POINT_FROZEN`·`LIKES_DROPPED`(추천 보너스 — 확정 때 문턱 아래).
-- 배치(배치를 켠 admin 에서만): `point-pending-release` 5분마다(SKIP LOCKED) · `point-popular-reward` 매일 00:00 KST(인기글 「어제」 탭과 같은 `popular_rank_candidates` 기준, 글쓴이 상한, 비회원 글 제외, 파라미터 `day`).
+- 배치(배치를 켠 admin 에서만): `point-pending-release` 5분마다(SKIP LOCKED) · `point-popular-reward` 매일 00:00 KST(2026-12-16 칭호 자동 판정과 합쳐 단계 pick → reward → title — batch-contract 「배치 합치기」. 인기글 「어제」 탭과 같은 `popular_rank_candidates` 기준, 글쓴이 상한, 비회원 글 제외, 파라미터 `day`).
 - 사진 최소는 올린 이미지(본문 이미지 id)만 센다.
 - 시험 못 한 것: 신고 자동 숨김(api)·신고 처리 댓글 숨김(admin)의 보류 취소 HTTP 시험(코드만 — 확정 때 숨김을 다시 보므로 지급은 안 됨), 기본값이 OFF 인 사이트의 V238 분기, 자정 경계·실제 0시 실행.

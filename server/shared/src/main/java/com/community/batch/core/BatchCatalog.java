@@ -60,8 +60,11 @@ public enum BatchCatalog implements BatchDefinition {
     ADMIN_MFA_CLEANUP("admin-mfa-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /**
-     * 글 표(posts) 월 조각 유지 — DB 배치, 기본 매일 00:20 KST({@code R__batch_17_board_post_partitions.sql}). 지난달~6개월 뒤 조각이 없으면 만든다.
-     * 앱이 뜰 때도 같은 함수를 부르므로({@code BoardPartitionBootstrap}) pg_cron 이 없어도 서버를 다시 띄우면 채워진다 — 그래서 정리(SYSTEM) 분류로 둔다.
+     * 메인 DB 파티션 조각 관리 — DB 배치, 기본 매일 00:20 KST({@code R__batch_17_board_post_partitions.sql}). 대상 차례대로(대상마다 따로 COMMIT, 하나가 실패해도 나머지는 돈다):
+     * ① 글 표(posts) 월 조각 — 지난달~6개월 뒤 조각이 없으면 만든다(앱이 뜰 때도 같은 함수를 부르므로({@code BoardPartitionBootstrap}) pg_cron 이 없어도 서버를 다시 띄우면 채워진다 —
+     * 그래서 정리(SYSTEM) 분류로 둔다) ② 핫딜 구매 링크 클릭 판정 표({@code deal_click_daily}) 어제~모레 조각 만들기 + 어제보다 앞선 조각 DROP
+     * ③ 공개 광고 하루 1번 판정 표({@code ad_view_marks}) 오늘~모레 조각 만들기 + 보관 일수(설정값 {@code ad_view_retention_days}, 기본 2 — 오늘·어제)를 넘긴 조각 DROP.
+     * 예전 {@code deal-click-partitions}(00:50, R__batch_43)·{@code ad-view-mark-cleanup}(04:15, R__batch_33)을 합쳤다(배치 합치기 2026-12-16 — 옛 등록·정의·프로시저는 V355 가 지웠다)
      */
     BOARD_POST_PARTITIONS("board-post-partitions", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
@@ -154,28 +157,20 @@ public enum BatchCatalog implements BatchDefinition {
     BOARD_ACTIVITY_DAILY("board-activity-daily", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /**
-     * 방문 원본({@code analytics_page_views}) 월 조각 만들기(원본 기록이 켜졌을 때) + 보관 개월 수(이번 달 포함, 기본 2)가 지난 달 조각 통째로 지우기. DB 배치(analytics 스트림),
-     * 기본 매일 00:25 KST({@code R__analytics_10_page_view_partitions.sql}, site-analytics-contract 「주기 작업」·「3단계 결정 ①」)
+     * 분석 DB 파티션 조각 관리 — DB 배치(analytics 스트림), 기본 매일 00:25 KST({@code R__analytics_10_page_view_partitions.sql}). 대상 차례대로(대상마다 따로 COMMIT):
+     * ① 방문 원본({@code analytics_page_views}) 월 조각 만들기(원본 기록이 켜졌을 때) + 보관 개월 수(이번 달 포함, 기본 2)가 지난 달 조각 통째로 지우기(site-analytics-contract
+     * 「주기 작업」·「3단계 결정 ①」) ② 방문자 「그 날 셌다」 표시({@code analytics_visit_marks}) 어제~모레 조각 만들기 + 어제보다 앞선 조각 DROP(「3단계 결정 ⑥」)
+     * ③ 주·월 순방문자 표시(analytics V8) 이번·다음 주와 달 조각 만들기 + 기간이 끝나고 3일 지난 조각 DROP(「3단계 결정 ④⑥」).
+     * 예전 {@code analytics-visit-mark-cleanup}(00:35)·{@code analytics-period-mark-partitions}(00:55)을 합쳤다(배치 합치기 2026-12-16 — 옛 등록·정의·프로시저는 analytics V9 가 지웠다).
+     * 메인 DB 스트림의 {@code board-post-partitions} 와는 섞지 않는다(분석 DB 를 따로 둘 수 있다)
      */
     ANALYTICS_PAGE_VIEW_PARTITIONS("analytics-page-view-partitions", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
-
-    /**
-     * 방문자 「그 날 셌다」 표시({@code analytics_visit_marks} — analytics V6 부터 하루 파티션) — 어제~모레 조각 만들기 + 어제보다 앞선 조각 DROP(오늘·어제만 남긴다).
-     * DB 배치(analytics 스트림), 기본 매일 00:35 KST({@code R__analytics_11_visit_mark_cleanup.sql}, 「3단계 결정 ⑥」). 키는 1단계 정리 배치를 이어 쓴다
-     */
-    ANALYTICS_VISIT_MARK_CLEANUP("analytics-visit-mark-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /**
      * 방문 집계 월별 합치기 + 13개월 정리 — 끝난 달의 일별·시간별 집계를 월별 표(analytics V7)에 덮어써 합치고(매달 1·2일, 빠진 달은 따라잡기), 「이번 달 + 지난 12개월」보다 오래된
      * 일별·시간별 줄을 지운다(합친 달만). DB 배치(analytics 스트림), 기본 매일 00:30 KST — 할 일이 없는 날은 SKIP({@code R__analytics_15_monthly_rollup.sql}, 「3단계 결정 ③」)
      */
     ANALYTICS_MONTHLY_ROLLUP("analytics-monthly-rollup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
-
-    /**
-     * 주·월 순방문자 표시(analytics V8 — 방문자·회원 × 주·달, 기간 파티션) — 이번·다음 주와 이번·다음 달 조각 만들기 + 기간이 끝나고 3일 지난 조각 DROP(끝난 기간은 숫자 표만 남긴다).
-     * DB 배치(analytics 스트림), 기본 매일 00:55 KST — 할 일이 없는 날은 SKIP({@code R__analytics_16_period_mark_partitions.sql}, 「3단계 결정 ④⑥」)
-     */
-    ANALYTICS_PERIOD_MARK_PARTITIONS("analytics-period-mark-partitions", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /** 「지금 접속」 표({@code analytics_visit_active}) 정리 — 10분 넘게 신호 없는 줄 삭제. DB 배치(analytics 스트림), 기본 10분마다({@code R__analytics_12_visit_active_cleanup.sql}) */
     ANALYTICS_VISIT_ACTIVE_CLEANUP("analytics-visit-active-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
@@ -192,14 +187,14 @@ public enum BatchCatalog implements BatchDefinition {
      */
     ANALYTICS_LOG_CLEANUP("analytics-log-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
-    /** 올리기만 하고 어디에도 지정하지 않은 채 오래된 파일(files.status = PENDING) 삭제 — Java 배치(저장소 파일을 지우므로 DB 만으로 끝나지 않는다), 하루 한 번(새벽 03:45). 기준 시간은 {@code irobit.media.orphan-retention-hours} */
-    FILE_ORPHAN_CLEANUP("file-orphan-cleanup", BatchCategory.SYSTEM, BatchSource.JAVA, "0 45 3 * * *", true),
-
     /**
-     * 내 짤 정리 — 지운 글·댓글의 짤 쓰임 줄, 보관함 줄도 쓰임도 없이 하루가 지난 짤 파일(저장소·장부), 2일 지난 올리기 속도 기록을 지운다(Java 배치 {@code JjalCleanupJob} —
-     * 저장소 파일을 지우므로 DB 배치가 아니다, my-jjal-contract 정책 4). 하루 한 번(새벽 03:55). 내려간 짤 파일은 지우지 않는다
+     * 저장소 파일 정리(Java 배치 {@code StorageCleanupJob} — 저장소 파일을 지우므로 DB 만으로 끝나지 않는다), 하루 한 번(새벽 03:45). 단계 차례대로:
+     * {@code files} 올리기만 하고 지정하지 않은 채 오래된 파일(files.status = PENDING, 기준 {@code irobit.media.orphan-retention-hours})·안 보이는 글의 이미지 ·
+     * {@code jjal} 내 짤 정리(지운 글·댓글의 짤 쓰임 줄, 보관함 줄도 쓰임도 없이 하루가 지난 짤 파일, 2일 지난 올리기 속도 기록 — my-jjal-contract 정책 4, 내려간 짤 파일은 지우지 않는다) ·
+     * {@code hotdeal-og} 핫딜 OG 사본(딜 종료·글 삭제 90일 뒤) · {@code hotdeal-revisions} 딜 칸 수정 이력(6개월). 예전 {@code jjal-cleanup}(03:55)·{@code hotdeal-cleanup}(04:05)을
+     * 단계로 합쳤다(배치 합치기 2026-12-16 — 키는 이것을 이어 쓴다)
      */
-    JJAL_CLEANUP("jjal-cleanup", BatchCategory.SYSTEM, BatchSource.JAVA, "0 55 3 * * *", true),
+    FILE_ORPHAN_CLEANUP("file-orphan-cleanup", BatchCategory.SYSTEM, BatchSource.JAVA, "0 45 3 * * *", true),
 
     /**
      * 짤 저장 위치 맞추기 — 내려간 짤을 비공개 위치로, 다시 보일 짤(임시조치 끝 포함)을 새 무작위 공개 키로, 불법촬영물로 확정한 짤 파일은 지운다(Java 배치 {@code JjalStorageSyncJob} —
@@ -214,7 +209,7 @@ public enum BatchCatalog implements BatchDefinition {
     POST_IMAGE_THUMBNAIL_BACKFILL("post-image-thumbnail-backfill", BatchCategory.SYSTEM, BatchSource.JAVA, "0 15 4 * * *", false),
 
     /**
-     * 쪽지 1년 보관 정리 — DB 배치, 기본 매일 04:25 KST({@code R__batch_21_dm_retention.sql}, docs/features/member-social-contract.md 「쪽지」). 마지막 쪽지가 1년보다 오래된 대화는 통째로,
+     * 쪽지 1년 보관 정리 — DB 배치, 기본 매일 04:20 KST({@code R__batch_21_dm_retention.sql}, docs/features/member-social-contract.md 「쪽지」). 마지막 쪽지가 1년보다 오래된 대화는 통째로,
      * 남는 대화는 1년 지난 쪽지만 지운다. 신고된 대화의 보관은 신고 대상에 쪽지가 생길 때 더한다.
      */
     DM_RETENTION("dm-retention", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
@@ -245,9 +240,10 @@ public enum BatchCatalog implements BatchDefinition {
     POINT_PENDING_RELEASE("point-pending-release", BatchCategory.MEMBER, BatchSource.JAVA, "0 */5 * * * *", true),
 
     /**
-     * 인기글 보상 — 전날(한국 시간) 인기글 상위 {@code popularRewardTopN} 개 글쓴이에게 {@code popularRewardPoints}(원장 {@code POPULAR}, 대상 글 — 원장 유일). 순위는 인기글 「어제」 탭과
-     * 같은 기준(DB 함수 {@code popular_rank_candidates})이고 날짜마다 뽑은 목록을 남겨 다시 돌려도 한 번만 준다(Java 배치 {@code PointPopularRewardJob}). 기본 매일 00:00 KST.
-     * 정책 둘 중 0 이면 꺼짐. 분류는 회원(MEMBER).
+     * 인기글 보상·칭호 자동 판정(Java 배치 {@code PointPopularRewardJob}, 단계 pick → reward → title) — 전날(한국 시간) 인기글 상위 목록을 <b>한 번</b> 뽑아 남기고(DB 함수
+     * {@code popular_rank_candidates}, 인기글 「어제」 탭과 같은 기준), 글쓴이에게 {@code popularRewardPoints}(원장 {@code POPULAR}, 대상 글 — 원장 유일, 정책 둘 중 0 이면 지급 꺼짐)를 준 뒤
+     * 자동 칭호를 판정한다(member-title-contract 「구현 결정」 1 — 인기글 일수는 같은 날짜별 목록). 기본 매일 00:00 KST. 예전 「회원 칭호 자동 판정」({@code title-auto-grant}, 00:10)을
+     * 단계로 합쳤다(배치 합치기 2026-12-16 — 키는 인기글 보상의 것을 이어 쓴다). 칭호 저장(조건 바꿈) 때는 단계 title 만 그 칭호로 「지금 실행」한다. 분류는 회원(MEMBER).
      */
     POINT_POPULAR_REWARD("point-popular-reward", BatchCategory.MEMBER, BatchSource.JAVA, "0 0 0 * * *", true),
 
@@ -272,13 +268,6 @@ public enum BatchCatalog implements BatchDefinition {
      * DB 배치, 기본 매일 04:35 KST({@code R__batch_32_groupbuy_privacy_cleanup.sql}, commerce.md 10-9, 공구 계약 결정 34)
      */
     GROUPBUY_PRIVACY_CLEANUP("groupbuy-privacy-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
-
-    /**
-     * 공개 광고 하루 1번 판정 표({@code ad_view_marks} — V194 부터 한국 날짜 하루 파티션) 조각 유지 — 오늘·내일·모레 조각을 미리 만들고 한국 날짜가 보관 일수(기본 2 — 오늘·어제를
-     * 남김)를 넘긴 조각을 통째로 DROP(집계는 그대로). DB 배치, 기본 매일 04:15 KST
-     * ({@code R__batch_33_ad_view_mark_cleanup.sql}, ad-contract 「공개 노출 목업」 확정 2026-11-01, site-analytics-contract 3단계 결정 ⑥ 2026-11-11)
-     */
-    AD_VIEW_MARK_CLEANUP("ad-view-mark-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /**
      * 사업자 국세청 진위확인 하루 횟수 표({@code business_nts_daily_counts}, V126) 정리 — 한국 날짜가 보관 일수(기본 2 — 오늘·어제를 남김)를 넘긴 줄 삭제. DB 배치, 기본 매일 04:55 KST
@@ -320,11 +309,11 @@ public enum BatchCatalog implements BatchDefinition {
      */
     BIZ_PAYMENT_EXPIRE("biz-payment-expire", BatchCategory.MEMBER, BatchSource.JAVA, "0 */10 * * * *", true),
 
-    /** 사업자 신청 건 결제 기한 임박 알림(24시간 전 한 번 — F9, Java 배치 {@code BizPaymentDueNoticeJob}). 기본 매시 05분 */
+    /**
+     * 사업자 신청 건 임박 알림(24시간 전 한 번씩 — F9, Java 배치 {@code BizApplicationNoticeJob}, 단계 payment-due·start·end). 기본 매시 05분.
+     * 예전 「시작·종료 임박 알림」({@code biz-schedule-notice}, 매시 15분)을 단계로 합쳤다(배치 합치기 2026-12-16 — 키는 결제 기한 임박 알림의 것을 이어 쓴다)
+     */
     BIZ_PAYMENT_DUE_NOTICE("biz-payment-due-notice", BatchCategory.MEMBER, BatchSource.JAVA, "0 5 * * * *", true),
-
-    /** 사업자 신청 건 시작·종료 임박 알림(24시간 전 한 번씩 — F9, Java 배치 {@code BizScheduleNoticeJob}, 단계 start·end). 기본 매시 15분 */
-    BIZ_SCHEDULE_NOTICE("biz-schedule-notice", BatchCategory.MEMBER, BatchSource.JAVA, "0 15 * * * *", true),
 
     /**
      * 사업자 핫딜 글 게시 — 시작 시각이 지난 예약 HOTDEAL_POST 건 중 게시 결과가 없는 것을 글로 올리거나(게시 직전 재판정) 게시 실패로 남긴다(Java 배치 {@code BizHotdealPublishJob},
@@ -342,12 +331,6 @@ public enum BatchCatalog implements BatchDefinition {
     HOTDEAL_EXPIRY_NOTICE("hotdeal-expiry-notice", BatchCategory.MEMBER, BatchSource.JAVA, "0 20 * * * *", true),
 
     /**
-     * 핫딜 구매 링크 클릭 판정 표({@code deal_click_daily} — V193 부터 하루 파티션) 조각 유지 — 어제~모레 조각 만들기 + 어제보다 앞선 조각 DROP(오늘·어제만 남긴다, 클릭 수는
-     * {@code post_deals.click_count}). DB 배치, 기본 매일 00:50 KST({@code R__batch_43_deal_click_partitions.sql}, site-analytics-contract 「3단계 결정 ⑤⑥」)
-     */
-    DEAL_CLICK_PARTITIONS("deal-click-partitions", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
-
-    /**
      * 글 태그 일별 집계({@code post_tag_daily}, V216) — 어제·오늘 + 지난 계산 뒤로 바뀐 글(지움·숨김·숨김 풀림·고치기·이동·공개 범위)이 쓰인 날(최근 31일 안)을
      * 원천({@code post_tags} × 보이는 글)에서 다시 센다. DB 배치, 기본 10분마다({@code R__batch_44_post_tag_daily.sql}, post-tags-contract 「집계」).
      * 관리자 태그 추천·매거진 태그 칩({@code PostTagQueries#popular})이 이 표를 읽는다.
@@ -356,9 +339,6 @@ public enum BatchCatalog implements BatchDefinition {
 
     /** 글 태그 집계 새벽 보정 — 최근 7일(recent_days)을 통째로 다시 센다(10분 배치가 신호로 못 잡는 틀어짐의 안전망 — 사용자 2026-11-15). DB 배치, 매일 04:50 KST */
     POST_TAG_DAILY_RECENT("post-tag-daily-recent", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
-
-    /** 핫딜 정리 — OG 사본(딜 종료·글 삭제 90일 뒤)·딜 칸 수정 이력(6개월). Java 배치 {@code DealCleanupJob}(저장소 파일을 지운다), 기본 매일 04:05 KST */
-    HOTDEAL_CLEANUP("hotdeal-cleanup", BatchCategory.SYSTEM, BatchSource.JAVA, "0 5 4 * * *", true),
 
     /** 위장 홍보 의심 후보 계산(회원·판매처 — 자동 제재 없음, 관리자 알림). Java 배치 {@code DealSuspicionJob}, 기본 매시 40분. 알리기만 하므로 정리(SYSTEM) 분류 */
     HOTDEAL_SUSPICION("hotdeal-suspicion", BatchCategory.SYSTEM, BatchSource.JAVA, "0 40 * * * *", true),
@@ -384,15 +364,8 @@ public enum BatchCatalog implements BatchDefinition {
     AI_NEWS_BREAKING("ai-news-breaking", BatchCategory.SYSTEM, BatchSource.JAVA, "0 */5 * * * *", true),
 
     /**
-     * 회원 칭호 자동 판정 — 받는 방법이 자동(AUTO)인 켜진 칭호마다 조건을 채운 회원에게 칭호를 주고 단계 칭호는 단계를 올린다(Java 배치 {@code TitleAutoGrantJob},
-     * member-title-contract 「구현 결정」 1). 인기글 일수는 인기글 보상과 같은 날짜별 목록({@code point_popular_rewards})을 쓰고, 포인트 보상이 꺼져 있어도 이 배치가 그날 목록을 뽑아 둔다
-     * (상위 {@code popularRewardTopN}, 0 이면 10). 기본 매일 00:10 KST(인기글 보상 00:00 뒤). 칭호 저장(조건 바꿈) 때는 그 칭호만 「지금 실행」한다. 분류는 회원(MEMBER).
-     */
-    TITLE_AUTO_GRANT("title-auto-grant", BatchCategory.MEMBER, BatchSource.JAVA, "0 10 0 * * *", true),
-
-    /**
      * 체험단 하루 정리(Java 배치 {@code TrialDailyJob}, trial-group-contract 「구현 결정」 11) — 신청 마감 · 받음 자동(송장 뒤 7일) · 사용기 기한 넘김(신청 금지·리뷰어 정지) · 반납 독촉 · 미반납 확정 ·
-     * 파손 이의 기한 · 구매 인증 사진 파기 · 입고 보관 기한 알림 · 주소 사본 파기 · 붙지 않은 사진 정리 · 다 끝난 모집 끝내기. 기본 매일 00:20 KST(칭호 자동 판정 뒤). 분류는 회원(MEMBER).
+     * 파손 이의 기한 · 구매 인증 사진 파기 · 입고 보관 기한 알림 · 주소 사본 파기 · 붙지 않은 사진 정리 · 다 끝난 모집 끝내기. 기본 매일 00:20 KST(칭호 자동 판정 — 인기글 보상 배치의 단계 — 뒤). 분류는 회원(MEMBER).
      */
     TRIAL_DAILY("trial-daily", BatchCategory.MEMBER, BatchSource.JAVA, "0 20 0 * * *", true),
 

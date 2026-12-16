@@ -28,6 +28,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * 방문 원본 월 조각(analytics R__analytics_10 · VisitFlusher 「조각 없음 23514」) — 실제 PostgreSQL. 조각은 한국 달 경계, 보관 개월 2·3·6·12(이번 달 포함, 설정 표 V193 —
  * 3단계 결정 ①: 「이번 달부터 n번째 앞 달」보다 오래된 조각만 DROP, 줄 DELETE 없음).
+ * 크론은 배치 합치기(2026-12-16)로 방문 판정·주·월 판정 조각도 함께 다룬다(그쪽은 VisitPeriodMarkPartitionCronTest) — 여기서는 원본 대상 ① 만 본다.
  * 설정 행(stats_collection_settings id = 1)은 시험마다 바꾸고 끝나면 기본값(모두 꺼짐 · 2개월)으로 되돌린다.
  */
 class PageViewPartitionTest {
@@ -151,7 +152,7 @@ class PageViewPartitionTest {
         assertThat(rowExists(firstMinutes)).as("남길 달 첫 10분 줄 — 줄 DELETE 없음").isTrue();
         assertThat(rowExists(middle)).isTrue();
         assertThat(exists(thisMonth())).isTrue();
-        assertThat(lastMessage()).isEqualTo("batch.result.analyticsRawMonths");
+        assertThat(lastMessage()).as("배치 합치기(2026-12-16) — 분석 DB 조각 셋의 요약").isEqualTo("batch.result.analyticsPartitionUpkeep");
     }
 
     // ── 크론: 설정이 꺼지면 조각 만들기를 건너뛴다 ──────────────────────────
