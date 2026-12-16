@@ -50,7 +50,7 @@
             role="tabpanel"
             :aria-labelledby="tabId(current.key)"
             class="touch-pan-y"
-            :class="cards ? 'gadget-news-card mt-1 px-3.5 pb-3.5 pt-3' : 'pt-2.5'"
+            :class="cards ? 'gadget-news-card mt-1 px-3.5 pb-3.5 pt-3' : 'flex flex-1 flex-col pt-2.5'"
             data-testid="home-irobit-talk"
             @pointerdown="swipeStart"
             @pointerup="swipeEnd"
@@ -65,7 +65,8 @@
                 data-testid="home-irobit-talk-question"
                 @click="openSheet"
             >
-                {{ current.post.title }}
+                <!-- 게시판 뱃지(사용자 2026-12-16 「제목 앞에 게시판 뱃지」 — 최신글 가젯 게시판 칩과 같은 모양, inline-block 이라 링크 밑줄이 안 그어진다) -->
+                <span class="mr-1.5 inline-block max-w-[9em] truncate rounded border border-surface px-1.5 py-[3px] align-[2px] text-[0.6875rem] font-semibold leading-none text-color" data-testid="home-irobit-talk-board">{{ boardName }}</span>{{ current.post.title }}
             </a>
             <div class="mt-1.5 flex min-w-0 items-center gap-2 text-[0.8125rem]">
                 <span v-if="current.recentAvatars.length" class="flex shrink-0 items-center" role="img" :aria-label="t('irobitTalk.recentAnswerers')">
@@ -108,6 +109,8 @@
                 </span>
             </div>
             <!-- 답하기 칸 — 시트와 같은 부품(이모지·로보티콘 고르기 · 비회원 칸 · 100자, `IrobitTalkAnswerForm`) -->
+            <!-- 격자(PC): 칸 높이는 행 수 그대로라 남는 자리는 질문·답 줄과 답하기 칸 사이로 — 답하기 칸 · 점이 카드 아래 끝에 붙어 아래가 비지 않는다(사용자 2026-12-16 「데스크탑 아래 여백」) -->
+            <div v-if="!cards" class="flex-1" aria-hidden="true" />
             <IrobitTalkAnswerForm class="mt-2.5" :post-id="current.post.id" :board-slug="current.board.slug" :stock="current.key === 'STOCK'" testid="home-irobit-talk" @sent="onSent" />
             <!-- 넘기기 점(사용자 2026-12-16 시안 C — 「‹ 1/3 ›」·게시판 안내 줄 대신) — 주제가 둘 이상일 때만, 지금 것은 길쭉한 주황. 눌러도 넘어간다(누르는 영역은 보이지 않게 넓힘) -->
             <div v-if="topics.length >= 2" class="mt-2.5 flex items-center justify-center gap-1.5" role="group" :aria-label="t('irobitTalk.topics')" data-testid="home-irobit-talk-dots">
@@ -150,6 +153,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {});
 
 const { t } = useI18n();
+const { localizedName } = useLocalizedName();
 const { user } = useAuth();
 const route = useRoute();
 const router = useRouter();
@@ -210,6 +214,8 @@ const current = computed<IrobitTalkTopic | null>(() => {
     return list.find((v) => v.key === picked.value) ?? list.find((v) => v.key === data.initialTopic) ?? list[0] ?? null;
 });
 
+/** 제목 앞 게시판 뱃지 글자 */
+const boardName = computed(() => (current.value ? localizedName(current.value.board.name, current.value.board.nameEn) : ''));
 /** 질문 글 주소 — 링크의 href(새 창·가운데 클릭은 글 상세로). 일반 클릭은 시트를 연다 */
 const postHref = computed(() => (current.value ? router.resolve(`/posts/${encodeURIComponent(current.value.post.id)}`).href : '/'));
 
