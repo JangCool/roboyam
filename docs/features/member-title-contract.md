@@ -56,7 +56,7 @@
 - 없음(자동 판정 시점은 아래 「구현 결정」 1 로 닫음).
 
 ## 구현 결정 (2026-11-17 — 사용자 「다 개발」 지시로 화면·서버를 함께 만든다)
-1. **자동 칭호 판정**: admin 배치 `title-auto-grant` 매일 00:10 KST(인기글 보상 배치 00:00 뒤). 인기글 = 그날 인기글 상위(`popularRewardTopN`, 0 이면 10) 진입 일수 — 인기글 보상 배치가 남기는 날짜별 목록 `point_popular_rewards` 와 같은 뽑기를 포인트와 상관없이 남긴다. 출석 100일 = 출석한 날 수. **명예 작가는 배치를 기다리지 않고** 이달의 작가 수여 트랜잭션에서 바로 준다. 칭호 저장(조건 바꿈) 때 소급 지급은 그 칭호만 배치를 한 번 돌린다(admin 배치 수동 실행과 같은 길).
+1. **자동 칭호 판정**: admin 배치 `point-popular-reward`(인기글 보상·칭호 자동 판정, 매일 00:00 KST)의 단계 `title` — 뽑기(`pick`)·포인트 지급(`reward`) 뒤에 돈다. 예전 따로 돌던 `title-auto-grant`(00:10)를 2026-12-16 단계로 합쳤다(뽑기는 한 번, batch-contract 「배치 합치기」). 인기글 = 그날 인기글 상위(`popularRewardTopN`, 0 이면 10) 진입 일수 — 인기글 보상 배치가 남기는 날짜별 목록 `point_popular_rewards` 와 같은 뽑기를 포인트와 상관없이 남긴다. 출석 100일 = 출석한 날 수. **명예 작가는 배치를 기다리지 않고** 이달의 작가 수여 트랜잭션에서 바로 준다. 칭호 저장(조건 바꿈) 때 소급 지급은 그 칭호만, 단계 `title` 만 골라 배치를 한 번 돌린다(admin 배치 수동 실행과 같은 길 — 포인트 지급 단계는 돌지 않는다).
 2. **표**: `titles`(키·이름·그림·칩 색 PURPLE|GREEN·받는 방법 AUTO|APPLY|AWARD·심사자 OPERATOR|OPERATOR_AND_BOARD_MANAGER·연결 게시판·조건 JSON·단계 칸·혜택·휴면·기본 칭호 여부·켜짐·순서) · `member_titles`(회원·칭호·단계·기간 `period`(이달의 작가 `YYYY-MM`, 올해의 작가 `YYYY`, 그 밖 빈 값)·받은 때·준 사람·회수 때·회수 사유 — 회수해도 줄은 남김) · `title_applications`(상태 PENDING|APPROVED|REJECTED·사유·다시 신청할 수 있는 날) · `title_settings`(한 행) · `title_monthly_candidates`(달·글·회원·넣은 운영자) · 회원 대표 칭호(`member_title_prefs`: 회원·대표 칭호 키·안 보이기). 기본 칭호 7개는 마이그레이션으로 넣는다(모든 설치·데모 공통).
 3. **이달의 작가 후보** = 그 달 `post_features`(살아 있는 선정) 글의 글쓴이 + `title_monthly_candidates`. 관리자 글 관리 ⋯ 메뉴 「이달의 작가 후보에 넣기」/「후보에서 빼기」 = `POST/DELETE /api/admin/titles/monthly-candidates` `{ postId }`(`title.manage`).
 4. **알림·축하 창**: 알림 이벤트 `TITLE_GRANTED`. 축하 창은 `GET /api/me/titles` 의 `unseen[]` → 닫으면 `POST /api/me/titles/seen`.

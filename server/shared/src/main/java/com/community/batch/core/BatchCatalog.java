@@ -245,9 +245,10 @@ public enum BatchCatalog implements BatchDefinition {
     POINT_PENDING_RELEASE("point-pending-release", BatchCategory.MEMBER, BatchSource.JAVA, "0 */5 * * * *", true),
 
     /**
-     * 인기글 보상 — 전날(한국 시간) 인기글 상위 {@code popularRewardTopN} 개 글쓴이에게 {@code popularRewardPoints}(원장 {@code POPULAR}, 대상 글 — 원장 유일). 순위는 인기글 「어제」 탭과
-     * 같은 기준(DB 함수 {@code popular_rank_candidates})이고 날짜마다 뽑은 목록을 남겨 다시 돌려도 한 번만 준다(Java 배치 {@code PointPopularRewardJob}). 기본 매일 00:00 KST.
-     * 정책 둘 중 0 이면 꺼짐. 분류는 회원(MEMBER).
+     * 인기글 보상·칭호 자동 판정(Java 배치 {@code PointPopularRewardJob}, 단계 pick → reward → title) — 전날(한국 시간) 인기글 상위 목록을 <b>한 번</b> 뽑아 남기고(DB 함수
+     * {@code popular_rank_candidates}, 인기글 「어제」 탭과 같은 기준), 글쓴이에게 {@code popularRewardPoints}(원장 {@code POPULAR}, 대상 글 — 원장 유일, 정책 둘 중 0 이면 지급 꺼짐)를 준 뒤
+     * 자동 칭호를 판정한다(member-title-contract 「구현 결정」 1 — 인기글 일수는 같은 날짜별 목록). 기본 매일 00:00 KST. 예전 「회원 칭호 자동 판정」({@code title-auto-grant}, 00:10)을
+     * 단계로 합쳤다(배치 합치기 2026-12-16 — 키는 인기글 보상의 것을 이어 쓴다). 칭호 저장(조건 바꿈) 때는 단계 title 만 그 칭호로 「지금 실행」한다. 분류는 회원(MEMBER).
      */
     POINT_POPULAR_REWARD("point-popular-reward", BatchCategory.MEMBER, BatchSource.JAVA, "0 0 0 * * *", true),
 
@@ -384,15 +385,8 @@ public enum BatchCatalog implements BatchDefinition {
     AI_NEWS_BREAKING("ai-news-breaking", BatchCategory.SYSTEM, BatchSource.JAVA, "0 */5 * * * *", true),
 
     /**
-     * 회원 칭호 자동 판정 — 받는 방법이 자동(AUTO)인 켜진 칭호마다 조건을 채운 회원에게 칭호를 주고 단계 칭호는 단계를 올린다(Java 배치 {@code TitleAutoGrantJob},
-     * member-title-contract 「구현 결정」 1). 인기글 일수는 인기글 보상과 같은 날짜별 목록({@code point_popular_rewards})을 쓰고, 포인트 보상이 꺼져 있어도 이 배치가 그날 목록을 뽑아 둔다
-     * (상위 {@code popularRewardTopN}, 0 이면 10). 기본 매일 00:10 KST(인기글 보상 00:00 뒤). 칭호 저장(조건 바꿈) 때는 그 칭호만 「지금 실행」한다. 분류는 회원(MEMBER).
-     */
-    TITLE_AUTO_GRANT("title-auto-grant", BatchCategory.MEMBER, BatchSource.JAVA, "0 10 0 * * *", true),
-
-    /**
      * 체험단 하루 정리(Java 배치 {@code TrialDailyJob}, trial-group-contract 「구현 결정」 11) — 신청 마감 · 받음 자동(송장 뒤 7일) · 사용기 기한 넘김(신청 금지·리뷰어 정지) · 반납 독촉 · 미반납 확정 ·
-     * 파손 이의 기한 · 구매 인증 사진 파기 · 입고 보관 기한 알림 · 주소 사본 파기 · 붙지 않은 사진 정리 · 다 끝난 모집 끝내기. 기본 매일 00:20 KST(칭호 자동 판정 뒤). 분류는 회원(MEMBER).
+     * 파손 이의 기한 · 구매 인증 사진 파기 · 입고 보관 기한 알림 · 주소 사본 파기 · 붙지 않은 사진 정리 · 다 끝난 모집 끝내기. 기본 매일 00:20 KST(칭호 자동 판정 — 인기글 보상 배치의 단계 — 뒤). 분류는 회원(MEMBER).
      */
     TRIAL_DAILY("trial-daily", BatchCategory.MEMBER, BatchSource.JAVA, "0 20 0 * * *", true),
 
