@@ -321,9 +321,11 @@ public class StockChatStore extends IrobitRepositoryQDSL {
         return ids.isEmpty() ? 0 : query.delete(IMG).where(IMG.id.in(ids)).execute();
     }
 
-    /** {@code before} 전에 쓴 메시지 ID — 오래된 것부터 */
-    public List<Long> oldMessageIds(Instant before, int limit) {
-        return query.select(M.id).from(M).where(M.createdAt.lt(before)).orderBy(M.createdAt.asc(), M.id.asc()).limit(limit).fetch();
+    /** 지울 메시지 ID — 오래된 것부터. 보통 메시지는 {@code before} 전, 스티커 메시지(스냅숏 이름이 있는 줄)는 {@code stickerBefore} 전 */
+    public List<Long> oldMessageIds(Instant before, Instant stickerBefore, int limit) {
+        return query.select(M.id).from(M)
+                .where(M.createdAt.lt(stickerBefore).or(M.createdAt.lt(before).and(M.stickerName.isNull())))
+                .orderBy(M.createdAt.asc(), M.id.asc()).limit(limit).fetch();
     }
 
     public long deleteMessages(Collection<Long> ids) {

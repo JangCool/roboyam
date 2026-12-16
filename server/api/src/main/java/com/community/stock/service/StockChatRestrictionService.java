@@ -35,7 +35,10 @@ import com.community.zconfiguration.message.MessageRef;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.beans.factory.ObjectProvider;
@@ -48,7 +51,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <ul>
  *   <li><b>권한</b>: 강퇴 = 운영진(힘이 살아 있는 운영자 회원 계정 — {@link OperatorMemberAccountService#isActiveOperatorAccount}) + 주식 게시판(이야기 {@code stock} ·
- *       정보 게시판(설정) · 강좌 {@code stock-lecture})의 매니저·스텝({@link BoardActor#staffOf}). 영구 차단 = 운영진만. 정지 · 탈퇴 진행 회원은 둘 다 못 한다.</li>
+ *       정보 게시판(설정) · 강좌 {@code stock-lecture} · 멘탈회복센터 1층(설정 {@code rest_board_slugs}, 사용자 2026-12-16))의 매니저·스텝({@link BoardActor#staffOf}). 영구 차단 = 운영진만. 정지 · 탈퇴 진행 회원은 둘 다 못 한다.</li>
  *   <li><b>대상</b>: 메시지 ID 로 정한다 — 회원 메시지면 그 회원 ID, 손님 메시지면 그 메시지의 IP 해시({@code stock_chat_messages.ip_hash}, 손님 코드는 기준이 아니다).
  *       대상이 운영자와 이어진 회원이거나 주식 게시판 매니저·스텝이면 403 {@code CHAT_RESTRICT_PROTECTED}(자기 자신도 여기에 걸린다).</li>
  *   <li><b>다시 막기</b>: 대상 잠금 아래에서 유효한 줄이 있으면 더 긴 쪽으로만 고친다(영구 차단 &gt; 강퇴, 강퇴끼리는 끝 시각이 늦은 쪽). 바뀌었을 때만 감사
@@ -247,11 +250,20 @@ public class StockChatRestrictionService {
         return boardStaff.findByUserId(userId).stream().map(BoardStaffEntity::getBoardId).anyMatch(stockBoardIds::contains);
     }
 
-    /** 주식 페이지가 쓰는 게시판 — 이야기({@code stock}) · 정보 게시판(설정 {@code info_board_slug}) · 강좌({@code stock-lecture}). 휴게소 게시판은 일반 게시판이라 넣지 않는다 */
+    /** 주식 페이지가 쓰는 게시판 — 이야기({@code stock}) · 정보 게시판(설정 {@code info_board_slug}) · 강좌({@code stock-lecture}) · 멘탈회복센터 1층(설정 {@code rest_board_slugs}). 2층(영상 등)은 일반 게시판이라 넣지 않는다 */
     private Set<Long> stockBoardIds(BoardCatalogSnapshot snapshot) {
-        String info = settings.findById(StockSettingsEntity.ID).map(StockSettingsEntity::getInfoBoardSlug).orElse(null);
+        StockSettingsEntity s = settings.findById(StockSettingsEntity.ID).orElse(null);
+        String info = s == null ? null : s.getInfoBoardSlug();
+        String rest = s == null ? null : s.getRestBoardSlugs();
+        List<String> slugs = new ArrayList<>(List.of(StockCommunityService.TALK_SLUG, StockCommunityService.LECTURE_SLUG));
+        if (info != null) {
+            slugs.add(info);
+        }
+        if (rest != null) {
+            slugs.addAll(Arrays.asList(rest.split(",")));
+        }
         Set<Long> out = new HashSet<>();
-        for (String slug : new String[] {StockCommunityService.TALK_SLUG, info, StockCommunityService.LECTURE_SLUG}) {
+        for (String slug : slugs) {
             if (slug != null && !slug.isBlank()) {
                 snapshot.board(slug.strip()).map(EffectiveBoard::id).ifPresent(out::add);
             }

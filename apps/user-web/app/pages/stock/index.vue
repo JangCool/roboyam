@@ -371,14 +371,37 @@ function fitChat(): void {
     chatFitHeight.value = Math.max(320, Math.round(window.innerHeight - top - 16));
 }
 const chatFitStyle = computed(() => (isXl.value && chatFitHeight.value ? { height: `${chatFitHeight.value}px` } : undefined));
+/**
+ * 위쪽 배치가 늦게 자리 잡으면(공지 띠 · 그림 · 글꼴 · 시세 카드가 그려지며 채팅 위치가 올라가거나 내려감) 굴림 · 창 크기 신호 없이 위치만 바뀐다 —
+ * 그대로 두면 처음 잰 높이가 남아 채팅 아래가 벌어진다(사용자 2026-12-16 「첫 화면에서 아래가 벌어져 있다 — 스크롤하면 찬다」).
+ * 그래서 본문 크기가 바뀔 때(ResizeObserver) · 그림까지 다 받았을 때(load) · 글꼴이 준비됐을 때도 다시 잰다. 한 화면에 한 번만 재게 다음 그림 차례로 모은다.
+ */
+let fitFrame = 0;
+function fitChatSoon(): void {
+    if (fitFrame) return;
+    fitFrame = requestAnimationFrame(() => {
+        fitFrame = 0;
+        fitChat();
+    });
+}
+let layoutWatch: ResizeObserver | null = null;
 onMounted(() => {
     window.addEventListener('scroll', fitChat, { passive: true });
     window.addEventListener('resize', fitChat);
+    window.addEventListener('load', fitChatSoon);
+    void document.fonts?.ready.then(fitChatSoon);
+    if (typeof ResizeObserver !== 'undefined') {
+        layoutWatch = new ResizeObserver(fitChatSoon);
+        layoutWatch.observe(document.body);
+    }
     void nextTick(fitChat);
 });
 onBeforeUnmount(() => {
     window.removeEventListener('scroll', fitChat);
     window.removeEventListener('resize', fitChat);
+    window.removeEventListener('load', fitChatSoon);
+    layoutWatch?.disconnect();
+    if (fitFrame) cancelAnimationFrame(fitFrame);
 });
 watch(isXl, () => nextTick(fitChat));
 const chatCloseTo = { path: UtilStock.PATH };

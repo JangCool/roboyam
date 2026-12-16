@@ -484,6 +484,7 @@ export default {
     chatDeleteStaffConfirmTitle: "Delete this person's message?",
     chatDeleteStaffConfirmMessage: "It will show as hidden by a moderator and can't be restored.",
     chatDeleteExpired: "Messages older than 1 hour can't be deleted",
+    chatDeleteDone: 'Message deleted',
     chatQuoteLabel: 'Quote',
     chatQuoteRemove: 'Remove quote',
     chatQuoteDisclosure: 'Filing',

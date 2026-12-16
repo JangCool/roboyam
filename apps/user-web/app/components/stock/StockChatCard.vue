@@ -4,7 +4,7 @@
         사용자 시안 확정 2026-12-12(화면만 — 반응 이모지 · 답글 스레드는 서버 작업이라 넣지 않았다) · 메시지 모양은 2026-12-15 말풍선으로 확정. 데스크톱 카드와 모바일 전체 화면이 같은 모양.
         `closeTo` 를 주면(모바일 전체 화면) 머리 왼쪽에 「‹ 불장연구소」, 오른쪽 끝에 ✕ — 둘 다 그 주소로 돌아간다(md 이상에는 없다).
         채널 머리: 「# 불장연구소」(# 는 옅게 · 모바일 전체 화면에서는 화면 읽기용으로만) · 연결 상태(초록 점 + 접속 수 / 「다시 연결 중」) · 설정 톱니 → 종목 거르기 칩(전체 + 채팅 종목) → 메시지 목록 → 입력 상자.
-        메시지(사용자 2026-12-15 확정 — 말풍선 · 같은 분 묶음 · 등급 이름 뱃지): 옅은 회색 바탕 위 흰 말풍선(PC 는 흰 바탕 위 옅은 회색). 남의 글은 왼쪽 아바타 칸(20px) 옆 이름 줄(굵은 이름 · 손님 IP · 등급 이름 뱃지) 아래로 들여 쓰고 글 길이만큼(v6 전폭은 버림),
+        메시지(사용자 2026-12-15 확정 — 말풍선 · 같은 분 묶음 · 등급 이름 뱃지): 옅은 회색 바탕 위 흰 말풍선(PC 도 같음 — 목록 바탕 = 페이지 바탕색 `--page-bg`, 사용자 2026-12-16). 남의 글은 왼쪽 아바타 칸(20px) 옆 이름 줄(굵은 이름 · 손님 IP · 등급 이름 뱃지) 아래로 들여 쓰고 글 길이만큼(v6 전폭은 버림),
         내 글은 오른쪽 호박색 말풍선(아바타 · 이름 줄 없음). 말풍선 안 = 종목 칩 + 내용(굵게 · 팔레트 글자색 · 로보티콘) · 인용 카드(왼쪽 세로선) · 이미지, 마지막 줄 끝 오른쪽 아래에 작은 시:분.
         같은 사람 + 같은 분(시:분)의 메시지는 한 말풍선(날짜 구분선 · 새 메시지 선을 넘거나 분이 바뀌면 새 말풍선 + 이름 줄). 메시지마다 줄(DOM)은 따로라 위 · 가운데 · 아래 조각을 이어 붙여 한 말풍선처럼 보인다.
         인용 카드 · 사진만 있는 메시지는 카드 자체가 말풍선(말풍선을 끊는다), 나를 부른 글은 따로 떼어 호박색 테두리. 말풍선 끝이 아닌 줄의 시:분은 올렸을 때 뜨는 도구 막대 왼쪽 끝에 옅게.
@@ -116,7 +116,7 @@
         <div v-else class="relative flex min-h-0 flex-1 flex-col">
             <div
                 ref="logEl"
-                class="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-[#f4f5f7] px-[var(--gadget-card-pad-x)] [overflow-anchor:none] md:bg-surface-0 dark:bg-surface-950 md:dark:bg-surface-900"
+                class="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-[#f4f5f7] px-[var(--gadget-card-pad-x)] [overflow-anchor:none] md:bg-[var(--page-bg)] dark:bg-surface-950 md:dark:bg-[var(--page-bg)]"
                 role="log"
                 aria-live="polite"
                 :aria-label="t('stock.chatLog')"
@@ -1035,7 +1035,7 @@ function mentionRing(row: ChatRow): string {
 function pieceClass(row: ChatRow): string[] {
     return [
         'flow-root px-2',
-        row.m.mine ? 'bg-[#fff1dc] dark:bg-[#3a2c18]' : 'bg-surface-0 md:bg-[#f2f3f5] dark:bg-surface-800 md:dark:bg-surface-800',
+        row.m.mine ? 'bg-[#fff1dc] dark:bg-[#3a2c18]' : 'bg-surface-0 dark:bg-surface-800',
         row.top ? 'pt-[3px]' : 'pt-px',
         row.bottom ? 'pb-[3px] shadow-[0_1px_0_rgba(0,0,0,0.05)]' : 'pb-px',
         mentionRing(row),
@@ -1054,11 +1054,11 @@ function quoteClass(row: ChatRow): string[] {
     if (row.bare) {
         return [
             'w-full rounded-[2px_6px_6px_2px] shadow-[0_1px_0_rgba(0,0,0,0.06)]',
-            row.m.mine ? 'bg-[#fff7ea] hover:bg-[#fff1dc] dark:bg-[#3a2c18] dark:hover:bg-[#46351c]' : 'bg-surface-0 hover:bg-surface-50 md:bg-[#f2f3f5] md:hover:bg-surface-100 dark:bg-surface-800 dark:hover:bg-surface-700 md:dark:bg-surface-800 md:dark:hover:bg-surface-700',
+            row.m.mine ? 'bg-[#fff7ea] hover:bg-[#fff1dc] dark:bg-[#3a2c18] dark:hover:bg-[#46351c]' : 'bg-surface-0 hover:bg-surface-50 dark:bg-surface-800 dark:hover:bg-surface-700',
             mentionRing(row),
         ];
     }
-    return ['mt-1 rounded-r-md', row.m.mine ? 'bg-white/70 hover:bg-white dark:bg-black/20 dark:hover:bg-black/30' : 'bg-[#f4f5f7] hover:bg-surface-100 md:bg-surface-0 md:hover:bg-surface-50 dark:bg-surface-900/60 dark:hover:bg-surface-900 md:dark:bg-surface-900/60 md:dark:hover:bg-surface-900'];
+    return ['mt-1 rounded-r-md', row.m.mine ? 'bg-white/70 hover:bg-white dark:bg-black/20 dark:hover:bg-black/30' : 'bg-[#f4f5f7] hover:bg-surface-100 dark:bg-surface-900/60 dark:hover:bg-surface-900'];
 }
 /** 보내는 중 · 실패 줄 자리 — 말풍선 아래, 말풍선과 같은 쪽(말풍선 폭을 넓히지 않게 빈칸까지 걸친다) */
 function statusPlace(row: ChatRow): string {
@@ -1432,7 +1432,7 @@ const COMPOSER_TOOL = 'grid size-8 shrink-0 cursor-pointer place-items-center ro
 const COMPOSER_IDLE = 'text-muted-color hover:bg-surface-100 hover:text-color dark:hover:bg-surface-800';
 /** 메시지 글 앞 종목 칩 — 글보다 두 단계 작은 글자(사용자 2026-12-15), 말풍선 안에서 글과 세로 가운데(align-middle 은 2px 낮아 올린다) · 바탕은 남의 글 / 내 글(흰색 80%) */
 const STOCK_CHIP = 'relative -top-[2px] mr-1 inline-block max-w-full truncate rounded-md px-1.5 align-middle text-[0.625rem] font-semibold leading-4 tabular-nums';
-const STOCK_CHIP_OTHER = 'bg-surface-100 md:bg-surface-0 dark:bg-surface-700 md:dark:bg-surface-700';
+const STOCK_CHIP_OTHER = 'bg-surface-100 dark:bg-surface-700';
 const STOCK_CHIP_MINE = 'bg-white/80 dark:bg-black/25';
 /** 답글(@부르기)을 할 수 있는 줄 — 남의 회원 글 · 내가 쓸 수 있을 때 */
 function canReply(m: StockChatLine): boolean {
@@ -1587,7 +1587,7 @@ function canDelete(m: StockChatLine): boolean {
 }
 let deleting = false;
 /**
- * 메시지 삭제 — 확인 창(본인 글 · 운영진이 남의 글 문구가 다르다) 뒤 서버에 지우고, 성공하면 그 줄은 채팅 상태가 바로 가린다. 오류는 토스트.
+ * 메시지 삭제 — 확인 창(본인 글 · 운영진이 남의 글 문구가 다르다) 뒤 서버에 지우고, 성공하면 그 줄은 채팅 상태가 바로 가리고 「삭제했어요」 토스트, 오류도 토스트.
  * @param {StockChatLine} m - 지울 메시지.
  */
 async function deleteOf(m: StockChatLine): Promise<void> {
@@ -1604,6 +1604,7 @@ async function deleteOf(m: StockChatLine): Promise<void> {
     deleting = true;
     try {
         await remove(m.id);
+        toast.success(t('stock.chatDeleteDone'));
     } catch (e) {
         toast.error(e instanceof ApiError && e.code === 'CHAT_DELETE_EXPIRED' ? t('stock.chatDeleteExpired') : UtilBoardMessages.of(t, e));
     } finally {
