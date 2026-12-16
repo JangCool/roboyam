@@ -14,7 +14,7 @@
             링크 주소(href)는 글 상세 그대로라 새 창·가운데 클릭은 지금처럼 글 상세 — 일반 클릭만 가로챈다. 시트 칩을 누르면 가젯 칩도 같이 바뀐다. 답하기 칸은 가젯과 시트가 같은 `IrobitTalkAnswerForm`.
           · 끌어서 넘기기(사용자 2026-12-15): 본문을 마우스·손가락으로 왼쪽에서 오른쪽으로 끌면 다음 주제, 반대로 끌면 이전 주제(끝에서 처음으로 돈다).
             답하기 칸·단추에서 시작한 끌기는 넘기지 않는다. 끈 뒤의 클릭(질문 링크)은 버린다. 세로 스크롤은 그대로(touch-action: pan-y).
-            넘기기 표시(사용자 2026-12-16 시안 B, 작게): 「자유 · 답은 댓글로…」 줄 오른쪽 옅은 주황 알약 「‹ 1/3 ›」(높이 18px · 10px) — 누르면 이전·다음, 주제가 하나면 없다.
+            넘기기 표시(사용자 2026-12-16 시안 B, 작게): 「자유 · 답은 댓글로…」 줄 오른쪽 바탕 없는 「‹ 1/3 ›」(높이 18px · 10px) — 누르면 이전·다음, 주제가 하나면 없다.
           · 한 열(모바일): 머리는 카드 밖, 본문은 글 카드와 같은 면(`gadget-news-card`) 한 장 — 일정 가젯과 같은 모양.
         색은 주황 `#d97706`(공지 파랑과 구분) — 글자는 다크 모드에서 amber-400(`UtilIrobitTalk.TEXT_CLASS`).
     -->
@@ -59,7 +59,7 @@
         >
             <div class="flex min-w-0 items-center gap-2">
                 <p class="m-0 min-w-0 flex-1 truncate text-xs text-muted-color" data-testid="home-irobit-talk-board">{{ t('irobitTalk.boardLine', { board: boardName }) }}</p>
-                <!-- 넘기기 「‹ 1/3 ›」(사용자 2026-12-16 시안 B, 작게) — 주제가 둘 이상일 때만. 칩과 같은 옅은 주황 알약, 누르는 영역은 보이지 않게 넓힌다.
+                <!-- 넘기기 「‹ 1/3 ›」(사용자 2026-12-16 시안 B, 작게) — 주제가 둘 이상일 때만. 바탕 없이 화살·숫자만(사용자 2026-12-16), 누르는 영역은 보이지 않게 넓힌다.
                      세로 가운데(사용자 2026-12-16): 화살은 가운데에 그린 선 그림(글꼴 아이콘은 글자 줄 위치에 따라 떠 보임), 숫자는 글자 상자를 대문자 높이~기준선으로 잘라(text-box) 알약 가운데에 -->
                 <div v-if="topics.length >= 2" class="irobit-talk-pager flex h-[18px] shrink-0 items-center rounded-full" data-testid="home-irobit-talk-pager">
                     <button
@@ -400,13 +400,7 @@ html[data-color-scheme='dark'] .irobit-talk-chip--soft {
     position: absolute;
     inset: -13px -1px;
 }
-/* 넘기기 알약 — 칩과 같은 옅은 주황, 단추는 올리면 조금 진하게. 누르는 영역은 위아래로 넓힌다(18px → 40px) */
-.irobit-talk-pager {
-    background: color-mix(in srgb, #d97706 9%, transparent);
-}
-html[data-color-scheme='dark'] .irobit-talk-pager {
-    background: color-mix(in srgb, #d97706 18%, transparent);
-}
+/* 넘기기 — 바탕 없음(사용자 2026-12-16 「버튼 배경 투명하게」), 단추는 올리면 옅은 주황. 누르는 영역은 위아래로 넓힌다(18px → 40px) */
 .irobit-talk-pager-btn::before {
     content: '';
     position: absolute;
