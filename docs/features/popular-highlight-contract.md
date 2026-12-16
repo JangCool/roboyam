@@ -91,6 +91,7 @@ AdminPostRef { id, title, boardId, boardName, boardNameEn, prefixName, authorKin
   `items` = 공개 인기글과 같은 차례·같은 글(지금 볼 수 없는 글·인기글에 못 오르는 게시판 글은 빠지고 `rank` 를 1부터 이어서). **계산 뒤에 뺀 글은 `excluded: true`, `rank: null` 로 자리에 남는다**(다시 계산되면 사라진다). `fill` YESTERDAY(어제 글로 채움)·LAST_WEEK(지난주 글로 채움). `from`·`to` 는 기간 범위(`[from,to)`, 한국 달력·설정의 주 시작 요일). `excluded` 는 최근에 뺀 것부터 200개, 기간과 무관, 글이 지워졌거나 볼 수 없으면 `available false`(글 행이 아예 없으면 `post null`).
 - `POST /exclusions` `{ postId, reason, memo? }` — `popular.manage`. 새로 뺐으면 **201**, 이미 빠져 있으면 **200**(그 줄 그대로, 사유를 덮어쓰지 않음). 본문 = `excluded` 한 줄. 오류: `fields.postId`(비었거나 숫자 아님) · `fields.reason`(목록 밖) · `fields.memo`(100자 초과, `OTHER` 인데 비었음) · `404 POST_NOT_FOUND`(없는 글·지운 글 — 숨긴 글·19금 글은 뺄 수 있다).
 - `DELETE /exclusions/{postId}` → **204**(멱등 — 빠져 있지 않아도 204). 형식이 틀리면 `400 fields.postId`. 점수·조건이 받쳐 줄 때만 순위로 돌아온다.
+- `POST /exclusions/bulk` `{ action: EXCLUDE|RESTORE, postIds: [...], reason?, memo? }` → 200 `{ done: [...], failed: [{ id, code }] }` — `popular.manage`(2026-12-16). `PopularBulkService` 가 글마다 위 빼기·다시 넣기를 그대로 불러 같은 검사(지운 글 404 `POST_NOT_FOUND` · 사유 · 메모)·감사(`POPULAR_EXCLUDE`·`POPULAR_RESTORE`)·다시 계산 요청으로 따로 커밋한다(하나가 실패해도 나머지 처리). 사유·메모가 틀리면 모든 글에 같으므로 첫 글에서 `400 fields.reason|memo` 로 멈춘다(아무것도 바뀌지 않음). `400 fields.action|postIds`(1~100개).
 - 감사: `POPULAR_EXCLUDE`(대상 `POST`, reason·memo) · `POPULAR_RESTORE`(대상 `POST`, 뺐던 reason) — 실제로 바뀐 때만. 글쓴이에게 알리지 않는다.
 - 뺀 글은 세 기간·채우기(DB 배치 후보)에서 빠지고 공개 `GET /api/home/popular` 가 읽을 때도 거른다. 글 자체(게시판·검색·최신)는 그대로.
 - community 와 다른 점: 사유가 자유 글이 아니라 **사유 코드 + 메모**(사용자 지시 「사유 선택」), 권한은 하이라이트 메뉴가 아니라 `popular.*`, 줄의 글 칸이 `post` 하나로 묶임(`authorNickname` → `post.authorName`), `rewarded` 없음(인기글 보상 기능 없음), `excluded`·`snapshotRank`·`recomputePending`·`reasons` 추가.
@@ -209,6 +210,7 @@ HighlightItem { id, order(1부터), title|null, summary|null, imageFileId|null, 
 - 「뺀 글」 구획(기간과 무관): 글(없으면 「글이 없어요 (#ID)」, `available false` 는 「지금 볼 수 없는 글」 딱지) · 사유 딱지 + 메모 · 뺀 사람·시각 · [다시 넣기](확인). 200개면 「최근 200개만」 안내.
 - `recomputePending` 이면 「다시 계산 중」 딱지·안내 + 4초 간격 조용히 다시 읽기(최대 8번).
 - 권한: `popular.manage` 없으면 [빼기]·[다시 넣기] 칸이 없고 안내 한 줄.
+- 여러 개 고르기(2026-12-16): 순위 표(이미 뺀 「뺌」 줄은 제외)와 「뺀 글」 목록에 줄 체크박스·전체 고르기 → 바닥에 붙는 일괄 줄(게시글 관리·하이라이트·게시판 관리와 같은 모양) 「N개 고름 · 인기글에서 빼기 N(순위에서 고른 수) · 다시 넣기 N(뺀 글에서 고른 수) · 고르기 풀기」. [빼기 N] 은 같은 [빼기] 대화상자를 여러 개 모드로 연다(고른 글 제목 목록, 사유·메모 한 번 = 확인을 겸함, 모든 글에 같은 사유), [다시 넣기 N] 은 개수와 함께 확인 한 번. 기간을 바꾸거나 다시 읽으면 남은 줄만 고른 채로 둔다. 순위는 배치 계산이라 순서 단추·끌기는 없다. `popular.manage` 없으면 체크박스·일괄 줄이 없다.
 
 ### 하이라이트 `/content/highlights`
 - 안내: 공개 홈 표시는 아직 없고 지금은 「하이라이트」 표시·토론만 한다는 한 줄.
