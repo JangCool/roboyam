@@ -150,6 +150,8 @@ export default class UtilStock {
     static readonly WORLD_TAG = '외신';
     static readonly BREAKING_SIZE = 20;
     static readonly BREAKING_POLL_MS = 60_000;
+    /** 주식 페이지를 열어 둔 동안 시세 목록·코스피200 추정 카드를 다시 읽는 간격 — 서버 수집 주기(`irobit.stock.live-poll-millis` 30초)와 같다(사용자 2026-12-16 「페이지에서도 움직여 보여야지」) */
+    static readonly QUOTE_POLL_MS = 30_000;
     /** 채팅방 위 속보 알림 — 한 번에 최대 3개, 하나마다 30초(사용자 2026-12-14) */
     static readonly CHAT_BREAKING_MAX = 3;
     static readonly CHAT_BREAKING_LIFE_MS = 30_000;
