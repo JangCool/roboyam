@@ -3,6 +3,7 @@
         한 줄 토크 「한 줄로 답하기」 칸(irobit-talk-contract 「홈 가젯」) — 홈 가젯(`GadgetIrobitTalk`)과 홈 위 시트(`IrobitTalkSheet`)가 같이 쓴다. 동작은 `useIrobitTalkAnswer`.
           · 칸 안 왼쪽 앞에 이모지·로보티콘 고르기(사용자 2026-12-14) — 로보티콘은 토큰 글자(`:emo-ID:`)로 들어가 아래 칩으로 미리 보인다(짤은 없음). 주식 질문이면 불장콘이 이모지 바로 옆.
             비회원도 연다 — 이모지만(로보티콘 팩은 회원 것이라 고르개가 「로그인하면…」 안내만).
+          · 칸 · 「답하기」 높이 36px(사용자 2026-12-16 「입력창 높이 조금 줄여도」 — 40 → 36).
           · 오른쪽 주황 「답하기」. 100자(보이는 글자 수)를 넘으면 칸 아래 알림.
           · 비회원 칸 — 이름 · 비밀번호(수정·삭제용) · 자동입력 방지. 댓글 폼과 같은 부품(`BoardGuestFields` 의 `comment` 배치)을 위아래로.
         달면 `sent`(새 댓글) — 답 수·최근 답·목록은 부르는 쪽이 고친다.
@@ -25,7 +26,7 @@
                     :placeholder="placeholder || t('irobitTalk.answerPlaceholder')"
                     :readonly="!answer.user.value && !answer.guestOpen.value"
                     :aria-invalid="answer.tooLong.value || undefined"
-                    class="irobit-talk-input h-10 w-full min-w-0 rounded-full border bg-transparent pl-10 pr-4 text-sm text-color placeholder:text-muted-color focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-amber-600"
+                    class="irobit-talk-input h-9 w-full min-w-0 rounded-full border bg-transparent pl-10 pr-4 text-sm text-color placeholder:text-muted-color focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-amber-600"
                     :data-testid="`${testid}-input`"
                     @focus="answer.guardFocus"
                 />
@@ -33,7 +34,7 @@
             <button
                 type="submit"
                 :disabled="answer.busy.value"
-                class="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#d97706] px-4 text-sm font-bold text-white hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 disabled:cursor-default disabled:opacity-60"
+                class="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#d97706] px-4 text-sm font-bold text-white hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 disabled:cursor-default disabled:opacity-60"
                 :data-testid="`${testid}-submit`"
             >
                 {{ t('irobitTalk.answerSubmit') }}
