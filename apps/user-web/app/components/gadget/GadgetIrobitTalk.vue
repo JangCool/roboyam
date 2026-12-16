@@ -121,8 +121,8 @@
             <div v-if="!cards" class="flex-1" aria-hidden="true" />
             <IrobitTalkAnswerForm class="mt-2.5" :post-id="current.post.id" :board-slug="current.board.slug" :stock="current.key === 'STOCK'" testid="home-irobit-talk" @sent="onSent" />
             <!-- 넘기기 점(사용자 2026-12-16 시안 C — 「‹ 1/3 ›」·게시판 안내 줄 대신) — 답하기 칸 아래 가운데(PC 도 아래 — 사용자 「점 위치는 아래」), 주제가 둘 이상일 때만.
-                 PC 격자는 칸 높이가 행 수로 정해져 있어 질문을 한 줄로 줄이고(넘치면 말줄임) 간격을 조금 좁혀 점까지 칸 안에 든다. PC 카드는 아래 보이는 여백을 12px 로(점을 밑으로 더 — `frameGadget` 의 bottomSpace) -->
-            <IrobitTalkDots v-if="topics.length >= 2" :class="cards ? 'mt-2.5' : 'mt-2'" :topics="topics" :index="currentIndex" @pick="(i) => turn(i - currentIndex, i > currentIndex)" />
+                 PC 격자는 칸 높이가 행 수로 정해져 있어 질문을 한 줄로 줄이고(넘치면 말줄임) 간격을 조금 좁혀 점까지 칸 안에 든다. PC 는 답하기 칸과 점 사이를 14px 로(사용자 「입력 영역과 여백을 좀 늘려」 — 카드 아래 여백은 그대로) -->
+            <IrobitTalkDots v-if="topics.length >= 2" :class="cards ? 'mt-2.5' : 'mt-3.5'" :topics="topics" :index="currentIndex" @pick="(i) => turn(i - currentIndex, i > currentIndex)" />
         </div>
         <div v-else :class="cards ? 'gadget-news-card mt-1 px-3.5 py-5' : 'py-5'" class="flex flex-col items-center justify-center gap-1 text-center" data-testid="home-irobit-talk-empty">
             <p class="m-0 text-sm font-bold text-color">{{ t('irobitTalk.empty') }}</p>
@@ -180,8 +180,6 @@ const frameGadget = computed<Gadget>(() => ({
         ...props.gadget.style,
         iconSource: 'UPLOAD',
         iconUpload: { fileId: '', url: UtilIrobitTalk.ROBOT_URL, svg: false },
-        // PC 격자: 카드 아래 보이는 여백 좁게(12px) — 넘기기 점을 카드 밑으로 더 붙인다(사용자 2026-12-16 「점은 밑으로 더 붙일 순 없나」, 틀의 `bottomSpace: TIGHT` 와 같은 값)
-        bottomSpace: cards.value ? props.gadget.style.bottomSpace : 'TIGHT',
     },
 }));
 
