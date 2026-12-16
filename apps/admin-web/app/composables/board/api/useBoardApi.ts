@@ -1,4 +1,5 @@
 import type {
+    BoardBulkActiveResult,
     BoardCreateRequest,
     BoardDefaultsResponse,
     BoardDefaultsSaveRequest,
@@ -34,6 +35,7 @@ import type {
  *   - `PUT    /api/admin/boards/{id}` `BoardSaveRequest` → 200 `BoardDetail` (기본 정보 + 정책 + 말머리 한 트랜잭션. 400 `VALIDATION` `fields.name|policy.<칸>|prefixes[i].name…` ·
  *              409 `BOARD_NAME_DUPLICATE` · `BOARD_INVESTMENT_NOTICE_LOCKED` · `PREFIX_IN_USE`(글이 있는 말머리를 지움) · `PREFIX_LIMIT`. 바뀐 부분에 따라 `board.manage`·`board.settings`·`board.staff.limit`)
  *   - `PATCH  /api/admin/boards/{id}/active` `BoardActiveRequest` → 200 `BoardListItem` (`board.manage`)
+ *   - `POST   /api/admin/boards/bulk-active` `{ ids, active }` → 200 `{ done: BoardListItem[], failed: [{ id, code }] }` (게시판마다 위와 같은 검사·감사로 따로, 1~100개. `board.manage`)
  *   - `PUT    /api/admin/boards/order` `BoardOrderRequest` → 200 `BoardListResponse` (모든 게시판 ID 의 새 순서. `board.manage`)
  *   - `DELETE /api/admin/boards/{id}` → 204 (글이 있으면 409 `BOARD_HAS_POSTS`, 소모임이 쓴 적 있는 게시판은 409 `BOARD_HAS_GROUPS`. `board.delete`)
  *   - `GET    /api/admin/boards/{id}/staff` → 200 `BoardStaffMember[]` (`board.read`)
@@ -59,6 +61,7 @@ const PATH = {
     privacyTargets: '/api/admin/boards/defaults/privacy/targets',
     privacyRun: '/api/admin/boards/defaults/privacy/run',
     order: '/api/admin/boards/order',
+    bulkActive: '/api/admin/boards/bulk-active',
     candidates: '/api/admin/boards/staff-candidates',
     bySlug: (slug: string) => `${PATH.boards}/by-slug/${encodeURIComponent(slug)}`,
     board: (id: string) => `${PATH.boards}/${encodeURIComponent(id)}`,
@@ -98,6 +101,9 @@ export function useBoardApi() {
         /** 게시판을 켜고 끈다 */
         setActive: (id: string, active: boolean): Promise<BoardListItem> =>
             client.patch<BoardListItem>(PATH.active(id), { active }),
+
+        /** 고른 게시판 한 번에 켜기·끄기 — 게시판마다 따로 처리한 결과 */
+        bulkActive: (ids: string[], active: boolean): Promise<BoardBulkActiveResult> => client.post<BoardBulkActiveResult>(PATH.bulkActive, { ids, active }),
 
         /** 게시판 순서를 바꾼다 — 모든 ID 의 새 순서 */
         order: (body: BoardOrderRequest): Promise<BoardListResponse> =>
