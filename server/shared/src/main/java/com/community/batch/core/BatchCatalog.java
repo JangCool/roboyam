@@ -60,8 +60,11 @@ public enum BatchCatalog implements BatchDefinition {
     ADMIN_MFA_CLEANUP("admin-mfa-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /**
-     * 글 표(posts) 월 조각 유지 — DB 배치, 기본 매일 00:20 KST({@code R__batch_17_board_post_partitions.sql}). 지난달~6개월 뒤 조각이 없으면 만든다.
-     * 앱이 뜰 때도 같은 함수를 부르므로({@code BoardPartitionBootstrap}) pg_cron 이 없어도 서버를 다시 띄우면 채워진다 — 그래서 정리(SYSTEM) 분류로 둔다.
+     * 메인 DB 파티션 조각 관리 — DB 배치, 기본 매일 00:20 KST({@code R__batch_17_board_post_partitions.sql}). 대상 차례대로(대상마다 따로 COMMIT, 하나가 실패해도 나머지는 돈다):
+     * ① 글 표(posts) 월 조각 — 지난달~6개월 뒤 조각이 없으면 만든다(앱이 뜰 때도 같은 함수를 부르므로({@code BoardPartitionBootstrap}) pg_cron 이 없어도 서버를 다시 띄우면 채워진다 —
+     * 그래서 정리(SYSTEM) 분류로 둔다) ② 핫딜 구매 링크 클릭 판정 표({@code deal_click_daily}) 어제~모레 조각 만들기 + 어제보다 앞선 조각 DROP
+     * ③ 공개 광고 하루 1번 판정 표({@code ad_view_marks}) 오늘~모레 조각 만들기 + 보관 일수(설정값 {@code ad_view_retention_days}, 기본 2 — 오늘·어제)를 넘긴 조각 DROP.
+     * 예전 {@code deal-click-partitions}(00:50, R__batch_43)·{@code ad-view-mark-cleanup}(04:15, R__batch_33)을 합쳤다(배치 합치기 2026-12-16 — 옛 등록·정의·프로시저는 V355 가 지웠다)
      */
     BOARD_POST_PARTITIONS("board-post-partitions", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
@@ -154,28 +157,20 @@ public enum BatchCatalog implements BatchDefinition {
     BOARD_ACTIVITY_DAILY("board-activity-daily", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /**
-     * 방문 원본({@code analytics_page_views}) 월 조각 만들기(원본 기록이 켜졌을 때) + 보관 개월 수(이번 달 포함, 기본 2)가 지난 달 조각 통째로 지우기. DB 배치(analytics 스트림),
-     * 기본 매일 00:25 KST({@code R__analytics_10_page_view_partitions.sql}, site-analytics-contract 「주기 작업」·「3단계 결정 ①」)
+     * 분석 DB 파티션 조각 관리 — DB 배치(analytics 스트림), 기본 매일 00:25 KST({@code R__analytics_10_page_view_partitions.sql}). 대상 차례대로(대상마다 따로 COMMIT):
+     * ① 방문 원본({@code analytics_page_views}) 월 조각 만들기(원본 기록이 켜졌을 때) + 보관 개월 수(이번 달 포함, 기본 2)가 지난 달 조각 통째로 지우기(site-analytics-contract
+     * 「주기 작업」·「3단계 결정 ①」) ② 방문자 「그 날 셌다」 표시({@code analytics_visit_marks}) 어제~모레 조각 만들기 + 어제보다 앞선 조각 DROP(「3단계 결정 ⑥」)
+     * ③ 주·월 순방문자 표시(analytics V8) 이번·다음 주와 달 조각 만들기 + 기간이 끝나고 3일 지난 조각 DROP(「3단계 결정 ④⑥」).
+     * 예전 {@code analytics-visit-mark-cleanup}(00:35)·{@code analytics-period-mark-partitions}(00:55)을 합쳤다(배치 합치기 2026-12-16 — 옛 등록·정의·프로시저는 analytics V9 가 지웠다).
+     * 메인 DB 스트림의 {@code board-post-partitions} 와는 섞지 않는다(분석 DB 를 따로 둘 수 있다)
      */
     ANALYTICS_PAGE_VIEW_PARTITIONS("analytics-page-view-partitions", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
-
-    /**
-     * 방문자 「그 날 셌다」 표시({@code analytics_visit_marks} — analytics V6 부터 하루 파티션) — 어제~모레 조각 만들기 + 어제보다 앞선 조각 DROP(오늘·어제만 남긴다).
-     * DB 배치(analytics 스트림), 기본 매일 00:35 KST({@code R__analytics_11_visit_mark_cleanup.sql}, 「3단계 결정 ⑥」). 키는 1단계 정리 배치를 이어 쓴다
-     */
-    ANALYTICS_VISIT_MARK_CLEANUP("analytics-visit-mark-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /**
      * 방문 집계 월별 합치기 + 13개월 정리 — 끝난 달의 일별·시간별 집계를 월별 표(analytics V7)에 덮어써 합치고(매달 1·2일, 빠진 달은 따라잡기), 「이번 달 + 지난 12개월」보다 오래된
      * 일별·시간별 줄을 지운다(합친 달만). DB 배치(analytics 스트림), 기본 매일 00:30 KST — 할 일이 없는 날은 SKIP({@code R__analytics_15_monthly_rollup.sql}, 「3단계 결정 ③」)
      */
     ANALYTICS_MONTHLY_ROLLUP("analytics-monthly-rollup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
-
-    /**
-     * 주·월 순방문자 표시(analytics V8 — 방문자·회원 × 주·달, 기간 파티션) — 이번·다음 주와 이번·다음 달 조각 만들기 + 기간이 끝나고 3일 지난 조각 DROP(끝난 기간은 숫자 표만 남긴다).
-     * DB 배치(analytics 스트림), 기본 매일 00:55 KST — 할 일이 없는 날은 SKIP({@code R__analytics_16_period_mark_partitions.sql}, 「3단계 결정 ④⑥」)
-     */
-    ANALYTICS_PERIOD_MARK_PARTITIONS("analytics-period-mark-partitions", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /** 「지금 접속」 표({@code analytics_visit_active}) 정리 — 10분 넘게 신호 없는 줄 삭제. DB 배치(analytics 스트림), 기본 10분마다({@code R__analytics_12_visit_active_cleanup.sql}) */
     ANALYTICS_VISIT_ACTIVE_CLEANUP("analytics-visit-active-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
@@ -275,13 +270,6 @@ public enum BatchCatalog implements BatchDefinition {
     GROUPBUY_PRIVACY_CLEANUP("groupbuy-privacy-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /**
-     * 공개 광고 하루 1번 판정 표({@code ad_view_marks} — V194 부터 한국 날짜 하루 파티션) 조각 유지 — 오늘·내일·모레 조각을 미리 만들고 한국 날짜가 보관 일수(기본 2 — 오늘·어제를
-     * 남김)를 넘긴 조각을 통째로 DROP(집계는 그대로). DB 배치, 기본 매일 04:15 KST
-     * ({@code R__batch_33_ad_view_mark_cleanup.sql}, ad-contract 「공개 노출 목업」 확정 2026-11-01, site-analytics-contract 3단계 결정 ⑥ 2026-11-11)
-     */
-    AD_VIEW_MARK_CLEANUP("ad-view-mark-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
-
-    /**
      * 사업자 국세청 진위확인 하루 횟수 표({@code business_nts_daily_counts}, V126) 정리 — 한국 날짜가 보관 일수(기본 2 — 오늘·어제를 남김)를 넘긴 줄 삭제. DB 배치, 기본 매일 04:55 KST
      * ({@code R__batch_34_business_nts_count_cleanup.sql}, business-contract 「국세청 진위확인 · 공공데이터 설정」 2026-11-02)
      */
@@ -341,12 +329,6 @@ public enum BatchCatalog implements BatchDefinition {
 
     /** 마감 없는 핫딜의 기간 종료 알림(한 번 — Java 배치 {@code DealExpiryNoticeJob}). 기본 매시 20분. 분류는 회원(MEMBER) */
     HOTDEAL_EXPIRY_NOTICE("hotdeal-expiry-notice", BatchCategory.MEMBER, BatchSource.JAVA, "0 20 * * * *", true),
-
-    /**
-     * 핫딜 구매 링크 클릭 판정 표({@code deal_click_daily} — V193 부터 하루 파티션) 조각 유지 — 어제~모레 조각 만들기 + 어제보다 앞선 조각 DROP(오늘·어제만 남긴다, 클릭 수는
-     * {@code post_deals.click_count}). DB 배치, 기본 매일 00:50 KST({@code R__batch_43_deal_click_partitions.sql}, site-analytics-contract 「3단계 결정 ⑤⑥」)
-     */
-    DEAL_CLICK_PARTITIONS("deal-click-partitions", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
     /**
      * 글 태그 일별 집계({@code post_tag_daily}, V216) — 어제·오늘 + 지난 계산 뒤로 바뀐 글(지움·숨김·숨김 풀림·고치기·이동·공개 범위)이 쓰인 날(최근 31일 안)을

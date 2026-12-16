@@ -1,4 +1,8 @@
--- DB 배치 `analytics-period-mark-partitions` — 주·월 순방문자 표시(analytics V8 — 방문자·회원 × 주·달, 기간 범위 파티션) 조각 유지.
+-- 주·월 순방문자 표시(analytics V8 — 방문자·회원 × 주·달, 기간 범위 파티션) 조각 함수.
+-- 배치 합치기(2026-12-16): 예전에는 이 파일이 DB 배치 `analytics-period-mark-partitions`(매일 00:55, 프로시저 batch_analytics_period_mark_partitions)도 정의했다. 이제 조각을 만들고
+-- 지우는 일은 분석 DB 파티션 조각 관리 배치 `analytics-page-view-partitions`(R__analytics_10, 00:25)의 대상 ③ 이 하고(정리 여유 3일은 그 프로시저의 c_grace_days), 옛 pg_cron 등록·
+-- 정의·프로시저는 analytics V9 가 지웠다. 이 파일에는 함수(앱 VisitFlusher 도 부른다)와 마이그레이션 때 한 번 만들기만 남는다 — 아래 「기본 실행」「결과」「호출」은 그 배치의
+-- 대상 ③ 으로 읽는다.
 -- docs/features/site-analytics-contract.md 「3단계」 결정 ④(주·월 순방문자) · 결정 ⑥(판정 표는 날짜·기간 파티션 + DROP — 큰 DELETE 를 두지 않는다).
 -- analytics 스트림의 반복 마이그레이션 — 공통 함수는 메인 DB(shared R__batch_00)에 있다(R__analytics_10 머리말).
 -- 규칙:
@@ -88,51 +92,5 @@ BEGIN
 END
 $fn$;
 
-CREATE OR REPLACE PROCEDURE batch_analytics_period_mark_partitions(p_trigger text DEFAULT 'SCHEDULED', p_operator bigint DEFAULT NULL, INOUT p_run_id bigint DEFAULT NULL)
-LANGUAGE plpgsql AS $proc$
-DECLARE
-    c_job        CONSTANT text := 'analytics-period-mark-partitions';
-    c_grace_days CONSTANT int := 3;
-    v_created    bigint := 0;
-    v_dropped    bigint := 0;
-    v_err        text;
-    v_state      text;
-    v_msg        text;
-BEGIN
-    p_run_id := batch_run_begin(c_job, p_trigger, p_operator);
-    IF p_run_id IS NULL THEN
-        RETURN; -- 이미 돌고 있다
-    END IF;
-    COMMIT; -- 시작 줄을 바로 보이게(실행 중 표시)
-
-    -- ① 조각 만들기
-    BEGIN
-        v_created := analytics_ensure_period_mark_partitions(NULL);
-    EXCEPTION WHEN OTHERS THEN
-        GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-        v_err := batch_error_text(v_state, v_msg);
-    END;
-    COMMIT;
-
-    -- ② 끝나고 정리 여유가 지난 기간의 조각 통째로 지우기
-    IF v_err IS NULL THEN
-        BEGIN
-            SET LOCAL lock_timeout = '5s';
-            v_dropped := analytics_drop_old_period_mark_partitions((now() AT TIME ZONE 'Asia/Seoul')::date, c_grace_days);
-        EXCEPTION WHEN OTHERS THEN
-            GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-            v_err := batch_error_text(v_state, v_msg);
-        END;
-        COMMIT;
-    END IF;
-
-    PERFORM batch_run_close(p_run_id, c_job, v_created + v_dropped, v_err,
-        'batch.result.analyticsPeriodMarkPartitions', batch_args(v_created::text, v_dropped::text),
-        'batch.result.analyticsPeriodMarkPartitions.none', NULL);
-    COMMIT;
-END
-$proc$;
-
 -- 마이그레이션 때 조각을 만들어 둔다(V8 은 부모 표만 만든다 — 빈 조각이라 비용이 없다)
 SELECT analytics_ensure_period_mark_partitions(NULL);
-SELECT batch_define('analytics-period-mark-partitions', 'batch_analytics_period_mark_partitions', 0, 55);

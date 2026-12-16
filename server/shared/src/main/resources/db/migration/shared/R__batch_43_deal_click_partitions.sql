@@ -1,4 +1,7 @@
--- DB 배치 `deal-click-partitions` — 핫딜 구매 링크 클릭 판정 표(deal_click_daily — V193 부터 한국 날짜 하루 범위 파티션) 조각 유지.
+-- 핫딜 구매 링크 클릭 판정 표(deal_click_daily — V193 부터 한국 날짜 하루 범위 파티션) 조각 함수.
+-- 배치 합치기(2026-12-16): 예전에는 이 파일이 DB 배치 `deal-click-partitions`(매일 00:50, 프로시저 batch_deal_click_partitions)도 정의했다. 이제 조각을 만들고 지우는 일은
+-- 메인 DB 파티션 조각 관리 배치 `board-post-partitions`(R__batch_17, 00:20)의 대상 ② 가 하고, 옛 pg_cron 등록·정의·프로시저는 V355 가 지웠다. 이 파일에는 함수(앱 DealQueries 도 부른다)와
+-- 마이그레이션 때 한 번 만들기만 남는다 — 아래 「기본 실행」「결과」「호출」은 그 배치(R__batch_17)의 대상 ② 로 읽는다.
 -- docs/features/site-analytics-contract.md 「3단계」 결정 ⑤⑥ · hotdeal-contract.md(클릭 수는 post_deals.click_count — 판정 표는 「하루 같은 방문자·같은 글 1번」 거르기뿐).
 -- 번호: shared R__batch_42 다음.
 -- 규칙:
@@ -57,50 +60,5 @@ BEGIN
 END
 $fn$;
 
-CREATE OR REPLACE PROCEDURE batch_deal_click_partitions(p_trigger text DEFAULT 'SCHEDULED', p_operator bigint DEFAULT NULL, INOUT p_run_id bigint DEFAULT NULL)
-LANGUAGE plpgsql AS $proc$
-DECLARE
-    c_job     CONSTANT text := 'deal-click-partitions';
-    v_created bigint := 0;
-    v_dropped bigint := 0;
-    v_err     text;
-    v_state   text;
-    v_msg     text;
-BEGIN
-    p_run_id := batch_run_begin(c_job, p_trigger, p_operator);
-    IF p_run_id IS NULL THEN
-        RETURN; -- 이미 돌고 있다
-    END IF;
-    COMMIT; -- 시작 줄을 바로 보이게(실행 중 표시)
-
-    -- ① 조각 만들기
-    BEGIN
-        v_created := deal_ensure_click_partitions(NULL);
-    EXCEPTION WHEN OTHERS THEN
-        GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-        v_err := batch_error_text(v_state, v_msg);
-    END;
-    COMMIT;
-
-    -- ② 어제보다 앞선 조각 통째로 지우기
-    IF v_err IS NULL THEN
-        BEGIN
-            SET LOCAL lock_timeout = '5s';
-            v_dropped := deal_drop_old_click_partitions((now() AT TIME ZONE 'Asia/Seoul')::date - 1);
-        EXCEPTION WHEN OTHERS THEN
-            GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-            v_err := batch_error_text(v_state, v_msg);
-        END;
-        COMMIT;
-    END IF;
-
-    PERFORM batch_run_close(p_run_id, c_job, v_created + v_dropped, v_err,
-        'batch.result.dealClickPartitions', batch_args(v_created::text, v_dropped::text),
-        'batch.result.dealClickPartitions.none', NULL);
-    COMMIT;
-END
-$proc$;
-
 -- 마이그레이션 때 조각을 만들어 둔다(V193 가 만든 뒤 날이 바뀌었을 수 있다 — 빈 조각이라 비용이 없다)
 SELECT deal_ensure_click_partitions(NULL);
-SELECT batch_define('deal-click-partitions', 'batch_deal_click_partitions', 0, 50);
