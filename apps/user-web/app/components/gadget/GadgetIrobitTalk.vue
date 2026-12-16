@@ -14,6 +14,7 @@
             링크 주소(href)는 글 상세 그대로라 새 창·가운데 클릭은 지금처럼 글 상세 — 일반 클릭만 가로챈다. 시트 칩을 누르면 가젯 칩도 같이 바뀐다. 답하기 칸은 가젯과 시트가 같은 `IrobitTalkAnswerForm`.
           · 끌어서 넘기기(사용자 2026-12-15): 본문을 마우스·손가락으로 왼쪽에서 오른쪽으로 끌면 다음 주제, 반대로 끌면 이전 주제(끝에서 처음으로 돈다).
             답하기 칸·단추에서 시작한 끌기는 넘기지 않는다. 끈 뒤의 클릭(질문 링크)은 버린다. 세로 스크롤은 그대로(touch-action: pan-y).
+            넘기기 표시(사용자 2026-12-16 시안 B, 작게): 「자유 · 답은 댓글로…」 줄 오른쪽 옅은 주황 알약 「‹ 1/3 ›」(높이 18px · 10px) — 누르면 이전·다음, 주제가 하나면 없다.
           · 한 열(모바일): 머리는 카드 밖, 본문은 글 카드와 같은 면(`gadget-news-card`) 한 장 — 일정 가젯과 같은 모양.
         색은 주황 `#d97706`(공지 파랑과 구분) — 글자는 다크 모드에서 amber-400(`UtilIrobitTalk.TEXT_CLASS`).
     -->
@@ -56,7 +57,33 @@
             @pointercancel="swipeCancel"
             @click.capture="swipeClick"
         >
-            <p class="m-0 truncate text-xs text-muted-color" data-testid="home-irobit-talk-board">{{ t('irobitTalk.boardLine', { board: boardName }) }}</p>
+            <div class="flex min-w-0 items-center gap-2">
+                <p class="m-0 min-w-0 flex-1 truncate text-xs text-muted-color" data-testid="home-irobit-talk-board">{{ t('irobitTalk.boardLine', { board: boardName }) }}</p>
+                <!-- 넘기기 「‹ 1/3 ›」(사용자 2026-12-16 시안 B, 작게) — 주제가 둘 이상일 때만. 칩과 같은 옅은 주황 알약, 누르는 영역은 보이지 않게 넓힌다 -->
+                <div v-if="topics.length >= 2" class="irobit-talk-pager flex h-[18px] shrink-0 items-center rounded-full" data-testid="home-irobit-talk-pager">
+                    <button
+                        type="button"
+                        class="irobit-talk-pager-btn relative grid h-full w-[17px] cursor-pointer place-items-center rounded-full text-amber-700 focus-visible:outline-2 focus-visible:outline-amber-600 dark:text-amber-400"
+                        :aria-label="t('irobitTalk.prevTopic')"
+                        data-testid="home-irobit-talk-prev"
+                        @click="turn(-1)"
+                    >
+                        <i class="pi pi-angle-left text-[9px]" aria-hidden="true" />
+                    </button>
+                    <span class="px-px text-[10px] font-semibold leading-none tabular-nums text-amber-800/60 dark:text-amber-300/60" :aria-label="t('irobitTalk.pagerPosition', { n: currentIndex + 1, total: topics.length })"
+                        ><b class="font-bold text-amber-700 dark:text-amber-400">{{ currentIndex + 1 }}</b>/{{ topics.length }}</span
+                    >
+                    <button
+                        type="button"
+                        class="irobit-talk-pager-btn relative grid h-full w-[17px] cursor-pointer place-items-center rounded-full text-amber-700 focus-visible:outline-2 focus-visible:outline-amber-600 dark:text-amber-400"
+                        :aria-label="t('irobitTalk.nextTopic')"
+                        data-testid="home-irobit-talk-next"
+                        @click="turn(1, true)"
+                    >
+                        <i class="pi pi-angle-right text-[9px]" aria-hidden="true" />
+                    </button>
+                </div>
+            </div>
             <a
                 :href="postHref"
                 class="mt-1 line-clamp-2 text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
@@ -245,13 +272,22 @@ function swipeEnd(e: PointerEvent): void {
     const dy = e.clientY - from.y;
     if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     swiped = true;
-    const delta = dx > 0 ? 1 : -1;
+    turn(dx > 0 ? 1 : -1);
+}
+/** 지금 주제의 차례(0부터) — 넘기기 「1/3」 */
+const currentIndex = computed(() => Math.max(0, topics.value.findIndex((v) => v.key === current.value?.key)));
+/**
+ * 다음(+1) · 이전(-1) 주제로 — 끝에서 처음으로 돈다. 새 주제가 밀려 들어온다.
+ * @param {number} delta - +1 다음, -1 이전.
+ * @param {boolean} fromRight - 오른쪽에서 들어온다(「›」 단추). 끌기는 손가락을 따라 끈 쪽에서 들어온다.
+ */
+function turn(delta: number, fromRight = false): void {
     const list = topics.value;
-    const at = list.findIndex((v) => v.key === current.value?.key);
-    pick(list[(at + delta + list.length) % list.length]!.key);
-    // 새 주제가 끈 쪽에서 밀려 들어온다
+    if (list.length < 2) return;
+    pick(list[(currentIndex.value + delta + list.length) % list.length]!.key);
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        panelEl.value?.animate([{ transform: `translateX(${delta * -28}px)`, opacity: 0.35 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+        const x = fromRight ? 28 : delta * -28;
+        panelEl.value?.animate([{ transform: `translateX(${x}px)`, opacity: 0.35 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 220, easing: 'ease-out' });
     }
 }
 function swipeCancel(): void {
@@ -362,6 +398,21 @@ html[data-color-scheme='dark'] .irobit-talk-chip--soft {
     content: '';
     position: absolute;
     inset: -13px -1px;
+}
+/* 넘기기 알약 — 칩과 같은 옅은 주황, 단추는 올리면 조금 진하게. 누르는 영역은 위아래로 넓힌다(18px → 40px) */
+.irobit-talk-pager {
+    background: color-mix(in srgb, #d97706 9%, transparent);
+}
+html[data-color-scheme='dark'] .irobit-talk-pager {
+    background: color-mix(in srgb, #d97706 18%, transparent);
+}
+.irobit-talk-pager-btn::before {
+    content: '';
+    position: absolute;
+    inset: -11px -3px;
+}
+.irobit-talk-pager-btn:hover {
+    background: color-mix(in srgb, #d97706 16%, transparent);
 }
 </style>
 

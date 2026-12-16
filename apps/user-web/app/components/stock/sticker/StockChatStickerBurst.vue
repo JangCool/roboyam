@@ -4,7 +4,7 @@
         채팅 목록 위를 살짝 어둡게(남색 12%), 큰 스티커(모바일 170px · PC 카드 140px)가 아래에서 잔상 3개를 남기며 솟구치고, 노란 세로 줄이 오르며,
         그 아래 알약 「닉네임님 · 상품명」.
         수량 2 이상은 연속 팡(사용자 2026-12-15 「x10 은 연속으로 보여야지」) — 솟구친 뒤 수량만큼 큰 스티커가 통통 튀고, 「x2 → x3 …」 글자가 하나씩 오르며,
-        튈 때마다 작은 스티커가 아래에서 날아오른다. 길이 = 2.5초(x1 · x3) ~ 약 4초(x10), 뒤에 기다리는 팡이 있으면(`rush`) 두 배 빠르게 1.8 ~ 약 2.5초. 끝나면 `done`(부르는 쪽이 다음 것을 띄운다).
+        튈 때마다 작은 스티커가 아래에서 날아오른다. 길이 = 2.5초(x1) · 약 2.8초(x3) · 약 3.5초(x5) · 약 5.3초(x10) — 기다리는 팡이 있어도 줄이지 않는다. 끝나면 `done`(부르는 쪽이 다음 것을 띄운다).
         채팅 목록 칸(PC 카드 · 모바일 전체 화면) 안에만 덮는다 — 다른 가젯을 가리지 않는다. 누르기는 막지 않는다(pointer-events: none).
         `prefers-reduced-motion` 이면 움직임 없이 「x10」 그대로 0.8초 보여 주고 사라진다. 화면 읽기는 채팅 목록의 기록 카드가 맡아 이 장식은 숨긴다.
     -->
@@ -55,11 +55,9 @@ import UtilStockChatSticker from '~/utils/util-stock-chat-sticker';
 interface Props {
     /** 지금 터뜨릴 스티커 — 바뀌면 부르는 쪽이 `key` 로 새로 그린다 */
     item: StockChatStickerBurstItem;
-    /** 뒤에 기다리는 팡이 있다 — 연속 팡을 두 배 빠르게, 머묾도 줄여 줄이 밀리지 않게(사용자 2026-12-16) */
-    rush?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { rush: false });
+const props = withDefaults(defineProps<Props>(), {});
 const emit = defineEmits<{ done: [] }>();
 
 const { t } = useI18n();
@@ -83,18 +81,16 @@ const LINES = [
 ] as const;
 /** 솟구침이 끝나는 때(ms) — 여기서부터 연속 팡을 센다 */
 const RISE_MS = 750;
-/** 연속 팡 한 번의 간격(ms) — 기다리는 팡이 있으면 절반 */
-const STEP_MS = props.rush ? 110 : 220;
+/** 연속 팡 한 번의 간격(ms) — 하나하나 보이게 넉넉히(사용자 2026-12-16 「빨리 하면 안 보인다, 오래 보고 싶다」) */
+const STEP_MS = 360;
 /** 마지막 팡 뒤 머무는 시간(ms, 사라짐 0.45초 포함) */
-const TAIL_MS = props.rush ? 800 : 1300;
-/** 가장 짧은 길이(ms) — 기다리는 팡이 있으면 1.8초 */
-const MIN_MS = props.rush ? 1800 : UtilStockChatSticker.BURST_MS;
+const TAIL_MS = 1300;
 
 const label = computed(() => UtilStockChatSticker.label(props.item.name, props.item.qty));
 /** 움직임 줄이기(운영체제 설정) — 처음 그릴 때 한 번 본다 */
 const reduced = import.meta.client && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** 전체 길이(ms) — x1 · x3 은 2.5초, 그보다 많으면 연속 팡만큼 길어진다 */
-const total = reduced ? UtilStockChatSticker.BURST_REDUCED_MS : Math.max(MIN_MS, RISE_MS + (props.item.qty - 1) * STEP_MS + TAIL_MS);
+const total = reduced ? UtilStockChatSticker.BURST_REDUCED_MS : Math.max(UtilStockChatSticker.BURST_MS, RISE_MS + (props.item.qty - 1) * STEP_MS + TAIL_MS);
 
 /** 지금까지 튄 수 — 「x2 → x3 …」 */
 const count = ref(reduced ? props.item.qty : 1);
