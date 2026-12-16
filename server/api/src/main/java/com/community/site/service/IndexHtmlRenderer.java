@@ -1,5 +1,6 @@
 package com.community.site.service;
 
+import com.community.site.dto.PageSeo;
 import com.community.site.dto.PostLinkPreview;
 import com.community.site.dto.PublicSiteSnapshot;
 import com.community.site.dto.RenderedIndex;
@@ -13,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -197,6 +199,56 @@ public class IndexHtmlRenderer {
         }
         byte[] body = html.getBytes(StandardCharsets.UTF_8);
         return new RenderedIndex(body, hash(body));
+    }
+
+    /**
+     * 홈·게시판 목록 칸({@link PageSeo} — sitemap-contract 「첫 HTML 의 홈·게시판」) — 제목·설명(있을 때만)과 og·twitter 칸을 바꾸고, 대표 주소를 더하고,
+     * 화면 자리에 {@code <main><h1>…</h1><p>…</p><nav>게시판 링크</nav><ul>글 링크</ul></main>} 을 싣는다(모두 이스케이프한 글자).
+     * Vue 가 화면을 붙일 때 화면 자리를 비우므로 사람이 보는 화면은 그대로다. 머리를 채우지 않은 틀(설치 전)이면 그대로다.
+     */
+    public RenderedIndex withPage(RenderedIndex index, PageSeo page) {
+        String html = new String(index.body(), StandardCharsets.UTF_8);
+        if (page.title() != null && !page.title().isBlank()) {
+            html = TITLE_TAG.matcher(html).replaceFirst(Matcher.quoteReplacement("<title>" + esc(page.title()) + "</title>"));
+            html = replaceMeta(html, "property", "og:title", page.title());
+            html = replaceMeta(html, "name", "twitter:title", page.title());
+        }
+        if (page.description() != null && !page.description().isBlank()) {
+            html = replaceMeta(html, "name", "description", page.description());
+            html = replaceMeta(html, "property", "og:description", page.description());
+            html = replaceMeta(html, "name", "twitter:description", page.description());
+        }
+        Matcher close = HEAD_CLOSE.matcher(html);
+        if (page.canonicalUrl() != null && close.find()) {
+            html = html.substring(0, close.start()) + link("canonical", null, null, page.canonicalUrl()) + html.substring(close.start());
+        }
+        Matcher root = APP_ROOT.matcher(html);
+        if (root.find()) {
+            html = html.substring(0, root.end()) + main(page) + html.substring(root.end());
+        }
+        byte[] body = html.getBytes(StandardCharsets.UTF_8);
+        return new RenderedIndex(body, hash(body));
+    }
+
+    /** 화면 자리에 싣는 홈·게시판 — 제목·소개·게시판 링크·글 링크(모두 이스케이프) */
+    private static String main(PageSeo page) {
+        StringBuilder b = new StringBuilder("<main><h1>").append(esc(page.heading())).append("</h1>");
+        if (page.intro() != null && !page.intro().isBlank()) {
+            b.append("<p>").append(esc(page.intro().strip())).append("</p>");
+        }
+        if (!page.nav().isEmpty()) {
+            b.append("<nav>").append(list(page.nav())).append("</nav>");
+        }
+        if (!page.links().isEmpty()) {
+            b.append(list(page.links()));
+        }
+        return b.append("</main>").toString();
+    }
+
+    private static String list(List<PageSeo.Link> links) {
+        StringBuilder b = new StringBuilder("<ul>");
+        links.forEach(l -> b.append("<li><a href=\"").append(esc(l.href())).append("\">").append(esc(l.text())).append("</a></li>"));
+        return b.append("</ul>").toString();
     }
 
     /**

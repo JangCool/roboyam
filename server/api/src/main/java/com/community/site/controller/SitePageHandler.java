@@ -11,6 +11,8 @@ import com.community.site.dto.PublicSiteSnapshot;
 import com.community.site.service.IndexHtmlRenderer;
 import com.community.site.service.PostLinkPreviewService;
 import com.community.site.service.PublicSiteService;
+import com.community.sitemap.service.PageSeoService;
+import com.community.site.dto.PageSeo;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -41,6 +43,8 @@ import org.springframework.web.servlet.function.ServerResponse;
  *       설정은 요청마다 읽어 저장 뒤 다음 요청부터, 미리보기에는 넣지 않는다 — docs/features/adsense-contract.md).</li>
  *   <li>글 상세 주소({@code /posts/{id}})면 비회원이 읽을 수 있는 글일 때 제목·설명·og·twitter 칸을 글의 것으로 바꾼다({@link PostLinkPreviewService} ·
  *       {@link IndexHtmlRenderer#withPost} — 공유 링크 미리보기, 관리자 QA 2026-11-17). 대표 주소(canonical)도 이때 넣는다.</li>
+ *   <li>홈({@code /})·색인하는 게시판 목록({@code /boards/{slug}}, 물음표 뒤 없이)이면 제목·설명·대표 주소와 화면 자리의 이름·소개·글 링크를 넣는다({@link PageSeoService} ·
+ *       {@link IndexHtmlRenderer#withPage} — 네이버 Yeti 가 빈 문서로 보지 않게, sitemap-contract 「첫 HTML 의 홈·게시판」).</li>
  *   <li>글 상세 주소인데 글이 없거나 지워졌으면 <b>화면은 그대로, 상태만 404</b>({@code ETag}·304 없이, HEAD 도 — docs/features/sitemap-contract.md). 관리자 미리보기·설치 전·읽기 실패는 200.</li>
  *   <li>설치를 마친 사이트의 GET 화면 요청이면 첫 화면 데이터({@link BootPreloadRenderer} — 화면이 처음 부르는 API 응답)를 함께 싣고 {@code Cache-Control: private, no-cache} 로 내린다
  *       (로그인한 사람의 정보가 들 수 있다 — 공유 캐시가 담지 않게). 규칙 {@code .claude/guides/frontend/first-load.md}.</li>
@@ -69,9 +73,11 @@ public class SitePageHandler {
     private final BootPreloadRenderer boot;
     private final InstallationState installation;
     private final PostLinkPreviewService postPreviews;
+    private final PageSeoService pages;
 
     public SitePageHandler(PublicSiteService siteService, IndexHtmlRenderer renderer, AdminPreviewFrame preview, VisitCollector visits,
-                           AdSenseSiteService adsense, BootPreloadRenderer boot, InstallationState installation, PostLinkPreviewService postPreviews) {
+                           AdSenseSiteService adsense, BootPreloadRenderer boot, InstallationState installation, PostLinkPreviewService postPreviews,
+                           PageSeoService pages) {
         this.siteService = siteService;
         this.renderer = renderer;
         this.preview = preview;
@@ -80,6 +86,7 @@ public class SitePageHandler {
         this.boot = boot;
         this.installation = installation;
         this.postPreviews = postPreviews;
+        this.pages = pages;
     }
 
     /** 화면 주소(SPA 라우트)인가 — 확장자가 없는 주소와 {@code /index.html}. {@code /api}·{@code /media}·{@code /_nuxt} 등은 아니다 */
@@ -128,6 +135,11 @@ public class SitePageHandler {
             gone = post.gone();
             if (post.preview() != null) {
                 index = renderer.withPost(index, post.preview(), snapshot); // 애드센스 사본 캐시(한 칸)를 글마다 바꾸지 않게 그 뒤에
+            } else if (!gone && servlet.getQueryString() == null) {
+                PageSeo page = page(request.path(), snapshot); // 홈·게시판 목록 — 물음표 뒤가 있는 주소(쪽 번호·시트 등)는 사이트 머리 그대로
+                if (page != null) {
+                    index = renderer.withPage(index, page);
+                }
             }
             String json = bootJson(request);
             if (json != null) {
@@ -181,6 +193,19 @@ public class SitePageHandler {
         } catch (RuntimeException e) {
             log.warn("글 공유 미리보기를 넣지 못해 사이트 것으로 내린다: {}", e.toString());
             return PostLinkResult.NONE;
+        }
+    }
+
+    /** 홈·게시판 목록의 첫 HTML 칸({@link PageSeoService}) — 설치 전·해당 없음·실패면 null(사이트 머리 그대로) */
+    private PageSeo page(String path, PublicSiteSnapshot snapshot) {
+        if (pages == null || !installation.isInstalled()) {
+            return null;
+        }
+        try {
+            return pages.forPath(path, snapshot).orElse(null);
+        } catch (RuntimeException e) {
+            log.warn("홈·게시판 첫 HTML 칸을 넣지 못해 사이트 것으로 내린다: {}", e.toString());
+            return null;
         }
     }
 

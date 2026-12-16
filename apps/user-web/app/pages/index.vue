@@ -39,6 +39,8 @@ void ensureDisplay();
 
 // 홈의 탭 제목은 서버가 첫 HTML 에 넣는 「이름 — 소개」 와 같게 둔다(앱이 뜬 뒤 제목이 바뀌지 않게). 이름을 모를 때(설치 전·못 받음)만 "홈" 이다.
 useSeoMeta({ title: () => UtilSiteName.homeTitle(siteName.value, tagline.value) ?? t('shell.tabHome') });
+// 대표 주소 — 서버가 첫 HTML 에 넣은 canonical 을 이어받아 홈을 떠나면 사라지게 한다(다른 화면에 홈 주소가 남지 않게 — docs/features/sitemap-contract.md)
+useHead({ link: () => (import.meta.client ? [{ rel: 'canonical', href: `${window.location.origin}/` }] : []) });
 
 // 이 방문에서 가젯들이 나눠 쓰는 것 — 폭(lg)·지금 시각
 provideGadgetShared();

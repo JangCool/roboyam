@@ -5,6 +5,7 @@ import com.community.group.entity.QGroupEntity;
 import com.community.post.entity.QPostEntity;
 import com.community.post.repository.master.PostRepositoryQDSL;
 import com.community.sitemap.dto.SitemapPostData;
+import com.community.sitemap.dto.SitemapRecentPost;
 import com.community.zconfiguration.jpa.IrobitRepositoryQDSL;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
@@ -56,6 +57,19 @@ public class SitemapPostRepositoryQDSL extends IrobitRepositoryQDSL {
         }
         return query.select(Projections.constructor(SitemapPostData.class, POST.id, POST.editedAt, POST.createdAt)).from(POST)
                 .where(where).orderBy(POST.id.asc()).offset(offset).limit(limit).fetch();
+    }
+
+    /**
+     * 최근 글 — 첫 HTML 의 홈·게시판 링크 목록({@link #count} 와 같은 조건, 글 ID 내림차순 = 최근 쓴 순).
+     * 파티션마다 기본 키 색인을 뒤에서부터 읽어 합치므로 앞 몇 줄만 읽는다.
+     */
+    public List<SitemapRecentPost> recent(Collection<Long> boardIds, Collection<Long> groupBoardIds, int limit, Instant now) {
+        BooleanExpression where = listed(boardIds, groupBoardIds, now);
+        if (where == null) {
+            return List.of();
+        }
+        return query.select(Projections.constructor(SitemapRecentPost.class, POST.id, POST.boardId, POST.title)).from(POST)
+                .where(where).orderBy(POST.id.desc()).limit(limit).fetch();
     }
 
     /** 비회원이 열 수 있는 글 — 넣을 게시판이 하나도 없으면 null */

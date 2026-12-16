@@ -898,4 +898,11 @@ useSeoMeta({
     // 게시판 정책 「검색엔진 색인」을 끄면 목록도 noindex(관리자 QA 2026-11-17 F-7)
     robots: () => (boardState.value === 'notfound' || boardState.value === 'inactive' || boardState.value === 'pin' || detail.value?.indexable === false ? 'noindex' : undefined),
 });
+// 대표 주소 — 서버가 첫 HTML 에 넣은 canonical(색인하는 게시판의 첫 쪽)을 이어받아, 다른 게시판으로 옮기면 바뀌고 떠나면 사라지게 한다(docs/features/sitemap-contract.md)
+useHead({
+    link: () =>
+        import.meta.client && boardState.value === 'ready' && detail.value?.indexable !== false && query.value.page <= 1
+            ? [{ rel: 'canonical', href: `${window.location.origin}/boards/${encodeURIComponent(slug.value)}` }]
+            : [],
+});
 </script>

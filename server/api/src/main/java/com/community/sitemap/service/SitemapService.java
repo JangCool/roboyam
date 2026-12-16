@@ -134,14 +134,14 @@ public class SitemapService {
     }
 
     /** 글을 넣어도 되는 게시판 ID — 소모임 게시판은 꺼져 있어도 소모임 글이 열리므로({@link PostOpenRules}) 켜짐을 보지 않는다 */
-    private Boards boards() {
+    Boards boards() {
         List<EffectiveBoard> all = catalog.snapshot().boards();
         return new Boards(all.stream().filter(SitemapService::listedBoard).map(EffectiveBoard::id).toList(),
                 all.stream().filter(b -> !PostOpenRules.isPublicBoard(b) && b.indexable()).map(EffectiveBoard::id).toList());
     }
 
     /** 사이트맵에 넣는 게시판 — 켜진 공개 게시판이고 성인 전용이 아니며 「검색엔진 색인」이 켜졌다 */
-    private static boolean listedBoard(EffectiveBoard b) {
+    static boolean listedBoard(EffectiveBoard b) {
         return b.active() && PostOpenRules.isPublicBoard(b) && !b.adultOnly() && b.indexable();
     }
 
@@ -170,6 +170,6 @@ public class SitemapService {
      * @param general 일반 글을 넣을 공개 게시판
      * @param group   소모임 글을 넣을 소모임 게시판
      */
-    private record Boards(List<Long> general, List<Long> group) {
+    record Boards(List<Long> general, List<Long> group) {
     }
 }
