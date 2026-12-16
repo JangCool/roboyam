@@ -43,11 +43,8 @@
                 <span class="sr-only">· {{ t('stock.chatTitle') }}</span>
             </h2>
             <span class="flex-1" />
-            <span v-if="status === 'ready' && connection === 'connected'" class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums text-green-700 dark:text-green-400" data-testid="stock-chat-online">
-                <span class="size-[7px] rounded-full bg-green-500" aria-hidden="true" />
-                <span aria-hidden="true">{{ t('stock.chatOnline', { n: online.toLocaleString('en-US') }) }}</span>
-                <span class="sr-only">{{ t('stock.chatOnlineLabel', { n: online.toLocaleString('en-US') }) }}</span>
-            </span>
+            <!-- 접속 수 「● n명」 — 누르면 지금 참여 중 목록(PC 떠 있는 목록 · 모바일 아래 시트, 사용자 2026-12-16). 이름을 누르면 답글처럼 입력 칸에 `@닉네임` -->
+            <StockChatOnlineList v-if="status === 'ready' && connection === 'connected'" :online="online" :can-mention="canWrite" @mention="mentionFromList" />
             <span v-else-if="status === 'ready'" class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400" role="status" data-testid="stock-chat-reconnecting">
                 <span class="size-[7px] animate-pulse rounded-full bg-amber-500" aria-hidden="true" />
                 <span>{{ t('stock.chatReconnecting') }}</span>
@@ -1502,6 +1499,12 @@ function flashRow(log: HTMLElement, el: HTMLElement, id: StockChatLine['id']): v
 function reply(m: StockChatLine): void {
     actionFor.value = null;
     inputRef.value?.insertText(`@${m.nickname} `);
+    inputRef.value?.focus();
+}
+/** 머리 「지금 참여 중」 목록에서 이름을 눌렀다 — 답글과 같이 입력 칸에 `@닉네임 ` (채팅 작성자 이름에는 누르기 동작이 없어 답글을 따른다) */
+function mentionFromList(nickname: string): void {
+    actionFor.value = null;
+    inputRef.value?.insertText(`@${nickname} `);
     inputRef.value?.focus();
 }
 function bookmark(m: StockChatLine): void {

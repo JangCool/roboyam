@@ -5,6 +5,8 @@ import com.community.stock.entity.QStockChatMessageEntity;
 import com.community.stock.entity.QStockChatPresenceEntity;
 import com.community.stock.entity.StockChatMessageEntity;
 import com.community.user.entity.QProfileEntity;
+import com.community.user.entity.QUserEntity;
+import com.community.user.entity.UserStatus;
 import com.community.zconfiguration.jpa.IrobitRepositoryQDSL;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
@@ -342,6 +344,24 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     public int onlineTotal(Instant since) {
         Long n = query.select(PR.count()).from(PR).where(PR.seenAt.gt(since)).fetchOne();
         return n == null ? 0 : (int) Math.min(Integer.MAX_VALUE, n);
+    }
+
+    /** 최근 {@code since} 뒤에 적힌 사람 열쇠({@code m:} · {@code g:} · {@code c:}) — {@link #onlineTotal} 과 같은 조건(참여자 목록) */
+    public List<String> onlineKeys(Instant since) {
+        return query.select(PR.viewerKey).from(PR).where(PR.seenAt.gt(since)).fetch();
+    }
+
+    /**
+     * 살아 있는 회원 이름표(닉네임 · 고른 아바타 값) — 참여자 목록. 상태 {@code ACTIVE} 이고 지워지지 않았고 프로필이 있는 회원만(정지 · 영구 정지 · 탈퇴 진행 · 탈퇴는 빠진다). 한 질의.
+     */
+    public List<Member> activeMembers(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return List.of();
+        }
+        QUserEntity u = QUserEntity.userEntity;
+        return query.select(P.userId, P.nickname, P.profileImage).from(P).join(u).on(u.id.eq(P.userId))
+                .where(P.userId.in(userIds), u.status.eq(UserStatus.ACTIVE), u.deletedAt.isNull()).fetch().stream()
+                .map(t -> new Member(t.get(P.userId), t.get(P.nickname), t.get(P.profileImage))).toList();
     }
 
     /**

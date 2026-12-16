@@ -501,6 +501,30 @@ export interface StockChatSummary {
     lastMessageAt?: string | null;
 }
 
+/** 지금 참여 중인 회원 한 명(서버 `StockChatOnlineView.Member`) — 아바타 칸은 채팅 메시지 작성자와 같은 모양 · 같은 판정 */
+export interface StockChatOnlineMember extends Pick<StockChatMessage, 'avatarUrl' | 'avatarStillUrl'> {
+    id: string;
+    nickname: string;
+    /** 운영자 회원 계정(힘이 살아 있는 연결 — 글 작성자 `operator` 와 같은 판정) */
+    operator: boolean;
+    /** 로그인한 회원 자신 */
+    me: boolean;
+}
+
+/**
+ * `GET /api/stock/chat/online[?guestId]` 채팅방 머리 「● n명」을 눌렀을 때 — 지금 참여 중인 회원 목록 · 손님 수(서버 메모리 5초 — 값은 5초까지 늦을 수 있다).
+ * 세 수는 어긋날 수 있다(`total` 은 SSE `online` 과 같은 기준, `memberCount` 는 살아 있는 회원만)
+ */
+export interface StockChatOnline {
+    total: number;
+    memberCount: number;
+    guestCount: number;
+    /** 회원 목록(최대 50명) — 운영자 먼저, 그다음 닉네임 순 */
+    members: StockChatOnlineMember[];
+    /** 목록에 넣지 못한 회원 수 */
+    more: number;
+}
+
 /** `POST /api/stock/chat/images` 응답 — 올린 이미지(보낼 때 `imageId` 로 붙인다) */
 export interface StockChatUploadedImage extends StockChatImage {
     id: string;
