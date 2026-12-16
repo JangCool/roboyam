@@ -723,6 +723,8 @@ export function useStockChat() {
     }
 
     provideStockChatModeration({ restriction, canKick, canBan, canDeleteAny, restrict, remove });
+    // 머리 「● n명」 지금 참여 중 목록 — 다른 채팅 API 처럼 비회원 ID 를 붙인다
+    provideStockChatOnline((signal) => api.chatOnline(guestQuery(), signal));
 
     onBeforeUnmount(() => {
         alive = false;

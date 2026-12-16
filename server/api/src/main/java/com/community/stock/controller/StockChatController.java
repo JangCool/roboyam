@@ -5,6 +5,7 @@ import com.community.stock.dto.request.StockChatRestrictRequest;
 import com.community.stock.dto.request.StockChatSendRequest;
 import com.community.stock.dto.response.StockChatDeletedView;
 import com.community.stock.dto.response.StockChatMessageView;
+import com.community.stock.dto.response.StockChatOnlineView;
 import com.community.stock.dto.response.StockChatPageView;
 import com.community.stock.dto.response.StockChatRestrictResultView;
 import com.community.stock.dto.response.StockChatSentView;
@@ -15,6 +16,7 @@ import com.community.stock.dto.response.StockChatView;
 import com.community.stock.service.StockChatDeleteService;
 import com.community.stock.service.StockChatHub;
 import com.community.stock.service.StockChatImageService;
+import com.community.stock.service.StockChatOnline;
 import com.community.stock.service.StockChatPresence;
 import com.community.stock.service.StockChatRestrictionService;
 import com.community.stock.service.StockChatRules;
@@ -53,6 +55,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  *   <li>{@code POST /api/stock/chat/{messageId}/restrict} 강퇴 · 영구 차단(회원 — 운영진 · 주식 게시판 스텝)</li>
  *   <li>{@code DELETE /api/stock/chat/{messageId}[?guestId]} 메시지 삭제(본인 1시간 · 운영진 언제든 — 비회원도, CSRF)</li>
  *   <li>{@code GET /api/stock/chat/summary[?after=ID]} 모바일 하단 「채팅」 탭 요약(참여자 수 · 마지막 ID · 새 메시지 수 — 서버 메모리 5초)</li>
+ *   <li>{@code GET /api/stock/chat/online[?guestId]} 「● n명」 참여자 목록(회원 최대 50명 · 손님 수 — 서버 메모리 5초)</li>
  *   <li>{@code GET /api/stock/chat/stocks?q=} 「/」 종목 고르기 후보(최대 12개 — 빈 글자면 시세 항목만)</li>
  *   <li>{@code GET /api/stock/chat/stream[?guestId]} SSE — {@code X-Accel-Buffering: no} · 캐시 금지. {@code guestId} 는 비회원의 {@code mine} 판단에만 쓴다 · 첫 {@code online} 에 연결 번호 · {@code ?active=false} 면 받기만(접속 수에 안 넣음) · {@code POST /api/stock/chat/leave} 나감 알림(접속 수에서 바로 빼기) · {@code POST /api/stock/chat/presence} 참여 · 받기만 바꾸기</li>
  * </ul>
@@ -71,10 +74,12 @@ public class StockChatController {
     private final ClientIpResolver ipResolver;
     private final StockChatRestrictionService restrictions;
     private final StockChatDeleteService deletes;
+    private final StockChatOnline onlineList;
 
     public StockChatController(StockChatService chat, StockChatStockService stocks, StockChatImageService images, StockChatHub hub, StockChatPresence presence,
                               StockChatSummary summary, StockChatGuestPass guestPass, ClientIpResolver ipResolver, StockChatRestrictionService restrictions,
-                              StockChatDeleteService deletes) {
+                              StockChatDeleteService deletes, StockChatOnline onlineList) {
+        this.onlineList = onlineList;
         this.deletes = deletes;
         this.restrictions = restrictions;
         this.chat = chat;
@@ -110,6 +115,14 @@ public class StockChatController {
     @GetMapping("/summary")
     public ResponseEntity<ApiResponse<StockChatSummaryView>> summary(@RequestParam(required = false) String after) {
         return noStore(summary.summary(after));
+    }
+
+    /**
+     * 「● n명」 참여자 목록 — 인증 불필요. 회원 목록(운영자 먼저 → 닉네임)과 손님 수. {@code guestId} 는 다른 채팅 조회와 같은 꼴로 받기만 한다(손님은 목록에 없어 {@code me} 가 늘 false).
+     */
+    @GetMapping("/online")
+    public ResponseEntity<ApiResponse<StockChatOnlineView>> online(@RequestParam(required = false) String guestId, Authentication authentication) {
+        return noStore(onlineList.online(userId(authentication)));
     }
 
     /** 나감 알림 — 화면이 채팅을 떠날 때(창 닫기 · 다른 화면 · 가려짐) 붙을 때 받은 연결 번호를 돌려보낸다(keepalive 요청). 답은 늘 204 */

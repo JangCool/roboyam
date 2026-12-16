@@ -34,6 +34,9 @@ public final class StockChatRules {
     /** 요약(모바일 하단 탭) — 새 메시지 수를 셀 최근 메시지 수(이만큼이면 「이만큼 이상」) · 서버 메모리에 두는 시간 */
     public static final int SUMMARY_NEW_MAX = 100;
     public static final Duration SUMMARY_TTL = Duration.ofSeconds(5);
+    /** 참여자 목록(「● n명」 누름) — 보일 회원 최대 수 · 서버 메모리에 두는 시간 */
+    public static final int ONLINE_MEMBERS_MAX = 50;
+    public static final Duration ONLINE_TTL = Duration.ofSeconds(5);
     /** 이미지: 용량 · 각 변 · 총 화소 · 저장할 긴 변 · 올린 뒤 붙일 수 있는 시간 */
     public static final long IMAGE_MAX_BYTES = 5L * 1024 * 1024;
     public static final int IMAGE_MAX_SIDE = 8000;
