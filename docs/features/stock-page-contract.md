@@ -115,7 +115,7 @@
 ## 서버 1차 구현 결과 (2026-12-07, 커밋 전)
 - **세션 정리 결정**: 투표 질문 = 매일 자동이 기본, 운영자가 사이트 설정(`stock_settings.vote_question`, 100자, 비우면 기본 문구)으로 바꿀 수 있다(사용자 답 2026-12-07). 판정은 ~~다음 국내 거래일 코스피 종가 등락~~ → 코스피200 `k200-est` 15:30 스냅샷끼리 등락(0 무효, 「시세 출처」 절 결정으로 대체). 투표는 그날(KST) 첫 조회 때 만든다.
 - 마이그레이션 shared `V300__stock_page.sql` — 설정(`stock_settings` 한 줄) · 항목(`stock_items` — 심볼·배수·켜기, 목업 항목 전부 시드) · 최신 값(`stock_quotes`) · 일봉(`stock_bars`) · 5분 흐름(`stock_ticks`, 14일 보관) · 투표(`stock_votes`·`stock_vote_ballots`) · 관심(`stock_watchlist`) · 일정(`stock_events`).
-- 실시간 수집 = admin `StockLiveScheduler`(`irobit.stock.live-poll-millis` 기본 5초, 워커 `stock-live`). 하루 수집 = Java 배치 `stock-daily`(매시 30분 — 종가·환율·금리·투표 판정·흐름 지우기, 키 없는 단계는 건너뜀). 키: `IROBIT_STOCK_{EXIM,ECOS,FRED,EIA}_KEY`, 공공데이터포털은 기존 사이트 설정의 서비스 키를 같이 쓴다. 환율 키가 없으면 ECB(`source=ECB`).
+- 실시간 수집 = admin `StockLiveScheduler`(`irobit.stock.live-poll-millis` 기본 30초 — 2026-12-16 5초에서 늘림: 시세를 다시 읽는 화면은 홈 주식 띠(60초)뿐이고 주식 페이지는 열 때 한 번 읽는다. 5분 봉에 10번 · 스냅샷 창 10분에 20번 찍혀 모자라지 않다, 워커 `stock-live`). 하루 수집 = Java 배치 `stock-daily`(매시 30분 — 종가·환율·금리·투표 판정·흐름 지우기, 키 없는 단계는 건너뜀). 키: `IROBIT_STOCK_{EXIM,ECOS,FRED,EIA}_KEY`, 공공데이터포털은 기존 사이트 설정의 서비스 키를 같이 쓴다. 환율 키가 없으면 ECB(`source=ECB`).
 - 종가 대비 기준: 공식 종가가 그날 것이면 그 값, 아니면 국내 15:30 · 미국 16:00(뉴욕) 스냅샷.
 - 관리 API(`/api/admin/stock` — `site.read`/`site.manage`, 감사 대상 `STOCK`): `GET/PUT /settings` · `GET /items` · `PUT /items/{key}` · `GET/POST /events` · `PUT/DELETE /events/{id}`. **admin-web 화면은 아직 없다.**
 - 메뉴 BUILTIN `STOCK`(`/stock`, GENERAL) 추가 — 메뉴 세트에 넣는 건 운영자 몫.

@@ -10,7 +10,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * 주식 페이지 실시간 수집(하이퍼리퀴드 — 키 없음)의 「언제 돌릴지」 — 관리자 서버, {@code irobit.stock.live-poll-millis}(기본 5초)마다 한 바퀴
+ * 주식 페이지 실시간 수집(하이퍼리퀴드 — 키 없음)의 「언제 돌릴지」 — 관리자 서버, {@code irobit.stock.live-poll-millis}(기본 30초 — 화면이 가장 자주 읽는 곳이 홈 주식 띠 60초라 그 절반, 2026-12-16 5초에서 늘림)마다 한 바퀴
  * (api 에는 예약이 없다 — 배치는 admin 또는 pg_cron 에서만). 한 바퀴의 일(받기 · 추정가 계산 · 가격 튐 거르기 · 몰아 쓰기)은 shared {@link StockLiveCollector} 가 한다.
  *
  * <ul>
@@ -40,7 +40,7 @@ public class StockLiveScheduler {
     }
 
     /** @return 이번 바퀴에 쓴 항목 수(배치를 끈 서버·상시 작업 스위치가 꺼졌거나 다른 서버가 도는 중이면 -1) */
-    @Scheduled(initialDelayString = "${irobit.stock.live-poll-millis:5000}", fixedDelayString = "${irobit.stock.live-poll-millis:5000}")
+    @Scheduled(initialDelayString = "${irobit.stock.live-poll-millis:30000}", fixedDelayString = "${irobit.stock.live-poll-millis:30000}")
     public int tick() {
         if (!properties.enabled() || !switches.isOn(StockLiveCollector.WORKER_KEY)) {
             return -1;
