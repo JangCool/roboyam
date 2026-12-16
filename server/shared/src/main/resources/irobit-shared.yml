@@ -202,3 +202,5 @@ irobit:
   # 값은 키 없는 공개 API 만 쓴다(지난 흐름 = 거래소 캔들, 원/달러 = ECB 기준환율) — 키 설정이 없다.
   stock:
     live-poll-millis: ${IROBIT_STOCK_LIVE_POLL_MILLIS:30000}
+    # 채팅 지수 소식(연합뉴스 증권 피드 → 채팅 「지수」 카드, 관리자 서버 상시 작업 stock-index-feed) 한 바퀴 간격
+    index-feed-millis: ${IROBIT_STOCK_INDEX_FEED_MILLIS:60000}

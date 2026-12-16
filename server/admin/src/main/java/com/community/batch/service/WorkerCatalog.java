@@ -10,6 +10,7 @@ import com.community.mail.outbox.service.MailOutboxWorker;
 import com.community.notification.service.BatchRunWatcher;
 import com.community.payment.service.PaymentCancelWorker;
 import com.community.rewardevent.service.RewardRunWorker;
+import com.community.stock.service.StockIndexFeed;
 import com.community.stock.service.StockLiveCollector;
 import java.util.Arrays;
 import java.util.Map;
@@ -34,6 +35,7 @@ public enum WorkerCatalog {
     GROUPBUY_DEADLINE(GroupBuyDeadlineWatch.WORKER_KEY, WorkerGroup.BUSINESS, "irobit.groupbuy.deadline-poll-millis", 3_600_000),
     GROUPBUY_TRACKING(ParcelTrackingService.WORKER_KEY, WorkerGroup.BUSINESS, "irobit.groupbuy.tracking-poll-millis", 300_000),
     STOCK_LIVE(StockLiveCollector.WORKER_KEY, WorkerGroup.CONTENT, "irobit.stock.live-poll-millis", 30_000),
+    STOCK_INDEX_FEED(StockIndexFeed.WORKER_KEY, WorkerGroup.CONTENT, "irobit.stock.index-feed-millis", 60_000),
     AI_MEMBER_RUNNER(AiMemberScheduler.LOCK_KEY, WorkerGroup.CONTENT, "irobit.ai-member.poll-millis", 60_000),
     HOTDEAL_URL_DRAFT(HotdealUrlDraftWorker.LOCK_KEY, WorkerGroup.CONTENT, "irobit.hotdeal.url-draft-poll-millis", 15_000),
     BATCH_REQUEST_POLLER(BatchRequestPoller.WORKER_KEY, WorkerGroup.INFRA, "irobit.batch.request-poll-millis", 2_000),

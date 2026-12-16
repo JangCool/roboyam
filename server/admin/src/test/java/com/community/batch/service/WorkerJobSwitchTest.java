@@ -271,7 +271,7 @@ class WorkerJobSwitchTest {
     }
 
     @Test
-    void 목록은_카탈로그_차례로_13개이고_실제_주기와_워커_기록으로_상태를_낸다() {
+    void 목록은_카탈로그_차례로_14개이고_실제_주기와_워커_기록으로_상태를_낸다() {
         Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         String ok = StockLiveCollector.WORKER_KEY;
         String stalled = GroupBuyDeadlineWatch.WORKER_KEY;
@@ -284,7 +284,7 @@ class WorkerJobSwitchTest {
 
         List<WorkerJobView> jobs = queries.list();
         assertThat(jobs).extracting(WorkerJobView::key).containsExactlyElementsOf(Arrays.stream(WorkerCatalog.values()).map(WorkerCatalog::key).toList());
-        assertThat(jobs).hasSize(13);
+        assertThat(jobs).hasSize(14);
         Map<String, WorkerJobView> map = byKey(jobs);
 
         assertThat(map.get(ok).state()).isEqualTo(WorkerJobQueryService.OK);
@@ -327,7 +327,7 @@ class WorkerJobSwitchTest {
                 new WorkerBulkToggleRequest(List.of(MailOutboxWorker.WORKER_KEY, stock, "no-such-worker", MailOutboxWorker.WORKER_KEY), false, "비상 점검"));
         assertThat(result.done()).as("요청 차례, 같은 키는 한 번").containsExactly(MailOutboxWorker.WORKER_KEY, stock);
         assertThat(result.failed()).containsExactly(new WorkerBulkResultView.Failure("no-such-worker", "WORKER_JOB_NOT_FOUND"));
-        assertThat(result.jobs()).hasSize(13);
+        assertThat(result.jobs()).hasSize(14);
         Map<String, WorkerJobView> jobs = byKey(result.jobs());
         assertThat(jobs.get(MailOutboxWorker.WORKER_KEY).state()).isEqualTo(WorkerJobQueryService.OFF);
         assertThat(jobs.get(stock).disabledReason()).isEqualTo("비상 점검");

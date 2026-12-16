@@ -318,14 +318,17 @@ export interface StockChatImage {
  * `GET /api/stock/chat/quote?ref=` 미리 보기도 같은 모양(`ref` = `post:글ID` · `dart:접수번호`, 볼 수 없으면 400 `fields.quote`).
  */
 export interface StockChatQuote {
-    /** `POST` 글 · `DISCLOSURE` 공시 · `EVENT` 경제 일정 · `MARKET` 시세·지수(보낼 때 값) · `FEARGREED` 공포·탐욕 · `VOTE` 오늘의 투표 */
-    kind: 'POST' | 'DISCLOSURE' | 'EVENT' | 'MARKET' | 'FEARGREED' | 'VOTE';
-    /** 글 ID · 접수번호 */
+    /**
+     * `POST` 글 · `DISCLOSURE` 공시 · `EVENT` 경제 일정 · `MARKET` 시세·지수(보낼 때 값) · `FEARGREED` 공포·탐욕 · `VOTE` 오늘의 투표
+     * · `INDEX` 연합뉴스 지수 기사(서버가 아이로빗기자 이름으로 카드만 올린다 — 받기만, 회원이 보내는 종류 아님. 사용자 2026-12-16)
+     */
+    kind: 'POST' | 'DISCLOSURE' | 'EVENT' | 'MARKET' | 'FEARGREED' | 'VOTE' | 'INDEX';
+    /** 글 ID · 접수번호 · `INDEX` 는 기사 종류(`KOSPI_OPEN` · `KOSPI_CLOSE` · `KOSDAQ_OPEN` · `KOSDAQ_CLOSE` · `NY_CLOSE`) */
     ref: string;
     title: string;
-    /** 출처 — 게시판 이름 · 회사 이름 */
+    /** 출처 — 게시판 이름 · 회사 이름 · `INDEX` 는 「연합뉴스」 */
     source: string | null;
-    /** 글 주소(`/posts/{id}`) · DART 원문 주소 */
+    /** 글 주소(`/posts/{id}`) · DART 원문 주소 · `INDEX` 는 연합뉴스 기사 원문(외부 주소 — 새 탭) */
     url: string;
     /** 카드 색 — 대상의 뱃지 색(`RED` 속보·중요·오름·탐욕 · `AMBER` 말머리 · `BLUE` 내림·공포 · `GRAY` 공시·휴장·보합·중립). 없으면 기본 주 색(옛 메시지도) */
     tone?: 'RED' | 'AMBER' | 'BLUE' | 'GRAY' | null;

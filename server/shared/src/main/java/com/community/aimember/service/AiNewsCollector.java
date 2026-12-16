@@ -45,6 +45,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li><b>속보 출처</b>(V315 {@code BREAKING} — ai-news-reporter-contract 「속보」): 기사 소재 배치({@code ai-news-collect} — {@link #collectArticles})에서는 빠지고 속보 배치
  *       ({@code ai-news-breaking}, 기본 5분마다 — {@link #collectBreaking})가 따로 받는다(잠금 {@value #LOCK_KEY_BREAKING}). 관심 키워드로 거르지 않는다(경제·지정학 발표라 기술 낱말과 무관).
  *       언론사 전체 기사 피드(연합뉴스 — {@link AiNewsFeeds#headlineBreakingOnly})는 제목이 「[속보]」로 시작하는 항목만 넣는다(사용자 2026-12-14).
+ *       같은 속보가 연합뉴스 전체 피드(news.xml)와 증권 피드(market.xml, V357)에 함께 올라도 기사 주소가 같아 한 번만 넣는다 — 출처는 잠금 안에서 차례로 받고 출처마다 커밋하며,
+ *       넣기 전에 이미 받은 링크를 거른다(링크 고유 — V228 {@code ux_ai_news_items_link}). 항목이 하나라 속보 글도 하나다.
  *       관리자 「지금 수집」({@link #collectAll})은 둘 다 — 한쪽이 돌고 있으면 그쪽만 건너뛴다.</li>
  * </ul>
  */
@@ -134,8 +136,8 @@ public class AiNewsCollector {
         }
     }
 
-    /** 받은 결과 — 실패면 {@code error}(짧은 사유) */
-    private record Fetched(List<AiNewsFeeds.FeedItem> items, String error) {
+    /** 받은 결과 — 실패면 {@code error}(짧은 사유 — HTTP 상태 · TIMEOUT · NOT_FEED …) */
+    public record Fetched(List<AiNewsFeeds.FeedItem> items, String error) {
     }
 
     /** 피드 받기·읽기(트랜잭션 밖) */
@@ -144,6 +146,18 @@ public class AiNewsCollector {
         if (url == null) {
             return new Fetched(List.of(), "BAD_ADDRESS");
         }
+        return fetchFeed(url, s.getKind(), s.getName(), s.getKind() == AiNewsSourceKind.BREAKING && AiNewsFeeds.headlineBreakingOnly(s.getAddress()),
+                AiNewsFeeds.ITEMS_PER_SOURCE);
+    }
+
+    /**
+     * 피드 주소 하나를 받아 읽는다(트랜잭션 밖 — 출처 수집과 같은 시간 제한 · User-Agent · 크기 제한). 주식 채팅 지수 소식(관리자 서버 {@code StockIndexFeed})도 쓴다.
+     *
+     * @param url          http·https 피드 주소
+     * @param headlineOnly 「[속보]」 제목만({@link AiNewsFeeds#parse(byte[], AiNewsSourceKind, String, boolean, int)})
+     * @param limit        앞에서부터 받는 최대 항목 수
+     */
+    public Fetched fetchFeed(String url, AiNewsSourceKind kind, String sourceName, boolean headlineOnly, int limit) {
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(REQUEST_SECONDS)).header("User-Agent", USER_AGENT)
                     .header("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5").GET().build();
@@ -156,7 +170,7 @@ public class AiNewsCollector {
                 if (body.length > MAX_BYTES) {
                     return new Fetched(List.of(), "TOO_LARGE");
                 }
-                return new Fetched(AiNewsFeeds.parse(body, s.getKind(), s.getName(), s.getKind() == AiNewsSourceKind.BREAKING && AiNewsFeeds.headlineBreakingOnly(s.getAddress())), null);
+                return new Fetched(AiNewsFeeds.parse(body, kind, sourceName, headlineOnly, limit), null);
             }
         } catch (AiNewsFeeds.FeedException e) {
             return new Fetched(List.of(), e.code());

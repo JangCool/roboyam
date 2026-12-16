@@ -10,6 +10,7 @@ import com.community.stock.dto.response.StockBoardView;
 import com.community.stock.dto.response.StockNightView;
 import com.community.stock.dto.response.StockSentimentView;
 import com.community.stock.dto.response.StockVoteView;
+import com.community.stock.entity.StockChatMessageEntity;
 import com.community.stock.repository.master.StockChatStore.Quote;
 import com.community.stock.repository.master.StockDisclosureStore;
 import com.community.stock.repository.master.StockEventStore;
@@ -43,6 +44,11 @@ public class StockChatQuotes {
     public static final String MARKET = "MARKET";
     public static final String FEAR_GREED = "FEARGREED";
     public static final String VOTE = "VOTE";
+    /**
+     * 지수 소식(V357) — 회원이 보내는 인용이 아니라 관리자 서버의 상시 작업 {@code stock-index-feed} 가 쓰는 카드(글자 없음). 참조 글자로는 고를 수 없다.
+     * 주소 = 연합뉴스 기사 원문(바깥 주소), 출처 = 「연합뉴스」, 색 = RED(오름) · BLUE(내림) · GRAY.
+     */
+    public static final String INDEX = StockChatMessageEntity.QUOTE_INDEX;
     static final String STOCK_URL = "/stock";
     /** 인용 카드 색 — 대상의 뱃지 색(null = 기본 주 색) */
     static final String RED = "RED";
