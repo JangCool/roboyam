@@ -14,6 +14,7 @@
 |---|---|---|
 | `GET /batch-jobs` | `batch.read` | `BatchJobView[]` (카탈로그 순서 — Java 와 DB 배치가 섞여 있다) |
 | `PUT /batch-jobs/{jobName}` `{enabled}` | `batch.manage` | 켜기/끄기 → 바뀐 목록 전체. DB 배치는 `cron.alter_job(active)` |
+| `POST /batch-jobs/bulk-toggle` `{jobNames, enabled}` | `batch.manage` | 고른 배치(1~100개) 한 번에 켜기/끄기 → `{done, failed:[{jobName, code}], jobs}`(`jobs` = 처리 뒤 목록 전체). `BatchBulkService` 가 배치마다 위 켜기/끄기(`BatchAdminService.toggle`)를 그대로 불러 같은 검사·감사로 따로 커밋 — 하나가 실패(404·409 `BATCH_UNAVAILABLE` 등)해도 나머지 처리. 400 `fields.jobNames`·`fields.enabled`(2026-12-16) |
 | `PUT /batch-jobs/{jobName}/schedule` `{schedule}` | `batch.manage` | cron 수정(재기동 없이 반영) → 바뀐 목록 전체. 화면에 아직 입력칸이 없다. **문법이 source 마다 다르다**(아래) |
 | `POST /batch-jobs/{jobName}/run` | `batch.run`(민감) | **0-2 에서 바뀜 — 아래 「0-2 보강」**: 요청 표에 넣고 202 + 요청. 꺼져 있어도 돈다. DB 배치는 요청을 집은 서버가 같은 저장 프로시저를 `CALL` |
 | `GET /batch-logs?jobName&status&trigger&from&to&page&size` | `batch.read` | `{items, total, page(0부터), size}`, 시작 시각 최근순. Java·DB 로그가 한 목록 |
@@ -24,6 +25,12 @@
   - `runnable`: JAVA 는 항상 true, POSTGRESQL 은 `available` 과 같다. `available=false`(DB 배치만 가능)면 `enabled=false`·`nextRunAt=null` 이고 `schedule` 은 기본 cron(모르면 빈 글)이며, 켜기/끄기·cron·지금 실행은 409 `BATCH_UNAVAILABLE`.
 - `BatchLogView`: 목업 칸 + `logId`(문자열) · `trigger`(`SCHEDULED`/`MANUAL`) · `operatorName`(수동 실행한 운영자). `source` 는 그 줄을 만든 쪽(`JAVA`/`POSTGRESQL`). `jobName` 은 키, `displayName` 은 배치 이름(카탈로그에서 사라진 배치는 키 그대로). `message` 는 성공/건너뜀이면 결과 요약, 실패면 사유. 상세는 거기에 `scheduledAt` · `summary` · `errorMessage` · `nodeId`(DB 배치 줄은 null).
 - 상태 값: `RUNNING`(실행 중) · `OK` · `FAIL` · `SKIP`(처리 건수 0). 실패한 DB 배치 줄의 `affectedCount` 는 실패하기 전까지 처리한 건수일 수 있다(Java 배치는 null).
+
+### 여러 개 고르기 (2026-12-16)
+- 화면 `/settings/batches`: `batch.manage` 가 있으면 표 첫 칸 체크박스(쓸 수 없는 DB 배치 `available=false` 는 고르지 않음) + 머리 전체 고르기 → 바닥에 붙는 일괄 줄(게시글 관리·하이라이트·게시판 관리·인기글 관리와 같은 모양) 「N개 고름 · 켜기 N · 끄기 N · 고르기 풀기」. N 은 실제로 바뀌는 수(켜기 = 꺼진 것, 끄기 = 켜진 것). 확인 한 번(개수) → `POST /batch-jobs/bulk-toggle` → 돌려받은 목록으로 바꾸고 결과 토스트(일부 실패면 처리·못 함 수). 목록이 바뀌면 남은 배치만 고른 채로 둔다.
+- 일괄에 넣은 것: **켜기·끄기**만 — 되돌릴 수 있고(다시 켜면 주기대로) 여러 배치에 같은 뜻이다.
+- 넣지 않은 것: **지금 실행·파라미터 지정 실행**(실제 작업을 돌린다 — 정산·등급 반영·정리처럼 되돌릴 수 없는 일이 있고, 배치마다 파라미터·단계·실행 중 잠금이 달라 하나씩 확인해야 한다) · **주기 변경**(배치마다 다른 값이고 Java 6칸·pg_cron 5칸 문법도 달라 여러 개에 같은 식을 걸 뜻이 없다) · **로그 보기**(화면 이동).
+- 배치 정의·등록(카탈로그) 코드는 건드리지 않았다.
 
 ## 프론트 타입과의 차이 (연결 완료 — 아래는 연결 당시 기록이며 화면은 이미 반영했다)
 1. `BatchStatus` 에 **`RUNNING`** 이 없다 — 서버는 실행 중인 줄과 마지막 실행 상태에 `RUNNING` 을 준다(`util-batch.ts`·`util-batch-messages.ts` 의 딱지와 필터에 추가).

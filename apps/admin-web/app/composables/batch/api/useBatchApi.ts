@@ -1,4 +1,5 @@
 import type {
+    BatchBulkResult,
     BatchFailurePage,
     BatchFailureQuery,
     BatchJobView,
@@ -17,6 +18,7 @@ import type {
  * 계약(서버 `BatchController`, `docs/features/batch-contract.md` 「서버 구현 결과」): 오류는 모두 `ApiError`(useApiClient)로 던져진다. 필요한 권한은 `util-permission-catalog.ts` 의 코드.
  *   - `GET  /api/admin/batch-jobs` → 200 `BatchJobView[]` (`batch.read`, 카탈로그 순서. 이름·설명·마지막 실행 요약·파라미터·단계 이름은 서버가 요청 언어로 풀어 준다)
  *   - `PUT  /api/admin/batch-jobs/{jobName}` `{ enabled }` → 200 **바뀐 목록 전체** (`batch.manage`)
+ *   - `POST /api/admin/batch-jobs/bulk-toggle` `{ jobNames, enabled }` → 200 `{ done, failed: [{ jobName, code }], jobs }` (`batch.manage`) — 배치마다 위 켜고 끄기와 같은 검사·감사로 따로(1~100개), `jobs` 는 처리 뒤 목록 전체 · 400 `fields.jobNames|enabled`
  *   - `PUT  /api/admin/batch-jobs/{jobName}/schedule` `{ schedule }` → 200 **바뀐 목록 전체** (`batch.manage`). 문법은 배치의 `source` 가 정한다 —
  *       `JAVA` Spring 6칸(초 분 시 일 월 요일) · `POSTGRESQL` pg_cron 5칸(분 시 일 월 요일). 틀린 식은 400 `VALIDATION` `fields.schedule`(서버 문구가 어느 문법인지 알려 준다)
  *   - `POST /api/admin/batch-jobs/{jobName}/run` `{ params?, steps? }`(본문 선택) → **202 `BatchRunRequestView`** (`batch.run`). 요청 표에 줄을 넣고 바로 돌아온다 —
@@ -36,6 +38,7 @@ import type {
  */
 const PATH = {
     jobs: '/api/admin/batch-jobs',
+    bulkToggle: '/api/admin/batch-jobs/bulk-toggle',
     job: (jobName: string) => `${PATH.jobs}/${encodeURIComponent(jobName)}`,
     schedule: (jobName: string) => `${PATH.job(jobName)}/schedule`,
     run: (jobName: string) => `${PATH.job(jobName)}/run`,
@@ -71,6 +74,9 @@ export function useBatchApi() {
 
         /** 켜고 끈다. 바뀐 목록을 그대로 돌려받는다 — 다시 읽을 필요가 없다 */
         toggle: (jobName: string, enabled: boolean): Promise<BatchJobView[]> => client.put<BatchJobView[]>(PATH.job(jobName), { enabled } satisfies BatchToggleRequest),
+
+        /** 고른 배치를 한 번에 켜고 끈다 — 배치마다 따로 처리한 결과와 처리 뒤 목록 전체 */
+        bulkToggle: (jobNames: string[], enabled: boolean): Promise<BatchBulkResult> => client.post<BatchBulkResult>(PATH.bulkToggle, { jobNames, enabled }),
 
         /** 주기(cron)를 바꾼다(재기동 없이 반영). 식은 그대로 보낸다 — 판정은 서버가 한다. 바뀐 목록을 돌려받는다 */
         updateSchedule: (jobName: string, schedule: string): Promise<BatchJobView[]> =>

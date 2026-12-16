@@ -8,6 +8,7 @@
           · 행에 대기 중/실행 중을 보이고 그동안 지금 실행을 잠근다. 대기·실행 중인 배치가 하나라도 있으면 3초마다 목록을 다시 읽고, 없거나 화면을 떠나면 멈춘다.
           · 끝나면 결과 토스트(성공/실패/할 일 없음 + 요약 — 서버 글). 거절되면 그 사유. 대기가 30초를 넘으면 행에 「배치를 켠 서버가 아직 집지 않았다」 안내.
           · 파라미터를 받거나 단계를 고를 수 있는 배치는 지금 실행 옆 단추로 「파라미터 지정 실행」(`BatchRunDialog`) — 400 `fields.params.<이름>`·`fields.steps` 는 그 칸 아래.
+        여러 개 고르기(2026-12-16): `batch.manage` 가 있으면 첫 칸 체크박스(쓸 수 없는 DB 배치는 없음)·전체 고르기 → 바닥 일괄 줄 「켜기 N · 끄기 N」, 확인 한 번(개수) → `POST …/bulk-toggle`(배치마다 한 개 켜고 끄기와 같은 검사) → 돌려받은 목록으로 바꾼다. 지금 실행·주기 변경은 일괄에 넣지 않는다(batch-contract).
         본문 여백은 셸(`.app-content`)이 준다 — hamonica3 의 `p-4 md:p-6` 은 옮기지 않았다.    -->
     <div class="flex min-h-0 flex-col gap-4 lg:h-full">
         <PageTitle :title="t('batch.title')" :subtitle="t('batch.subtitle')">
@@ -23,6 +24,16 @@
                 <div v-else-if="busy" class="h-32" aria-hidden="true" />
                 <EmptyState v-else :title="t('batch.emptyJobs')" :description="t('batch.emptyJobsHint')" />
             </template>
+
+            <!-- 여러 개 고르기 — 쓸 수 없는 DB 배치(켜고 끌 수 없음)는 고르지 않는다 -->
+            <Column v-if="canManage" style="width: 2.75rem">
+                <template #header>
+                    <Checkbox binary :model-value="allSelected" :indeterminate="selection.length > 0 && !allSelected" :disabled="selectableNames.length === 0 || bulkBusy" :aria-label="t('batch.selectAll')" data-testid="batch-select-all" @update:model-value="toggleAll" />
+                </template>
+                <template #body="{ data }">
+                    <Checkbox v-if="data.available" binary :model-value="selection.includes(data.jobName)" :disabled="bulkBusy" :aria-label="t('batch.selectRow', { name: data.displayName })" data-testid="batch-select" @update:model-value="toggleSelect(data.jobName)" />
+                </template>
+            </Column>
 
             <Column :header="t('batch.batch')" style="min-width: 16rem">
                 <template #body="{ data }">
@@ -192,6 +203,23 @@
                 </template>
             </Column>
         </DataTable>
+
+        <!-- 일괄 줄 — 게시글 관리·하이라이트·게시판 관리·인기글 관리와 같은 모양. 켜고 끄기만(지금 실행·주기 변경은 넣지 않는다 — batch-contract 「여러 개 고르기」) -->
+        <div
+            v-if="canManage && selection.length > 0"
+            class="sticky bottom-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 shadow-lg dark:border-primary-800 dark:bg-primary-950"
+            role="region"
+            :aria-label="t('batch.bulkRegion')"
+            data-testid="batch-bulk-bar"
+        >
+            <b class="text-sm">{{ t('batch.selected', { n: selection.length }) }}</b>
+            <span class="min-w-0 flex-1 basis-60 text-xs leading-relaxed text-muted-color max-sm:hidden">{{ t('batch.bulkLead') }}</span>
+            <span class="ml-auto flex flex-wrap gap-2">
+                <Button type="button" :label="t('batch.bulkOn', { n: bulkTargets(true).length })" size="small" :loading="bulkRunning === true" :disabled="bulkBusy || bulkTargets(true).length === 0" @click="runBulk(true)" />
+                <Button type="button" :label="t('batch.bulkOff', { n: bulkTargets(false).length })" size="small" severity="danger" :loading="bulkRunning === false" :disabled="bulkBusy || bulkTargets(false).length === 0" @click="runBulk(false)" />
+                <Button type="button" :label="t('batch.bulkClear')" size="small" severity="secondary" variant="outlined" :disabled="bulkBusy" @click="selection = []" />
+            </span>
+        </div>
 
         <p class="text-[11px] leading-relaxed text-muted-color">
             <span v-if="anyBusy" class="mr-1 inline-flex items-center gap-1 text-primary" role="status">
@@ -395,6 +423,69 @@ async function onToggle(job: BatchJobView, enabled: boolean) {
         await onActionError(errorOf(e));
     } finally {
         toggling.value = null;
+    }
+}
+
+/* ── 여러 개 고르기 · 일괄 켜기·끄기(게시글 관리·하이라이트·게시판 관리·인기글 관리와 같은 모양) ──
+   줄 동작 중 일괄에 넣는 것은 되돌릴 수 있는 켜기·끄기뿐이다. 지금 실행(파라미터 실행 포함)은 실제 작업을 돌려 되돌릴 수 없고, 주기는 배치마다 다른 값이라 넣지 않는다. */
+const { confirm } = useConfirmDialog();
+/** 고른 배치 키 — 목록이 바뀌면 남은(쓸 수 있는) 배치만 둔다 */
+const selection = ref<string[]>([]);
+const bulkBusy = ref(false);
+/** 일괄 처리 중인 동작(켜기 true · 끄기 false) */
+const bulkRunning = ref<boolean | null>(null);
+const selectableNames = computed(() => jobs.value.filter((job) => job.available).map((job) => job.jobName));
+const allSelected = computed(() => selectableNames.value.length > 0 && selectableNames.value.every((name) => selection.value.includes(name)));
+
+watch(selectableNames, (names) => {
+    if (selection.value.some((name) => !names.includes(name))) selection.value = selection.value.filter((name) => names.includes(name));
+});
+
+function toggleSelect(jobName: string): void {
+    selection.value = selection.value.includes(jobName) ? selection.value.filter((x) => x !== jobName) : [...selection.value, jobName];
+}
+
+function toggleAll(): void {
+    selection.value = allSelected.value ? [] : [...selectableNames.value];
+}
+
+/** 그 동작이 실제로 바꾸는 고른 배치 — 켜기는 꺼진 것, 끄기는 켜진 것 */
+function bulkTargets(enabled: boolean): BatchJobView[] {
+    return jobs.value.filter((job) => job.available && selection.value.includes(job.jobName) && job.enabled !== enabled);
+}
+
+/** 확인 한 번(개수와 함께) → 서버 일괄(배치마다 한 개 켜고 끄기와 같은 검사) → 결과 토스트 · 돌려받은 목록으로 바꾸기 */
+async function runBulk(enabled: boolean): Promise<void> {
+    const targets = bulkTargets(enabled);
+    if (targets.length === 0 || bulkBusy.value) return;
+    const n = targets.length;
+    const ok = await confirm({
+        title: t(enabled ? 'batch.bulkOnTitle' : 'batch.bulkOffTitle', { n }),
+        message: t(enabled ? 'batch.bulkOnMessage' : 'batch.bulkOffMessage'),
+        confirmLabel: t(enabled ? 'batch.bulkOn' : 'batch.bulkOff', { n }),
+        cancelLabel: t('common.cancel'),
+        tone: enabled ? 'primary' : 'danger',
+    });
+    if (!ok) return;
+    bulkBusy.value = true;
+    bulkRunning.value = enabled;
+    try {
+        const result = await api.bulkToggle(
+            targets.map((job) => job.jobName),
+            enabled,
+        );
+        applyJobs(result.jobs);
+        const done = new Set(result.done);
+        selection.value = selection.value.filter((name) => !done.has(name));
+        if (result.failed.length === 0) toast.success(t('batch.bulkDone', { n: result.done.length }));
+        else toast.error(t('batch.bulkPartial', { done: result.done.length, failed: result.failed.length }), 8000);
+    } catch (e) {
+        await onActionError(errorOf(e));
+    } finally {
+        bulkBusy.value = false;
+        bulkRunning.value = null;
+        now.value = Date.now();
+        schedulePoll();
     }
 }
 

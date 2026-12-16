@@ -287,3 +287,10 @@ export interface BatchToggleRequest {
 export interface BatchScheduleRequest {
     schedule: string;
 }
+
+/** `POST /api/admin/batch-jobs/bulk-toggle` — 배치마다 따로 처리한 결과(못 한 것은 까닭 코드, 예: BATCH_UNAVAILABLE)와 처리 뒤 목록 전체 */
+export interface BatchBulkResult {
+    done: string[];
+    failed: { jobName: string; code: string }[];
+    jobs: BatchJobView[];
+}
