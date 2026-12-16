@@ -115,6 +115,8 @@ export function useStockChat() {
     const messages = ref<StockChatLine[]>([]);
     const stocks = ref<StockChatStock[]>([]);
     const online = ref(0);
+    /** 속보·외신 글이 막 올라온 횟수(SSE `breaking`) — 화면이 지켜보다 속보 목록을 바로 다시 받는다(사용자 2026-12-16 「즉시 뜨게」) */
+    const breakingSignal = ref(0);
     const status = ref<'loading' | 'ready' | 'error'>('loading');
     const errorMessage = ref('');
     const connection = ref<StockChatConnection>('reconnecting');
@@ -393,6 +395,9 @@ export function useStockChat() {
                 break;
             case 'unrestricted':
                 applyRestriction(null);
+                break;
+            case 'breaking':
+                breakingSignal.value++;
                 break;
         }
     }
@@ -732,6 +737,7 @@ export function useStockChat() {
         messages,
         stocks,
         online,
+        breakingSignal,
         status,
         errorMessage,
         connection,

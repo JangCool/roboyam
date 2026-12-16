@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 /**
@@ -29,11 +30,13 @@ public class PostTagStore {
     private final PostTagRepository tags;
     private final PostTagDirtyDayRepository dirtyDays;
     private final PostTagQueries queries;
+    private final ApplicationEventPublisher events;
 
-    public PostTagStore(PostTagRepository tags, PostTagDirtyDayRepository dirtyDays, PostTagQueries queries) {
+    public PostTagStore(PostTagRepository tags, PostTagDirtyDayRepository dirtyDays, PostTagQueries queries, ApplicationEventPublisher events) {
         this.tags = tags;
         this.dirtyDays = dirtyDays;
         this.queries = queries;
+        this.events = events;
     }
 
     /**
@@ -65,6 +68,7 @@ public class PostTagStore {
             tags.deleteAll(removed);
         }
         boolean changed = !removed.isEmpty();
+        List<String> added = new ArrayList<>();
         int order = 0;
         for (Map.Entry<String, String> w : wanted.entrySet()) {
             PostTagEntity e = kept.get(w.getKey());
@@ -73,12 +77,17 @@ public class PostTagStore {
                 e.change(w.getValue(), order);
             } else {
                 tags.persist(PostTagEntity.create(postId, w.getKey(), w.getValue(), order, now));
+                added.add(w.getKey());
                 changed = true;
             }
             order++;
         }
         if (changed) {
             dirtyDays.persist(PostTagDirtyDayEntity.create(ServiceTime.dateOf(post.getCreatedAt()), post.getBoardId(), now));
+        }
+        // 새로 단 태그 — 같은 트랜잭션 안에서 듣는 쪽이 받는다(주식 채팅 속보 알림 `StockBreakingSignal` — 커밋될 때만 나가는 pg_notify)
+        if (!added.isEmpty()) {
+            events.publishEvent(new PostTagsAddedEvent(postId, post.getBoardId(), List.copyOf(added)));
         }
     }
 

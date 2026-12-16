@@ -546,7 +546,9 @@ export type StockChatEvent =
     | { type: 'hidden'; id: string; hiddenBy?: StockChatHiddenBy | null }
     | { type: 'online'; online: number; connection?: string }
     | { type: 'restricted'; restriction: StockChatRestriction }
-    | { type: 'unrestricted' };
+    | { type: 'unrestricted' }
+    /** 뉴스 게시판에 「속보」·「외신」 글이 막 올라왔다(모든 연결 — `id` = 글 ID) */
+    | { type: 'breaking'; id: string };
 
 /** 경제 일정 중요도 — `HIGH` 높음 · `NORMAL` 보통 · `HOLIDAY` 휴장 */
 export type StockEventImportance = 'HIGH' | 'NORMAL' | 'HOLIDAY';
