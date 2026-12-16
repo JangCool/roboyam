@@ -13,10 +13,12 @@ import com.community.debate.repository.master.DebateQueries;
 import com.community.debate.repository.master.PostDebateRepository;
 import com.community.debate.service.DebateAdminService;
 import com.community.highlight.dto.request.HighlightAutoFillRequest;
+import com.community.highlight.dto.request.HighlightBulkRequest;
 import com.community.highlight.dto.request.HighlightOrderRequest;
 import com.community.highlight.dto.request.HighlightSaveRequest;
 import com.community.highlight.dto.request.HighlightVisibleRequest;
 import com.community.highlight.dto.response.HighlightBoardPlaceView;
+import com.community.highlight.dto.response.HighlightBulkResultView;
 import com.community.highlight.dto.response.HighlightCandidatesView;
 import com.community.highlight.dto.response.HighlightCommentCountsView;
 import com.community.highlight.dto.response.HighlightItemView;
@@ -56,17 +58,22 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.community.zconfiguration.exception.CommonException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 하이라이트 관리 — 목록·글 찾기·후보는 {@code highlight.read}, 만들기·고치기·순서·노출·지우기는 {@code highlight.manage}(컨트롤러가 선언).
@@ -88,6 +95,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  *   <li><b>게시판 곳</b>(board-recommend-contract): 곳 키 {@code board-{boardId}}, 일반 게시판({@code GENERAL})만. 그 게시판의 글만 고를 수 있다(글 찾기·후보도 그 게시판만,
  *       만들 때 다른 게시판 글이면 {@code 400 HIGHLIGHT_POST_INVALID} 까닭 OTHER_BOARD). 곳 목록에는 고른 글이 있거나 자동 채우기를 끈 게시판만 나오고, 고를 게시판 전체는
  *       {@link #boards}. 「모자라면 추천 많은 글로 자동 채우기」 스위치는 {@link #autoFill}(게시판마다 한 행, 없으면 켬 — 감사 HIGHLIGHT_AUTO_FILL).</li>
+ *   <li><b>일괄</b>({@link #bulk}): 고른 하이라이트(1~{@value #BULK_MAX}개)를 노출 끄기(내리기)·켜기·지우기 — 하이라이트마다 따로 커밋하고 한 개와 같은 감사(VISIBLE · DELETE)를 하나씩 남긴다.</li>
  *   <li>모든 변경은 감사(HIGHLIGHT_CREATE · UPDATE · DELETE · ORDER · VISIBLE · AUTO_FILL)에 남는다 — 감사 기록이 공개 캐시(gadget.HIGHLIGHT · boards.recommended)를 비운다
  *       ({@code CacheAutoRefresh}).</li>
  * </ul>
@@ -109,6 +117,11 @@ public class HighlightAdminService {
     static final int DAYS_MAX = 365;
     static final int MIN_LIKES_DEFAULT = 3;
     static final int MIN_LIKES_MAX = 1000;
+    /** 일괄 처리 한 번에 고를 수 있는 수 */
+    static final int BULK_MAX = 100;
+    static final String BULK_HIDE = "HIDE";
+    static final String BULK_SHOW = "SHOW";
+    static final String BULK_DELETE = "DELETE";
 
     static final String SHOWING = "SHOWING";
     static final String SCHEDULED = "SCHEDULED";
@@ -133,12 +146,16 @@ public class HighlightAdminService {
     private final GadgetPageRepository gadgetPages;
     private final Messages messages;
     private final HighlightBoardSettingRepository boardSettings;
+    /** 일괄 처리 — 하이라이트마다 따로 커밋한다 */
+    private final TransactionTemplate tx;
 
     public HighlightAdminService(HighlightRepository highlights, AdminPostRepositoryQDSL posts, AdminPostSummaries summaries,
                                  HighlightCommentRepositoryQDSL commentCounts, DebateQueries debateQueries, PostDebateRepository debates,
                                  DebateAdminService debateAdmin, BoardCatalog catalog, FileRepository files, ImageStorage storage,
                                  SiteImageFiles imageFiles, OperatorRepository operators, AuditLogService audit, SnowflakeIdGenerator ids,
-                                 GadgetPageRepository gadgetPages, Messages messages, HighlightBoardSettingRepository boardSettings) {
+                                 GadgetPageRepository gadgetPages, Messages messages, HighlightBoardSettingRepository boardSettings,
+                                 PlatformTransactionManager transactions) {
+        this.tx = new TransactionTemplate(transactions);
         this.boardSettings = boardSettings;
         this.gadgetPages = gadgetPages;
         this.messages = messages;
@@ -451,19 +468,72 @@ public class HighlightAdminService {
             throw ValidationException.of("visible", new MessageRef("highlight.visible.required"));
         }
         HighlightEntity row = requireLocked(idText);
-        if (row.isVisible() != body.visible()) {
-            boolean from = row.isVisible();
-            row.changeVisible(body.visible(), actor.operatorId(), Instant.now());
-            audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.HIGHLIGHT_VISIBLE, AuditResult.SUCCESS)
-                    .target("HIGHLIGHT", Long.toString(row.getId())).with("place", row.getPlace()).with("postId", Long.toString(row.getPostId())).with("from", from).with("to", body.visible()));
-        }
+        applyVisible(actor, row, body.visible());
         return viewOf(row);
+    }
+
+    /** 노출 켜기·끄기 — 바뀐 때만 감사 HIGHLIGHT_VISIBLE */
+    private void applyVisible(AdminActor actor, HighlightEntity row, boolean visible) {
+        if (row.isVisible() != visible) {
+            boolean from = row.isVisible();
+            row.changeVisible(visible, actor.operatorId(), Instant.now());
+            audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.HIGHLIGHT_VISIBLE, AuditResult.SUCCESS)
+                    .target("HIGHLIGHT", Long.toString(row.getId())).with("place", row.getPlace()).with("postId", Long.toString(row.getPostId())).with("from", from).with("to", visible));
+        }
     }
 
     /** 하이라이트만 지운다 — 대상 글은 그대로다. 글의 토론(열림·설정)·이미 쓴 의견·입장도 그대로 남는다 */
     @Transactional
     public void delete(AdminActor actor, String idText) {
-        HighlightEntity row = requireLocked(idText);
+        applyDelete(actor, requireLocked(idText));
+    }
+
+    /**
+     * 일괄 노출 끄기(내리기) · 켜기 · 지우기 — 클래스 트랜잭션 없이 하이라이트마다 따로 커밋한다(하나가 그사이 지워져도 나머지는 처리).
+     * 검사: {@code action} HIDE · SHOW · DELETE(400 {@code fields.action}) · {@code ids} 1~{@value #BULK_MAX}개(같은 ID 는 한 번, 400 {@code fields.ids}) 를 모아 한 번에.
+     * 형식이 틀리거나 없는 ID 는 실패 HIGHLIGHT_NOT_FOUND. 감사는 한 개 처리와 같은 HIGHLIGHT_VISIBLE(바뀐 때만)·HIGHLIGHT_DELETE 를 하이라이트마다 남긴다.
+     */
+    public HighlightBulkResultView bulk(AdminActor actor, HighlightBulkRequest body) {
+        Map<String, MessageRef> invalid = new LinkedHashMap<>();
+        String action = body == null || body.action() == null ? null : body.action().strip().toUpperCase(Locale.ROOT);
+        if (!BULK_HIDE.equals(action) && !BULK_SHOW.equals(action) && !BULK_DELETE.equals(action)) {
+            invalid.put("action", new MessageRef("highlight.bulk.action.invalid"));
+        }
+        Set<String> wanted = new LinkedHashSet<>();
+        if (body != null && body.ids() != null) {
+            body.ids().stream().filter(Objects::nonNull).map(String::strip).filter(s -> !s.isEmpty()).forEach(wanted::add);
+        }
+        if (wanted.isEmpty() || wanted.size() > BULK_MAX) {
+            invalid.put("ids", new MessageRef("highlight.bulk.ids.size", String.valueOf(BULK_MAX)));
+        }
+        if (!invalid.isEmpty()) {
+            throw new ValidationException(invalid);
+        }
+        List<String> done = new ArrayList<>();
+        List<HighlightBulkResultView.Failure> failed = new ArrayList<>();
+        for (String raw : wanted) {
+            try {
+                tx.executeWithoutResult(status -> {
+                    HighlightEntity row = requireLocked(raw);
+                    switch (action) {
+                        case BULK_HIDE -> applyVisible(actor, row, false);
+                        case BULK_SHOW -> applyVisible(actor, row, true);
+                        default -> applyDelete(actor, row);
+                    }
+                });
+                done.add(raw);
+            } catch (CommonException e) {
+                failed.add(new HighlightBulkResultView.Failure(raw, e.getErrorCode()));
+            } catch (RuntimeException e) {
+                log.error("일괄 처리 중 하이라이트 하나를 처리하지 못했다 id={} action={} 원인={}", raw, action, e.getClass().getSimpleName(), e);
+                failed.add(new HighlightBulkResultView.Failure(raw, "INTERNAL"));
+            }
+        }
+        log.info("하이라이트 일괄 {} 처리={} 못 함={} by operatorId={}", action, done.size(), failed.size(), actor.operatorId());
+        return new HighlightBulkResultView(done, failed);
+    }
+
+    private void applyDelete(AdminActor actor, HighlightEntity row) {
         Long image = row.getImageFileId();
         highlights.delete(row);
         if (image != null) {

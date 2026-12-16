@@ -3,7 +3,8 @@
         하이라이트 — 운영자가 고른 글을 하이라이트로 지정해 순서·노출·기간을 정한다(계약 `docs/features/popular-highlight-contract.md`, community `api-content.md` 1절).
         찬반 토론은 **게시글 기능**이다(`post-debate-contract.md`): 하이라이트 폼의 토론 칸은 그 글의 토론을 열고·바꾸고·닫으며, 하이라이트를 내리거나 지워도 토론은 그대로다.
           줄의 [토론 설정](`DebateSettingsDialog`)·[의견 N](`DebateOpinionsDrawer`)은 글 번호로 쓰는 재사용 부품이다(다음 작업의 게시글 관리도 같은 부품을 쓴다) — 권한은 글 권한 `post.read`(보기)·`post.manage`(바꾸기).
-        목록: 순서(손잡이를 끌어 놓기 · ↑↓ 한 칸씩 · 손잡이에서 Alt+↑/↓ — 화면에 먼저 놓고 전체 ID 를 새 차례로 보낸다, 실패하면 서버 차례로 되돌림) · 대표 이미지 · 제목(없으면 글 제목)·요약 · 상태 딱지(SHOWING·SCHEDULED·EXPIRED·OFF·BLOCKED) · 노출 기간 · 수 · 노출 켜기/끄기 · [의견] · [고치기] · [지우기](확인).
+        목록: 고르기 체크박스 · 순서(손잡이를 끌어 놓기 · 손잡이에서 Alt+↑/↓ 한 칸씩, ↑↓ 단추는 2026-12-16 뺌 — 화면에 먼저 놓고 전체 ID 를 새 차례로 보낸다, 실패하면 서버 차례로 되돌림) · 대표 이미지 · 제목(없으면 글 제목)·요약 · 상태 딱지(SHOWING·SCHEDULED·EXPIRED·OFF·BLOCKED) · 노출 기간 · 수 · 노출 켜기/끄기 · [의견] · [고치기] · [지우기](확인).
+        여러 개 고르기: 줄의 체크박스·머리의 「전체 고르기」 → 바닥에 붙는 일괄 줄(게시글 관리와 같은 모양) — 「하이라이트에서 내리기」(노출 끄기)·「노출 켜기」·「지우기」, 확인 한 번 → `POST /bulk`(하이라이트마다 따로) → 결과 토스트·다시 받기. 단추 수는 그 동작이 실제로 바꾸는 줄 수.
           수: 토론이 있는 줄은 「참여 N명(찬성 · 반대 · 중립) · 의견 N · 일반 댓글 N」 — 투표 수(사람, `commentCounts.votes`)와 의견 수(원댓글)를 구별하고 입장 숫자는 입장 색. 중립은 `neutralEnabled || votes.neutral > 0 || neutral > 0` 일 때만. 토론이 없는 줄은 「댓글 N」.
         만들기·고치기는 대화상자(`HighlightFormDialog` — 글 찾기·제목·요약·대표 이미지 올리기·노출·기간·이 글의 찬반 토론·중립도 받기·입장 바꾸기 허용). 후보 구획은 추천 많은 글(최근 일수·최소 추천·게시판)을 보여 주고 [하이라이트로 보내기]로 바로 만든다(기본: 노출 켬·기간 없음·맨 앞, 글의 토론은 그대로).
         글 보기: 줄의 제목(단추)이나 내용 영역을 누르면 게시글 관리와 같은 글 서랍(`PostDetailDrawer` — `usePostDetail`, 주소 `?post=` replace)이 열려 본문·정보·조치 기록을 본다(`post.read`). 이전/다음은 지금 곳의 하이라이트 차례.
@@ -114,10 +115,16 @@
                         </EmptyState>
                         <template v-else>
                             <Message v-if="list.visibleCount === 0" severity="warn" size="small" :closable="false" class="mb-3">{{ t('highlight.noneShowing') }}</Message>
-                            <p v-if="canManage && list.items.length > 1" class="m-0 mb-1 text-xs text-muted-color">{{ t('highlight.orderHint') }}</p>
+                            <div v-if="canManage" class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <label class="flex cursor-pointer items-center gap-2 text-sm">
+                                    <Checkbox binary :model-value="allSelected" :indeterminate="selection.length > 0 && !allSelected" :disabled="bulkActing" data-testid="highlight-select-all" @update:model-value="toggleAll" />
+                                    {{ t('highlight.selectAll') }}
+                                </label>
+                                <span v-if="list.items.length > 1" class="text-xs text-muted-color">{{ t('highlight.orderHint') }}</span>
+                            </div>
                             <ol class="m-0 flex list-none flex-col divide-y divide-(--line) p-0" :aria-busy="busy || ordering">
                                 <li
-                                    v-for="(item, index) in list.items"
+                                    v-for="item in list.items"
                                     :key="item.id"
                                     :ref="(el) => setRowEl(item.id, el)"
                                     class="relative flex flex-col gap-3 py-3 sm:flex-row sm:items-start"
@@ -127,8 +134,18 @@
                                     @drop="(e: DragEvent) => onDrop(e, item.id)"
                                 >
                                     <span v-if="dropMark?.id === item.id" class="pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded bg-primary" :class="dropMark.after ? '-bottom-px' : '-top-px'" />
-                                    <!-- 순서 -->
+                                    <!-- 고르기 · 순서 -->
                                     <div class="flex shrink-0 items-center gap-1 sm:flex-col">
+                                        <span v-if="canManage" class="grid size-7 place-items-center">
+                                            <Checkbox
+                                                binary
+                                                :model-value="selection.includes(item.id)"
+                                                :disabled="bulkActing"
+                                                :aria-label="t('highlight.selectRow', { title: UtilHighlight.displayTitle(item) })"
+                                                data-testid="highlight-select"
+                                                @update:model-value="toggleSelect(item.id)"
+                                            />
+                                        </span>
                                         <button
                                             v-if="canManage && list.items.length > 1"
                                             type="button"
@@ -145,10 +162,6 @@
                                             <i class="pi pi-bars text-xs" aria-hidden="true" />
                                         </button>
                                         <span class="w-7 text-center text-sm font-semibold tabular-nums">{{ item.order }}</span>
-                                        <template v-if="canManage">
-                                            <Button type="button" icon="pi pi-angle-up" size="small" severity="secondary" variant="text" :aria-label="t('highlight.moveUp', { title: UtilHighlight.displayTitle(item) })" :disabled="index === 0 || ordering" @click="move(item, -1)" />
-                                            <Button type="button" icon="pi pi-angle-down" size="small" severity="secondary" variant="text" :aria-label="t('highlight.moveDown', { title: UtilHighlight.displayTitle(item) })" :disabled="index === list.items.length - 1 || ordering" @click="move(item, 1)" />
-                                        </template>
                                     </div>
 
                                     <!-- 대표 이미지 -->
@@ -215,6 +228,33 @@
                                 </li>
                             </ol>
                             <p class="sr-only" role="status" aria-live="polite">{{ orderLive }}</p>
+
+                            <!-- 일괄 줄 — 게시글 관리와 같은 모양, 목록 아래·화면 바닥에 붙는다 -->
+                            <div
+                                v-if="canManage && selection.length > 0"
+                                class="sticky bottom-3 z-20 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 shadow-lg dark:border-primary-800 dark:bg-primary-950"
+                                role="region"
+                                :aria-label="t('highlight.bulkRegion')"
+                                data-post-keep-drawer
+                                data-testid="highlight-bulk-bar"
+                            >
+                                <b class="text-sm">{{ t('highlight.selected', { n: selection.length }) }}</b>
+                                <span class="ml-auto flex flex-wrap gap-2">
+                                    <Button
+                                        v-for="action in BULK_ACTIONS"
+                                        :key="action"
+                                        type="button"
+                                        :label="t(`highlight.bulkAction.${action}`, { n: bulkCount(action) })"
+                                        size="small"
+                                        :severity="action === 'SHOW' ? undefined : 'danger'"
+                                        :variant="action === 'DELETE' ? 'outlined' : undefined"
+                                        :loading="bulkActing && bulkRunning === action"
+                                        :disabled="bulkActing || bulkCount(action) === 0"
+                                        @click="runBulk(action)"
+                                    />
+                                    <Button type="button" :label="t('highlight.bulkClear')" size="small" severity="secondary" variant="outlined" :disabled="bulkActing" @click="selection = []" />
+                                </span>
+                            </div>
                         </template>
                     </template>
                 </AppGadget>
@@ -358,7 +398,7 @@ import type { AdminPostRef } from '~/composables/content/api/usePopularApi.types
 import type { DebateItem, DebateStance } from '~/composables/content/api/useDebateApi.types';
 import type { AdminPostItem } from '~/composables/post/api/usePostApi.types';
 import type { PostActionKind } from '~/utils/util-post';
-import type { HighlightBoardPlace, HighlightCandidateQuery, HighlightItem, HighlightListView, HighlightPlace, HighlightPlaceKind, HighlightSaveRequest } from '~/composables/content/api/useHighlightApi.types';
+import type { HighlightBoardPlace, HighlightBulkAction, HighlightCandidateQuery, HighlightItem, HighlightListView, HighlightPlace, HighlightPlaceKind, HighlightSaveRequest } from '~/composables/content/api/useHighlightApi.types';
 import { HIGHLIGHT_BOARD_SHOW_MAX, HIGHLIGHT_PLACE_HOME } from '~/composables/content/api/useHighlightApi.types';
 import type { BoardListItem } from '~/composables/board/api/useBoardApi.types';
 import type { DebateDrawerTarget } from '~/components/debate/DebateOpinionsDrawer.types';
@@ -446,6 +486,8 @@ const loadError = ref<ApiError | null>(null);
 const ordering = ref(false);
 const togglingId = ref<string | null>(null);
 const removingId = ref<string | null>(null);
+/** 고른 하이라이트 ID(일괄 처리) — 목록을 다시 받으면 남은 줄만 남긴다(곳을 바꾸면 비워진다) */
+const selection = ref<string[]>([]);
 
 /* ── 게시판 곳(board-recommend-contract) ── */
 /** 「모자라면 추천 많은 글로 자동 채우기」 — 게시판 곳 목록을 받을 때 채운다(기본 켬) */
@@ -538,6 +580,7 @@ async function reload(): Promise<void> {
         const found = await api.list(place.value);
         if (mine !== request) return;
         list.value = found;
+        selection.value = selection.value.filter((id) => found.items.some((item) => item.id === id));
         // 게시판 곳의 자동 채우기 — 목록 응답 `board`(없으면 곳 목록)의 값, 둘 다 없으면 기본 켬
         autoFill.value = found.board?.autoFill ?? places.value.find((item) => item.key === found.place)?.autoFill ?? true;
         // 의견 서랍이 열린 하이라이트의 줄도 새 값으로
@@ -702,6 +745,68 @@ async function remove(item: HighlightItem): Promise<void> {
         fail(e);
     } finally {
         removingId.value = null;
+    }
+}
+
+/* ── 여러 개 고르기 · 일괄 처리(게시글 관리의 일괄 줄과 같은 모양) ── */
+const BULK_ACTIONS: readonly HighlightBulkAction[] = ['HIDE', 'SHOW', 'DELETE'];
+const bulkActing = ref(false);
+const bulkRunning = ref<HighlightBulkAction | null>(null);
+const allSelected = computed(() => !!list.value && list.value.items.length > 0 && list.value.items.every((item) => selection.value.includes(item.id)));
+
+function toggleSelect(id: string): void {
+    selection.value = selection.value.includes(id) ? selection.value.filter((x) => x !== id) : [...selection.value, id];
+}
+
+function toggleAll(): void {
+    selection.value = allSelected.value || !list.value ? [] : list.value.items.map((item) => item.id);
+}
+
+/** 그 동작이 실제로 바꾸는 고른 줄 — 내리기는 켜진 줄, 켜기는 꺼진 줄, 지우기는 모두 */
+function bulkTargets(action: HighlightBulkAction): HighlightItem[] {
+    const picked = list.value?.items.filter((item) => selection.value.includes(item.id)) ?? [];
+    if (action === 'HIDE') return picked.filter((item) => item.visible);
+    if (action === 'SHOW') return picked.filter((item) => !item.visible);
+    return picked;
+}
+
+function bulkCount(action: HighlightBulkAction): number {
+    return bulkTargets(action).length;
+}
+
+/** 확인 한 번 → 서버 일괄 API(하이라이트마다 따로) → 결과 토스트 · 목록 다시 받기. 다 된 것은 고르기에서 뺀다 */
+async function runBulk(action: HighlightBulkAction): Promise<void> {
+    const targets = bulkTargets(action);
+    if (targets.length === 0 || bulkActing.value) return;
+    const n = targets.length;
+    const ok = await confirm({
+        title: t(`highlight.bulkConfirm.${action}.title`, { n }),
+        message: t(`highlight.bulkConfirm.${action}.message`, { n }),
+        confirmLabel: t(`highlight.bulkAction.${action}`, { n }),
+        tone: action === 'SHOW' ? 'primary' : 'danger',
+    });
+    if (!ok) return;
+    bulkActing.value = true;
+    bulkRunning.value = action;
+    try {
+        const result = await api.bulk(
+            action,
+            targets.map((item) => item.id),
+        );
+        const done = new Set(result.done);
+        selection.value = selection.value.filter((id) => !done.has(id));
+        if (result.failed.length === 0) toast.success(t('highlight.bulkDone', { n: result.done.length }));
+        else toast.error(t('highlight.bulkPartial', { done: result.done.length, failed: result.failed.length }), 8000);
+        if (action === 'DELETE') {
+            refreshBoardPlaces();
+            if (candidates.value) void loadCandidates();
+        }
+        await reload();
+    } catch (e) {
+        fail(e);
+    } finally {
+        bulkActing.value = false;
+        bulkRunning.value = null;
     }
 }
 
