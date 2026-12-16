@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class HotdealStage2CatalogTest {
 
     private static final List<String> TYPES = List.of("DEAL_FLAGGED", "DEAL_AUTO_ENDED", "DEAL_MANAGER_ENDED", "DEAL_EXPIRED", "DEAL_REOPENED_FIX_ENDS");
-    private static final List<BatchCatalog> BATCHES = List.of(BatchCatalog.HOTDEAL_AUTO_END, BatchCatalog.HOTDEAL_EXPIRY_NOTICE, BatchCatalog.HOTDEAL_CLEANUP,
+    private static final List<BatchCatalog> BATCHES = List.of(BatchCatalog.HOTDEAL_AUTO_END, BatchCatalog.HOTDEAL_EXPIRY_NOTICE, BatchCatalog.FILE_ORPHAN_CLEANUP,
             BatchCatalog.HOTDEAL_SUSPICION);
 
     private static Properties bundle(String language) throws IOException {
@@ -53,8 +53,8 @@ class HotdealStage2CatalogTest {
             keys.add(batch.descriptionKey());
         }
         keys.addAll(List.of("batch.result.hotdealAutoEnd", "batch.result.hotdealAutoEnd.none", "batch.result.hotdealAutoEnd.off", "batch.result.hotdealExpiryNotice",
-                "batch.result.hotdealExpiryNotice.none", "batch.result.hotdealExpiryNotice.off", "batch.result.hotdealCleanup", "batch.result.hotdealCleanup.none",
-                "batch.result.hotdealSuspicion", "batch.result.hotdealSuspicion.none", "batch.job.hotdeal-cleanup.step.og", "batch.job.hotdeal-cleanup.step.revisions",
+                "batch.result.hotdealExpiryNotice.none", "batch.result.hotdealExpiryNotice.off", "batch.result.storageCleanup", "batch.result.storageCleanup.none",
+                "batch.result.hotdealSuspicion", "batch.result.hotdealSuspicion.none", "batch.job.file-orphan-cleanup.step.hotdeal-og", "batch.job.file-orphan-cleanup.step.hotdeal-revisions",
                 "batch.job.hotdeal-suspicion.step.member", "batch.job.hotdeal-suspicion.step.store", "batch.target.POST_DEAL"));
         for (String code : List.of("DEAL_END_REQUEST_OWN", "DEAL_END_REQUEST_NOT_ALLOWED", "DEAL_END_REQUEST_EXISTS", "DEAL_END_REQUEST_DAILY_LIMIT",
                 "DEAL_END_REQUEST_AUTHOR_LIMIT", "DEAL_NOT_FLAGGED", "DEAL_KEEP_LIMIT", "DEAL_REOPEN_EXPIRED", "DEAL_REOPEN_USED", "DEAL_NOT_FOUND", "DEAL_ENDED.action")) {

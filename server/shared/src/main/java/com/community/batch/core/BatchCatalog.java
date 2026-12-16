@@ -192,14 +192,14 @@ public enum BatchCatalog implements BatchDefinition {
      */
     ANALYTICS_LOG_CLEANUP("analytics-log-cleanup", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
 
-    /** 올리기만 하고 어디에도 지정하지 않은 채 오래된 파일(files.status = PENDING) 삭제 — Java 배치(저장소 파일을 지우므로 DB 만으로 끝나지 않는다), 하루 한 번(새벽 03:45). 기준 시간은 {@code irobit.media.orphan-retention-hours} */
-    FILE_ORPHAN_CLEANUP("file-orphan-cleanup", BatchCategory.SYSTEM, BatchSource.JAVA, "0 45 3 * * *", true),
-
     /**
-     * 내 짤 정리 — 지운 글·댓글의 짤 쓰임 줄, 보관함 줄도 쓰임도 없이 하루가 지난 짤 파일(저장소·장부), 2일 지난 올리기 속도 기록을 지운다(Java 배치 {@code JjalCleanupJob} —
-     * 저장소 파일을 지우므로 DB 배치가 아니다, my-jjal-contract 정책 4). 하루 한 번(새벽 03:55). 내려간 짤 파일은 지우지 않는다
+     * 저장소 파일 정리(Java 배치 {@code StorageCleanupJob} — 저장소 파일을 지우므로 DB 만으로 끝나지 않는다), 하루 한 번(새벽 03:45). 단계 차례대로:
+     * {@code files} 올리기만 하고 지정하지 않은 채 오래된 파일(files.status = PENDING, 기준 {@code irobit.media.orphan-retention-hours})·안 보이는 글의 이미지 ·
+     * {@code jjal} 내 짤 정리(지운 글·댓글의 짤 쓰임 줄, 보관함 줄도 쓰임도 없이 하루가 지난 짤 파일, 2일 지난 올리기 속도 기록 — my-jjal-contract 정책 4, 내려간 짤 파일은 지우지 않는다) ·
+     * {@code hotdeal-og} 핫딜 OG 사본(딜 종료·글 삭제 90일 뒤) · {@code hotdeal-revisions} 딜 칸 수정 이력(6개월). 예전 {@code jjal-cleanup}(03:55)·{@code hotdeal-cleanup}(04:05)을
+     * 단계로 합쳤다(배치 합치기 2026-12-16 — 키는 이것을 이어 쓴다)
      */
-    JJAL_CLEANUP("jjal-cleanup", BatchCategory.SYSTEM, BatchSource.JAVA, "0 55 3 * * *", true),
+    FILE_ORPHAN_CLEANUP("file-orphan-cleanup", BatchCategory.SYSTEM, BatchSource.JAVA, "0 45 3 * * *", true),
 
     /**
      * 짤 저장 위치 맞추기 — 내려간 짤을 비공개 위치로, 다시 보일 짤(임시조치 끝 포함)을 새 무작위 공개 키로, 불법촬영물로 확정한 짤 파일은 지운다(Java 배치 {@code JjalStorageSyncJob} —
@@ -357,9 +357,6 @@ public enum BatchCatalog implements BatchDefinition {
 
     /** 글 태그 집계 새벽 보정 — 최근 7일(recent_days)을 통째로 다시 센다(10분 배치가 신호로 못 잡는 틀어짐의 안전망 — 사용자 2026-11-15). DB 배치, 매일 04:50 KST */
     POST_TAG_DAILY_RECENT("post-tag-daily-recent", BatchCategory.SYSTEM, BatchSource.POSTGRESQL, null, true),
-
-    /** 핫딜 정리 — OG 사본(딜 종료·글 삭제 90일 뒤)·딜 칸 수정 이력(6개월). Java 배치 {@code DealCleanupJob}(저장소 파일을 지운다), 기본 매일 04:05 KST */
-    HOTDEAL_CLEANUP("hotdeal-cleanup", BatchCategory.SYSTEM, BatchSource.JAVA, "0 5 4 * * *", true),
 
     /** 위장 홍보 의심 후보 계산(회원·판매처 — 자동 제재 없음, 관리자 알림). Java 배치 {@code DealSuspicionJob}, 기본 매시 40분. 알리기만 하므로 정리(SYSTEM) 분류 */
     HOTDEAL_SUSPICION("hotdeal-suspicion", BatchCategory.SYSTEM, BatchSource.JAVA, "0 40 * * * *", true),

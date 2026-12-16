@@ -3,8 +3,8 @@ package com.community.hotdeal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.community.hotdeal.batch.DealAutoEndJob;
-import com.community.hotdeal.batch.DealCleanupJob;
 import com.community.hotdeal.batch.DealExpiryNoticeJob;
+import com.community.media.batch.StorageCleanupJob;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,7 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * 핫딜 배치(hotdeal-contract 「배치」) — 의심 유예 지남 → 자동 종료 + 보상 + 작성자 알림(경계 · 0 = 안 함) · 마감 없는 딜 기간 종료 알림 한 번 · OG 사본 정리(종료·삭제 90일 · 공유 사본 ·
- * 붙지 않은 사본) · 수정 이력 6개월. 실행기로 「지금 실행」한다.
+ * 붙지 않은 사본) · 수정 이력 6개월. 실행기로 「지금 실행」한다. 핫딜 정리는 2026-12-16 저장소 파일 정리 배치({@code file-orphan-cleanup})의 단계 hotdeal-og·hotdeal-revisions 가 됐다 —
+ * 그 두 단계만 골라 돌린다.
  */
 class HotdealBatchTest extends HotdealStage2TestBase {
 
@@ -24,7 +25,11 @@ class HotdealBatchTest extends HotdealStage2TestBase {
     @Autowired
     private DealExpiryNoticeJob expiryJob;
     @Autowired
-    private DealCleanupJob cleanupJob;
+    private StorageCleanupJob cleanupJob;
+
+    private void runCleanup() {
+        run(cleanupJob, List.of(StorageCleanupJob.STEP_HOTDEAL_OG, StorageCleanupJob.STEP_HOTDEAL_REVISIONS));
+    }
 
     @Test
     void 유예가_지나야_자동_종료하고_보상과_알림() {
@@ -147,7 +152,7 @@ class HotdealBatchTest extends HotdealStage2TestBase {
         long ogActive = og(old);
         attach(activeOld, ogActive);
 
-        run(cleanupJob);
+        runCleanup();
         assertThat(removed(ogOld)).isTrue();
         assertThat(dealRow(endedOld)).containsEntry("image_source", null).containsEntry("og_image_id", null).containsEntry("image_url", null);
         assertThat(removed(ogRecent)).isFalse();
@@ -172,7 +177,7 @@ class HotdealBatchTest extends HotdealStage2TestBase {
         long orphanOld = og(clock.instant().minus(Duration.ofDays(8)));
         long orphanNew = og(clock.instant().minus(Duration.ofDays(6)));
 
-        run(cleanupJob);
+        runCleanup();
         assertThat(removed(ogDeletedOld)).isTrue();
         assertThat(removed(ogDeletedRecent)).isFalse();
         assertThat(removed(orphanOld)).isTrue();
@@ -190,7 +195,7 @@ class HotdealBatchTest extends HotdealStage2TestBase {
                 Timestamp.from(clock.instant().atZone(ZoneOffset.UTC).minusMonths(7).toInstant()));
         jdbc.update("INSERT INTO post_deal_revisions (id, post_id, actor_kind, changes, created_at) VALUES (?, ?, 'AUTHOR', ?::jsonb, ?)", newRow, post, changes,
                 Timestamp.from(clock.instant().atZone(ZoneOffset.UTC).minusMonths(5).toInstant()));
-        run(cleanupJob);
+        runCleanup();
         assertThat(jdbc.queryForList("SELECT id FROM post_deal_revisions WHERE post_id = ?", Long.class, post)).containsExactly(newRow);
     }
 }

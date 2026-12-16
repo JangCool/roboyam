@@ -23,7 +23,7 @@ Cloudflare 이미지 변환은 쓰지 않는다(고유 변환 월 5,000개 한�
 - 장부: 파일 표에 `thumbnail_key`(null 허용) 칸 추가 — **shared V206**. null = 썸네일 없음 → 목록은 원본 주소를 쓴다(지금 동작 그대로).
 - 올리기 순서(`PostImageUploads.store`): 처리 → 원본 `put` → 썸네일 `put` → 장부 저장. 썸네일 `put` 이 실패하면 원본도 지우고 지금과 같은 503(`STORAGE_UNAVAILABLE`). 장부 저장이 실패하면 둘 다 지운다.
 - 썸네일 **만들기**가 실패하면(그림을 읽지 못하는 경우 — 원본 처리는 통과한 뒤라 드묾) 올리기는 성공시키고 `thumbnail_key` 만 비운다(로그 경고).
-- 지우기: 글 이미지 파일을 지우는 곳 — `FileOrphanCleanupJob`(올리다 만 파일·버려진 파일 정리), `PostImageUploads.deleteQuietly`(실패 정리) — 에서 썸네일도 함께 지운다. 버킷 삭제는 멱등.
+- 지우기: 글 이미지 파일을 지우는 곳 — `StorageCleanupJob`(배치 `file-orphan-cleanup` 의 단계 `files` — 올리다 만 파일·버려진 파일 정리, 2026-12-16 전 이름 `FileOrphanCleanupJob`), `PostImageUploads.deleteQuietly`(실패 정리) — 에서 썸네일도 함께 지운다. 버킷 삭제는 멱등.
 - 읽기: `FileRepositoryQDSL.firstImageKeys` 가 `coalesce(thumbnail_key, storage_key)` 를 돌려준다. 다른 곳은 바꾸지 않는다.
 
 ## 이미 올라간 이미지 채우기
