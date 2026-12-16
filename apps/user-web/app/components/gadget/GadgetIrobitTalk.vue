@@ -14,7 +14,7 @@
             링크 주소(href)는 글 상세 그대로라 새 창·가운데 클릭은 지금처럼 글 상세 — 일반 클릭만 가로챈다. 시트 칩을 누르면 가젯 칩도 같이 바뀐다. 답하기 칸은 가젯과 시트가 같은 `IrobitTalkAnswerForm`.
           · 끌어서 넘기기(사용자 2026-12-15): 본문을 마우스·손가락으로 왼쪽에서 오른쪽으로 끌면 다음 주제, 반대로 끌면 이전 주제(끝에서 처음으로 돈다).
             답하기 칸·단추에서 시작한 끌기는 넘기지 않는다. 끈 뒤의 클릭(질문 링크)은 버린다. 세로 스크롤은 그대로(touch-action: pan-y).
-            넘기기 표시(사용자 2026-12-16 시안 C, `IrobitTalkDots`): 점(지금 것은 길쭉한 주황) — 모바일은 답하기 칸 아래 가운데, PC 격자는 게시판 뱃지 줄 오른쪽(칸 높이가 행 수로 정해져 줄을 더 쓰지 않음). 누르면 그 주제로, 주제가 하나면 없다. 질문 위 줄은 「{게시판} · 답은 댓글로 달려요」 대신 게시판 뱃지만.
+            넘기기 표시(사용자 2026-12-16 시안 C, `IrobitTalkDots`): 점(지금 것은 길쭉한 주황) — 답하기 칸 아래 가운데(PC 도 — 사용자 2026-12-16 「점 위치는 아래」, 그래서 PC 격자는 질문을 한 줄 말줄임으로). 누르면 그 주제로, 주제가 하나면 없다. 질문 위 줄은 회색 「{게시판} · 답은 댓글로 달려요」 그대로(뱃지로 바꿔 봤다가 원복 — 사용자 2026-12-16).
           · 한 열(모바일): 머리는 카드 밖, 본문은 글 카드와 같은 면(`gadget-news-card`) 한 장 — 일정 가젯과 같은 모양.
         색은 주황 `#d97706`(공지 파랑과 구분) — 글자는 다크 모드에서 amber-400(`UtilIrobitTalk.TEXT_CLASS`).
     -->
@@ -57,15 +57,18 @@
             @pointercancel="swipeCancel"
             @click.capture="swipeClick"
         >
-            <!-- 게시판 뱃지 — 질문 위 한 줄(사용자 2026-12-16 「뱃지는 원래 있던 자리, 제목 위」 — 예전 「{게시판} · 답은 댓글로 달려요」 줄 자리). 최신글 가젯 게시판 칩과 같은 모양 -->
-            <div class="flex min-w-0 items-center gap-2">
-                <span class="inline-block min-w-0 max-w-full truncate rounded border border-surface px-1.5 py-[3px] text-[0.6875rem] font-semibold leading-none text-color" data-testid="home-irobit-talk-board">{{ boardName }}</span>
-                <!-- PC 격자: 칸 높이가 행 수로 정해져 점을 뱃지 줄 오른쪽에(줄을 더 쓰지 않는다 — 두 줄 제목에서도 답하기 칸이 잘리지 않게) -->
-                <IrobitTalkDots v-if="!cards && topics.length >= 2" class="ml-auto shrink-0" :topics="topics" :index="currentIndex" @pick="(i) => turn(i - currentIndex, i > currentIndex)" />
-            </div>
+            <!-- 「{게시판} · 답은 댓글로 달려요」 회색 줄 — 게시판 이름만 게시판 표시색 굵게(사용자 2026-12-16, 메뉴 색 점과 같은 출처 · 색이 없으면 한 줄 토크 주황) -->
+            <p class="m-0 truncate text-xs text-muted-color" data-testid="home-irobit-talk-board">
+                <i18n-t keypath="irobitTalk.boardLine" scope="global" tag="span"
+                    ><template #board
+                        ><b class="font-bold" :class="boardStyle ? '' : UtilIrobitTalk.TEXT_CLASS" :style="boardStyle" data-testid="home-irobit-talk-board-name">{{ boardName }}</b></template
+                    ></i18n-t
+                >
+            </p>
             <a
                 :href="postHref"
-                class="mt-1 line-clamp-2 text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                class="mt-1 text-base font-bold leading-snug tracking-[-0.01em] text-color hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                :class="cards ? 'line-clamp-2' : 'line-clamp-1'"
                 aria-haspopup="dialog"
                 draggable="false"
                 data-testid="home-irobit-talk-question"
@@ -73,7 +76,7 @@
             >
                 {{ current.post.title }}
             </a>
-            <div class="mt-1.5 flex min-w-0 items-center gap-2 text-[0.8125rem]">
+            <div class="flex min-w-0 items-center gap-2 text-[0.8125rem]" :class="cards ? 'mt-1.5' : 'mt-1'">
                 <span v-if="current.recentAvatars.length" class="flex shrink-0 items-center" role="img" :aria-label="t('irobitTalk.recentAnswerers')">
                     <img
                         v-for="(a, i) in current.recentAvatars"
@@ -117,8 +120,9 @@
             <!-- 격자(PC): 칸 높이는 행 수 그대로라 남는 자리는 질문·답 줄과 답하기 칸 사이로 — 답하기 칸 · 점이 카드 아래 끝에 붙어 아래가 비지 않는다(사용자 2026-12-16 「데스크탑 아래 여백」) -->
             <div v-if="!cards" class="flex-1" aria-hidden="true" />
             <IrobitTalkAnswerForm class="mt-2.5" :post-id="current.post.id" :board-slug="current.board.slug" :stock="current.key === 'STOCK'" testid="home-irobit-talk" @sent="onSent" />
-            <!-- 넘기기 점(사용자 2026-12-16 시안 C — 「‹ 1/3 ›」·게시판 안내 줄 대신) — 모바일(한 열)은 답하기 칸 아래 가운데, 주제가 둘 이상일 때만 -->
-            <IrobitTalkDots v-if="cards && topics.length >= 2" class="mt-2.5" :topics="topics" :index="currentIndex" @pick="(i) => turn(i - currentIndex, i > currentIndex)" />
+            <!-- 넘기기 점(사용자 2026-12-16 시안 C — 「‹ 1/3 ›」·게시판 안내 줄 대신) — 답하기 칸 아래 가운데(PC 도 아래 — 사용자 「점 위치는 아래」), 주제가 둘 이상일 때만.
+                 PC 격자는 칸 높이가 행 수로 정해져 있어 질문을 한 줄로 줄이고(넘치면 말줄임) 간격을 조금 좁혀 점까지 칸 안에 든다 -->
+            <IrobitTalkDots v-if="topics.length >= 2" :class="cards ? 'mt-2.5' : 'mt-2'" :topics="topics" :index="currentIndex" @pick="(i) => turn(i - currentIndex, i > currentIndex)" />
         </div>
         <div v-else :class="cards ? 'gadget-news-card mt-1 px-3.5 py-5' : 'py-5'" class="flex flex-col items-center justify-center gap-1 text-center" data-testid="home-irobit-talk-empty">
             <p class="m-0 text-sm font-bold text-color">{{ t('irobitTalk.empty') }}</p>
@@ -135,9 +139,11 @@ import UtilRichJjal from '#layers/rich-editor/utils/util-rich-jjal';
 import type { Gadget, IrobitTalkTopic, IrobitTalkTopicKey } from '~/composables/gadget/api/useGadgetApi.types';
 import type { IrobitTalkAnswerSent } from '~/composables/irobittalk/useIrobitTalkAnswer.types';
 import UtilAvatar from '~/utils/util-avatar';
+import UtilBoard from '~/utils/util-board';
 import UtilEmoticonMessages from '~/utils/util-emoticon-messages';
 import UtilGadget from '~/utils/util-gadget';
 import UtilIrobitTalk from '~/utils/util-irobit-talk';
+import UtilMenu from '~/utils/util-menu';
 
 interface Props {
     gadget: Gadget;
@@ -207,8 +213,16 @@ const current = computed<IrobitTalkTopic | null>(() => {
     return list.find((v) => v.key === picked.value) ?? list.find((v) => v.key === data.initialTopic) ?? list[0] ?? null;
 });
 
-/** 제목 앞 게시판 뱃지 글자 */
+/** 질문 위 줄의 게시판 이름 */
 const boardName = computed(() => (current.value ? localizedName(current.value.board.name, current.value.board.nameEn) : ''));
+/** 게시판 이름 글자색 — 메뉴에 걸린 그 게시판의 표시색(최신글 가젯 게시판 칩과 같은 `UtilBoard.textStyle`). 메뉴에 없거나 색이 없으면 undefined(한 줄 토크 주황) */
+const { nodes: menuNodes } = useMenu();
+const boardStyle = computed(() => {
+    const slug = current.value?.board.slug;
+    if (!slug) return undefined;
+    const item = UtilMenu.items(menuNodes.value).find((n) => n.board?.slug === slug);
+    return UtilBoard.textStyle(item?.board?.color);
+});
 /** 질문 글 주소 — 링크의 href(새 창·가운데 클릭은 글 상세로). 일반 클릭은 시트를 연다 */
 const postHref = computed(() => (current.value ? router.resolve(`/posts/${encodeURIComponent(current.value.post.id)}`).href : '/'));
 
