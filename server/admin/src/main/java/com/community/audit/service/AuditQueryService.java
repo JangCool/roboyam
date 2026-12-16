@@ -12,6 +12,7 @@ import com.community.audit.repository.master.AuditLogRepositoryQDSL;
 import com.community.audit.repository.master.AuditLogRepositoryQDSL.CommentText;
 import com.community.audit.repository.master.AuditLogRepositoryQDSL.HighlightRef;
 import com.community.batch.core.BatchCatalog;
+import com.community.batch.service.WorkerCatalog;
 import com.community.post.entity.ContentFormat;
 import com.community.zconfiguration.exception.ValidationException;
 import com.community.zconfiguration.message.MessageRef;
@@ -213,6 +214,10 @@ public class AuditQueryService {
             case "BATCH" -> {
                 BatchCatalog batch = BatchCatalog.ofKey(row.targetId());
                 yield batch == null ? null : messages.get(new MessageRef(batch.nameKey()));
+            }
+            case "WORKER" -> {
+                WorkerCatalog worker = WorkerCatalog.ofKey(row.targetId());
+                yield worker == null ? null : messages.get(new MessageRef(worker.nameKey()));
             }
             case "SITE" -> labels.text("audit.targetName.SITE");
             case "GRADE" -> labels.text("audit.targetName.GRADE");

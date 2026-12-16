@@ -32,6 +32,8 @@ public final class AuditActions {
     public static final String BATCH_TOGGLE = "BATCH_TOGGLE";
     public static final String BATCH_SCHEDULE_CHANGE = "BATCH_SCHEDULE_CHANGE";
     public static final String BATCH_RUN = "BATCH_RUN";
+    /** 상시 작업 켜기·끄기(batch-workers-contract) — 대상 WORKER/작업 키, {@code from}·{@code to}(켜짐), 끌 때 {@code reason} */
+    public static final String WORKER_TOGGLE = "WORKER_TOGGLE";
     /** 캐시 관리(cache-admin-contract) — 지금 갱신 · 전체 갱신 · TTL 변경 · 캐시 켜기/끄기 · 전체 캐시 켜기/끄기 */
     public static final String CACHE_REFRESH = "CACHE_REFRESH";
     public static final String CACHE_REFRESH_ALL = "CACHE_REFRESH_ALL";

@@ -9,231 +9,332 @@
           · 끝나면 결과 토스트(성공/실패/할 일 없음 + 요약 — 서버 글). 거절되면 그 사유. 대기가 30초를 넘으면 행에 「배치를 켠 서버가 아직 집지 않았다」 안내.
           · 파라미터를 받거나 단계를 고를 수 있는 배치는 지금 실행 옆 단추로 「파라미터 지정 실행」(`BatchRunDialog`) — 400 `fields.params.<이름>`·`fields.steps` 는 그 칸 아래.
         여러 개 고르기(2026-12-16): `batch.manage` 가 있으면 첫 칸 체크박스(쓸 수 없는 DB 배치는 없음)·전체 고르기 → 바닥 일괄 줄 「켜기 N · 끄기 N」, 확인 한 번(개수) → `POST …/bulk-toggle`(배치마다 한 개 켜고 끄기와 같은 검사) → 돌려받은 목록으로 바꾼다. 지금 실행·주기 변경은 일괄에 넣지 않는다(batch-contract).
+        상시 작업(2026-12-16, docs/features/batch-workers-contract.md): 맨 위 상태 띠(두 탭 공통, `BatchWorkerStrip`) + 탭 「예약 배치 │ 상시 작업」(주소 `?tab=workers`). 상시 작업 탭은 `BatchWorkerTable` + 같은 모양의 바닥 일괄 줄,
+          끄기는 `BatchWorkerOffDialog`(업무·배치 기반이면 이유 필수). 읽기·30초마다 다시 읽기·켜고 끄기는 `useWorkerJobs`.
         본문 여백은 셸(`.app-content`)이 준다 — hamonica3 의 `p-4 md:p-6` 은 옮기지 않았다.    -->
     <div class="flex min-h-0 flex-col gap-4 lg:h-full">
         <PageTitle :title="t('batch.title')" :subtitle="t('batch.subtitle')">
             <!-- 이름이 「다시 조회」다 — 「새로 고침」은 브라우저를 새로 고친다는 뜻으로 먼저 읽힌다. 이 단추가 하는 일은 목록을 다시 받아 오는 것이다 -->
             <template #actions>
-                <Button :label="t('batch.reload')" icon="pi pi-refresh" size="small" severity="secondary" variant="outlined" :loading="busy" @click="reload()" />
+                <Button :label="t('batch.reload')" icon="pi pi-refresh" size="small" severity="secondary" variant="outlined" :loading="busy || workers.busy" @click="reloadAll()" />
             </template>
         </PageTitle>
 
-        <DataTable :value="jobs" data-key="jobName" :loading="busy" :row-class="rowClass" :size="prefs.density === 'compact' ? 'small' : undefined" scrollable scroll-height="flex" class="min-h-0 flex-1">
-            <template #empty>
-                <ErrorState v-if="loadError" :title="t('batch.jobsLoadFailed')" :description="loadError.message" retry :retrying="busy" @retry="reload()" />
-                <div v-else-if="busy" class="h-32" aria-hidden="true" />
-                <EmptyState v-else :title="t('batch.emptyJobs')" :description="t('batch.emptyJobsHint')" />
-            </template>
+        <!-- 상시 작업 상태 띠 — 두 탭 공통. 칩을 누르면 「상시 작업」 탭의 그 줄로 -->
+        <BatchWorkerStrip
+            :jobs="workers.jobs"
+            :loaded="workers.loaded"
+            :counts="workers.counts"
+            :off-summary="workers.offSummary"
+            :now="workers.now"
+            :collapsed="workers.collapsed"
+            :can-manage="canManage"
+            :bulk-busy="workers.bulkBusy"
+            :load-error="workers.loadError?.message ?? ''"
+            @update:collapsed="workers.setCollapsed"
+            @focus="focusWorker"
+            @reenable="workers.reenableAll()"
+        />
 
-            <!-- 여러 개 고르기 — 쓸 수 없는 DB 배치(켜고 끌 수 없음)는 고르지 않는다 -->
-            <Column v-if="canManage" style="width: 2.75rem">
-                <template #header>
-                    <Checkbox binary :model-value="allSelected" :indeterminate="selection.length > 0 && !allSelected" :disabled="selectableNames.length === 0 || bulkBusy" :aria-label="t('batch.selectAll')" data-testid="batch-select-all" @update:model-value="toggleAll" />
-                </template>
-                <template #body="{ data }">
-                    <Checkbox v-if="data.available" binary :model-value="selection.includes(data.jobName)" :disabled="bulkBusy" :aria-label="t('batch.selectRow', { name: data.displayName })" data-testid="batch-select" @update:model-value="toggleSelect(data.jobName)" />
-                </template>
-            </Column>
-
-            <Column :header="t('batch.batch')" style="min-width: 16rem">
-                <template #body="{ data }">
-                    <!-- 폭 상한이 있어야 긴 설명이 말줄임으로 잘린다 — 없으면 설명 길이만큼 칸이 늘어나 지금 실행 단추가 화면 밖으로 밀린다 -->
-                    <div class="min-w-0 max-w-[22rem]">
-                        <div class="truncate text-[13px]">{{ data.displayName }}</div>
-                        <div v-if="data.description" class="truncate text-[11px] leading-relaxed text-muted-color" :title="data.description">
-                            {{ data.description }}
-                        </div>
-                        <!-- 쓸 수 없는 이유는 서버가 요청 언어로 풀어 준 글 그대로 -->
-                        <div v-if="!data.available" class="mt-0.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-700 dark:text-amber-400">
-                            <i class="pi pi-exclamation-triangle mt-0.5 shrink-0 text-[11px]" aria-hidden="true" />
-                            <span><strong>{{ t('batch.unavailable') }}</strong>{{ data.unavailableReason ? ` — ${data.unavailableReason}` : '' }}</span>
-                        </div>
-                    </div>
-                </template>
-            </Column>
-
-            <Column :header="t('batch.where')" style="width: 9rem">
-                <template #body="{ data }">
-                    <BatchSourceTag :source="data.source" />
-                </template>
-            </Column>
-
-            <Column :header="t('batch.schedule')" style="min-width: 15rem">
-                <template #body="{ data }">
-                    <!-- 사람이 읽는 설명 + 원문(cron) + 시간대. 설명으로 못 읽는 식은 원문만. 쓸 수 없는 DB 배치는 기본 cron(모르면 빈 글)이라 없으면 「—」 -->
-                    <div class="flex items-start justify-between gap-1">
-                        <div class="min-w-0">
-                            <div v-if="UtilBatchMessages.scheduleText(t, data.schedule)" class="flex items-center gap-1.5 whitespace-nowrap text-[12px]">
-                                <i class="pi pi-clock text-[11px] text-muted-color" aria-hidden="true" />
-                                {{ UtilBatchMessages.scheduleText(t, data.schedule) }}
-                            </div>
-                            <code class="whitespace-nowrap text-[11px] text-muted-color">{{ data.schedule || '—' }}</code>
-                            <div v-if="data.scheduleZone" class="whitespace-nowrap text-[11px] text-muted-color">{{ data.scheduleZone }}</div>
-                        </div>
-                        <span v-tooltip.top="lockReason(data, canManage, t('batch.noManageReason')) ?? t('batch.scheduleChange')" class="inline-flex shrink-0">
-                            <Button
-                                icon="pi pi-pencil"
-                                size="small"
-                                severity="secondary"
-                                variant="text"
-                                rounded
-                                :aria-label="t('batch.scheduleChangeLabel', { name: data.displayName })"
-                                :disabled="!canManage || !data.available"
-                                @click="openSchedule(data)"
-                            />
+        <!-- 탭 — 주소 `?tab=workers` 로 기억한다. 상시 작업에 꺼짐이 있으면 주황 점, 멈춤이 있으면 빨간 점 -->
+        <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+            <Tabs :value="tab" class="min-w-0" @update:value="(v: string | number) => setTab(String(v))">
+                <TabList :aria-label="t('batch.tabsLabel')">
+                    <Tab value="batches" data-testid="batch-tab-batches">
+                        <span class="inline-flex items-center gap-1.5">
+                            {{ t('batch.tabBatches') }}
+                            <Badge v-if="jobs.length" :value="jobs.length" severity="secondary" size="small" />
                         </span>
-                    </div>
-                </template>
-            </Column>
+                    </Tab>
+                    <Tab value="workers" data-testid="batch-tab-workers">
+                        <span class="inline-flex items-center gap-1.5">
+                            {{ t('batch.workerTitle') }}
+                            <Badge v-if="workers.jobs.length" :value="workers.jobs.length" severity="secondary" size="small" />
+                            <span v-if="workers.counts.OFF > 0" class="inline-block size-2 rounded-full bg-orange-500" :title="t('batch.workerTabOff', { n: workers.counts.OFF })" />
+                            <span v-if="workers.counts.STALLED > 0" class="inline-block size-2 rounded-full bg-red-500" :title="t('batch.workerTabStalled', { n: workers.counts.STALLED })" />
+                        </span>
+                    </Tab>
+                </TabList>
+            </Tabs>
+            <span v-if="tab === 'workers' && canManage" class="pb-2 text-[12px] text-muted-color">{{ t('batch.workerTabHint', { n: workers.jobs.length }) }}</span>
+        </div>
 
-            <Column :header="t('batch.lastRun')" style="min-width: 16rem">
-                <template #body="{ data }">
-                    <div class="flex min-w-0 max-w-[20rem] flex-col gap-1">
-                        <!-- 실행 중 — 마지막 실행이 곧 지금 도는 실행이다. 요청으로 시작했으면 요청 번호를 같이 -->
-                        <div v-if="data.running" class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <Tag :value="data.pendingRequest ? t('batch.runningRequest', { id: data.pendingRequest.requestId }) : t('batch.running')" icon="pi pi-spin pi-spinner" severity="info" />
-                            <span v-if="data.lastRunAt" class="text-[12px] tabular-nums text-muted-color">{{ time.full(data.lastRunAt) }}</span>
-                            <button v-if="runningRunId(data)" type="button" class="text-[12px] text-primary hover:underline" :aria-label="t('batch.viewDetailLabel', { name: data.displayName })" @click="runDetail.show(runningRunId(data))">
-                                {{ t('batch.viewDetail') }}
-                            </button>
+        <template v-if="tab === 'workers'">
+            <BatchWorkerTable
+                :jobs="workers.jobs"
+                :busy="workers.busy"
+                :load-error="workers.loadError?.message ?? ''"
+                :now="workers.now"
+                :can-manage="canManage"
+                :selection="workers.selection"
+                :all-selected="workers.allSelected"
+                :toggling="workers.toggling"
+                :bulk-busy="workers.bulkBusy"
+                :highlight-key="highlightKey"
+                :compact="prefs.density === 'compact'"
+                @select="workers.toggleSelect"
+                @select-all="workers.toggleAll()"
+                @toggle="(job: WorkerJobView, enabled: boolean) => workers.requestToggle(job, enabled)"
+                @retry="workers.reload()"
+            />
+
+            <!-- 일괄 줄 — 예약 배치 탭과 같은 모양. n 은 실제로 바뀌는 개수 -->
+            <div
+                v-if="canManage && workers.selection.length > 0"
+                class="sticky bottom-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 shadow-lg dark:border-primary-800 dark:bg-primary-950"
+                role="region"
+                :aria-label="t('batch.workerBulkRegion')"
+                data-testid="worker-bulk-bar"
+            >
+                <b class="text-sm">{{ t('batch.selected', { n: workers.selection.length }) }}</b>
+                <span class="min-w-0 flex-1 basis-60 text-xs leading-relaxed text-muted-color max-sm:hidden">{{ workerBulkLead }}</span>
+                <span class="ml-auto flex flex-wrap gap-2">
+                    <Button type="button" :label="t('batch.bulkOn', { n: workers.bulkTargets(true).length })" size="small" :loading="workers.bulkRunning === true" :disabled="workers.bulkBusy || workers.bulkTargets(true).length === 0" @click="workers.requestBulk(true)" />
+                    <Button
+                        type="button"
+                        :label="t('batch.bulkOff', { n: workers.bulkTargets(false).length })"
+                        size="small"
+                        severity="danger"
+                        :loading="workers.bulkRunning === false"
+                        :disabled="workers.bulkBusy || workers.bulkTargets(false).length === 0"
+                        @click="workers.requestBulk(false)"
+                    />
+                    <Button type="button" :label="t('batch.bulkClear')" size="small" severity="secondary" variant="outlined" :disabled="workers.bulkBusy" @click="workers.clearSelection()" />
+                </span>
+            </div>
+
+            <p class="text-[11px] leading-relaxed text-muted-color">
+                <strong>{{ t('batch.workerTitle') }}</strong>{{ t('batch.workerFootnote') }}
+            </p>
+        </template>
+
+        <template v-else>
+            <DataTable :value="jobs" data-key="jobName" :loading="busy" :row-class="rowClass" :size="prefs.density === 'compact' ? 'small' : undefined" scrollable scroll-height="flex" class="min-h-0 flex-1">
+                <template #empty>
+                    <ErrorState v-if="loadError" :title="t('batch.jobsLoadFailed')" :description="loadError.message" retry :retrying="busy" @retry="reload()" />
+                    <div v-else-if="busy" class="h-32" aria-hidden="true" />
+                    <EmptyState v-else :title="t('batch.emptyJobs')" :description="t('batch.emptyJobsHint')" />
+                </template>
+
+                <!-- 여러 개 고르기 — 쓸 수 없는 DB 배치(켜고 끌 수 없음)는 고르지 않는다 -->
+                <Column v-if="canManage" style="width: 2.75rem">
+                    <template #header>
+                        <Checkbox binary :model-value="allSelected" :indeterminate="selection.length > 0 && !allSelected" :disabled="selectableNames.length === 0 || bulkBusy" :aria-label="t('batch.selectAll')" data-testid="batch-select-all" @update:model-value="toggleAll" />
+                    </template>
+                    <template #body="{ data }">
+                        <Checkbox v-if="data.available" binary :model-value="selection.includes(data.jobName)" :disabled="bulkBusy" :aria-label="t('batch.selectRow', { name: data.displayName })" data-testid="batch-select" @update:model-value="toggleSelect(data.jobName)" />
+                    </template>
+                </Column>
+
+                <Column :header="t('batch.batch')" style="min-width: 16rem">
+                    <template #body="{ data }">
+                        <!-- 폭 상한이 있어야 긴 설명이 말줄임으로 잘린다 — 없으면 설명 길이만큼 칸이 늘어나 지금 실행 단추가 화면 밖으로 밀린다 -->
+                        <div class="min-w-0 max-w-[22rem]">
+                            <div class="truncate text-[13px]">{{ data.displayName }}</div>
+                            <div v-if="data.description" class="truncate text-[11px] leading-relaxed text-muted-color" :title="data.description">
+                                {{ data.description }}
+                            </div>
+                            <!-- 쓸 수 없는 이유는 서버가 요청 언어로 풀어 준 글 그대로 -->
+                            <div v-if="!data.available" class="mt-0.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-700 dark:text-amber-400">
+                                <i class="pi pi-exclamation-triangle mt-0.5 shrink-0 text-[11px]" aria-hidden="true" />
+                                <span><strong>{{ t('batch.unavailable') }}</strong>{{ data.unavailableReason ? ` — ${data.unavailableReason}` : '' }}</span>
+                            </div>
                         </div>
+                    </template>
+                </Column>
 
-                        <template v-else>
-                            <!-- 대기 중 — 아직 배치 서버가 안 집었다. 30초가 넘으면 운영자 말로 이유를 짚는다 -->
-                            <div v-if="data.pendingRequest" class="flex flex-col gap-0.5">
-                                <!-- 요청은 집혔는데 실행 줄이 아직 안 보일 수 있다(DB 배치는 실행이 끝날 때까지 요청만 RUNNING) — 요청 상태로 말한다 -->
-                                <Tag
-                                    v-if="data.pendingRequest.status === 'RUNNING'"
-                                    class="self-start"
-                                    :value="t('batch.runningRequest', { id: data.pendingRequest.requestId })"
-                                    icon="pi pi-spin pi-spinner"
-                                    severity="info"
-                                />
-                                <Tag v-else class="self-start" :value="t('batch.pendingRequest', { id: data.pendingRequest.requestId })" icon="pi pi-hourglass" severity="warn" />
-                                <div v-if="UtilBatch.isStuck(data.pendingRequest, now)" class="flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-700 dark:text-amber-400" role="status">
-                                    <i class="pi pi-exclamation-triangle mt-0.5 shrink-0 text-[11px]" aria-hidden="true" />
-                                    <span>{{ t('batch.stuckNotice') }}</span>
+                <Column :header="t('batch.where')" style="width: 9rem">
+                    <template #body="{ data }">
+                        <BatchSourceTag :source="data.source" />
+                    </template>
+                </Column>
+
+                <Column :header="t('batch.schedule')" style="min-width: 15rem">
+                    <template #body="{ data }">
+                        <!-- 사람이 읽는 설명 + 원문(cron) + 시간대. 설명으로 못 읽는 식은 원문만. 쓸 수 없는 DB 배치는 기본 cron(모르면 빈 글)이라 없으면 「—」 -->
+                        <div class="flex items-start justify-between gap-1">
+                            <div class="min-w-0">
+                                <div v-if="UtilBatchMessages.scheduleText(t, data.schedule)" class="flex items-center gap-1.5 whitespace-nowrap text-[12px]">
+                                    <i class="pi pi-clock text-[11px] text-muted-color" aria-hidden="true" />
+                                    {{ UtilBatchMessages.scheduleText(t, data.schedule) }}
                                 </div>
+                                <code class="whitespace-nowrap text-[11px] text-muted-color">{{ data.schedule || '—' }}</code>
+                                <div v-if="data.scheduleZone" class="whitespace-nowrap text-[11px] text-muted-color">{{ data.scheduleZone }}</div>
                             </div>
-
-                            <div v-if="data.lastRunAt" class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                    <Tag :value="UtilBatchMessages.statusLabel(t, data.lastStatus)" :icon="UtilBatch.statusIcon(data.lastStatus)" :severity="UtilBatch.statusSeverity(data.lastStatus)" />
-                                    <span class="text-[12px] tabular-nums text-muted-color">{{ time.full(data.lastRunAt) }}</span>
-                                    <span v-if="data.lastAffectedCount != null" class="text-[12px] tabular-nums text-muted-color">· {{ t('batch.countCases', { n: data.lastAffectedCount }) }}</span>
-                                    <button v-if="data.lastRunId" type="button" class="text-[12px] text-primary hover:underline" :aria-label="t('batch.viewDetailLabel', { name: data.displayName })" @click="runDetail.show(data.lastRunId)">
-                                        {{ t('batch.viewDetail') }}
-                                    </button>
-                                </div>
-                                <div v-if="data.lastMessage" v-tooltip.top="data.lastMessage" class="mt-0.5 truncate text-[11px]" :class="data.lastStatus === 'FAIL' ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">
-                                    {{ data.lastMessage }}
-                                </div>
-                            </div>
-                            <span v-else-if="!data.pendingRequest" class="text-[12px] text-muted-color">{{ t('batch.neverRan') }}</span>
-                        </template>
-                    </div>
-                </template>
-            </Column>
-
-            <Column :header="t('batch.nextRun')" style="width: 11rem">
-                <template #body="{ data }">
-                    <span v-if="data.nextRunAt" class="text-[12px] tabular-nums">{{ time.full(data.nextRunAt) }}</span>
-                    <span v-else class="text-[12px] text-muted-color">{{ data.enabled ? t('batch.nextRunNone') : t('batch.nextRunOff') }}</span>
-                </template>
-            </Column>
-
-            <Column :header="t('batch.enabled')" style="width: 6rem">
-                <template #body="{ data }">
-                    <!-- 켜고 끌 권한이 없거나 쓸 수 없는 DB 배치면 잠그고 이유를 보인다. 비활성 요소는 마우스 이벤트를 안 받으므로 툴팁은 감싼 쪽에 건다 -->
-                    <span v-tooltip.top="lockReason(data, canManage, t('batch.noManageReason'))" class="inline-flex">
-                        <ToggleSwitch
-                            :model-value="data.enabled"
-                            :disabled="!canManage || !data.available || toggling === data.jobName"
-                            :aria-label="t('batch.toggleLabel', { name: data.displayName })"
-                            @update:model-value="(v: boolean) => onToggle(data, v)"
-                        />
-                    </span>
-                </template>
-            </Column>
-
-            <Column header="" style="width: 18rem">
-                <template #body="{ data }">
-                    <!-- 단추 자리는 행마다 같다 — 파라미터 단추가 없는 행도 그 자리를 비워 두고, 지금 실행은 글자가 바뀌어도(대기 중·실행 중) 폭이 같아 위아래 줄이 맞는다 -->
-                    <div class="flex items-center justify-end gap-1.5">
-                        <!-- 파라미터를 받거나 단계를 고를 수 있는 배치만 — 아이콘 단추라 이름은 툴팁·aria 로 -->
-                        <span class="inline-flex w-8 shrink-0 justify-center">
-                            <span v-if="UtilBatch.hasRunOptions(data)" v-tooltip.top="runAction.lockReason(data) ?? t('batch.runOptions')" class="inline-flex">
+                            <span v-tooltip.top="lockReason(data, canManage, t('batch.noManageReason')) ?? t('batch.scheduleChange')" class="inline-flex shrink-0">
                                 <Button
-                                    icon="pi pi-sliders-h"
+                                    icon="pi pi-pencil"
                                     size="small"
                                     severity="secondary"
                                     variant="text"
                                     rounded
-                                    :aria-label="t('batch.runOptionsLabel', { name: data.displayName })"
-                                    :disabled="!!runAction.lockReason(data) || runAction.requesting === data.jobName"
-                                    @click="runAction.openOptions(data)"
+                                    :aria-label="t('batch.scheduleChangeLabel', { name: data.displayName })"
+                                    :disabled="!canManage || !data.available"
+                                    @click="openSchedule(data)"
                                 />
                             </span>
-                        </span>
-                        <!-- 확인·요청·잠금 규칙은 실행 상세 서랍의 「지금 실행」과 같다(`useBatchRunAction`) -->
-                        <span v-tooltip.top="runAction.lockReason(data)" class="inline-flex">
-                            <Button
-                                :label="runLabel(data)"
-                                :icon="UtilBatch.isBusy(data) ? (data.running ? 'pi pi-spin pi-spinner' : 'pi pi-hourglass') : 'pi pi-play'"
-                                size="small"
-                                severity="secondary"
-                                outlined
-                                class="min-w-28 justify-center whitespace-nowrap"
-                                :disabled="!!runAction.lockReason(data)"
-                                :loading="runAction.requesting === data.jobName"
-                                @click="runAction.runNow(data)"
+                        </div>
+                    </template>
+                </Column>
+
+                <Column :header="t('batch.lastRun')" style="min-width: 16rem">
+                    <template #body="{ data }">
+                        <div class="flex min-w-0 max-w-[20rem] flex-col gap-1">
+                            <!-- 실행 중 — 마지막 실행이 곧 지금 도는 실행이다. 요청으로 시작했으면 요청 번호를 같이 -->
+                            <div v-if="data.running" class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <Tag :value="data.pendingRequest ? t('batch.runningRequest', { id: data.pendingRequest.requestId }) : t('batch.running')" icon="pi pi-spin pi-spinner" severity="info" />
+                                <span v-if="data.lastRunAt" class="text-[12px] tabular-nums text-muted-color">{{ time.full(data.lastRunAt) }}</span>
+                                <button v-if="runningRunId(data)" type="button" class="text-[12px] text-primary hover:underline" :aria-label="t('batch.viewDetailLabel', { name: data.displayName })" @click="runDetail.show(runningRunId(data))">
+                                    {{ t('batch.viewDetail') }}
+                                </button>
+                            </div>
+
+                            <template v-else>
+                                <!-- 대기 중 — 아직 배치 서버가 안 집었다. 30초가 넘으면 운영자 말로 이유를 짚는다 -->
+                                <div v-if="data.pendingRequest" class="flex flex-col gap-0.5">
+                                    <!-- 요청은 집혔는데 실행 줄이 아직 안 보일 수 있다(DB 배치는 실행이 끝날 때까지 요청만 RUNNING) — 요청 상태로 말한다 -->
+                                    <Tag
+                                        v-if="data.pendingRequest.status === 'RUNNING'"
+                                        class="self-start"
+                                        :value="t('batch.runningRequest', { id: data.pendingRequest.requestId })"
+                                        icon="pi pi-spin pi-spinner"
+                                        severity="info"
+                                    />
+                                    <Tag v-else class="self-start" :value="t('batch.pendingRequest', { id: data.pendingRequest.requestId })" icon="pi pi-hourglass" severity="warn" />
+                                    <div v-if="UtilBatch.isStuck(data.pendingRequest, now)" class="flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-700 dark:text-amber-400" role="status">
+                                        <i class="pi pi-exclamation-triangle mt-0.5 shrink-0 text-[11px]" aria-hidden="true" />
+                                        <span>{{ t('batch.stuckNotice') }}</span>
+                                    </div>
+                                </div>
+
+                                <div v-if="data.lastRunAt" class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                        <Tag :value="UtilBatchMessages.statusLabel(t, data.lastStatus)" :icon="UtilBatch.statusIcon(data.lastStatus)" :severity="UtilBatch.statusSeverity(data.lastStatus)" />
+                                        <span class="text-[12px] tabular-nums text-muted-color">{{ time.full(data.lastRunAt) }}</span>
+                                        <span v-if="data.lastAffectedCount != null" class="text-[12px] tabular-nums text-muted-color">· {{ t('batch.countCases', { n: data.lastAffectedCount }) }}</span>
+                                        <button v-if="data.lastRunId" type="button" class="text-[12px] text-primary hover:underline" :aria-label="t('batch.viewDetailLabel', { name: data.displayName })" @click="runDetail.show(data.lastRunId)">
+                                            {{ t('batch.viewDetail') }}
+                                        </button>
+                                    </div>
+                                    <div v-if="data.lastMessage" v-tooltip.top="data.lastMessage" class="mt-0.5 truncate text-[11px]" :class="data.lastStatus === 'FAIL' ? 'text-red-600 dark:text-red-400' : 'text-muted-color'">
+                                        {{ data.lastMessage }}
+                                    </div>
+                                </div>
+                                <span v-else-if="!data.pendingRequest" class="text-[12px] text-muted-color">{{ t('batch.neverRan') }}</span>
+                            </template>
+                        </div>
+                    </template>
+                </Column>
+
+                <Column :header="t('batch.nextRun')" style="width: 11rem">
+                    <template #body="{ data }">
+                        <span v-if="data.nextRunAt" class="text-[12px] tabular-nums">{{ time.full(data.nextRunAt) }}</span>
+                        <span v-else class="text-[12px] text-muted-color">{{ data.enabled ? t('batch.nextRunNone') : t('batch.nextRunOff') }}</span>
+                    </template>
+                </Column>
+
+                <Column :header="t('batch.enabled')" style="width: 6rem">
+                    <template #body="{ data }">
+                        <!-- 켜고 끌 권한이 없거나 쓸 수 없는 DB 배치면 잠그고 이유를 보인다. 비활성 요소는 마우스 이벤트를 안 받으므로 툴팁은 감싼 쪽에 건다 -->
+                        <span v-tooltip.top="lockReason(data, canManage, t('batch.noManageReason'))" class="inline-flex">
+                            <ToggleSwitch
+                                :model-value="data.enabled"
+                                :disabled="!canManage || !data.available || toggling === data.jobName"
+                                :aria-label="t('batch.toggleLabel', { name: data.displayName })"
+                                @update:model-value="(v: boolean) => onToggle(data, v)"
                             />
                         </span>
-                        <Button
-                            :label="t('batch.viewLogs')"
-                            :aria-label="t('batch.viewLogsLabel', { name: data.displayName })"
-                            icon="pi pi-book"
-                            size="small"
-                            severity="secondary"
-                            variant="text"
-                            class="whitespace-nowrap"
-                            @click="viewLogs(data)"
-                        />
-                    </div>
-                </template>
-            </Column>
-        </DataTable>
+                    </template>
+                </Column>
 
-        <!-- 일괄 줄 — 게시글 관리·하이라이트·게시판 관리·인기글 관리와 같은 모양. 켜고 끄기만(지금 실행·주기 변경은 넣지 않는다 — batch-contract 「여러 개 고르기」) -->
-        <div
-            v-if="canManage && selection.length > 0"
-            class="sticky bottom-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 shadow-lg dark:border-primary-800 dark:bg-primary-950"
-            role="region"
-            :aria-label="t('batch.bulkRegion')"
-            data-testid="batch-bulk-bar"
-        >
-            <b class="text-sm">{{ t('batch.selected', { n: selection.length }) }}</b>
-            <span class="min-w-0 flex-1 basis-60 text-xs leading-relaxed text-muted-color max-sm:hidden">{{ t('batch.bulkLead') }}</span>
-            <span class="ml-auto flex flex-wrap gap-2">
-                <Button type="button" :label="t('batch.bulkOn', { n: bulkTargets(true).length })" size="small" :loading="bulkRunning === true" :disabled="bulkBusy || bulkTargets(true).length === 0" @click="runBulk(true)" />
-                <Button type="button" :label="t('batch.bulkOff', { n: bulkTargets(false).length })" size="small" severity="danger" :loading="bulkRunning === false" :disabled="bulkBusy || bulkTargets(false).length === 0" @click="runBulk(false)" />
-                <Button type="button" :label="t('batch.bulkClear')" size="small" severity="secondary" variant="outlined" :disabled="bulkBusy" @click="selection = []" />
-            </span>
-        </div>
+                <Column header="" style="width: 18rem">
+                    <template #body="{ data }">
+                        <!-- 단추 자리는 행마다 같다 — 파라미터 단추가 없는 행도 그 자리를 비워 두고, 지금 실행은 글자가 바뀌어도(대기 중·실행 중) 폭이 같아 위아래 줄이 맞는다 -->
+                        <div class="flex items-center justify-end gap-1.5">
+                            <!-- 파라미터를 받거나 단계를 고를 수 있는 배치만 — 아이콘 단추라 이름은 툴팁·aria 로 -->
+                            <span class="inline-flex w-8 shrink-0 justify-center">
+                                <span v-if="UtilBatch.hasRunOptions(data)" v-tooltip.top="runAction.lockReason(data) ?? t('batch.runOptions')" class="inline-flex">
+                                    <Button
+                                        icon="pi pi-sliders-h"
+                                        size="small"
+                                        severity="secondary"
+                                        variant="text"
+                                        rounded
+                                        :aria-label="t('batch.runOptionsLabel', { name: data.displayName })"
+                                        :disabled="!!runAction.lockReason(data) || runAction.requesting === data.jobName"
+                                        @click="runAction.openOptions(data)"
+                                    />
+                                </span>
+                            </span>
+                            <!-- 확인·요청·잠금 규칙은 실행 상세 서랍의 「지금 실행」과 같다(`useBatchRunAction`) -->
+                            <span v-tooltip.top="runAction.lockReason(data)" class="inline-flex">
+                                <Button
+                                    :label="runLabel(data)"
+                                    :icon="UtilBatch.isBusy(data) ? (data.running ? 'pi pi-spin pi-spinner' : 'pi pi-hourglass') : 'pi pi-play'"
+                                    size="small"
+                                    severity="secondary"
+                                    outlined
+                                    class="min-w-28 justify-center whitespace-nowrap"
+                                    :disabled="!!runAction.lockReason(data)"
+                                    :loading="runAction.requesting === data.jobName"
+                                    @click="runAction.runNow(data)"
+                                />
+                            </span>
+                            <Button
+                                :label="t('batch.viewLogs')"
+                                :aria-label="t('batch.viewLogsLabel', { name: data.displayName })"
+                                icon="pi pi-book"
+                                size="small"
+                                severity="secondary"
+                                variant="text"
+                                class="whitespace-nowrap"
+                                @click="viewLogs(data)"
+                            />
+                        </div>
+                    </template>
+                </Column>
+            </DataTable>
 
-        <p class="text-[11px] leading-relaxed text-muted-color">
-            <span v-if="anyBusy" class="mr-1 inline-flex items-center gap-1 text-primary" role="status">
-                <i class="pi pi-sync pi-spin text-[10px]" aria-hidden="true" />
-                {{ t('batch.autoRefresh', { s: UtilBatch.POLL_MS / 1000 }) }}
-            </span>
-            <strong>{{ t('batch.runNowNote') }}</strong>
-            {{ t('batch.manualRunNote') }}
-            <NuxtLink to="/settings/batch-logs" class="text-primary hover:underline">
-                {{ t('batch.batchLogsLink') }}
-            </NuxtLink>
-            {{ t('batch.remainsIn') }}
-            {{ zoneNote }}
-        </p>
+            <!-- 일괄 줄 — 게시글 관리·하이라이트·게시판 관리·인기글 관리와 같은 모양. 켜고 끄기만(지금 실행·주기 변경은 넣지 않는다 — batch-contract 「여러 개 고르기」) -->
+            <div
+                v-if="canManage && selection.length > 0"
+                class="sticky bottom-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 shadow-lg dark:border-primary-800 dark:bg-primary-950"
+                role="region"
+                :aria-label="t('batch.bulkRegion')"
+                data-testid="batch-bulk-bar"
+            >
+                <b class="text-sm">{{ t('batch.selected', { n: selection.length }) }}</b>
+                <span class="min-w-0 flex-1 basis-60 text-xs leading-relaxed text-muted-color max-sm:hidden">{{ t('batch.bulkLead') }}</span>
+                <span class="ml-auto flex flex-wrap gap-2">
+                    <Button type="button" :label="t('batch.bulkOn', { n: bulkTargets(true).length })" size="small" :loading="bulkRunning === true" :disabled="bulkBusy || bulkTargets(true).length === 0" @click="runBulk(true)" />
+                    <Button type="button" :label="t('batch.bulkOff', { n: bulkTargets(false).length })" size="small" severity="danger" :loading="bulkRunning === false" :disabled="bulkBusy || bulkTargets(false).length === 0" @click="runBulk(false)" />
+                    <Button type="button" :label="t('batch.bulkClear')" size="small" severity="secondary" variant="outlined" :disabled="bulkBusy" @click="selection = []" />
+                </span>
+            </div>
+
+            <p class="text-[11px] leading-relaxed text-muted-color">
+                <span v-if="anyBusy" class="mr-1 inline-flex items-center gap-1 text-primary" role="status">
+                    <i class="pi pi-sync pi-spin text-[10px]" aria-hidden="true" />
+                    {{ t('batch.autoRefresh', { s: UtilBatch.POLL_MS / 1000 }) }}
+                </span>
+                <strong>{{ t('batch.runNowNote') }}</strong>
+                {{ t('batch.manualRunNote') }}
+                <NuxtLink to="/settings/batch-logs" class="text-primary hover:underline">
+                    {{ t('batch.batchLogsLink') }}
+                </NuxtLink>
+                {{ t('batch.remainsIn') }}
+                {{ zoneNote }}
+            </p>
+        </template>
+
+        <BatchWorkerOffDialog
+            v-model:visible="workers.offDialog.visible"
+            :jobs="workers.offDialog.jobs"
+            :busy="workers.offDialog.busy"
+            :error="workers.offDialog.error"
+            :field-errors="workers.offDialog.fieldErrors"
+            @submit="workers.submitOff"
+        />
 
         <BatchScheduleDialog v-model:visible="scheduleOpen" :job="scheduleTarget" :busy="scheduleBusy" :error="scheduleError" :field-errors="scheduleFieldErrors" @submit="onSchedule" />
         <BatchRunDialog
@@ -251,6 +352,7 @@
 <script setup lang="ts">
 import type { ApiError } from '~/composables/common/useApiClient';
 import type { BatchJobView, BatchRunRequestView } from '~/composables/batch/api/useBatchApi.types';
+import type { WorkerJobView } from '~/composables/batch/api/useWorkerJobApi.types';
 import UtilBatch from '~/utils/util-batch';
 import UtilBatchMessages from '~/utils/util-batch-messages';
 
@@ -283,6 +385,53 @@ const runAction = useBatchRunAction({
     },
 });
 const runDetail = useBatchRunDetail(runAction);
+
+/* ── 상시 작업(상태 띠 + 「상시 작업」 탭, docs/features/batch-workers-contract.md) — 읽기·30초마다 다시 읽기·켜고 끄기는 `useWorkerJobs` ──
+   `reactive` 로 감싸 템플릿에서 `workers.jobs` 처럼 풀린 값으로 읽는다 */
+const workers = reactive(useWorkerJobs());
+
+/** 탭 — 주소 `?tab=workers` 로 기억한다(예약 배치가 처음 탭이라 주소에 적지 않는다). 다른 쿼리(`?run=` 서랍)는 그대로 둔다 */
+type BatchTab = 'batches' | 'workers';
+const route = useRoute();
+const router = useRouter();
+const tab = computed<BatchTab>(() => (route.query.tab === 'workers' ? 'workers' : 'batches'));
+
+function setTab(next: string): void {
+    const value: BatchTab = next === 'workers' ? 'workers' : 'batches';
+    if (value === tab.value) return;
+    void router.replace({ query: { ...route.query, tab: value === 'workers' ? 'workers' : undefined } });
+}
+
+/** 띠의 칩으로 옮겨 온 줄 — 잠깐 강조한다 */
+const highlightKey = ref<string | null>(null);
+let highlightTimer: ReturnType<typeof setTimeout> | null = null;
+onBeforeUnmount(() => {
+    if (highlightTimer) clearTimeout(highlightTimer);
+});
+
+/** 칩 → 「상시 작업」 탭의 그 줄로 스크롤하고 잠깐 강조 */
+async function focusWorker(key: string): Promise<void> {
+    setTab('workers');
+    highlightKey.value = key;
+    if (highlightTimer) clearTimeout(highlightTimer);
+    highlightTimer = setTimeout(() => (highlightKey.value = null), 2000);
+    // 탭이 바뀌어 표가 그려진 뒤에 찾는다 — 주소 바꾸기(`router.replace`)도 한 박자 늦다
+    await nextTick();
+    await nextTick();
+    document.querySelector(`.worker-row-${CSS.escape(key)}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+/** 상시 작업 일괄 줄의 안내 — 고른 것이 모두 꺼져 있으면 다시 켜기 안내, 아니면 비상시 끄기 안내 */
+const workerBulkLead = computed(() => {
+    const picked = workers.jobs.filter((job) => workers.selection.includes(job.key));
+    return picked.length > 0 && picked.every((job) => !job.enabled) ? t('batch.workerBulkLeadAllOff', { n: picked.length }) : t('batch.workerBulkLead');
+});
+
+/** 「다시 조회」 — 예약 배치와 상시 작업을 함께 다시 읽는다 */
+function reloadAll(): void {
+    void reload();
+    void workers.reload();
+}
 
 const jobs = ref<BatchJobView[]>([]);
 /** 주기는 배치가 도는 곳의 시간대로 읽힌다 — 값은 응답의 `scheduleZone` 에서 모은다(고정 문구를 두지 않는다) */

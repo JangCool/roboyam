@@ -25,6 +25,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 class GroupBuyStateSchedulerTest {
 
+    /** 상시 작업 스위치 — 모두 켜짐(줄 없음). 꺼짐·다시 켜짐은 WorkerJobSwitchTest 가 본다 */
+    private static final WorkerSwitches ALL_ON = new WorkerSwitches(Map::of, Duration.ZERO, Clock.systemUTC());
+
     private static DataSource dataSource;
     private static JdbcTemplate jdbc;
 
@@ -92,7 +95,7 @@ class GroupBuyStateSchedulerTest {
         jdbc.update("DELETE FROM worker_heartbeats WHERE worker_key IN ('groupbuy-state', 'groupbuy-refund')");
         AtomicInteger calls = new AtomicInteger();
         GroupBuyStateScheduler scheduler = new GroupBuyStateScheduler(properties(false), state(calls, 1), refund(calls, 1), fulfillment(), deadline(),
-                new WorkerHeartbeats(dataSource, 921, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource));
+                new WorkerHeartbeats(dataSource, 921, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource), ALL_ON);
         assertThat(scheduler.stateTick()).isEqualTo(-1);
         assertThat(scheduler.refundTick()).isEqualTo(-1);
         assertThat(scheduler.fulfillmentTick()).isEqualTo(-1);
@@ -105,7 +108,7 @@ class GroupBuyStateSchedulerTest {
         AtomicInteger stateCalls = new AtomicInteger();
         AtomicInteger refundCalls = new AtomicInteger();
         GroupBuyStateScheduler scheduler = new GroupBuyStateScheduler(properties(true), state(stateCalls, 4), refund(refundCalls, 7), fulfillment(), deadline(),
-                new WorkerHeartbeats(dataSource, 922, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource));
+                new WorkerHeartbeats(dataSource, 922, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource), ALL_ON);
         assertThat(scheduler.stateTick()).isEqualTo(4);
         assertThat(scheduler.refundTick()).isEqualTo(7);
         assertThat(scheduler.fulfillmentTick()).as("발송·요청 워커(2b-3)").isEqualTo(3);
@@ -119,7 +122,7 @@ class GroupBuyStateSchedulerTest {
     void 상태_워커가_실패하면_가린_오류를_남기고_환불_워커는_그대로_돈다() {
         AtomicInteger calls = new AtomicInteger();
         GroupBuyStateScheduler scheduler = new GroupBuyStateScheduler(properties(true), state(calls, -1), refund(calls, 2), fulfillment(), deadline(),
-                new WorkerHeartbeats(dataSource, 923, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource));
+                new WorkerHeartbeats(dataSource, 923, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource), ALL_ON);
         assertThat(scheduler.stateTick()).isZero();
         assertThat(scheduler.refundTick()).isEqualTo(2);
         String error = jdbc.queryForObject("SELECT last_error FROM worker_heartbeats WHERE worker_key = 'groupbuy-state'", String.class);
@@ -133,7 +136,7 @@ class GroupBuyStateSchedulerTest {
         AtomicInteger refundCalls = new AtomicInteger();
         BatchLockService locks = new BatchLockService(dataSource);
         GroupBuyStateScheduler scheduler = new GroupBuyStateScheduler(properties(true), state(stateCalls, 4), refund(refundCalls, 7), fulfillment(), deadline(),
-                new WorkerHeartbeats(dataSource, 926, Duration.ZERO, Clock.systemUTC()), locks);
+                new WorkerHeartbeats(dataSource, 926, Duration.ZERO, Clock.systemUTC()), locks, ALL_ON);
         try (BatchLockService.BatchLock other = locks.tryAcquire(GroupBuyStateWorker.WORKER_KEY).orElseThrow()) {
             assertThat(scheduler.stateTick()).as("다른 서버가 상태 워커를 돌리는 중").isEqualTo(-1);
             assertThat(scheduler.refundTick()).as("잠금은 워커마다 따로").isEqualTo(7);
@@ -149,13 +152,34 @@ class GroupBuyStateSchedulerTest {
         jdbc.update("DELETE FROM worker_heartbeats WHERE worker_key = ?", com.community.groupbuy.service.GroupBuyDeadlineWatch.WORKER_KEY);
         int before = DEADLINE_CALLS.get();
         GroupBuyStateScheduler off = new GroupBuyStateScheduler(properties(false), state(new AtomicInteger(), 1), refund(new AtomicInteger(), 1), fulfillment(), deadline(),
-                new WorkerHeartbeats(dataSource, 924, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource));
+                new WorkerHeartbeats(dataSource, 924, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource), ALL_ON);
         assertThat(off.deadlineTick()).isEqualTo(-1);
         assertThat(DEADLINE_CALLS.get()).isEqualTo(before);
         GroupBuyStateScheduler on = new GroupBuyStateScheduler(properties(true), state(new AtomicInteger(), 1), refund(new AtomicInteger(), 1), fulfillment(), deadline(),
-                new WorkerHeartbeats(dataSource, 925, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource));
+                new WorkerHeartbeats(dataSource, 925, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource), ALL_ON);
         assertThat(on.deadlineTick()).as("요청 경고 2 + 발송 기한 1건 + 마감 임박 1").isEqualTo(4);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM worker_heartbeats WHERE worker_key = ?", Integer.class,
                 com.community.groupbuy.service.GroupBuyDeadlineWatch.WORKER_KEY)).isEqualTo(1);
+    }
+
+    @Test
+    void 상시_작업_스위치는_워커마다_따로다_꺼진_워커는_건너뛰고_기록도_없으며_다시_켜면_돈다() {
+        jdbc.update("DELETE FROM worker_heartbeats WHERE worker_key IN ('groupbuy-state', 'groupbuy-refund')");
+        AtomicInteger stateCalls = new AtomicInteger();
+        AtomicInteger refundCalls = new AtomicInteger();
+        java.util.concurrent.atomic.AtomicBoolean stateOn = new java.util.concurrent.atomic.AtomicBoolean(false);
+        WorkerSwitches switches = new WorkerSwitches(() -> Map.of(GroupBuyStateWorker.WORKER_KEY, stateOn.get()), Duration.ZERO, Clock.systemUTC());
+        GroupBuyStateScheduler scheduler = new GroupBuyStateScheduler(properties(true), state(stateCalls, 4), refund(refundCalls, 7), fulfillment(), deadline(),
+                new WorkerHeartbeats(dataSource, 927, Duration.ZERO, Clock.systemUTC()), new BatchLockService(dataSource), switches);
+
+        assertThat(scheduler.stateTick()).as("상태 워커가 꺼짐").isEqualTo(-1);
+        assertThat(scheduler.refundTick()).as("줄이 없는 환불 워커는 켜짐").isEqualTo(7);
+        assertThat(stateCalls.get()).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM worker_heartbeats WHERE worker_key = 'groupbuy-state'", Integer.class)).as("꺼진 바퀴는 기록하지 않는다").isZero();
+
+        stateOn.set(true);
+        assertThat(scheduler.stateTick()).as("다시 켜면 돈다").isEqualTo(4);
+        assertThat(stateCalls.get()).isEqualTo(1);
+        assertThat(((Number) jdbc.queryForMap("SELECT last_count FROM worker_heartbeats WHERE worker_key = 'groupbuy-state'").get("last_count")).longValue()).isEqualTo(4);
     }
 }

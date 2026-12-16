@@ -1,6 +1,7 @@
 package com.community.notification.service;
 
 import com.community.batch.core.WorkerHeartbeats;
+import com.community.batch.service.WorkerSwitches;
 import com.community.notification.config.NotificationProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Component;
  * <p>스프링의 {@code @Scheduled} 스케줄러에서 돈다 — 관리자 서버는 배치 요청 집기 워커({@code BatchRequestPoller})도 같은 스케줄러를 쓰므로 스레드를 여럿 둔다
  * ({@code spring.task.scheduling.pool.size}, application.yml). 오류는 삼키고 다음 주기에 다시 한다. 한 바퀴마다 워커 기록({@code worker_heartbeats}, 키 {@value #WORKER_KEY})을
  * 남긴다(일이 없으면 간격마다 한 번만 — docs/domain/commerce.md 15-4).
+ *
+ * <p>상시 작업 스위치({@link WorkerSwitches}, 배치 화면)가 꺼진 동안은 돌지 않는다 — 끝난 실행 줄은 {@code notified_at} 이 빈 채로 남았다가 켜면 몰아서 알린다.
  */
 @Component
 public class BatchRunWatcher {
@@ -31,17 +34,19 @@ public class BatchRunWatcher {
     private final BatchRunNotifier notifier;
     private final NotificationProperties properties;
     private final WorkerHeartbeats heartbeats;
+    private final WorkerSwitches switches;
 
-    public BatchRunWatcher(BatchRunNotifier notifier, NotificationProperties properties, WorkerHeartbeats heartbeats) {
+    public BatchRunWatcher(BatchRunNotifier notifier, NotificationProperties properties, WorkerHeartbeats heartbeats, WorkerSwitches switches) {
         this.notifier = notifier;
         this.properties = properties;
         this.heartbeats = heartbeats;
+        this.switches = switches;
     }
 
     @Scheduled(initialDelayString = "${irobit.notification.batch-watch-seconds:30}", fixedDelayString = "${irobit.notification.batch-watch-seconds:30}",
             timeUnit = java.util.concurrent.TimeUnit.SECONDS)
     public void watch() {
-        if (!properties.watcherEnabled()) {
+        if (!properties.watcherEnabled() || !switches.isOn(WORKER_KEY)) {
             return;
         }
         long handled = 0;
