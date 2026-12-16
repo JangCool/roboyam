@@ -71,7 +71,9 @@ public class IndexHtmlRenderer {
 
     /** {@link #fill} 이 넣은 제목·운영자 미리보기 그림 크기 칸({@link #withPost} 가 바꾸거나 뺀다) */
     private static final Pattern TITLE_TAG = Pattern.compile("<title>[^<]*</title>");
-    private static final Pattern OG_IMAGE_SIZE = Pattern.compile("<meta property=\"og:image:(?:width|height)\" content=\"[^\"]*\">\\n?");
+    /** 화면(SPA)이 붙는 자리 {@code <div id="__nuxt">} — 스플래시 {@code __nuxt-loader} 는 맞지 않는다. {@link #withPost} 가 글 본문을 이 안에 싣는다 */
+    private static final Pattern APP_ROOT = Pattern.compile("<div\\b[^>]*?\\bid=\"__nuxt\"[^>]*>");
+    private static final Pattern OG_IMAGE_SIZE =Pattern.compile("<meta property=\"og:image:(?:width|height)\" content=\"[^\"]*\">\\n?");
 
     /** 구글 애드센스 사이트 확인 메타 이름 · 스크립트 주소(V176 — 구글이 정한 값) */
     static final String ADSENSE_ACCOUNT_META = "google-adsense-account";
@@ -161,6 +163,7 @@ public class IndexHtmlRenderer {
      * 글 공유 미리보기({@link PostLinkPreview} — {@code /posts/{id}}) — 머리를 채운 사본에서 제목·설명·og·twitter 칸을 글의 것으로 바꾼 사본(지문도 새로).
      * 제목은 「글 제목 — 사이트 이름」, {@code og:type} 은 {@code article}. 설명이 비면 사이트 소개를, 그림이 없으면 사이트 미리보기 그림을 그대로 둔다(글 그림이면 운영자 그림의 크기 칸은 뺀다).
      * 대표 주소가 있으면 {@code </head>} 바로 앞에 {@code <link rel="canonical">} 을 더한다(docs/features/sitemap-contract.md).
+     * 화면 자리({@code <div id="__nuxt">}) 안에는 글 제목·본문 글자를 싣는다 — 자바스크립트를 잘 돌리지 않는 검색로봇(네이버 Yeti)이 내용을 읽게(사이트맵 2단계).
      * 모두 {@link #fill} 이 넣은 꼴({@code <meta property="og:title" content="…">})을 바꾸므로 머리를 채우지 않은 틀(설치 전)이면 그대로다.
      */
     public RenderedIndex withPost(RenderedIndex index, PostLinkPreview post, PublicSiteSnapshot snapshot) {
@@ -188,8 +191,28 @@ public class IndexHtmlRenderer {
         if (post.canonicalUrl() != null && close.find()) {
             html = html.substring(0, close.start()) + link("canonical", null, null, post.canonicalUrl()) + html.substring(close.start());
         }
+        Matcher root = APP_ROOT.matcher(html);
+        if (root.find()) {
+            html = html.substring(0, root.end()) + article(post) + html.substring(root.end());
+        }
         byte[] body = html.getBytes(StandardCharsets.UTF_8);
         return new RenderedIndex(body, hash(body));
+    }
+
+    /**
+     * 화면 자리에 싣는 글 — {@code <article><h1>제목</h1><p>줄</p>…</article>}. 모두 이스케이프한 글자뿐이다(본문 HTML 을 그대로 싣지 않는다).
+     * Vue 가 화면을 붙일 때 {@code #__nuxt} 안을 비우므로 사람에게는 화면이 뜨기 전 스플래시 뒤에만 잠깐 있다.
+     */
+    private static String article(PostLinkPreview post) {
+        StringBuilder b = new StringBuilder("<article><h1>").append(esc(post.title())).append("</h1>");
+        if (post.body() != null) {
+            for (String line : post.body().split("\n")) {
+                if (!line.isBlank()) {
+                    b.append("<p>").append(esc(line.strip())).append("</p>");
+                }
+            }
+        }
+        return b.append("</article>").toString();
     }
 
     private static String replaceMeta(String html, String attribute, String key, String content) {

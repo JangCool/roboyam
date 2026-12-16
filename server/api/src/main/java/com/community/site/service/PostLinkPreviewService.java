@@ -31,6 +31,8 @@ import org.springframework.stereotype.Service;
  *   <li>설명은 본문의 보이는 글자({@link RichText#plainOf}) 앞 {@value #DESCRIPTION_MAX}자, 그림은 목록 썸네일({@link PostThumbnails} — 고른 그림 · 첫 본문 이미지 · 첫 영상).
  *       <b>핫딜 글</b>은 딜 카드의 상품 그림({@code post_deals.image_url} — 우리 저장소의 OG 사본·올린 그림)을 먼저 쓴다(사용자 요청 2026-12-03 — 카톡 공유에 상품 그림).</li>
  *   <li>대표 주소(canonical)도 함께 만든다 — 공개 주소 + {@code /posts/{id}}(docs/features/sitemap-contract.md).</li>
+ *   <li>본문의 보이는 글자(줄바꿈 유지, 금지어 가림, {@value #BODY_MAX}자까지)도 만든다 — 자바스크립트를 잘 돌리지 않는 검색로봇(네이버 Yeti)이 글 내용을 읽게
+ *       첫 HTML 의 화면 자리에 싣는다(사이트맵 2단계, 사용자 결정 2026-12-17).</li>
  *   <li><b>없는 글</b>(글이 없음 · 지움 · 예약 삭제 시각 지남 · 임시저장)은 {@link PostLinkResult#GONE} — 화면 처리기가 상태만 404 로 내린다. 숨긴 글 · 비밀글 · 19금 글 ·
  *       성인 게시판 글 · 소모임 비공개 글은 볼 수 있는 회원이 있으므로 {@link PostLinkResult#NONE}(200)이다.</li>
  *   <li>조회수는 오르지 않는다(읽기만). 실패하면 {@link PostLinkResult#NONE} — 화면 응답은 막히지 않는다.</li>
@@ -44,6 +46,8 @@ public class PostLinkPreviewService {
     /** 글 상세 화면 주소(user-web {@code pages/posts/[id]/index.vue}) */
     private static final Pattern POST_PATH = Pattern.compile("^/posts/([0-9]+)/?$");
     static final int DESCRIPTION_MAX = 150;
+    /** 첫 HTML 에 싣는 본문 글자 수 상한(사이트맵 2단계) */
+    static final int BODY_MAX = 20_000;
 
     private final PostRepository posts;
     private final BoardCatalog catalog;
@@ -90,8 +94,9 @@ public class PostLinkPreviewService {
             String image = deals.findById(id).map(PostDealEntity::getImageUrl).filter(url -> !url.isBlank())
                     .orElseGet(() -> thumbnails.of(List.of(id)).get(id));
             BlockedWordMask words = blockedWords.forPost(post.getBoardId());
-            return PostLinkResult.of(new PostLinkPreview(words.text(post.getTitle()), words.text(excerpt(RichText.plainOf(post.getContentFormat(), post.getContent()))),
-                    image == null ? null : assets.absolute(image, snapshot.publicUrl()), canonicalUrl(id, snapshot.publicUrl())));
+            String plain = RichText.plainOf(post.getContentFormat(), post.getContent());
+            return PostLinkResult.of(new PostLinkPreview(words.text(post.getTitle()), words.text(excerpt(plain)),
+                    image == null ? null : assets.absolute(image, snapshot.publicUrl()), canonicalUrl(id, snapshot.publicUrl()), words.text(body(plain))));
         } catch (RuntimeException e) {
             log.debug("글 {} 공유 미리보기를 만들지 않는다: {}", id, e.toString());
             return PostLinkResult.NONE;
@@ -101,6 +106,18 @@ public class PostLinkPreviewService {
     /** 글의 대표 주소 — 공개 주소가 없으면 null */
     private static String canonicalUrl(long id, String publicUrl) {
         return publicUrl == null || publicUrl.isBlank() ? null : publicUrl.strip().replaceAll("/+$", "") + "/posts/" + id;
+    }
+
+    /** 첫 HTML 에 싣는 본문 — 줄바꿈은 두고 {@value #BODY_MAX}자에서 자른다(넘으면 끝에 …). 첫 응답이 너무 커지지 않게 */
+    static String body(String plain) {
+        if (plain == null) {
+            return "";
+        }
+        String text = plain.strip();
+        if (text.codePointCount(0, text.length()) <= BODY_MAX) {
+            return text;
+        }
+        return text.substring(0, text.offsetByCodePoints(0, BODY_MAX)).stripTrailing() + "…";
     }
 
     /** 줄바꿈·이어진 공백을 하나로 줄이고 {@value #DESCRIPTION_MAX}자에서 자른다(넘으면 끝에 …) */
