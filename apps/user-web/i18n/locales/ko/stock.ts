@@ -484,6 +484,7 @@ export default {
     chatDeleteStaffConfirmTitle: '이 메시지를 삭제할까요?',
     chatDeleteStaffConfirmMessage: '「운영자가 가린 메시지」로 표시되고 되돌릴 수 없어요.',
     chatDeleteExpired: '보낸 지 1시간이 지난 메시지는 지울 수 없어요',
+    chatDeleteDone: '메시지를 삭제했어요',
     chatQuoteLabel: '인용',
     chatQuoteRemove: '인용 빼기',
     chatQuoteDisclosure: '공시',

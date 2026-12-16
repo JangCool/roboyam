@@ -147,7 +147,7 @@
 - 남은 것: 사이트 전체 금지어(게시판 금칙어)는 채팅에 아직 안 건다 · 사업자 회원 채팅 제한 없음.
 
 ### 채팅 강퇴·차단 (서버, 2026-12-13 사용자 확정 · 커밋 전)
-- 정책: ① 강퇴(KICK, 10분·1시간·24시간 쓰기 금지, 기간이 지나면 저절로 풀림) = 운영진(힘이 살아 있는 운영자 회원 계정) + 주식 게시판(`stock` · 정보 게시판 설정 · `stock-lecture`, 휴게소는 일반 게시판이라 뺌) 매니저·스텝 · 영구 차단(BAN) = 운영진만 ② 대상 = 메시지 ID 로 — 회원은 회원 ID, 손님은 그 메시지의 IP 해시(손님 코드 아님) ③ 막혀도 읽기는 그대로, 쓰기(메시지·이미지)만 막힘 ④ 대상이 운영자와 이어진 회원·주식 게시판 매니저·스텝이면 거절. 이미 막혀 있으면 더 긴 쪽으로만 고친다(BAN > KICK, KICK 끼리는 늦게 끝나는 쪽).
+- 정책: ① 강퇴(KICK, 10분·1시간·24시간 쓰기 금지, 기간이 지나면 저절로 풀림) = 운영진(힘이 살아 있는 운영자 회원 계정) + 주식 게시판(`stock` · 정보 게시판 설정 · `stock-lecture` · 멘탈회복센터 1층 `rest_board_slugs` — 사용자 2026-12-16, 2층은 일반 게시판이라 뺌) 매니저·스텝 · 영구 차단(BAN) = 운영진만 ② 대상 = 메시지 ID 로 — 회원은 회원 ID, 손님은 그 메시지의 IP 해시(손님 코드 아님) ③ 막혀도 읽기는 그대로, 쓰기(메시지·이미지)만 막힘 ④ 대상이 운영자와 이어진 회원·주식 게시판 매니저·스텝이면 거절. 이미 막혀 있으면 더 긴 쪽으로만 고친다(BAN > KICK, KICK 끼리는 늦게 끝나는 쪽).
 - 마이그레이션 shared `V332__stock_chat_restrictions.sql`(`stock_chat_restrictions` — 대상 하나에 유효한 줄 하나, 판단은 늘 DB · 부분 색인).
 - `POST /api/stock/chat/{messageId}/restrict` `{kind:'KICK'|'BAN', minutes:10|60|1440}`(로그인 필요, BAN 은 minutes 무시) → `{id, kind, until, changed}`(`until` 영구면 null · `changed` false = 이미 같거나 더 길게 막혀 있음). 오류: `fields.kind`·`fields.minutes`(400) · 권한 없음 `403 FORBIDDEN` · `404 STOCK_CHAT_NOT_FOUND` · `403 CHAT_RESTRICT_PROTECTED` · 손님 메시지에 IP 해시 없음 `409 CHAT_RESTRICT_NO_IP`. 감사 `STOCK_CHAT_RESTRICT`(행위자 회원, 대상 STOCK/`chat-restriction:<ID>`).
 - 보내기·이미지 올리기: 막혀 있으면 `403 CHAT_RESTRICTED` + 본문 최상위 `chatRestriction: {kind, until}`.
@@ -157,6 +157,7 @@
 
 ### 채팅 메시지 삭제 (서버, 2026-12-13 사용자 확정 · 커밋 전)
 - 정책: ① 본인 메시지는 보낸 지 1시간 안에만 지운다 — 회원은 `author_id` 가 같으면, 손님은 메시지의 `guest_id` 가 요청의 손님 브라우저 ID(보내기 때의 `guestId`)와 같으면 본인 ② 운영진(= `canBan` 과 같은 기준, 힘이 살아 있는 운영자 회원 계정)은 시간과 상관없이 누구 것이든. 주식 게시판 스텝은 남의 것을 못 지운다. 운영진이 자기 것을 지우면 본인 삭제로 적는다 ③ 삭제 = 관리자 가리기와 같은 흐름(내용·이미지·인용 비움 · 이미지 줄·파일 정리 · `pg_notify(h:<ID>)`, 되돌리기 없음).
+- 지우면 성공 토스트 「메시지를 삭제했어요」(2026-12-16). 강퇴·차단된 사람도 자기 글은 지울 수 있다(정리는 막지 않는다).
 - 마이그레이션 shared `V337__stock_chat_delete.sql` — `stock_chat_messages.hidden_kind`(`ADMIN` 관리자 가리기 · `AUTHOR` 본인 삭제 · `STAFF` 공개 사이트 운영진 삭제, 예전 가린 줄은 `ADMIN`) · `hidden_by_user`(지운 회원 ID — 손님 본인 삭제 · 관리자 가리기는 NULL). `hidden_by` 는 운영자 ID 전용 그대로. `hidden_reason` 에는 `AUTHOR_DELETE` · `STAFF_DELETE` 를 적는다(관리자 목록 「사유」에 보임).
 - `DELETE /api/stock/chat/{messageId}[?guestId=]`(비회원도, CSRF) → `{id, hiddenBy:'AUTHOR'|'STAFF'}`. 이미 지워진(가려진) 메시지는 권한이 있으면 그대로 200(그때의 `hiddenBy`, 감사·알림 없음). 오류: 없음(틀린 ID 포함) `404 STOCK_CHAT_NOT_FOUND` · 본인도 운영진도 아님 `403 FORBIDDEN` · 본인인데 1시간 지남 `403 CHAT_DELETE_EXPIRED`. 감사 `STOCK_CHAT_DELETE`(운영진이 남의 것을 지울 때만, 행위자 회원, 대상 STOCK/`chat:<ID>`).
 - 화면 구분 칸(칸만 더함): 메시지 `hiddenBy`(`AUTHOR` = 「삭제된 메시지」 · `STAFF` = 「운영자가 가린 메시지」 — 관리자 가리기 · 운영진 삭제 · 예전 줄, 안 가렸으면 null) · SSE `{type:'hidden', id, hiddenBy}` · `?after=` 답 `hiddenBy: {ID: 'AUTHOR'|'STAFF'}`(`hiddenIds` 와 같은 ID) · `me.canDeleteAny`(운영진). 화면은 `me.canDeleteAny` 또는 (`mine` 이고 `createdAt` 1시간 안)일 때 「삭제」 메뉴를 보인다.

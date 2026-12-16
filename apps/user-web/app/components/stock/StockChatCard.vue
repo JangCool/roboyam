@@ -416,7 +416,7 @@
             <!-- 새 속보 알림(최대 3개 · 30초 · 누르면 인용 — 사용자 2026-12-14) — 메시지 위에 뜬다(설정 판보다 아래) -->
             <StockChatBreakingToasts :posts="breaking" :world="breakingWorld" :now="now" @quote="emit('quote', $event)" />
             <!-- 스티커 팡 — 실시간으로 막 온 것만, 하나씩 차례로(목록 칸 안에만 덮는다) -->
-            <StockChatStickerBurst v-if="burst" :key="burst.id" :item="burst" @done="nextBurst" />
+            <StockChatStickerBurst v-if="burst" :key="burst.id" :item="burst" :rush="stickerBursts.length > 1" @done="nextBurst" />
             <StockChatSettings v-if="settingsOpen" v-model:tab="settingsTab" :now="now" @close="closeSettings" />
             <StockChatStickerRank v-if="rankOpen" @close="rankOpen = false" />
         </div>
@@ -1587,7 +1587,7 @@ function canDelete(m: StockChatLine): boolean {
 }
 let deleting = false;
 /**
- * 메시지 삭제 — 확인 창(본인 글 · 운영진이 남의 글 문구가 다르다) 뒤 서버에 지우고, 성공하면 그 줄은 채팅 상태가 바로 가린다. 오류는 토스트.
+ * 메시지 삭제 — 확인 창(본인 글 · 운영진이 남의 글 문구가 다르다) 뒤 서버에 지우고, 성공하면 그 줄은 채팅 상태가 바로 가리고 「삭제했어요」 토스트, 오류도 토스트.
  * @param {StockChatLine} m - 지울 메시지.
  */
 async function deleteOf(m: StockChatLine): Promise<void> {
@@ -1604,6 +1604,7 @@ async function deleteOf(m: StockChatLine): Promise<void> {
     deleting = true;
     try {
         await remove(m.id);
+        toast.success(t('stock.chatDeleteDone'));
     } catch (e) {
         toast.error(e instanceof ApiError && e.code === 'CHAT_DELETE_EXPIRED' ? t('stock.chatDeleteExpired') : UtilBoardMessages.of(t, e));
     } finally {
