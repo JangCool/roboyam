@@ -65,7 +65,7 @@ public class StockDartSource {
                     .queryParam("page_no", page)
                     .queryParam("page_count", PAGE_COUNT)
                     .encode().build().toUri();
-            JsonNode body = http.getJson(DART, uri);
+            JsonNode body = http.getJsonRetrying(DART, uri); // 페이지 하나가 잠깐 느려 바퀴 전체가 실패하지 않게
             String status = body.path("status").asString("");
             if ("013".equals(status)) {
                 return out;

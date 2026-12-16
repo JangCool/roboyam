@@ -42,7 +42,7 @@ public class StockDailySources {
 
     /** ECB 고시일 → 원/달러({@code all} = 전체 기록, 아니면 최근 90일). 원·달러가 둘 다 있는 날만 */
     public NavigableMap<LocalDate, Double> ecbUsdKrw(boolean all) {
-        String xml = http.get(ECB, all ? ECB_ALL : ECB_90D);
+        String xml = http.getRetrying(ECB, all ? ECB_ALL : ECB_90D);
         NavigableMap<LocalDate, Double> out = new TreeMap<>();
         Matcher day = ECB_DAY.matcher(xml == null ? "" : xml);
         while (day.find()) {

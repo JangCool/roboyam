@@ -62,7 +62,7 @@ public class StockDartCorps {
     /** 회사 목록 받기 — 종목코드가 6자리인 줄만(같은 종목코드가 여러 번이면 DART 수정일이 늦은 줄) */
     public List<Corp> corps(String key) {
         URI uri = UriComponentsBuilder.fromUriString(CORP_CODE).queryParam("crtfc_key", key).encode().build().toUri();
-        return parse(http.getBytes(StockDartSource.DART, uri));
+        return parse(http.getBytesRetrying(StockDartSource.DART, uri)); // 수 MB zip — 받는 도중 끊기면 다시(운영 2026-12-13·14 실패)
     }
 
     /** 기업개황 한 번 — 연결 실패는 {@link StockFetchException} */

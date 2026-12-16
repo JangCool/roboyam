@@ -26,7 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <ul>
  *   <li>키({@link StockDartKeys} — 관리자 화면에서 넣은 암호문을 푼 값)가 없거나 풀 수 없으면 아무것도 부르지 않는다(로그는 상태가 바뀔 때 한 번만).</li>
- *   <li>기간 = 직전 업무일 ~ 오늘(한국 날짜). 공시 유형 A(정기공시 — 사업·반기·분기보고서) · B(주요사항보고) · I(거래소공시 — 잠정실적·공급계약)를 한 번씩, 페이지를 넘겨 다 받는다.
+ *   <li>기간 = 직전 업무일 ~ 오늘(한국 날짜) — 오늘 이미 한 번 성공했으면 오늘만({@link #from}). 페이지마다 잠깐의 끊김은 다시 부른다({@code StockHttp#getJsonRetrying}). 공시 유형 A(정기공시 — 사업·반기·분기보고서) · B(주요사항보고) · I(거래소공시 — 잠정실적·공급계약)를 한 번씩, 페이지를 넘겨 다 받는다.
  *       유가증권(Y)·코스닥(K)만 남기고 {@link StockDisclosureKinds} 로 나눠 「주요」만 넣는다.</li>
  *   <li>받는 시각: 07:00~20:00(한국)에는 부를 때마다(10분), 그 밖에는 마지막 성공에서 {@link #OFF_HOURS_GAP} 이 지났을 때만(1시간에 한 번).</li>
  *   <li>처음 본 시각 = 이번 수집 시각(목록은 접수 날짜만 준다). 같은 접수번호는 다시 넣지 않는다 — 빈 표를 처음 채울 때 지난 공시도 이 시각으로 들어간다.</li>
@@ -73,7 +73,7 @@ public class StockDisclosureCollector {
             return StepResult.skip("NO_KEY");
         }
         LocalDate today = StockSessions.kstDate(now);
-        LocalDate from = previousBusinessDay(today, calendar.get());
+        LocalDate from = from(today, store.collectedAt().orElse(null), calendar.get());
         Map<String, DisclosureWrite> rows = new LinkedHashMap<>();
         long read = 0;
         for (String type : TYPES) {
@@ -107,6 +107,17 @@ public class StockDisclosureCollector {
     static boolean busy(Instant now) {
         LocalTime t = now.atZone(StockSessions.KST).toLocalTime();
         return !t.isBefore(BUSY_FROM) && t.isBefore(BUSY_TO);
+    }
+
+    /**
+     * 받을 기간의 첫날 — 오늘(한국) 이미 한 번 성공했으면 오늘만, 아니면 직전 업무일부터(그날 첫 바퀴가 밤사이 공시까지 받는다).
+     * 부를 페이지를 줄인다 — 이틀 치를 10분마다 다 받느라 오후에는 한 바퀴가 수십 페이지(1분 넘게)였고, 그만큼 시간 초과에 걸릴 일이 많았다(운영 2026-12-16).
+     */
+    static LocalDate from(LocalDate today, Instant collectedAt, BusinessDayCalendar cal) {
+        if (collectedAt != null && StockSessions.kstDate(collectedAt).equals(today)) {
+            return today;
+        }
+        return previousBusinessDay(today, cal);
     }
 
     /** 오늘 앞의 가장 가까운 업무일 */
