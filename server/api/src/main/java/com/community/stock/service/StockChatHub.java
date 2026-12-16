@@ -210,6 +210,11 @@ public class StockChatHub {
         broadcast(write(StockChatEventView.hidden(id, hiddenBy)));
     }
 
+    /** 속보 · 외신 글이 막 올라옴 — 모든 연결에 */
+    public void breaking(long postId) {
+        broadcast(write(StockChatEventView.breaking(postId)));
+    }
+
     /** 접속 수가 바뀜 */
     public void online(int online) {
         broadcast(write(StockChatEventView.online(online)));

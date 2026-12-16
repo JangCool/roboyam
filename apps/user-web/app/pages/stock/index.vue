@@ -695,6 +695,13 @@ async function loadBreaking(quiet = false): Promise<void> {
     }
 }
 // 속보는 1분마다 다시 받는다(탭이 보일 때만 — 숨은 탭은 돌아오면 바로 한 번)
+// 속보·외신 글이 막 올라왔다는 채팅 실시간 알림(SSE `breaking`) — 1분 다시 받기를 기다리지 않고 바로 받는다(사용자 2026-12-16 「즉시 뜨게」). 1분 다시 받기는 놓친 것을 잡는 길로 그대로 둔다
+watch(
+    () => chat.breakingSignal.value,
+    () => {
+        if (!breakingMissing.value) void loadBreaking(true);
+    },
+);
 let breakingTimer: ReturnType<typeof setInterval> | null = null;
 function onBreakingVisible(): void {
     if (document.visibilityState === 'visible' && !breakingMissing.value) void loadBreaking(true);
