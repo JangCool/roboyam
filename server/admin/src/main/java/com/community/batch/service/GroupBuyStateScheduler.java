@@ -1,11 +1,13 @@
 package com.community.batch.service;
 
 import com.community.batch.config.BatchProperties;
+import com.community.batch.core.BatchLockService;
 import com.community.batch.core.WorkerHeartbeats;
 import com.community.groupbuy.service.GroupBuyRefundWorker;
 import com.community.groupbuy.service.GroupBuyDeadlineWatch;
 import com.community.groupbuy.service.GroupBuyFulfillmentWorker;
 import com.community.groupbuy.service.GroupBuyStateWorker;
+import java.util.function.IntSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -18,7 +20,10 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li>{@code irobit.batch.enabled=false} 인 서버는 돌지 않는다(선점 만료는 회원이 주문할 때 본인 것을 그 자리에서 정리하므로 워커가 잠시 멈춰도 판매가 틀어지지 않는다 — 15-4).</li>
- *   <li>바퀴마다 워커 기록({@code worker_heartbeats}) — 일이 없으면 간격마다 한 번만, 실패하면 가린 오류 한 줄.</li>
+ *   <li>관리자 서버를 여러 대(배치를 켠 서버가 둘 이상) 띄워도 워커마다 DB 어드바이저리 잠금({@link BatchLockService}, 키 = 워커 키)으로 한 바퀴는 한 곳에서만 돈다 — 잡지 못한
+ *       서버는 그 바퀴를 건너뛰고 -1({@code AiMemberScheduler} 와 같은 방식, 배치 합치기 2026-12-16). 워커는 조건부 전이라 겹쳐 돌아도 결과는 같지만 같은 일을 두 곳에서 훑지 않게 한다.
+ *       워커마다 잠금이 따로라 대량 환불이 상태 워커를 막지 않는다.</li>
+ *   <li>바퀴마다 워커 기록({@code worker_heartbeats}) — 일이 없으면 간격마다 한 번만, 실패하면 가린 오류 한 줄. 잠금을 못 잡아 건너뛴 바퀴는 남기지 않는다(돈 서버가 남긴다).</li>
  * </ul>
  */
 @Component
@@ -32,81 +37,60 @@ public class GroupBuyStateScheduler {
     private final GroupBuyFulfillmentWorker fulfillmentWorker;
     private final GroupBuyDeadlineWatch deadlineWatch;
     private final WorkerHeartbeats heartbeats;
+    private final BatchLockService locks;
 
     public GroupBuyStateScheduler(BatchProperties properties, GroupBuyStateWorker stateWorker, GroupBuyRefundWorker refundWorker, GroupBuyFulfillmentWorker fulfillmentWorker,
-                                  GroupBuyDeadlineWatch deadlineWatch, WorkerHeartbeats heartbeats) {
+                                  GroupBuyDeadlineWatch deadlineWatch, WorkerHeartbeats heartbeats, BatchLockService locks) {
         this.properties = properties;
         this.stateWorker = stateWorker;
         this.refundWorker = refundWorker;
         this.fulfillmentWorker = fulfillmentWorker;
         this.deadlineWatch = deadlineWatch;
         this.heartbeats = heartbeats;
+        this.locks = locks;
     }
 
-    /** @return 이번 바퀴에 다룬 건수(배치를 끈 서버면 -1) */
+    /** @return 이번 바퀴에 다룬 건수(배치를 끈 서버·다른 서버가 도는 중이면 -1) */
     @Scheduled(initialDelayString = "${irobit.groupbuy.state-poll-millis:60000}", fixedDelayString = "${irobit.groupbuy.state-poll-millis:60000}")
     public int stateTick() {
-        if (!properties.enabled()) {
-            return -1;
-        }
-        try {
-            int handled = stateWorker.runOnce();
-            heartbeats.success(GroupBuyStateWorker.WORKER_KEY, handled);
-            return handled;
-        } catch (RuntimeException e) {
-            log.error("공구 상태 워커 한 바퀴가 실패했다 원인={}", e.getClass().getSimpleName());
-            heartbeats.failure(GroupBuyStateWorker.WORKER_KEY, e);
-            return 0;
-        }
+        return tick(GroupBuyStateWorker.WORKER_KEY, stateWorker::runOnce, "공구 상태 워커 한 바퀴가 실패했다 원인={}");
     }
 
-    /** @return 이번 바퀴에 다룬 주문 수(배치를 끈 서버면 -1) */
+    /** @return 이번 바퀴에 다룬 주문 수(배치를 끈 서버·다른 서버가 도는 중이면 -1) */
     @Scheduled(initialDelayString = "${irobit.groupbuy.refund-poll-millis:60000}", fixedDelayString = "${irobit.groupbuy.refund-poll-millis:60000}")
     public int refundTick() {
-        if (!properties.enabled()) {
-            return -1;
-        }
-        try {
-            int handled = refundWorker.runOnce();
-            heartbeats.success(GroupBuyRefundWorker.WORKER_KEY, handled);
-            return handled;
-        } catch (RuntimeException e) {
-            log.error("공구 환불 워커 한 바퀴가 실패했다 원인={}", e.getClass().getSimpleName());
-            heartbeats.failure(GroupBuyRefundWorker.WORKER_KEY, e);
-            return 0;
-        }
+        return tick(GroupBuyRefundWorker.WORKER_KEY, refundWorker::runOnce, "공구 환불 워커 한 바퀴가 실패했다 원인={}");
     }
 
-    /** 발송·요청 워커(에스크로 대기열·부족분 미결제 요청 닫기·공급 불가 기본 선택 — 2b-3). @return 다룬 건수(배치를 끈 서버면 -1) */
+    /** 발송·요청 워커(에스크로 대기열·부족분 미결제 요청 닫기·공급 불가 기본 선택 — 2b-3). @return 다룬 건수(배치를 끈 서버·다른 서버가 도는 중이면 -1) */
     @Scheduled(initialDelayString = "${irobit.groupbuy.fulfillment-poll-millis:60000}", fixedDelayString = "${irobit.groupbuy.fulfillment-poll-millis:60000}")
     public int fulfillmentTick() {
-        if (!properties.enabled()) {
-            return -1;
-        }
-        try {
-            int handled = fulfillmentWorker.runOnce();
-            heartbeats.success(GroupBuyFulfillmentWorker.WORKER_KEY, handled);
-            return handled;
-        } catch (RuntimeException e) {
-            log.error("공구 발송·요청 워커 한 바퀴가 실패했다 원인={}", e.getClass().getSimpleName());
-            heartbeats.failure(GroupBuyFulfillmentWorker.WORKER_KEY, e);
-            return 0;
-        }
+        return tick(GroupBuyFulfillmentWorker.WORKER_KEY, fulfillmentWorker::runOnce, "공구 발송·요청 워커 한 바퀴가 실패했다 원인={}");
     }
 
     /** 기한 점검(1시간 — P35 요청 처리 기한 · 결정 51 발송 기한 · 마감 임박 알림, 2b-4) */
     @Scheduled(initialDelayString = "${irobit.groupbuy.deadline-poll-millis:3600000}", fixedDelayString = "${irobit.groupbuy.deadline-poll-millis:3600000}")
     public int deadlineTick() {
+        return tick(GroupBuyDeadlineWatch.WORKER_KEY, () -> deadlineWatch.runOnce().total(), "공구 기한 점검 한 바퀴가 실패했다 원인={}");
+    }
+
+    /**
+     * 한 바퀴 — 배치를 끈 서버면 -1, 다른 관리자 서버가 그 워커의 잠금을 쥐고 있으면 건너뛰고 -1. 돌았으면 워커 기록을 남기고 다룬 건수(실패면 가린 오류 한 줄 + 0).
+     */
+    private int tick(String workerKey, IntSupplier work, String failureLog) {
         if (!properties.enabled()) {
             return -1;
         }
-        try {
-            int handled = deadlineWatch.runOnce().total();
-            heartbeats.success(GroupBuyDeadlineWatch.WORKER_KEY, handled);
+        try (BatchLockService.BatchLock lock = locks.tryAcquire(workerKey).orElse(null)) {
+            if (lock == null) {
+                return -1; // 다른 관리자 서버가 돌고 있다
+            }
+            int handled = work.getAsInt();
+            heartbeats.success(workerKey, handled);
             return handled;
         } catch (RuntimeException e) {
-            log.error("공구 기한 점검 한 바퀴가 실패했다 원인={}", e.getClass().getSimpleName());
-            heartbeats.failure(GroupBuyDeadlineWatch.WORKER_KEY, e);
+            log.error(failureLog, e.getClass().getSimpleName());
+            heartbeats.failure(workerKey, e);
             return 0;
         }
     }
