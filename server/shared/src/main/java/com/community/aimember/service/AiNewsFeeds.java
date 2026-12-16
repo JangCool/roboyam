@@ -70,7 +70,10 @@ public final class AiNewsFeeds {
         }
     }
 
-    /** 전체 기사 피드를 속보 출처로 쓰는 언론사 — 제목이 「[속보]」로 시작하는 항목만 속보다(연합뉴스는 속보 전용 피드가 없다, 사용자 2026-12-14) */
+    /**
+     * 전체 기사 피드를 속보 출처로 쓰는 언론사 — 제목이 「[속보]」로 시작하는 항목만 속보다(연합뉴스는 속보 전용 피드가 없다, 사용자 2026-12-14).
+     * 호스트로 본다 — 연합뉴스 전체 기사 피드(news.xml, V353)와 증권 피드(market.xml, V357 「연합뉴스 증권 속보」)가 모두 해당한다.
+     */
     private static final List<String> HEADLINE_BREAKING_HOSTS = List.of("yna.co.kr");
 
     /**
@@ -156,6 +159,14 @@ public final class AiNewsFeeds {
      * @throws FeedException XML 이 아니거나(PARSE_ERROR) RSS·Atom 이 아니다(NOT_FEED)
      */
     public static List<FeedItem> parse(byte[] xml, AiNewsSourceKind kind, String defaultSourceName, boolean headlineOnly) throws FeedException {
+        return parse(xml, kind, defaultSourceName, headlineOnly, ITEMS_PER_SOURCE);
+    }
+
+    /**
+     * 피드 읽기 — 앞에서부터 최대 {@code limit}개(나머지는 {@link #parse(byte[], AiNewsSourceKind, String, boolean)} 와 같다).
+     * 주식 채팅 지수 소식(관리자 서버 {@code StockIndexFeed})이 연합뉴스 증권 피드를 더 넉넉히 읽을 때 쓴다.
+     */
+    public static List<FeedItem> parse(byte[] xml, AiNewsSourceKind kind, String defaultSourceName, boolean headlineOnly, int limit) throws FeedException {
         Document doc;
         try {
             DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
@@ -186,7 +197,7 @@ public final class AiNewsFeeds {
         }
         List<FeedItem> out = new ArrayList<>();
         for (Element e : entries) {
-            if (out.size() >= ITEMS_PER_SOURCE) {
+            if (out.size() >= limit) {
                 break;
             }
             FeedItem item = atom ? atomItem(e, kind, defaultSourceName) : rssItem(e, kind, defaultSourceName);

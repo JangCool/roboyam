@@ -247,22 +247,28 @@
                                             </component>
                                         </template>
                                     </p>
-                                    <!-- 인용 카드(「채팅에 인용」) — 왼쪽 세로선 상자. 글은 그 글로, 공시는 DART 원문(새 창). 카드만 있는 줄은 카드가 말풍선(늘 같은 폭) -->
+                                    <!--
+                                        인용 카드(「채팅에 인용」) — 왼쪽 세로선 상자. 글은 그 글로, 공시(DART)·지수(연합뉴스 기사, 아이로빗기자가 올림)는 외부 원문(새 창).
+                                        카드만 있는 줄은 카드가 말풍선(늘 같은 폭)
+                                    -->
                                     <component
-                                        :is="row.m.quote.kind === 'DISCLOSURE' ? 'a' : NuxtLinkComp"
+                                        :is="quoteExternal(row.m.quote) ? 'a' : NuxtLinkComp"
                                         v-if="row.m.quote"
-                                        v-bind="row.m.quote.kind === 'DISCLOSURE' ? { href: row.m.quote.url, target: '_blank', rel: 'noopener noreferrer' } : { to: row.m.quote.url }"
+                                        v-bind="quoteExternal(row.m.quote) ? { href: row.m.quote.url, target: '_blank', rel: 'noopener noreferrer' } : { to: row.m.quote.url }"
                                         :class="[UtilStock.quoteTone(row.m.quote.tone).bar, quoteClass(row)]"
                                         class="flex max-w-full items-center gap-2 border-l-[3px] py-1.5 pl-2.5 pr-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
                                         data-testid="stock-chat-quote-card"
                                     >
                                         <span class="min-w-0 flex-1">
-                                            <span class="block truncate text-[0.6875rem] font-semibold" :class="UtilStock.quoteTone(row.m.quote.tone).text">{{ quoteSource(row.m.quote) }}</span>
+                                            <span class="block truncate text-[0.6875rem] font-semibold" :class="UtilStock.quoteTone(row.m.quote.tone).text"
+                                                >{{ quoteSource(row.m.quote)
+                                                }}<span v-if="quoteIndexKind(row.m.quote)" class="ml-1.5 text-[0.625rem] font-normal text-muted-color" data-testid="stock-chat-quote-index-kind">{{ quoteIndexKind(row.m.quote) }}</span></span
+                                            >
                                             <span class="line-clamp-2 block text-[0.8125rem] font-semibold leading-snug text-color">{{ clean(row.m.quote.title) }}</span>
                                             <StockChatQuoteChart v-if="row.m.quote.chart" :chart="row.m.quote.chart" />
                                         </span>
-                                        <i class="pi shrink-0 text-xs text-muted-color" :class="row.m.quote.kind === 'DISCLOSURE' ? 'pi-external-link' : 'pi-angle-right'" aria-hidden="true" />
-                                        <span v-if="row.m.quote.kind === 'DISCLOSURE'" class="sr-only">({{ t('stock.chatNewWindow') }})</span>
+                                        <i class="pi shrink-0 text-xs text-muted-color" :class="quoteExternal(row.m.quote) ? 'pi-external-link' : 'pi-angle-right'" aria-hidden="true" />
+                                        <span v-if="quoteExternal(row.m.quote)" class="sr-only">({{ t('stock.chatNewWindow') }})</span>
                                     </component>
                                     <button
                                         v-if="row.m.image"
@@ -1416,6 +1422,14 @@ function quoteSource(q: StockChatQuote): string {
     if (q.kind === 'POST') return q.source ?? '';
     const kind = t(`stock.chatQuoteKind.${q.kind}`);
     return q.source ? `${kind} · ${q.source}` : kind;
+}
+/** 바깥 원문으로 가는 인용(새 창) — 공시(DART) · 지수(연합뉴스 기사). 그 밖은 앱 안 주소 */
+function quoteExternal(q: StockChatQuote): boolean {
+    return q.kind === 'DISCLOSURE' || q.kind === 'INDEX';
+}
+/** 지수 카드 꼬리표 옆 종류 이름(코스피 마감 등) — 지수가 아니거나 모르는 ref 면 null */
+function quoteIndexKind(q: StockChatQuote): string | null {
+    return q.kind === 'INDEX' ? UtilStockMessages.chatQuoteIndexKind(t, q.ref) : null;
 }
 
 // ── 메시지 메뉴(답글 · 북마크 · 복사 · 차단) ──

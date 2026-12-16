@@ -23,6 +23,11 @@ public class StockChatMessageEntity {
     public static final String REASON_AUTHOR_DELETE = "AUTHOR_DELETE";
     /** 운영진 삭제 때 {@code hidden_reason} 에 적는 값 */
     public static final String REASON_STAFF_DELETE = "STAFF_DELETE";
+    /**
+     * 인용 종류 — 지수 소식(V357). 관리자 서버의 상시 작업 {@code stock-index-feed} 가 연합뉴스 증권 피드의 지수 줄로 글자 없이 카드만 올린다(회원이 보내는 인용에는 없다).
+     * {@code quote_ref} = 종류 키(KOSPI_OPEN · KOSPI_CLOSE · KOSDAQ_OPEN · KOSDAQ_CLOSE · NY_CLOSE), {@code quote_tone} = RED(오름) · BLUE(내림) · GRAY(그 밖).
+     */
+    public static final String QUOTE_INDEX = "INDEX";
 
     @Id
     private Long id;

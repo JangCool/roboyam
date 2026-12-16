@@ -130,6 +130,18 @@ public class AiNewsBreakingWriter {
     private record Plan(AiMemberProfileEntity account, boolean instant, EffectiveBoard board, List<AiNewsItemEntity> items, List<AiNewsItemEntity> world, int worldRoom) {
     }
 
+    /**
+     * 속보 글을 쓰는 계정(설정 「속보 계정」 — V315 {@code breaking_member_id})의 회원 ID. 설정이 비었거나 그 AI 회원 줄이 없으면 빈 값.
+     * 주식 채팅 지수 카드(관리자 서버 {@code StockIndexFeed})의 글쓴이로 쓴다 — 제공사 호출이 없는 시스템 글이라 쉬는 중(키 · 모델 · 하루 상한 · 전체 정지)은 보지 않는다.
+     */
+    public Optional<Long> reporterUserId() {
+        return Optional.ofNullable(tx.execute(status -> settings.findById(AiMemberSettingsEntity.ID)
+                .map(AiMemberSettingsEntity::getBreakingMemberId)
+                .flatMap(accounts::findById)
+                .map(AiMemberProfileEntity::getUserId)
+                .orElse(null)));
+    }
+
     /** 한 바퀴 — 부른 수(실패 포함) */
     public int runOnce() {
         Instant now = Instant.now();

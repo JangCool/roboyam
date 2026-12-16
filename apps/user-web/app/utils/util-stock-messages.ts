@@ -114,6 +114,19 @@ export default class UtilStockMessages {
     }
 
     /**
+     * 채팅 인용 카드 `INDEX`(연합뉴스 지수 기사)의 종류 이름 — 코스피 개장 · 코스피 마감 · 코스닥 개장 · 코스닥 마감 · 뉴욕증시. 모르는 ref 는 null(생략)
+     * @param {Translate} t - 번역 함수.
+     * @param {string} ref - 카드 ref(`KOSPI_OPEN` 등).
+     * @returns {string | null} 글자, 모르는 ref 면 null.
+     */
+    static chatQuoteIndexKind(t: Translate, ref: string): string | null {
+        return (UtilStockMessages.QUOTE_INDEX_REFS as readonly string[]).includes(ref) ? t(`stock.chatQuoteIndexKind.${ref}`) : null;
+    }
+
+    /** `INDEX` 인용 카드가 아는 ref — 번역 키 `stock.chatQuoteIndexKind.*` 와 같은 목록 */
+    private static readonly QUOTE_INDEX_REFS = ['KOSPI_OPEN', 'KOSPI_CLOSE', 'KOSDAQ_OPEN', 'KOSDAQ_CLOSE', 'NY_CLOSE'] as const;
+
+    /**
      * 채팅 보낸 사람 이름 — 회원은 닉네임, 비회원은 `손님-a1b2`
      * @param {Translate} t - 번역 함수.
      * @param {{ nickname: string; guestCode: string | null }} m - 메시지(보낸 사람 칸).

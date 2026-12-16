@@ -67,7 +67,7 @@ class WorkerJobAdminHttpTest extends Commerce04AdminTestBase {
 
         Cookie reader = login(operatorWith(Permission.BATCH_READ));
         mvc.perform(get("/api/admin/worker-jobs").cookie(reader)).andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.length()").value(13));
+                .andExpect(jsonPath("$.data.length()").value(14));
         mvc.perform(withCsrf(put("/api/admin/worker-jobs/" + STOCK), reader).content("{\"enabled\":false}")).andExpect(status().isForbidden());
         mvc.perform(withCsrf(post("/api/admin/worker-jobs/bulk-toggle"), reader).content("{\"keys\":[\"" + STOCK + "\"],\"enabled\":false}"))
                 .andExpect(status().isForbidden());
@@ -90,7 +90,7 @@ class WorkerJobAdminHttpTest extends Commerce04AdminTestBase {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
         List<Map<String, Object>> rows = JsonPath.read(body, "$.data");
-        assertThat(rows).hasSize(13).allSatisfy(row -> assertThat(row.keySet()).containsExactlyInAnyOrderElementsOf(VIEW_FIELDS));
+        assertThat(rows).hasSize(14).allSatisfy(row -> assertThat(row.keySet()).containsExactlyInAnyOrderElementsOf(VIEW_FIELDS));
 
         Map<String, Object> mail = job(body, MAIL);
         assertThat(mail.get("name")).isEqualTo("메일 보내기");
@@ -154,7 +154,7 @@ class WorkerJobAdminHttpTest extends Commerce04AdminTestBase {
         assertThat(JsonPath.<Map<String, Object>>read(body, "$.data").keySet()).containsExactlyInAnyOrder("jobs", "done", "failed");
         assertThat(JsonPath.<List<String>>read(body, "$.data.done")).containsExactly(MAIL, STOCK);
         assertThat(JsonPath.<List<Map<String, Object>>>read(body, "$.data.failed")).containsExactly(Map.of("key", "no-such-worker", "code", "WORKER_JOB_NOT_FOUND"));
-        assertThat(JsonPath.<List<Object>>read(body, "$.data.jobs")).hasSize(13);
+        assertThat(JsonPath.<List<Object>>read(body, "$.data.jobs")).hasSize(14);
         assertThat(bulkJob(body, MAIL).get("state")).isEqualTo("OFF");
         assertThat(bulkJob(body, STOCK).get("disabledReason")).isEqualTo("비상 점검");
 

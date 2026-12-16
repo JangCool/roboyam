@@ -1,8 +1,10 @@
 package com.community.stock.repository.master;
 
 import com.community.stock.entity.QStockChatImageEntity;
+import com.community.stock.entity.QStockChatIndexPostEntity;
 import com.community.stock.entity.QStockChatMessageEntity;
 import com.community.stock.entity.QStockChatPresenceEntity;
+import com.community.stock.entity.StockChatIndexPostEntity;
 import com.community.stock.entity.StockChatMessageEntity;
 import com.community.user.entity.QProfileEntity;
 import com.community.user.entity.QUserEntity;
@@ -19,10 +21,13 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import javax.sql.DataSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -45,6 +50,7 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     private static final QStockChatMessageEntity M = QStockChatMessageEntity.stockChatMessageEntity;
     private static final QStockChatImageEntity IMG = QStockChatImageEntity.stockChatImageEntity;
     private static final QStockChatPresenceEntity PR = QStockChatPresenceEntity.stockChatPresenceEntity;
+    private static final QStockChatIndexPostEntity IX = QStockChatIndexPostEntity.stockChatIndexPostEntity;
     private static final QProfileEntity P = QProfileEntity.profileEntity;
 
     private final EntityManager entityManager;
@@ -401,6 +407,27 @@ public class StockChatStore extends IrobitRepositoryQDSL {
     /** 작성자 단위 잠금(트랜잭션 끝까지) — 예: {@code send:m:<회원ID>} · {@code send:g:<브라우저ID>} · {@code image:<회원ID>} */
     public void lockWriter(String key) {
         entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(" + LOCK_CLASS + ", hashtext(?1))::text").setParameter(1, key).getSingleResult();
+    }
+
+    /**
+     * 지수 카드 올린 기록 잡기(V357 {@code stock_chat_index_posts} — 종류 키 · 한국 날짜마다 한 줄). 잡았으면 true — 이미 있으면(다른 서버 · 지난 바퀴가 올림) false.
+     * 「있으면 건너뛰기」라 {@code ON CONFLICT DO NOTHING}(겹친 트랜잭션은 앞선 쪽이 끝날 때까지 기다렸다가 0을 받는다). 부르는 쪽 트랜잭션 안에서 메시지 넣기와 함께.
+     */
+    public boolean claimIndexPost(String eventKey, LocalDate tradeDate, long messageId, String title, Instant now) {
+        int n = entityManager.createNativeQuery("INSERT INTO stock_chat_index_posts (event_key, trade_date, message_id, title, created_at) VALUES (?1, ?2, ?3, ?4, ?5)"
+                        + " ON CONFLICT (event_key, trade_date) DO NOTHING")
+                .setParameter(1, eventKey).setParameter(2, tradeDate).setParameter(3, messageId).setParameter(4, title).setParameter(5, now)
+                .executeUpdate();
+        return n == 1;
+    }
+
+    /** 그 날짜들에 이미 올린 지수 카드의 (종류 키, 날짜) — 넣기 전에 거른다(글쓴이를 찾기 전) */
+    public Set<StockChatIndexPostEntity.Key> indexPosted(Collection<LocalDate> tradeDates) {
+        if (tradeDates.isEmpty()) {
+            return Set.of();
+        }
+        return query.select(IX.eventKey, IX.tradeDate).from(IX).where(IX.tradeDate.in(tradeDates)).fetch().stream()
+                .map(t -> new StockChatIndexPostEntity.Key(t.get(IX.eventKey), t.get(IX.tradeDate))).collect(Collectors.toUnmodifiableSet());
     }
 
     /** 실시간 알림 — 커밋될 때만 나간다. 페이로드는 {@code m:<ID>}(새 메시지) · {@code h:<ID>}(가림) · {@code l:<연결 번호>}(화면이 나감) · {@code a:} · {@code p:<연결 번호>}(채팅 창이 보임 · 가려짐) · {@code r:<제한 ID>}(강퇴 · 차단 바뀜) */
