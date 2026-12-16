@@ -15,7 +15,7 @@ export default class UtilStockChatSticker {
     /** 팡 대기열(지금 터지는 것 빼고) — 넘치면 버린다 */
     static readonly BURST_QUEUE_MAX = 5;
     /** 팡 길이(ms) · 움직임 줄이기면 보이는 시간 */
-    static readonly BURST_MS = 2500;
+    static readonly BURST_MS = 2000;
     static readonly BURST_REDUCED_MS = 800;
     /** 위 띠에서 「방금 온」 칩(분홍 테두리)으로 보이는 시간(ms) */
     static readonly FRESH_MS = 10_000;
