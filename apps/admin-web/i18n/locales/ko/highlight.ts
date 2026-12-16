@@ -40,6 +40,9 @@ export default {
     noneShowing: '지금 노출 중인 하이라이트가 없어요. 노출을 켜거나 기간을 확인해 주세요.',
     moveUp: '「{title}」 위로',
     moveDown: '「{title}」 아래로',
+    dragHandle: '「{title}」 끌어서 순서 바꾸기(Alt+↑/↓ 로 한 칸씩)',
+    orderHint: '왼쪽 손잡이를 끌어 순서를 바꿔요. 새로 추가한 하이라이트는 맨 앞에 들어가요.',
+    orderMoved: '{n}번째로 옮겼어요: 「{title}」',
     status: {
         SHOWING: '노출 중',
         SCHEDULED: '노출 예정',
@@ -68,7 +71,7 @@ export default {
 
     // ── 후보 ──
     candidatesTitle: '후보 — 추천 많은 글',
-    candidatesLead: '최근 글 중 추천이 많은 글이에요. 「하이라이트로 보내기」를 누르면 바로 추가돼요(노출 켬 · 기간 없음 · 맨 끝).',
+    candidatesLead: '최근 글 중 추천이 많은 글이에요. 「하이라이트로 보내기」를 누르면 바로 추가돼요(노출 켬 · 기간 없음 · 맨 앞).',
     daysLabel: '기간',
     daysAll: '전체 기간',
     daysRecent: '최근 {n}일',

@@ -181,6 +181,14 @@ export default class UtilHighlight {
         return next;
     }
 
+    /** 끌어 놓기 — `id` 를 `target` 줄의 앞(`after` 거짓)·뒤로 옮긴 새 ID 목록. 차례가 그대로거나 옮길 수 없으면 null */
+    static dropped(ids: readonly string[], id: string, target: string, after: boolean): string[] | null {
+        if (id === target || !ids.includes(id) || !ids.includes(target)) return null;
+        const next = ids.filter((v) => v !== id);
+        next.splice(next.indexOf(target) + (after ? 1 : 0), 0, id);
+        return next.every((v, i) => v === ids[i]) ? null : next;
+    }
+
     /** 후보 최소 추천 칸 */
     static minLikesProblem(text: string): HighlightCandidateProblem | null {
         const cleaned = text.trim();

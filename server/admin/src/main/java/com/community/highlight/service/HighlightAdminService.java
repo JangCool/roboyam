@@ -81,7 +81,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  *       저장소 파일은 커밋 뒤에 지운다(하이라이트를 지울 때도).</li>
  *   <li><b>놓일 곳</b>(V161, tips-contract 「결정」): 목록·글 찾기·후보·순서는 {@code place}(비우면 home) 한 곳 단위다. 같은 글은 곳마다 한 번({@code 409 HIGHLIGHT_DUPLICATE} 는
  *       같은 곳 안에서만), 만들 때 곳은 {@link #places} 의 것이어야 한다({@code fields.place}). 곳은 만든 뒤 바꾸지 않는다. 감사에 {@code place} 를 싣는다.</li>
- *   <li><b>순서</b>: 새 하이라이트는 그 곳의 맨 끝. 순서 바꾸기는 그 곳의 전체 ID 를 보낸다(집합이 다르면 {@code fields.ids}). 만들기·순서는 그 곳의 하이라이트 전체를 잠가 줄 세운다.</li>
+ *   <li><b>순서</b>: 새 하이라이트는 그 곳의 맨 앞(있던 줄은 한 칸씩 뒤로). 순서 바꾸기는 그 곳의 전체 ID 를 보낸다(집합이 다르면 {@code fields.ids}). 만들기·순서는 그 곳의 하이라이트 전체를 잠가 줄 세운다.</li>
  *   <li><b>토론 칸</b>: 하이라이트는 토론을 갖지 않는다 — {@code debate}·{@code neutralEnabled}·{@code stanceChangeAllowed} 는 그 <b>글의</b> 토론을 연다·바꾼다·닫는다
  *       (관리자 토론 PUT 과 같은 {@link DebateAdminService#apply} — 감사 DEBATE_OPEN · UPDATE · CLOSE, {@code via HIGHLIGHT}). 줄의 같은 칸은 글의 토론에서 읽는다.
  *       하이라이트를 지우거나 내려도 토론은 그대로다(docs/features/post-debate-contract.md).</li>
@@ -354,13 +354,17 @@ public class HighlightAdminService {
         }
         Instant now = Instant.now();
         requireAssignable(postId, HighlightPlaces.boardIdOf(place).orElse(null), now);
-        List<HighlightEntity> all = highlights.findAllWithLockByPlaceOrderBySortOrderAscIdAsc(place); // 그 곳의 만들기를 줄 세운다(중복·맨 끝 순서)
+        List<HighlightEntity> all = highlights.findAllWithLockByPlaceOrderBySortOrderAscIdAsc(place); // 그 곳의 만들기를 줄 세운다(중복·맨 앞 순서)
         long target = postId;
         if (all.stream().anyMatch(h -> h.getPostId() == target)) {
             throw new HighlightDuplicateException();
         }
         FileEntity image = attachImage(imageFileId, null, now);
-        int order = all.stream().mapToInt(HighlightEntity::getSortOrder).max().orElse(0) + 1;
+        // 새 하이라이트는 맨 앞(1번) — 있던 줄은 지금 차례 그대로 2번부터 다시 센다
+        for (int i = 0; i < all.size(); i++) {
+            all.get(i).moveTo(i + 2);
+        }
+        int order = 1;
         boolean visible = b.visible() == null || b.visible();
         HighlightEntity row = HighlightEntity.create(ids.nextId(), place, postId, f.title(), f.summary(), image == null ? null : image.getId(), visible, b.showFrom(),
                 b.showUntil(), order, actor.operatorId(), now);
@@ -369,7 +373,7 @@ public class HighlightAdminService {
         audit.record(AuditEvent.byOperator(actor.operatorId(), actor.ip(), AuditActions.HIGHLIGHT_CREATE, AuditResult.SUCCESS)
                 .target("HIGHLIGHT", Long.toString(row.getId())).with("place", place).with("postId", Long.toString(postId)).with("after", snapshot(row)));
         log.info("하이라이트를 만들었다 id={} place={} postId={} by operatorId={}", row.getId(), place, postId, actor.operatorId());
-        return views(List.of(row), all.size() + 1).get(0);
+        return views(List.of(row), order).get(0);
     }
 
     @Transactional

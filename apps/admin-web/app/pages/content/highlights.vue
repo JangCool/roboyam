@@ -3,9 +3,9 @@
         하이라이트 — 운영자가 고른 글을 하이라이트로 지정해 순서·노출·기간을 정한다(계약 `docs/features/popular-highlight-contract.md`, community `api-content.md` 1절).
         찬반 토론은 **게시글 기능**이다(`post-debate-contract.md`): 하이라이트 폼의 토론 칸은 그 글의 토론을 열고·바꾸고·닫으며, 하이라이트를 내리거나 지워도 토론은 그대로다.
           줄의 [토론 설정](`DebateSettingsDialog`)·[의견 N](`DebateOpinionsDrawer`)은 글 번호로 쓰는 재사용 부품이다(다음 작업의 게시글 관리도 같은 부품을 쓴다) — 권한은 글 권한 `post.read`(보기)·`post.manage`(바꾸기).
-        목록: 순서(↑↓ 한 칸씩 — 전체 ID 를 새 차례로 보낸다) · 대표 이미지 · 제목(없으면 글 제목)·요약 · 상태 딱지(SHOWING·SCHEDULED·EXPIRED·OFF·BLOCKED) · 노출 기간 · 수 · 노출 켜기/끄기 · [의견] · [고치기] · [지우기](확인).
+        목록: 순서(손잡이를 끌어 놓기 · ↑↓ 한 칸씩 · 손잡이에서 Alt+↑/↓ — 화면에 먼저 놓고 전체 ID 를 새 차례로 보낸다, 실패하면 서버 차례로 되돌림) · 대표 이미지 · 제목(없으면 글 제목)·요약 · 상태 딱지(SHOWING·SCHEDULED·EXPIRED·OFF·BLOCKED) · 노출 기간 · 수 · 노출 켜기/끄기 · [의견] · [고치기] · [지우기](확인).
           수: 토론이 있는 줄은 「참여 N명(찬성 · 반대 · 중립) · 의견 N · 일반 댓글 N」 — 투표 수(사람, `commentCounts.votes`)와 의견 수(원댓글)를 구별하고 입장 숫자는 입장 색. 중립은 `neutralEnabled || votes.neutral > 0 || neutral > 0` 일 때만. 토론이 없는 줄은 「댓글 N」.
-        만들기·고치기는 대화상자(`HighlightFormDialog` — 글 찾기·제목·요약·대표 이미지 올리기·노출·기간·이 글의 찬반 토론·중립도 받기·입장 바꾸기 허용). 후보 구획은 추천 많은 글(최근 일수·최소 추천·게시판)을 보여 주고 [하이라이트로 보내기]로 바로 만든다(기본: 노출 켬·기간 없음·맨 끝, 글의 토론은 그대로).
+        만들기·고치기는 대화상자(`HighlightFormDialog` — 글 찾기·제목·요약·대표 이미지 올리기·노출·기간·이 글의 찬반 토론·중립도 받기·입장 바꾸기 허용). 후보 구획은 추천 많은 글(최근 일수·최소 추천·게시판)을 보여 주고 [하이라이트로 보내기]로 바로 만든다(기본: 노출 켬·기간 없음·맨 앞, 글의 토론은 그대로).
         글 보기: 줄의 제목(단추)이나 내용 영역을 누르면 게시글 관리와 같은 글 서랍(`PostDetailDrawer` — `usePostDetail`, 주소 `?post=` replace)이 열려 본문·정보·조치 기록을 본다(`post.read`). 이전/다음은 지금 곳의 하이라이트 차례.
           서랍의 글 조치(숨기기·삭제 …)는 게시글 관리 권한(`post.manage`·`post.restore`)대로 `usePostActionFlow` 가 하고, 끝나면 하이라이트 목록·서랍을 새로 받는다. 서랍의 토론 구획은 이 화면의 토론 설정·의견 서랍을 연다. 줄의 단추(순서·노출·토론·고치기·지우기)는 서랍을 열지 않는다.
         의견 관리는 오른쪽 서랍(`DebateOpinionsDrawer` — 글 번호로, 찬성·반대·중립 탭, 고정·숨김, 「고정 요청」 탭에서 승인·거절).
@@ -114,16 +114,36 @@
                         </EmptyState>
                         <template v-else>
                             <Message v-if="list.visibleCount === 0" severity="warn" size="small" :closable="false" class="mb-3">{{ t('highlight.noneShowing') }}</Message>
+                            <p v-if="canManage && list.items.length > 1" class="m-0 mb-1 text-xs text-muted-color">{{ t('highlight.orderHint') }}</p>
                             <ol class="m-0 flex list-none flex-col divide-y divide-(--line) p-0" :aria-busy="busy || ordering">
                                 <li
                                     v-for="(item, index) in list.items"
                                     :key="item.id"
-                                    class="flex flex-col gap-3 py-3 sm:flex-row sm:items-start"
-                                    :class="drawerOpen && item.post && item.post.id === detail.openId.value ? '-mx-2 rounded-lg bg-(--p-highlight-background) px-2' : ''"
+                                    :ref="(el) => setRowEl(item.id, el)"
+                                    class="relative flex flex-col gap-3 py-3 sm:flex-row sm:items-start"
+                                    :class="[drawerOpen && item.post && item.post.id === detail.openId.value ? '-mx-2 rounded-lg bg-(--p-highlight-background) px-2' : '', dragId === item.id ? 'opacity-40' : '']"
                                     data-post-keep-drawer
+                                    @dragover="(e: DragEvent) => onDragOver(e, item.id)"
+                                    @drop="(e: DragEvent) => onDrop(e, item.id)"
                                 >
+                                    <span v-if="dropMark?.id === item.id" class="pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded bg-primary" :class="dropMark.after ? '-bottom-px' : '-top-px'" />
                                     <!-- 순서 -->
                                     <div class="flex shrink-0 items-center gap-1 sm:flex-col">
+                                        <button
+                                            v-if="canManage && list.items.length > 1"
+                                            type="button"
+                                            draggable="true"
+                                            class="grid size-7 shrink-0 cursor-grab place-items-center rounded-md border-0 bg-transparent text-muted-color hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing disabled:cursor-default disabled:opacity-50 dark:hover:bg-surface-800"
+                                            :aria-label="t('highlight.dragHandle', { title: UtilHighlight.displayTitle(item) })"
+                                            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                                            :disabled="ordering"
+                                            data-testid="highlight-drag-handle"
+                                            @dragstart="(e: DragEvent) => onDragStart(e, item.id)"
+                                            @dragend="resetDrag"
+                                            @keydown="(e: KeyboardEvent) => onHandleKey(e, item)"
+                                        >
+                                            <i class="pi pi-bars text-xs" aria-hidden="true" />
+                                        </button>
                                         <span class="w-7 text-center text-sm font-semibold tabular-nums">{{ item.order }}</span>
                                         <template v-if="canManage">
                                             <Button type="button" icon="pi pi-angle-up" size="small" severity="secondary" variant="text" :aria-label="t('highlight.moveUp', { title: UtilHighlight.displayTitle(item) })" :disabled="index === 0 || ordering" @click="move(item, -1)" />
@@ -194,6 +214,7 @@
                                     </div>
                                 </li>
                             </ol>
+                            <p class="sr-only" role="status" aria-live="polite">{{ orderLive }}</p>
                         </template>
                     </template>
                 </AppGadget>
@@ -331,6 +352,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ComponentPublicInstance } from 'vue';
 import type { ApiError } from '~/composables/common/useApiClient';
 import type { AdminPostRef } from '~/composables/content/api/usePopularApi.types';
 import type { DebateItem, DebateStance } from '~/composables/content/api/useDebateApi.types';
@@ -548,16 +570,102 @@ async function move(item: HighlightItem, delta: -1 | 1): Promise<void> {
         item.id,
         delta,
     );
-    if (!next) return;
+    if (next) await saveOrder(next, item.id);
+}
+
+/** 새 차례를 화면에 먼저 놓고 서버에 저장한 뒤 다시 받는다(실패하면 `fail` 이 서버 차례로 되돌린다) */
+async function saveOrder(next: string[], movedId: string): Promise<void> {
+    if (!list.value || ordering.value) return;
+    const byId = new Map(list.value.items.map((row) => [row.id, row]));
+    const items = next.map((id, i) => {
+        const row = byId.get(id);
+        return row ? { ...row, order: i + 1 } : null;
+    });
+    if (items.some((row) => row === null)) return;
+    list.value = { ...list.value, items: items as HighlightItem[] };
+    const moved = byId.get(movedId);
+    if (moved) orderLive.value = t('highlight.orderMoved', { title: UtilHighlight.displayTitle(moved), n: next.indexOf(movedId) + 1 });
     ordering.value = true;
     try {
         await api.reorder(place.value, next);
         await reload();
     } catch (e) {
-        fail(e);
+        const error = errorOf(e);
+        toast.error(error.fields?.ids ?? error.message, 8000);
+        void reload(); // 화면에 먼저 놓은 차례를 서버 차례로 되돌린다
     } finally {
         ordering.value = false;
     }
+}
+
+/* ── 끌어 놓기(HTML 끌기 — 모바일 가젯 순서 `GadgetMobileOrder`·메뉴 편집기와 같은 방식) ── */
+const orderLive = ref('');
+const dragId = ref<string | null>(null);
+/** 놓일 자리 표시 — 그 줄의 위(`after` 거짓)·아래 */
+const dropMark = ref<{ id: string; after: boolean } | null>(null);
+const rowEls = new Map<string, HTMLElement>();
+
+function setRowEl(id: string, el: Element | ComponentPublicInstance | null): void {
+    if (el instanceof HTMLElement) rowEls.set(id, el);
+    else rowEls.delete(id);
+}
+
+function onDragStart(event: DragEvent, id: string): void {
+    if (ordering.value) {
+        event.preventDefault();
+        return;
+    }
+    dragId.value = id;
+    dropMark.value = null;
+    if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', id);
+        const el = rowEls.get(id);
+        if (el) event.dataTransfer.setDragImage(el, 16, 16);
+    }
+}
+
+function onDragOver(event: DragEvent, id: string): void {
+    if (dragId.value === null) return;
+    event.preventDefault();
+    if (id === dragId.value) {
+        dropMark.value = null;
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+        return;
+    }
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const after = (event.clientY - box.top) / Math.max(box.height, 1) >= 0.5;
+    if (dropMark.value?.id !== id || dropMark.value.after !== after) dropMark.value = { id, after };
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+}
+
+function onDrop(event: DragEvent, id: string): void {
+    event.preventDefault();
+    const from = dragId.value;
+    const target = dropMark.value;
+    resetDrag();
+    if (from === null || !target || target.id !== id || !list.value) return;
+    const next = UtilHighlight.dropped(
+        list.value.items.map((row) => row.id),
+        from,
+        id,
+        target.after,
+    );
+    if (next) void saveOrder(next, from);
+}
+
+function resetDrag(): void {
+    dragId.value = null;
+    dropMark.value = null;
+}
+
+/** 손잡이에서 Alt+↑/↓ — 한 칸 옮기고 손잡이에 초점을 둔다 */
+async function onHandleKey(event: KeyboardEvent, item: HighlightItem): Promise<void> {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    event.preventDefault();
+    await move(item, event.key === 'ArrowUp' ? -1 : 1);
+    await nextTick();
+    rowEls.get(item.id)?.querySelector<HTMLElement>('button[draggable]')?.focus();
 }
 
 async function setVisible(item: HighlightItem, visible: boolean): Promise<void> {

@@ -40,6 +40,9 @@ export default {
     noneShowing: 'No highlight is showing right now. Turn one on or check its period.',
     moveUp: 'Move "{title}" up',
     moveDown: 'Move "{title}" down',
+    dragHandle: 'Drag "{title}" to reorder (Alt+↑/↓ moves one step)',
+    orderHint: 'Drag the handle on the left to reorder. New highlights go to the top.',
+    orderMoved: 'Moved "{title}" to position {n}.',
     status: {
         SHOWING: 'Showing',
         SCHEDULED: 'Scheduled',
@@ -68,7 +71,7 @@ export default {
 
     // ── Candidates ──
     candidatesTitle: 'Candidates — most liked posts',
-    candidatesLead: 'Recent posts with many likes. "Send to highlights" adds one right away (shown, no period, at the end).',
+    candidatesLead: 'Recent posts with many likes. "Send to highlights" adds one right away (shown, no period, at the top).',
     daysLabel: 'Period',
     daysAll: 'All time',
     daysRecent: 'Last {n} days',
