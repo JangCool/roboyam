@@ -106,7 +106,8 @@ class MemberTitleAdminHttpTest extends Commerce04AdminTestBase {
         assertThat(JsonPath.<List<String>>read(body, "$.data[?(@.key == 'popular')].tierMetric")).containsExactly("POPULAR_DAYS");
         assertThat(JsonPath.<List<Integer>>read(body, "$.data[?(@.key == 'popular')].tierGold")).containsExactly(100);
         assertThat(JsonPath.<List<String>>read(body, "$.data[?(@.key == 'popular')].chip")).containsExactly("GREEN");
-        assertThat(JsonPath.<List<String>>read(body, "$.data[?(@.key == 'reviewer')].reviewer")).containsExactly("OPERATOR_AND_BOARD_MANAGER");
+        // 리뷰어 심사 = 운영자만(V290, 사용자 결정 2026-12-02 — 사용기 게시판을 지우며 게시판 관리자 심사를 뺐다)
+        assertThat(JsonPath.<List<String>>read(body, "$.data[?(@.key == 'reviewer')].reviewer")).containsExactly("OPERATOR");
         assertThat(JsonPath.<List<String>>read(body, "$.data[?(@.key == 'reporter')].conditions[0].type")).containsExactly("GRADE_AT_LEAST");
         assertThat(JsonPath.<List<String>>read(body, "$.data[?(@.key == 'reporter')].conditions[2].type")).containsExactly("NO_REPORT_HIDDEN");
         assertThat(JsonPath.<List<String>>read(body, "$.data[?(@.key == 'attendance-100')].name")).containsExactly("출석 100일");

@@ -1,7 +1,7 @@
 /**
  * 개인정보처리방침 기본 문안 — 운영 주체 「개인」 단계, 판매(공구·로보티콘 유료)와 본인인증이 꺼진 상태, 구글 애드센스를 붙인 상태 기준(2026-11-06, 2026-11-24 기능 반영 보완).
  * - 근거(실제 동작): 가입 칸·소셜 로그인·쿠키·보관 배치·위탁처는 코드 조사 결과
- *   (V2·V42·V250 성별·V111 사업자·V115 광고주·V241 체험단, R__batch_10/11/13/18/19/20/21/27/28/32/33/35/36/41/43, R__analytics_10~16, Java 배치 jjal-cleanup·trial-daily,
+ *   (V2·V42·V250 성별·V111 사업자·V115 광고주·V241 체험단, R__batch_10/11/13/17(옛 33·43 합침)/18/19/20/21/27/28/32/35/36/41, R__analytics_10(옛 11·16 합침)~15, Java 배치 file-orphan-cleanup(옛 jjal-cleanup 합침)·trial-daily,
  *   SecurityConfig, installer-native 백업, ops-deploy-contract 의 Cloudflare 구성, AiDraftGenerator·AiNewsSources·AiPiiMasker).
  *   방문 통계 절은 `docs/features/site-analytics-privacy-draft.md`(3단계 반영판)를 옮겼다.
  * - `[ ]` 안은 게시 전에 운영 설정에 맞춰 남기거나 지운다(남길 때는 대괄호 기호만 지운다).

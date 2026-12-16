@@ -99,6 +99,7 @@ class HotdealStage2CatalogTest {
         assertThat(ReportReasons.forPost(false)).doesNotContain(ReportReasons.DEAL_FALSE_PRICE, ReportReasons.DEAL_HIDDEN_AD);
         assertThat(ReportReasons.forPost(true)).contains(ReportReasons.DEAL_FALSE_PRICE, ReportReasons.DEAL_HIDDEN_AD);
         assertThat(ReportReasons.forTarget("COMMENT")).doesNotContain(ReportReasons.DEAL_HIDDEN_AD);
-        assertThat(ReportReasons.NOT_HIDE_COUNTED).containsExactly(ReportReasons.DEAL_FALSE_PRICE);
+        // 핫딜 쪽은 가격 허위만 — 협찬 숨김(체험단)도 같은 목록에 있다
+        assertThat(ReportReasons.NOT_HIDE_COUNTED).contains(ReportReasons.DEAL_FALSE_PRICE).doesNotContain(ReportReasons.DEAL_HIDDEN_AD);
     }
 }

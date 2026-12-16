@@ -59,7 +59,7 @@ public final class ReportReasons {
         return dealBoard ? DEAL_POST : ALL;
     }
 
-    /** 자동 숨김 기준(서로 다른 회원 수)에 들지 않는 사유 — 가격 허위(D4, 종료 요청으로 접수) */
+    /** 자동 숨김 기준(서로 다른 회원 수)에 들지 않는 사유 — 가격 허위(D4, 종료 요청으로 접수) · 협찬 숨김(체험단, 확인할 일로 접수) */
     public static final List<String> NOT_HIDE_COUNTED = List.of(DEAL_FALSE_PRICE, SPONSOR_HIDDEN);
 
     /** 모든 사유 — 보이는 차례(관리자 목록의 사유별 수·사유 거르기) */
