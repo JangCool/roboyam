@@ -242,6 +242,32 @@ public class AiMemberQueries extends IrobitRepositoryQDSL {
         return out;
     }
 
+    /** 계정이 새 글을 쓴 곳 — 소모임 글이면 {@code groupId}(게시판 ID 는 null), 아니면 {@code boardId} */
+    public record PostPlace(long aiMemberId, Long boardId, Long groupId) {
+    }
+
+    /**
+     * 계정·곳별 마지막 새 글 시도 시각(그 시각 뒤 · 어느 상태든 · 속보 제외). 한 곳(게시판·AI 소모임)에 여러 계정이 돌아가며 쓰게 — 그 곳에 가장 오래 안 쓴 계정을 먼저 고른다.
+     * 계정의 마지막 새 글({@link #lastPostAttempts})만 보면 다른 곳에 글을 덜 쓰는 계정이 늘 「가장 오래 안 쓴 계정」이 되어 한 곳을 혼자 차지한다(사용자 2026-12-18 「AI 사용자 모임」).
+     */
+    public Map<PostPlace, Instant> lastPostAttemptsByPlace(Collection<Long> aiMemberIds, Instant since) {
+        Map<PostPlace, Instant> out = new HashMap<>();
+        if (aiMemberIds == null || aiMemberIds.isEmpty()) {
+            return out;
+        }
+        BooleanExpression where = D.aiMemberId.in(aiMemberIds).and(D.kind.eq(AiDraftKind.POST)).and(D.createdAt.goe(since));
+        Set<Long> breaking = breakingDraftIds(since);
+        if (!breaking.isEmpty()) {
+            where = where.and(D.id.notIn(breaking));
+        }
+        for (Tuple t : query.select(D.aiMemberId, D.boardId, D.groupId, D.createdAt.max()).from(D).where(where).groupBy(D.aiMemberId, D.boardId, D.groupId).fetch()) {
+            Long groupId = t.get(D.groupId);
+            PostPlace place = new PostPlace(t.get(D.aiMemberId), groupId == null ? t.get(D.boardId) : null, groupId);
+            out.merge(place, t.get(D.createdAt.max()), (a, b) -> a.isAfter(b) ? a : b);
+        }
+        return out;
+    }
+
     /** 그 시각 뒤 속보 출처(공식 발표 · 외신) 항목을 써서 만든 생성 줄 ID — 실패한 줄도(속보 쓰기는 실패해도 항목에 생성 줄을 단다) */
     private Set<Long> breakingDraftIds(Instant since) {
         List<AiNewsSourceKind> kinds = java.util.Arrays.stream(AiNewsSourceKind.values()).filter(AiNewsSourceKind::breaking).toList();

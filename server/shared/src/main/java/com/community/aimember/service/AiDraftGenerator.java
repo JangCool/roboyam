@@ -97,6 +97,8 @@ public class AiDraftGenerator {
     /** 글·댓글이 올라온 뒤 이만큼은 기다린다(바로 달리지 않게) */
     static final Duration SETTLE = Duration.ofMinutes(5);
     static final double COMMENT_CHANCE = 0.5;
+    /** 곳마다 돌아가며 쓰기 — 이 기간 안에 그 곳에 쓴 기록을 본다(AI 계정 10여 개가 하루 한 번씩 한 바퀴 돌 만큼) */
+    static final Duration PLACE_ROTATION_WINDOW = Duration.ofDays(30);
     /** 뉴스 글 태그가 하나도 남지 않았다(태그를 쓰는 게시판) — 번들 {@code aiMember.fail.NO_TAGS} */
     static final String NO_TAGS = "NO_TAGS";
 
@@ -314,9 +316,13 @@ public class AiDraftGenerator {
             return out;
         }
         Collections.shuffle(due);
-        // 가장 오래 새 글을 안 쓴 계정 — 한 번도 안 썼으면 맨 앞, 같으면 섞인 차례(min 은 앞의 것을 고른다)
-        Comparator<AiMemberProfileEntity> oldestFirst = Comparator.comparing(a -> lastPost.getOrDefault(a.getId(), Instant.EPOCH));
+        // 그 곳에 가장 오래 새 글을 안 쓴 계정(그 곳에 한 번도 안 썼으면 맨 앞) → 같으면 어디서든 가장 오래 안 쓴 계정 → 같으면 섞인 차례(min 은 앞의 것을 고른다).
+        // 곳을 먼저 보는 까닭: 계정의 마지막 새 글만 보면 다른 곳에 글을 덜 쓰는 계정이 매번 뽑혀 한 곳을 혼자 차지한다(사용자 2026-12-18 「AI 사용자 모임」에 한 계정만 날마다)
+        Map<AiMemberQueries.PostPlace, Instant> lastHere = queries.lastPostAttemptsByPlace(ids, now.minus(PLACE_ROTATION_WINDOW));
         for (PostSlot slot : due) {
+            Comparator<AiMemberProfileEntity> oldestFirst = Comparator
+                    .comparing((AiMemberProfileEntity a) -> lastHere.getOrDefault(new AiMemberQueries.PostPlace(a.getId(), slot.boardId(), slot.groupId()), Instant.EPOCH))
+                    .thenComparing(a -> lastPost.getOrDefault(a.getId(), Instant.EPOCH));
             candidates.stream().filter(a -> !out.containsKey(a.getId()) && placesOf.get(a.getId()).contains(slot)).min(oldestFirst)
                     .ifPresent(a -> out.put(a.getId(), slot));
         }
