@@ -72,6 +72,18 @@ export default {
         alt: '대체 텍스트',
         altPlaceholder: '화면 읽기 프로그램이 읽는 이미지 설명',
     },
+    // 로보티콘을 고르면 그 위에 뜨는 크기 띠(작게 40px · 보통 64px · 원본 100px — 사용자 2026-12-18 모양 B)
+    emoticonTools: {
+        toolbar: '로보티콘 크기',
+        size: '크기',
+        small: '작게',
+        medium: '보통',
+        original: '원본',
+        remove: '지우기',
+        removeLabel: '로보티콘 지우기',
+    },
+    // 글자를 고르면 그 위(휴대폰은 아래)에 뜨는 서식 띠
+    floatingToolbar: '고른 글자 서식',
     youtubeLabel: '유튜브 영상',
     youtubeRemove: '유튜브 영상 지우기',
     youtubePlay: '유튜브 영상 재생',

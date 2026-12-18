@@ -72,6 +72,18 @@ export default {
         alt: 'Alt text',
         altPlaceholder: 'Image description read by screen readers',
     },
+    // Size bar shown above a selected robotikon (small 40px · medium 64px · original 100px)
+    emoticonTools: {
+        toolbar: 'Robotikon size',
+        size: 'Size',
+        small: 'Small',
+        medium: 'Medium',
+        original: 'Original',
+        remove: 'Remove',
+        removeLabel: 'Remove robotikon',
+    },
+    // Formatting bar shown above (below on phones) selected text
+    floatingToolbar: 'Format selected text',
     youtubeLabel: 'YouTube video',
     youtubeRemove: 'Remove YouTube video',
     youtubePlay: 'Play YouTube video',

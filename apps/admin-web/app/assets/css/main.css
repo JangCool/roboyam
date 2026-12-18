@@ -580,6 +580,17 @@ img.emoticon {
         height: 80px;
     }
 }
+/* 본문 로보티콘 크기(공개 사이트 글 에디터의 크기 띠) — 저장 HTML `<span data-emoticon-size="s|m">토큰</span>`, 공개 사이트와 같은 40px · 64px */
+[data-emoticon-size='s'] img.emoticon {
+    width: 40px;
+    height: 40px;
+    vertical-align: middle;
+}
+[data-emoticon-size='m'] img.emoticon {
+    width: 64px;
+    height: 64px;
+    vertical-align: middle;
+}
 /*
  * 내 짤(글·신고 서랍 본문) — 토큰 `:jjal-ID:` 를 그린 `<img class="jjal">`(`UtilRichJjal` · `PostBodyView`). 공개 사이트(user-web main.css)와 같은 크기 —
  * 긴 변 200px(모바일 160px)까지 줄여 보인다. 관리자 화면에는 짤 메뉴가 없어 누르기 모양은 두지 않는다. 내려간 짤은 점선 자리 `.jjal-blocked`(「내려간 짤」).

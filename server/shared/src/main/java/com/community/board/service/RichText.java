@@ -30,6 +30,8 @@ import org.springframework.web.util.HtmlUtils;
  *       + 이미지 묶음 {@code <figure data-align data-width><img data-image-id alt><figcaption>글자</figcaption></figure>}({@link #figures} — 정렬·크기는 정해진 값만, 캡션은 서식 없는 글자 200자까지)
  *       + 글자색·배경색 {@code span}({@code style} 의 {@code color}·{@code background-color} 중 팔레트 값만, 그 밖은 버리고 남는 것이 없으면 span 을 벗긴다)
  *       + YouTube 표식 {@code <div data-youtube-id="11자"></div>}(iframe 은 저장하지 않는다 — 화면이 ID 로 youtube-nocookie 를 그린다).</li>
+ *   <li><b>로보티콘 크기</b>(모든 수준): {@code <span data-emoticon-size="s|m">:emo-ID:</span>} — 글 에디터의 크기 띠(작게·보통, 원본은 감싸지 않는다 — 사용자 2026-12-18).
+ *       정해진 값만 남기고 아니면 span 을 벗긴다. 고급은 글자색·배경색 span 과 같은 span 이라 두 속성을 함께 받는다({@link #span}).</li>
  *   <li><b>댓글</b>: 간단 + 영상 표식(에디터가 붙여 넣은 영상 주소를 표식으로 바꾼다 — 사용자 결정 2026-11-06, 개수는 {@link ContentRules#COMMENT_VIDEO_MAX}).</li>
  * </ul>
  * 영상 표식은 둘이다 — YouTube {@code <div data-youtube-id="11자"></div>} 와 그 밖의 플랫폼 {@code <div data-embed="플랫폼:ID"></div>}
@@ -68,6 +70,9 @@ public final class RichText {
     /** 이미지 정렬·크기 값(에디터 이미지 도구 — 「원본」은 크기 속성이 없다) */
     private static final Pattern ALIGN = Pattern.compile("left|center|right");
     private static final Pattern WIDTH = Pattern.compile("25|50|75");
+    /** 로보티콘 크기 속성 — 작게 s · 보통 m(원본은 속성 없음) */
+    static final String EMOTICON_SIZE_ATTR = "data-emoticon-size";
+    private static final Pattern EMOTICON_SIZE = Pattern.compile("[sm]");
     private static final Pattern ALIGN_ATTR = Pattern.compile("\\sdata-align=\"(left|center|right)\"");
     private static final Pattern WIDTH_ATTR = Pattern.compile("\\sdata-width=\"(25|50|75)\"");
     /** 정화된 이미지 묶음 한 벌 — figure 안에 이미지 하나 + 캡션(선택)만. 캡션 안에는 figure·figcaption 이 없어야 한다 */
@@ -99,16 +104,14 @@ public final class RichText {
     private static final Pattern LEADING_EMPTY_PARAGRAPHS = Pattern.compile("^(?:<p></p>|<p><br\\s*/?></p>|\\s)+");
     private static final Pattern BREAK = Pattern.compile("(?i)<br\\s*/?>|<hr\\s*/?>|</(?:p|li|blockquote|h2|h3|pre|div|figcaption|th|td|tr)>");
 
-    private static final PolicyFactory SIMPLE = base().toFactory();
+    private static final PolicyFactory SIMPLE = span(base(), false).toFactory();
 
-    private static final PolicyFactory COMMENT = video(base()).toFactory();
+    private static final PolicyFactory COMMENT = video(span(base(), false)).toFactory();
 
-    private static final PolicyFactory ADVANCED = video(base()
+    private static final PolicyFactory ADVANCED = video(span(base(), true)
             .allowElements("h2", "h3", "hr", "code", "pre")
             // 표 — 칸 합치기·너비(colspan·rowspan·style·colgroup)는 받지 않는다. thead 없이 tbody 하나(에디터가 만드는 꼴)
             .allowElements("table", "tbody", "tr", "th", "td")
-            .allowElements(colorSpan(), "span")
-            .allowAttributes("style").onElements("span")
             .allowElements(imageMarker(), "img")
             .allowAttributes("data-image-id").matching(DIGITS).onElements("img")
             .allowAttributes("alt").onElements("img")
@@ -613,30 +616,59 @@ public final class RichText {
         };
     }
 
-    /** 글자색·배경색 span — 팔레트 안의 값만 {@code color:…;background-color:…} 로 다시 쓴다. 남는 것이 없으면 null(span 만 벗긴다) */
-    private static ElementPolicy colorSpan() {
+    /**
+     * span 을 받는다 — 로보티콘 크기({@code data-emoticon-size}, 모든 수준)와 {@code colors} 면 글자색·배경색({@code style}, 고급만). span 하나에 한 정책만 걸어야 해서
+     * (정책 둘을 걸면 차례로 돌아 앞의 것이 지운 속성을 뒤의 것이 못 본다) 한 곳에서 함께 다룬다.
+     */
+    private static HtmlPolicyBuilder span(HtmlPolicyBuilder builder, boolean colors) {
+        HtmlPolicyBuilder b = builder
+                .allowElements(span(colors), "span")
+                .allowAttributes(EMOTICON_SIZE_ATTR).matching(EMOTICON_SIZE).onElements("span");
+        return colors ? b.allowAttributes("style").onElements("span") : b;
+    }
+
+    /**
+     * span 정책 — 로보티콘 크기는 정해진 값만, {@code colors} 면 팔레트 안의 글자색·배경색만 {@code color:…;background-color:…} 로 다시 쓴다.
+     * 남는 것이 없으면 null(span 만 벗긴다).
+     */
+    private static ElementPolicy span(boolean colors) {
         return (elementName, attributes) -> {
-            Map<String, String> declared = declarations(attributes);
-            StringBuilder style = new StringBuilder();
-            String color = normalizeColor(declared.get("color"));
-            if (color != null && TEXT_COLORS.contains(color)) {
-                style.append("color:").append(color);
-            }
-            String background = normalizeColor(declared.get("background-color"));
-            if (background != null && BACKGROUND_COLORS.contains(background)) {
-                if (!style.isEmpty()) {
-                    style.append(';');
+            String size = null;
+            for (int i = 0; i + 1 < attributes.size(); i += 2) {
+                if (EMOTICON_SIZE_ATTR.equals(attributes.get(i)) && EMOTICON_SIZE.matcher(attributes.get(i + 1)).matches()) {
+                    size = attributes.get(i + 1);
                 }
-                style.append("background-color:").append(background);
             }
+            String style = colors ? paletteStyle(attributes) : "";
             attributes.clear();
-            if (style.isEmpty()) {
-                return null;
+            if (!style.isEmpty()) {
+                attributes.add("style");
+                attributes.add(style);
             }
-            attributes.add("style");
-            attributes.add(style.toString());
-            return elementName;
+            if (size != null) {
+                attributes.add(EMOTICON_SIZE_ATTR);
+                attributes.add(size);
+            }
+            return attributes.isEmpty() ? null : elementName;
         };
+    }
+
+    /** 팔레트 안의 글자색·배경색만 {@code color:…;background-color:…} 로 — 없으면 빈 글자 */
+    private static String paletteStyle(List<String> attributes) {
+        Map<String, String> declared = declarations(attributes);
+        StringBuilder style = new StringBuilder();
+        String color = normalizeColor(declared.get("color"));
+        if (color != null && TEXT_COLORS.contains(color)) {
+            style.append("color:").append(color);
+        }
+        String background = normalizeColor(declared.get("background-color"));
+        if (background != null && BACKGROUND_COLORS.contains(background)) {
+            if (!style.isEmpty()) {
+                style.append(';');
+            }
+            style.append("background-color:").append(background);
+        }
+        return style.toString();
     }
 
     /** 색 값을 소문자 {@code #rrggbb} 로 — 브라우저가 {@code rgb(r, g, b)} 로 바꿔 쓴 값도 받는다. 그 밖의 모양은 null */

@@ -6,7 +6,35 @@
           문서: [제목] + 간단 + [구분선]
         이미지·유튜브·링크처럼 부모가 해야 하는 일은 이벤트로 올린다. 켜져 있는 서식은 에디터 상태에서 그때그때 읽는다(`@tiptap/vue-3` 가 트랜잭션마다 다시 그리게 한다).
     -->
-    <div role="toolbar" :aria-label="t('richEditor.toolbar')" class="flex flex-wrap items-center gap-1 border-b border-surface p-1.5" :data-level="level" data-testid="rich-toolbar">
+    <!--
+        떠 있는 서식 띠(`floating` — 글자를 고르면 그 위, 휴대폰은 아래에 뜬다 — 사용자 2026-12-18 시안): 제목(본문·제목 2·제목 3) | 굵게·기울임·밑줄·취소선 | 글자색·배경색 | 링크.
+        수준에 없는 도구는 빠진다(간단 = 굵게…취소선 · 링크). 위 도구 모음과 같은 단추·같은 동작이다.
+    -->
+    <div
+        v-if="floating"
+        role="toolbar"
+        :aria-label="t('richEditor.floatingToolbar')"
+        class="flex items-center gap-0.5 rounded-lg border border-surface bg-surface-0 p-1 shadow-lg dark:bg-surface-900"
+        :data-level="level"
+        data-testid="rich-floating-toolbar"
+    >
+        <template v-if="structured">
+            <RichEditorMenuButton :label="t('richEditor.heading')" text="H" :items="headingItems()" :active="is('heading')" :disabled="off" data-testid="float-heading" @select="onHeading" />
+            <span class="mx-0.5 h-5 w-px shrink-0 bg-surface-200 dark:bg-surface-700" aria-hidden="true" />
+        </template>
+        <RichEditorToolButton :label="t('richEditor.bold')" icon="pi pi-bold" toggle :active="is('bold')" :disabled="off" data-testid="float-bold" @click="chain((c) => c.toggleBold())" />
+        <RichEditorToolButton :label="t('richEditor.italic')" icon="pi pi-italic" toggle :active="is('italic')" :disabled="off" data-testid="float-italic" @click="chain((c) => c.toggleItalic())" />
+        <RichEditorToolButton :label="t('richEditor.underline')" icon="pi pi-underline" toggle :active="is('underline')" :disabled="off" data-testid="float-underline" @click="chain((c) => c.toggleUnderline())" />
+        <RichEditorToolButton :label="t('richEditor.strike')" icon="pi pi-strikethrough" toggle :active="is('strike')" :disabled="off" data-testid="float-strike" @click="chain((c) => c.toggleStrike())" />
+        <template v-if="advanced">
+            <span class="mx-0.5 h-5 w-px shrink-0 bg-surface-200 dark:bg-surface-700" aria-hidden="true" />
+            <RichEditorMenuButton :label="t('richEditor.textColor')" text="A" :tint="UtilRichFormats.colorToHex(attr('color'))" :items="textColorItems()" :active="Boolean(attr('color'))" :disabled="off" data-testid="float-text-color" @select="onTextColor" />
+            <RichEditorMenuButton :label="t('richEditor.backgroundColor')" icon="pi pi-palette" :fill="UtilRichFormats.colorToHex(attr('backgroundColor'))" :items="backgroundColorItems()" :active="Boolean(attr('backgroundColor'))" :disabled="off" data-testid="float-background-color" @select="onBackgroundColor" />
+        </template>
+        <span class="mx-0.5 h-5 w-px shrink-0 bg-surface-200 dark:bg-surface-700" aria-hidden="true" />
+        <RichEditorToolButton :label="t('richEditor.link')" icon="pi pi-link" toggle :active="is('link') || linkActive" :disabled="off" data-testid="float-link" @click="emit('link')" />
+    </div>
+    <div v-else role="toolbar" :aria-label="t('richEditor.toolbar')" class="flex flex-wrap items-center gap-1 border-b border-surface p-1.5" :data-level="level" data-testid="rich-toolbar">
         <template v-if="structured">
             <RichEditorMenuButton :label="t('richEditor.heading')" icon="pi pi-heading" :items="headingItems()" :active="is('heading')" :disabled="off" data-testid="tool-heading" @select="onHeading" />
         </template>
@@ -68,9 +96,11 @@ interface Props {
     linkActive?: boolean;
     /** 유튜브 입력 창이 열려 있다 */
     youtubeActive?: boolean;
+    /** 떠 있는 서식 띠 모양(고른 글자 위) — 글자 서식 도구만 */
+    floating?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { editor: undefined, level: 'SIMPLE', disabled: false, imageUpload: false, linkActive: false, youtubeActive: false });
+const props = withDefaults(defineProps<Props>(), { editor: undefined, level: 'SIMPLE', disabled: false, imageUpload: false, linkActive: false, youtubeActive: false, floating: false });
 
 const emit = defineEmits<{ link: []; image: []; youtube: [] }>();
 

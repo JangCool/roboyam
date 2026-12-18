@@ -18,6 +18,13 @@ export interface RichEmoticonImage {
     label: string;
 }
 
+/**
+ * 본문 로보티콘 크기 — `s` 작게(40px) · `m` 보통(64px). 원본(100px — 모바일 80px)은 값이 없다(null).
+ * 저장 모양: 토큰은 그대로 두고 작게·보통일 때만 `<span data-emoticon-size="s|m">:emo-ID:</span>` 으로 감싼다(사용자 2026-12-18 크기 띠).
+ * 토큰을 세고 검사하는 곳(서버 `EmoticonGuard`·요약·글자 수)은 그대로 — 크기는 감싼 span 의 속성일 뿐이고, 그림 크기는 앱 CSS(`[data-emoticon-size] img.emoticon`)가 정한다.
+ */
+export type RichEmoticonSize = 's' | 'm';
+
 /** 이모티콘 ID → 그림. 모르면 null(글자 그대로) */
 export type RichEmoticonResolve = (id: string) => RichEmoticonImage | null;
 
@@ -35,6 +42,19 @@ export default class UtilRichEmoticon {
     static readonly CLASS = 'emoticon';
     /** 에디터 직렬화 때 토큰을 감싸는 표식 속성 — 저장 전에 `fromEditorHtml` 이 벗긴다 */
     static readonly MARKER_ATTR = 'data-emoticon-token';
+    /** 크기 속성 — 저장 HTML 의 감싼 span · 에디터 표식 `img` · 에디터 노드 화면에 같은 이름으로 붙는다 */
+    static readonly SIZE_ATTR = 'data-emoticon-size';
+    /** 고를 수 있는 크기(작은 것부터) — 원본은 null */
+    static readonly SIZES: readonly RichEmoticonSize[] = ['s', 'm'];
+
+    /**
+     * 크기 값을 읽는다 — 정해진 값이 아니면 원본(null).
+     * @param {string | null | undefined} value - 속성 값.
+     * @returns {RichEmoticonSize | null} 크기.
+     */
+    static size(value: string | null | undefined): RichEmoticonSize | null {
+        return value === 's' || value === 'm' ? value : null;
+    }
 
     /**
      * 토큰 글자를 만든다.
@@ -172,6 +192,12 @@ export default class UtilRichEmoticon {
             img.setAttribute('data-emoticon-id', id);
             return img;
         });
+        // 크기 span(작게·보통) — 안의 표식 img 에 크기를 옮기고 span 은 벗긴다(에디터 노드가 img 의 크기 속성을 읽는다)
+        for (const span of Array.from(doc.body.querySelectorAll(`span[${UtilRichEmoticon.SIZE_ATTR}]`))) {
+            const size = UtilRichEmoticon.size(span.getAttribute(UtilRichEmoticon.SIZE_ATTR));
+            if (size) span.querySelectorAll('img[data-emoticon-id]').forEach((img) => img.setAttribute(UtilRichEmoticon.SIZE_ATTR, size));
+            span.replaceWith(...Array.from(span.childNodes));
+        }
         return doc.body.innerHTML;
     }
 
@@ -182,7 +208,9 @@ export default class UtilRichEmoticon {
      * @returns {string} 저장할 HTML(토큰 글자).
      */
     static fromEditorHtml(html: string): string {
-        return html.replace(new RegExp(`<span ${UtilRichEmoticon.MARKER_ATTR}="">(${TOKEN_SOURCE})</span>`, 'g'), '$1');
+        const marker = new RegExp(`<span ${UtilRichEmoticon.MARKER_ATTR}=""(?: ${UtilRichEmoticon.SIZE_ATTR}="([sm])")?>(${TOKEN_SOURCE})</span>`, 'g');
+        // 작게·보통이면 크기 span 으로 감싼 토큰, 원본이면 토큰 글자만
+        return html.replace(marker, (_all, size: string | undefined, token: string) => (size ? `<span ${UtilRichEmoticon.SIZE_ATTR}="${size}">${token}</span>` : token));
     }
 
     /** 글자 노드를 훑어 토큰 자리를 `make` 가 준 노드(또는 글자)로 바꾼다 */

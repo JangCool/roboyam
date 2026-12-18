@@ -819,6 +819,18 @@ body {
             height: 80px;
         }
     }
+    /* 본문 로보티콘 크기(글 에디터의 크기 띠 — 사용자 2026-12-18): 저장 HTML `<span data-emoticon-size="s|m">토큰</span>` · 에디터 노드에 같은 속성. 원본은 속성 없음(위 100px · 모바일 80px).
+       작은 그림은 글줄 가운데에 맞춘다(소제목 앞에 붙여 쓰는 자리) */
+    [data-emoticon-size='s'] img.emoticon {
+        width: 40px;
+        height: 40px;
+        vertical-align: middle;
+    }
+    [data-emoticon-size='m'] img.emoticon {
+        width: 64px;
+        height: 64px;
+        vertical-align: middle;
+    }
 
     /*
      * 내 짤(글·댓글 본문 · 에디터 노드) — 토큰 `:jjal-ID:` 를 그린 `<img class="jjal">`(`EmoticonText` · `UtilRichJjal`, docs/features/my-jjal-contract.md).

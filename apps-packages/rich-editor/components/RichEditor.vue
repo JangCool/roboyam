@@ -34,7 +34,7 @@
         <!-- 이미지 올리기 띠 — 끌어다 놓거나 눌러서 고른다 -->
         <RichEditorDropZone v-if="imageOn" :disabled="disabled || !editor" @pick="pickImages" @files="onZoneFiles" />
 
-        <div ref="contentWrap" class="relative" :style="placeholderMinH ? { minHeight: `${placeholderMinH}px` } : undefined" @click="onWrapClick">
+        <div ref="contentWrap" class="relative" :style="placeholderMinH ? { minHeight: `${placeholderMinH}px` } : undefined" @click="onWrapClick" @mousedown="onEditorMouseDown">
             <!-- 비어 있을 때 안내 글(에디터 안 글자가 아니다) — 줄바꿈은 그대로(게시판 글쓰기 안내문), 편집 칸보다 길면 칸을 그만큼 늘린다 -->
             <p
                 v-if="isEmpty && placeholder"
@@ -81,6 +81,20 @@
                     </div>
                 </div>
             </Teleport>
+
+            <!--
+                떠 있는 서식 띠 — 글자를 고르면 그 위(휴대폰은 고른 글자 아래 — 휴대폰 기본 복사 메뉴가 위에 뜬다), 사용자 2026-12-18 시안. 마우스로 끄는 동안은 숨긴다.
+                단추는 mousedown 을 막아 초점·선택이 에디터에 남는다(위 도구 모음과 같은 부품).
+            -->
+            <div
+                v-if="floatOn"
+                ref="floatBox"
+                class="absolute z-20"
+                :style="{ left: `${floatPos.left}px`, top: `${floatPos.top}px`, visibility: floatPlaced ? 'visible' : 'hidden' }"
+                @mousedown.prevent
+            >
+                <RichEditorToolbar floating :editor="editor ?? undefined" :level="level" :disabled="disabled" :link-active="linkOpen" @link="openLink" />
+            </div>
 
             <!-- 주소를 카드로 바꾼 직후 잠깐 — 그 변환만 되돌린다(Ctrl+Z 한 번과 같다) -->
             <div
@@ -303,7 +317,22 @@ function editorContent(value: string): string {
 
 function extensions(): Extensions {
     const list = richFormatExtensions(props.level);
-    if (emoticonOn) list.push(EmoticonInline.configure({ resolve: (id) => props.emoticons?.resolve(id) ?? null }));
+    if (emoticonOn) {
+        list.push(
+            EmoticonInline.configure({
+                resolve: (id) => props.emoticons?.resolve(id) ?? null,
+                labels: {
+                    toolbar: t('richEditor.emoticonTools.toolbar'),
+                    size: t('richEditor.emoticonTools.size'),
+                    small: t('richEditor.emoticonTools.small'),
+                    medium: t('richEditor.emoticonTools.medium'),
+                    original: t('richEditor.emoticonTools.original'),
+                    remove: t('richEditor.emoticonTools.remove'),
+                    removeLabel: t('richEditor.emoticonTools.removeLabel'),
+                },
+            }),
+        );
+    }
     if (jjalOn) list.push(JjalInline.configure({ resolve: (id) => props.jjals?.resolve(id) ?? null, blockedLabel: props.jjals?.blockedLabel ?? '' }));
     if (linkCardOn) {
         list.push(LinkCardBlock.configure({ labels: { remove: t('richEditor.linkCardRemove') } }), LinkCardPending.configure({ loading: t('richEditor.linkCardLoading') }));
@@ -643,8 +672,70 @@ watch(
     },
 );
 
+/* ── 떠 있는 서식 띠(고른 글자 위 — 휴대폰은 아래) ── */
+const floatBox = ref<HTMLElement | null>(null);
+const floatOn = ref(false);
+/** 자리를 잡은 뒤에만 보인다(처음 한 번 그릴 때 옛 자리에 번쩍이지 않게) */
+const floatPlaced = ref(false);
+const floatPos = ref({ left: 0, top: 0 });
+const editorFocused = ref(false);
+/** 마우스로 글자를 끄는 중 — 놓을 때 띠를 띄운다 */
+const selecting = ref(false);
+
+/** 띠를 보일지 정하고 자리를 잡는다 — 글자를 고른 동안(빈 선택·그림 고르기·코드 블록·넣기 메뉴가 열린 동안은 아니다) */
+function updateFloat(): void {
+    const e = editor.value;
+    const sel = e && !e.isDestroyed ? e.state.selection : null;
+    const show = Boolean(
+        e && sel && editorFocused.value && !selecting.value && !props.disabled && e.isEditable && sel instanceof TextSelection && !sel.empty && !quickTrigger.value && !e.isActive('codeBlock'),
+    );
+    if (!show) {
+        floatOn.value = false;
+        floatPlaced.value = false;
+        return;
+    }
+    floatOn.value = true;
+    nextTick(placeFloat);
+}
+
+/** 띠 자리 — 데스크톱은 고른 글자 위 가운데(위가 화면 밖이면 아래), 휴대폰은 고른 글자 아래. 본문 상자 밖으로 넘치지 않게 */
+function placeFloat(): void {
+    const e = editor.value;
+    const box = floatBox.value;
+    const wrap = contentWrap.value;
+    if (!e || !box || !wrap || !floatOn.value) return;
+    const { from, to } = e.state.selection;
+    const start = coordsInWrap(from);
+    const end = coordsInWrap(to);
+    if (!start || !end) return;
+    const width = box.offsetWidth;
+    const height = box.offsetHeight;
+    // 한 줄 안이면 고른 글자 가운데, 여러 줄이면 첫 줄 시작에 맞춘다
+    const anchor = Math.abs(start.top - end.top) < 2 ? (start.left + end.left) / 2 : start.left;
+    const left = Math.max(0, Math.min(anchor - width / 2, start.width - width));
+    const above = start.top - height - 8;
+    const below = end.bottom + 10;
+    const offscreenAbove = wrap.getBoundingClientRect().top + above < 8;
+    floatPos.value = { left, top: isMobileLayout() || offscreenAbove ? below : above };
+    floatPlaced.value = true;
+}
+
+/* 마우스로 글자를 끄는 동안은 띠를 숨기고, 놓으면 띄운다(외부 브라우저 이벤트 동기화) */
+function onEditorMouseDown(event: MouseEvent): void {
+    // 띠 단추를 누른 것은 끌기가 아니다
+    if (event.button === 0 && !(event.target instanceof Node && floatBox.value?.contains(event.target))) selecting.value = true;
+}
+function onWindowMouseUp(): void {
+    if (!selecting.value) return;
+    selecting.value = false;
+    updateFloat();
+}
+onMounted(() => window.addEventListener('mouseup', onWindowMouseUp));
+onBeforeUnmount(() => window.removeEventListener('mouseup', onWindowMouseUp));
+
 /** 에디터 트랜잭션마다 — 여는 글자를 따라가고, 「되돌리기」 안내를 닫거나 옮긴다 */
 function onEditorTransaction(tr: Transaction): void {
+    updateFloat();
     const before = quickTrigger.value;
     quick.onTransaction(tr);
     const after = quickTrigger.value;
@@ -841,8 +932,14 @@ const editor = useEditor({
         html.value = htmlOf(e);
     },
     onTransaction: ({ transaction }) => onEditorTransaction(transaction),
-    // 초점이 나가면 넣기 메뉴를 닫는다(메뉴 단추는 mousedown 을 막아 초점을 가져가지 않는다)
+    onFocus: () => {
+        editorFocused.value = true;
+        updateFloat();
+    },
+    // 초점이 나가면 넣기 메뉴·서식 띠를 닫는다(메뉴 단추는 mousedown 을 막아 초점을 가져가지 않는다)
     onBlur: ({ event }) => {
+        editorFocused.value = false;
+        updateFloat();
         const next = event.relatedTarget;
         if (next instanceof Node && quickBox.value?.contains(next)) return;
         quick.close();

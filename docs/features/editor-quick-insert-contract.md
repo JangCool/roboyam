@@ -13,6 +13,7 @@
   - 데스크톱: 커서 아래 작은 목록. 모바일: 키보드 위 가로 큰 단추 줄.
 - **「:」 최근 로보티콘 줄**: 줄 맨 앞이나 띄어쓰기 뒤의 `:`. 최근 쓴 이모지·로보티콘 줄 + 탭(최근 · 이모지 · 짤 · 받은 팩) + 「전체 ›」(= 같은 고르기 창). 누르면 `:` 를 지우고 그 자리에 넣음. **글자로 찾기(`:웃`)는 하지 않는다**(로보티콘 그림마다 이름이 없음 — 사용자 결정 2026-12-01, 후속 과제). `:` 뒤에 글자를 치면 줄을 닫는다(보통 글로).
 - **글 보기 링크 카드**: 데스크톱 가로(왼쪽 사진 132px · 제목 1줄 · 요약 2줄 · 사이트 주소), 모바일 세로(위 사진 · 아래 글). 사진 없으면 글만 있는 작은 카드. 전체가 새 창 링크(`rel="noopener nofollow ugc"`), 사진은 `referrerpolicy="no-referrer"`·`loading="lazy"`.
+- **떠 있는 서식 띠**(사용자 2026-12-18 「B로 개발해」, 시안 `design/floating-format-bar-mockup`): 글자를 고르면 데스크톱은 고른 글자 위 가운데(위가 화면 밖이면 아래), 휴대폰(좁은 화면·터치)은 고른 글자 아래(기본 복사 메뉴가 위에 뜬다). 단추 = 제목(본문·제목 2·제목 3) | 굵게·기울임·밑줄·취소선 | 글자색·배경색 | 링크 — 위 도구 모음과 같은 부품(`RichEditorToolbar floating`), 수준에 없는 것은 빠진다. 마우스로 끄는 동안·빈 선택·그림 고르기·코드 블록·넣기 메뉴가 열린 동안·초점이 나가면 숨긴다. 로보티콘 크기 띠는 emoticon-contract 10번.
 
 ## 저장 표식 (본문 HTML)
 `<div data-link-card="" data-url="…" data-title="…" data-description="…" data-image="…" data-site="…"></div>` — 글 보기에서 `UtilRichBody.enhance` 가 카드로 그린다(유튜브 `data-youtube-id` 와 같은 방식). 칸 한도: url 2000 · title 200 · description 300 · site 100 · image 2000(https 만). 서버 저장 정화(sanitizer)가 이 표식·속성만 남기고 값 검사(url http(s), image https, 길이). 금지어는 title·description·site 도 저장 때·보여 줄 때 가린다.
