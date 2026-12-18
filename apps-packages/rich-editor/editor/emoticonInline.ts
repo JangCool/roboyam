@@ -2,6 +2,7 @@ import { Node as TiptapNode } from '@tiptap/vue-3';
 import type { DOMOutputSpec } from '@tiptap/pm/model';
 import type { RichEmoticonResolve } from '#layers/rich-editor/utils/util-rich-emoticon';
 import UtilRichEmoticon from '#layers/rich-editor/utils/util-rich-emoticon';
+import { trackCatalogNode } from '#layers/rich-editor/editor/catalogNodeRedraw';
 
 /**
  * 이모티콘 인라인 노드 — 에디터 안에서는 그림으로 보이고, **저장(`getHTML`)할 때는 토큰 글자 `:emo-ID:`** 로 나간다(본문에는 토큰만 저장 — 이모티콘 계약 가정 7).
@@ -65,19 +66,29 @@ export const EmoticonInline = TiptapNode.create<EmoticonInlineOptions>({
 
     addNodeView() {
         const resolve = this.options.resolve;
-        return ({ node }) => {
+        return ({ node, editor }) => {
             const id = String(node.attrs.id ?? '');
             const dom = document.createElement('span');
-            dom.className = 'rt-emoticon';
             dom.contentEditable = 'false';
-            const image = resolve(id);
-            if (image) {
-                dom.append(UtilRichEmoticon.image(document, id, image));
-            } else {
-                dom.classList.add('rt-emoticon-unknown');
-                dom.textContent = UtilRichEmoticon.token(id);
-            }
-            return { dom };
+            /** 지금 그린 그림 주소(토큰 글자면 null) — 다시 그릴 때 같으면 그대로 둔다(움직이는 그림이 처음부터 다시 돌지 않게) */
+            let shown: string | null | undefined;
+            const draw = (): void => {
+                const image = resolve(id);
+                const url = image?.url ?? null;
+                if (url === shown) return;
+                shown = url;
+                dom.className = 'rt-emoticon';
+                if (image) {
+                    dom.replaceChildren(UtilRichEmoticon.image(document, id, image));
+                } else {
+                    dom.classList.add('rt-emoticon-unknown');
+                    dom.textContent = UtilRichEmoticon.token(id);
+                }
+            };
+            draw();
+            // 카탈로그가 늦게 오면 `RichEditor` 가 다시 그리게 한다(같은 본문 `setContent` 로는 이 화면이 다시 만들어지지 않는다)
+            const untrack = trackCatalogNode(editor, draw);
+            return { dom, destroy: untrack };
         };
     },
 });

@@ -70,6 +70,8 @@ export interface CommentAnswerPick {
  * 답글·고치기 한도도 100자(서버가 같은 말머리 키로 검사한다)
  */
 export interface CommentTalk {
+    /** 질문 글 ID — 위 한 줄 입력칸(가젯과 같은 `IrobitTalkAnswerForm`)이 쓴다 */
+    postId: string;
     /** 그 게시판 이름(언어에 맞춘 이름) */
     boardName: string;
     /** 그 게시판 글쓰기 주소 */

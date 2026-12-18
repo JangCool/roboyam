@@ -21,7 +21,12 @@
         :class="icon ? (buttonClass ?? 'size-8! p-0!') : ''"
         data-testid="emoticon-picker-button"
         @click="toggle"
-    />
+    >
+        <!-- 고른 그림을 단추 자리에(한 줄 토크 답 칸) — 누르면 같은 창이 열려 바꾼다 -->
+        <template v-if="image" #default>
+            <img :src="image.url" alt="" class="size-7 object-contain" data-testid="emoticon-picker-picked" />
+        </template>
+    </Button>
 
     <Popover v-if="desktop" ref="popover" :pt="{ content: { class: 'p-0!' } }" @show="open = true" @hide="open = false">
         <div class="w-[22rem]" role="dialog" :aria-label="t('emoticon.pickerTitle')">
@@ -34,6 +39,8 @@
 </template>
 
 <script setup lang="ts">
+import type { RichEmoticonImage } from '#layers/rich-editor/utils/util-rich-emoticon';
+
 interface Props {
     /** 아이콘만(도구 모음) — 아니면 아이콘 + 「이모티콘」 글자 */
     icon?: boolean;
@@ -44,6 +51,8 @@ interface Props {
     buttonClass?: string;
     /** 이 팩을 「이모지」 탭 바로 옆(팩 탭 맨 앞)에 — 그림 경로 앞부분(예: 주식 채팅 = 불장콘 `UtilEmoticon.STOCK_PACK_PATH`). 고르기 창도 이 팩부터 연다 */
     leadPack?: string;
+    /** 고른 그림 — 주면 단추에 이모지 얼굴 대신 이 그림을 보인다(아이콘 단추일 때). 한 줄 토크 답 칸이 고른 로보티콘을 칸 밖에 보일 때 쓴다 */
+    image?: RichEmoticonImage | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -52,6 +61,7 @@ const props = withDefaults(defineProps<Props>(), {
     jjal: false,
     buttonClass: undefined,
     leadPack: undefined,
+    image: null,
 });
 
 const emit = defineEmits<{

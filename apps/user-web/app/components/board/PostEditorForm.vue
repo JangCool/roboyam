@@ -265,6 +265,7 @@ import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
 import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
 import type { PostBoardGroup, PostBoardOption, PostFixedTarget, PostFormValues } from '~/components/board/PostEditorForm.types';
 import UtilBoard from '~/utils/util-board';
+import UtilIrobitTalk from '~/utils/util-irobit-talk';
 import UtilPrefixAuto, { type PrefixAutoPick } from '~/utils/util-prefix-auto';
 import UtilPost from '~/utils/util-post';
 import UtilPostMessages from '~/utils/util-post-messages';
@@ -351,7 +352,15 @@ function patch(change: Partial<PostFormValues>): void {
  * 말머리 필수(게시판 유효 정책 `prefixRequired` — ai-news-reporter-contract 「뉴스 게시판 글 규칙」). 고를 말머리가 하나도 없으면 막지 않는다(서버 판정에 맡긴다 — 고를 수 없는 칸으로 등록을 막지 않게).
  * 켜져 있으면 「말머리 없음」을 빼고 자리 글자 「말머리 고르기」, [등록] 때 비었으면 칸 아래 「말머리를 골라 주세요」
  */
-const prefixRequired = computed(() => props.board.prefixRequired === true && UtilBoard.selectablePrefixes(props.board, props.board.viewer.staff).length > 0);
+const prefixRequired = computed(() => props.board.prefixRequired === true && writablePrefixes.value.length > 0);
+
+/**
+ * 글쓰기에서 고를 말머리 — 운영진 전용은 운영진에게만. 「IROBIT 한 줄 토크」(공통 키 IROBIT_TALK)는 운영 말머리라 보이지 않는다(질문 글은 관리자에서 올린다, 사용자 2026-12-18).
+ * 다만 이미 그 말머리인 글을 고칠 때는 그대로 둔다(빈 칸으로 바뀌지 않게).
+ */
+const writablePrefixes = computed(() =>
+    UtilBoard.selectablePrefixes(props.board, props.board.viewer.staff).filter((p) => !UtilIrobitTalk.isTalk(p) || p.id === props.modelValue.prefixId),
+);
 const prefixMissing = computed(() => prefixRequired.value && !props.modelValue.prefixId);
 /** 말머리 칸 오류 — 서버 `fields.prefix`(·옛 `fields.prefixId`)가 먼저, 아니면 [등록] 뒤 화면 검사 */
 const prefixError = computed(() => props.fieldErrors.prefix || props.fieldErrors.prefixId || (tried.value && prefixMissing.value ? t('post.prefixRequired') : ''));
@@ -359,7 +368,7 @@ const prefixError = computed(() => props.fieldErrors.prefix || props.fieldErrors
 /** 고를 수 있는 말머리 — 운영진 전용은 운영진에게만. 성인 전용 말머리는 이름 뒤에 19금 표시. 말머리 필수면 「말머리 없음」을 뺀다 */
 const prefixOptions = computed(() => [
     ...(prefixRequired.value ? [] : [{ value: null as string | null, label: t('post.prefixNone') }]),
-    ...UtilBoard.selectablePrefixes(props.board, props.board.viewer.staff).map((p) => ({
+    ...writablePrefixes.value.map((p) => ({
         value: p.id as string | null,
         label: p.adultOnly && props.board.allowAdult ? t('post.prefixAdultOnly', { name: p.name }) : p.name,
     })),

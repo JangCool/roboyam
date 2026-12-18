@@ -19,7 +19,7 @@
         질문·답변(ai-robot-lab-contract — `answerPick` 을 받으면): 원댓글 작성자 줄 오른쪽 위 「채택하기」·「이 답으로 바꾸기」(글쓴이 · 보이는 남의 사람 답 — `answer-pick` 이벤트 → 페이지 확인창)·「채택됨」(+ 글쓴이에게 마감·「채택 취소」 — `answer-unpick`), 채택한 답은 초록 테두리 상자.
           답 카드(`answerCards` — 질문·답변형 게시판 글, 시안 maker-area-mockup ③): 제목 「답변 n」(n = 사람 원댓글 + `answerExtra` — AI 첫 답), 머리 아래 `lead` 슬롯(AI 첫 답 칸 — 페이지가 넣는다),
             원댓글 묶음마다 둥근 테두리 카드(채택한 답은 초록 테두리), 답글·추천·신고 등은 카드 안 그대로. 새 댓글 입력 위 「답변 쓰기」.
-        IROBIT 한 줄 토크 질문 글(`talk` — irobit-talk-contract, 시안 final-flow-irobit-asks.png ③④): 제목 「답 N」(주황) · 정렬 그대로 · 입력칸을 목록 위로(`CommentForm talk` — 한 줄 · 「한 줄로 답하기… (100자까지)」 · 「0 / 100」 · 주황 「답하기」) ·
+        IROBIT 한 줄 토크 질문 글(`talk` — irobit-talk-contract, 시안 final-flow-irobit-asks.png ③④): 제목 「답 N」(주황) · 정렬 그대로 · 입력칸을 목록 위로(홈 가젯과 같은 `IrobitTalkAnswerForm` — 한 줄 · 「한 줄로 답하기… (100자까지)」 · 로보티콘은 고르기 단추 자리 · 주황 「답하기」, 사용자 2026-12-18) ·
           그 아래 「✍️ 할 말이 많다면? {게시판}에 글로 쓰기 ›」 · 답 목록 · 「💡 회원 제안 중에서 아이로빗이 골라 올려요 · 질문 제안 ›」(`suggest` 이벤트 → 페이지 창). 답글·고치기 한도도 100자.
         스텝 처리(board-staff-action-contract): `commentDeleteEnabled`(`staffTools.abilities.commentDelete`)면 남의 보이는 댓글 ⋯ 에 「댓글 삭제」(`staff-delete` 이벤트 → 페이지 사유 시트).
     -->
@@ -108,21 +108,14 @@
         <div v-if="talk && !isDebate" class="flex flex-col gap-3 border-b border-surface py-3.5" data-testid="irobit-talk-composer">
             <AiCommentWarning v-if="!restriction && board.viewer.canComment && aiPost" />
             <BoardWriteRestrictionNotice v-if="restriction" :restriction="restriction" compact />
-            <CommentForm
+            <!-- 홈 가젯과 같은 한 줄 칸(사용자 2026-12-18) — 로보티콘은 고르기 단추 자리에, 이 화면 댓글 목록으로 달아 목록이 바로 고쳐진다 -->
+            <IrobitTalkAnswerForm
                 v-else-if="board.viewer.canComment"
-                :key="`new-${formSeq}`"
-                :board="board"
-                talk
-                :max-length="UtilIrobitTalk.ANSWER_MAX"
+                :post-id="talk.postId"
+                :board-slug="board.slug"
                 :placeholder="t('irobitTalk.answerPlaceholderMax', { max: UtilIrobitTalk.ANSWER_MAX })"
-                :aria-label="t('irobitTalk.answerPlaceholder')"
-                :submit-label="t('irobitTalk.answerSubmit')"
-                :guest-mode="board.viewer.guest"
-                :guest-rules="board.viewer.guest"
-                :submitting="busy === 'new'"
-                :field-errors="active === 'new' ? fieldErrors : {}"
-                :form-error="active === 'new' ? formError : ''"
-                @submit="submitNew($event, null)"
+                :send="talkSend"
+                testid="post-irobit-talk"
             />
             <div v-else class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-100 px-4 py-3 text-sm text-muted-color dark:bg-surface-800/60" data-testid="comment-blocked">
                 <span><i class="pi pi-comment mr-1.5" aria-hidden="true" />{{ blockedText }}</span>
@@ -892,6 +885,11 @@ function openEdit(comment: CommentView): void {
     replyTarget.value = null;
     editingId.value = comment.id;
     clearErrors(`edit:${comment.id}`);
+}
+
+/** 한 줄 토크 답 칸(`IrobitTalkAnswerForm`)이 이 화면 댓글 목록으로 단다 — 목록을 다시 받는 일은 페이지 동작(`actions.create`)이 한다 */
+function talkSend(content: string, guest: GuestCredentials | null): Promise<CommentView> {
+    return props.actions.create(content, 'TEXT', { parentId: null, replyToId: null }, guest, null) as Promise<CommentView>;
 }
 
 async function submitNew(value: { content: string; contentFormat: ContentFormat; guest: GuestCredentials | null }, target: { parentId: string; replyToId: string | null } | null): Promise<void> {

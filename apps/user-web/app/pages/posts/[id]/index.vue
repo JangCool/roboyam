@@ -1313,7 +1313,7 @@ const talkPost = useIrobitTalkPost();
 const isTalk = computed(() => UtilIrobitTalk.isTalk(post.value?.prefix));
 /** 댓글 구획의 한 줄 토크 모양 — 소모임 글은 아니다 */
 const talkComments = computed<CommentTalk | null>(() =>
-    isTalk.value && board.value && !post.value?.group ? { boardName: boardName.value, writeTo: `/write?board=${encodeURIComponent(board.value.slug)}`, suggest: true } : null,
+    isTalk.value && board.value && post.value && !post.value.group ? { postId: post.value.id, boardName: boardName.value, writeTo: `/write?board=${encodeURIComponent(board.value.slug)}`, suggest: true } : null,
 );
 /** 「질문 제안 ›」 — 회원만(손님은 로그인 안내) */
 function onTalkSuggest(): void {

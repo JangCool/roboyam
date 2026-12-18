@@ -2,6 +2,7 @@ import { Node as TiptapNode } from '@tiptap/vue-3';
 import type { DOMOutputSpec } from '@tiptap/pm/model';
 import type { RichJjalResolve } from '#layers/rich-editor/utils/util-rich-jjal';
 import UtilRichJjal from '#layers/rich-editor/utils/util-rich-jjal';
+import { trackCatalogNode } from '#layers/rich-editor/editor/catalogNodeRedraw';
 
 /**
  * 내 짤 인라인 노드 — 에디터 안에서는 그림으로 보이고, **저장(`getHTML`)할 때는 토큰 글자 `:jjal-ID:`** 로 나간다(계약 `docs/features/my-jjal-contract.md`).
@@ -64,19 +65,29 @@ export const JjalInline = TiptapNode.create<JjalInlineOptions>({
 
     addNodeView() {
         const { resolve, blockedLabel } = this.options;
-        return ({ node }) => {
+        return ({ node, editor }) => {
             const id = String(node.attrs.id ?? '');
             const dom = document.createElement('span');
-            dom.className = 'rt-jjal';
             dom.contentEditable = 'false';
-            const image = resolve(id);
-            if (image) {
-                dom.append(UtilRichJjal.element(document, id, image, blockedLabel));
-            } else {
-                dom.classList.add('rt-jjal-unknown');
-                dom.textContent = UtilRichJjal.token(id);
-            }
-            return { dom };
+            /** 지금 그린 모양(내려감·그림 주소 — 토큰 글자면 null) — 다시 그릴 때 같으면 그대로 둔다 */
+            let shown: string | null | undefined;
+            const draw = (): void => {
+                const image = resolve(id);
+                const key = image ? `${image.blocked ? 'blocked' : 'img'}:${image.url}` : null;
+                if (key === shown) return;
+                shown = key;
+                dom.className = 'rt-jjal';
+                if (image) {
+                    dom.replaceChildren(UtilRichJjal.element(document, id, image, blockedLabel));
+                } else {
+                    dom.classList.add('rt-jjal-unknown');
+                    dom.textContent = UtilRichJjal.token(id);
+                }
+            };
+            draw();
+            // 카탈로그가 늦게 오면 `RichEditor` 가 다시 그리게 한다(같은 본문 `setContent` 로는 이 화면이 다시 만들어지지 않는다)
+            const untrack = trackCatalogNode(editor, draw);
+            return { dom, destroy: untrack };
         };
     },
 });

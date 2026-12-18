@@ -2,6 +2,10 @@
  * 한 줄 토크 「한 줄로 답하기」 칸(`useIrobitTalkAnswer` · `IrobitTalkAnswerForm`)이 주고받는 모양.
  */
 import type { CommentView } from '~/composables/board/api/useCommentApi.types';
+import type { GuestCredentials } from '~/composables/board/api/usePostApi.types';
+
+/** 답(평문 댓글) 하나를 다는 함수 — 질문 글 상세가 그 화면 댓글 목록으로 달게 넘긴다 */
+export type IrobitTalkAnswerSend = (content: string, guest: GuestCredentials | null) => Promise<CommentView>;
 
 /** 답을 달 질문 — 글 ID · 게시판 slug(비회원 규칙을 받는다) */
 export interface IrobitTalkAnswerTarget {

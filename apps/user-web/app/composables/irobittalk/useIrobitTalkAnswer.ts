@@ -1,6 +1,9 @@
+import UtilRichEmoticon from '#layers/rich-editor/utils/util-rich-emoticon';
 import type { BoardDetail } from '~/composables/board/api/useBoardApi.types';
 import type { GuestCaptchaProblem } from '~/composables/board/useGuestCaptcha.types';
-import type { IrobitTalkAnswerSent, IrobitTalkAnswerTarget } from '~/composables/irobittalk/useIrobitTalkAnswer.types';
+import type { CommentView } from '~/composables/board/api/useCommentApi.types';
+import type { GuestCredentials } from '~/composables/board/api/usePostApi.types';
+import type { IrobitTalkAnswerSend, IrobitTalkAnswerSent, IrobitTalkAnswerTarget } from '~/composables/irobittalk/useIrobitTalkAnswer.types';
 import UtilBoardMessages from '~/utils/util-board-messages';
 import UtilIrobitTalk from '~/utils/util-irobit-talk';
 import UtilPost from '~/utils/util-post';
@@ -11,8 +14,9 @@ import UtilPostMessages from '~/utils/util-post-messages';
  * 회원은 바로, 비회원은 그 게시판이 비회원 댓글을 받으면 칸을 누를 때 이름·비밀번호(+ 자동입력 방지)를 펼쳐 단다(사용자 2026-12-14). 막힌 게시판이면 로그인 안내(`useLoginPrompt('comment')`).
  * 답 = 그 글의 댓글(`POST /api/posts/{postId}/comments`, 평문 100자 — 서버가 다시 검사). 실패는 서버 문구를 알림으로. 칸 하나마다 새 상태(`useState` 없음).
  * @param {() => IrobitTalkAnswerTarget | null} target - 지금 답할 질문(주제를 바꾸면 바뀐다). 없으면 보내지 않는다.
+ * @param {IrobitTalkAnswerSend | null} send - 댓글을 다는 함수 — 주면 이걸로 단다(질문 글 상세: 그 화면 댓글 목록 `usePostComments.create` 로 달아 목록이 바로 고쳐진다). 없으면 `POST /api/posts/{id}/comments` 를 바로 부른다(홈 가젯·시트).
  */
-export function useIrobitTalkAnswer(target: () => IrobitTalkAnswerTarget | null) {
+export function useIrobitTalkAnswer(target: () => IrobitTalkAnswerTarget | null, send: IrobitTalkAnswerSend | null = null) {
     const t = useTranslate();
     const { user } = useAuth();
     const { prompt } = useLoginPrompt();
@@ -20,9 +24,36 @@ export function useIrobitTalkAnswer(target: () => IrobitTalkAnswerTarget | null)
     const commentApi = useCommentApi();
     const boardApi = useBoardApi();
 
+    /** 칸에 쓴 글(로보티콘 토큰은 넣지 않는다 — 칸이 글자 칸이라 `:emo-ID:` 가 그대로 보이므로) */
     const draft = ref('');
+    /**
+     * 고른 로보티콘 ID(한 답에 하나 — 다시 고르면 바뀐다). 칸에는 넣지 않고 칸 왼쪽 고르기 단추 자리에 그림으로 보이며,
+     * 보낼 때 글 뒤에 토큰으로 붙인다(사용자 2026-12-18 「선택하면 그 위치에 로보티콘을 보여 주면 되잖아」)
+     */
+    const emoticon = ref<string | null>(null);
+    /** 붙일 토큰 글자(`:emo-ID:`) — 없으면 빈 글자 */
+    const emoticonText = computed(() => (emoticon.value ? UtilRichEmoticon.token(emoticon.value) : ''));
+    /** 보낼 본문 = 글 + 로보티콘 토큰. 서버는 토큰 글자도 100자에 센다 */
+    const body = computed(() => [draft.value.trim(), emoticonText.value].filter(Boolean).join(' '));
     const busy = ref(false);
-    const tooLong = computed(() => UtilIrobitTalk.length(draft.value.trim()) > UtilIrobitTalk.ANSWER_MAX);
+    const tooLong = computed(() => UtilIrobitTalk.length(body.value) > UtilIrobitTalk.ANSWER_MAX);
+
+    /** 로보티콘을 고른다(이미 있으면 바꾼다) · null 이면 뺀다 */
+    function setEmoticon(id: string | null): void {
+        emoticon.value = id;
+    }
+
+    /** 댓글 하나를 단다(평문) — 부르는 쪽이 준 함수가 있으면 그걸로 */
+    function sendComment(postId: string, content: string, guest: GuestCredentials | null): Promise<CommentView> {
+        if (send) return send(content, guest);
+        return commentApi.create(postId, { content, contentFormat: 'TEXT', parentId: null, replyToId: null, guest });
+    }
+
+    /** 보낸 뒤 칸을 비운다 */
+    function clearDraft(): void {
+        draft.value = '';
+        emoticon.value = null;
+    }
 
     /* ── 비회원 답 — 그 게시판이 비회원 댓글을 받으면 이름·비밀번호를 펼쳐 바로 단다 ── */
 
@@ -99,15 +130,13 @@ export function useIrobitTalkAnswer(target: () => IrobitTalkAnswerTarget | null)
         busy.value = true;
         try {
             guestNameMemory.remember(guestName.value);
-            const created = await commentApi.create(to.postId, {
-                content: body,
-                contentFormat: 'TEXT',
-                parentId: null,
-                replyToId: null,
-                guest: { name: guestName.value.trim(), password: guestPassword.value, captchaToken: guestRules.value?.captchaRequired ? captchaToken.value : '' },
+            const created = await sendComment(to.postId, body, {
+                name: guestName.value.trim(),
+                password: guestPassword.value,
+                captchaToken: guestRules.value?.captchaRequired ? captchaToken.value : '',
             });
             const delayed = delayMinutes.value > 0;
-            draft.value = '';
+            clearDraft();
             guestPassword.value = '';
             guestTried.value = false;
             guestOpen.value = false;
@@ -128,23 +157,23 @@ export function useIrobitTalkAnswer(target: () => IrobitTalkAnswerTarget | null)
      */
     async function submit(): Promise<IrobitTalkAnswerSent | null> {
         const to = target();
-        const body = draft.value.trim();
+        const sending = body.value;
         if (!to || busy.value) return null;
         if (!user.value) {
             if (!guestOpen.value) {
                 await openGuest();
                 return null;
             }
-            if (!UtilIrobitTalk.sendable(body, UtilIrobitTalk.ANSWER_MAX)) return null;
-            return submitGuest(to, body);
+            if (!UtilIrobitTalk.sendable(sending, UtilIrobitTalk.ANSWER_MAX)) return null;
+            return submitGuest(to, sending);
         }
-        if (!UtilIrobitTalk.sendable(body, UtilIrobitTalk.ANSWER_MAX)) return null;
+        if (!UtilIrobitTalk.sendable(sending, UtilIrobitTalk.ANSWER_MAX)) return null;
         busy.value = true;
         try {
-            const created = await commentApi.create(to.postId, { content: body, contentFormat: 'TEXT', parentId: null, replyToId: null, guest: null });
-            draft.value = '';
+            const created = await sendComment(to.postId, sending, null);
+            clearDraft();
             toast.success(t('irobitTalk.answerSent'));
-            return { postId: to.postId, created, body, guest: false, delayed: false };
+            return { postId: to.postId, created, body: sending, guest: false, delayed: false };
         } catch (e) {
             toast.error(UtilBoardMessages.of(t, e));
             return null;
@@ -156,6 +185,9 @@ export function useIrobitTalkAnswer(target: () => IrobitTalkAnswerTarget | null)
     return {
         user,
         draft,
+        emoticon,
+        emoticonText,
+        setEmoticon,
         busy,
         tooLong,
         guestBoard,

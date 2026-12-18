@@ -146,6 +146,7 @@ import { EmbedBlock } from '#layers/rich-editor/editor/embedBlock';
 import type { EmbedBlockLabels } from '#layers/rich-editor/editor/embedBlock';
 import type { RichEmbed, RichEmbedProvider } from '#layers/rich-editor/utils/util-rich-media';
 import { EmoticonInline } from '#layers/rich-editor/editor/emoticonInline';
+import { redrawCatalogNodes } from '#layers/rich-editor/editor/catalogNodeRedraw';
 import UtilRichEmoticon from '#layers/rich-editor/utils/util-rich-emoticon';
 import { JjalInline } from '#layers/rich-editor/editor/jjalInline';
 import UtilRichJjal from '#layers/rich-editor/utils/util-rich-jjal';
@@ -987,13 +988,14 @@ watch(html, (value) => {
     }
 });
 
-/* 카탈로그(이모티콘·짤)가 늦게 왔다 — 본문의 이모티콘·짤 노드를 다시 그린다(노드 화면은 만들 때 그림을 찾는다) */
+/* 카탈로그(이모티콘·짤)가 늦게 왔다 — 본문의 이모티콘·짤 노드를 다시 그린다(노드 화면은 만들 때 그림을 찾는다).
+   같은 본문으로 `setContent` 하면 ProseMirror 가 같은 노드(`node.eq`)의 화면을 그대로 다시 써 토큰 글자로 굳으므로, 노드 화면이 스스로 그림을 다시 찾게 한다 */
 watch(
     () => [props.emoticons?.version, props.jjals?.version],
     () => {
         const e = editor.value;
         if (!e || (!emoticonOn && !jjalOn)) return;
-        e.commands.setContent(editorContent(htmlOf(e)), { emitUpdate: false });
+        redrawCatalogNodes(e);
     },
 );
 
