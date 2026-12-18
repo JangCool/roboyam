@@ -73,6 +73,35 @@ export default {
         altPlaceholder: 'Image description read by screen readers',
     },
     // Size bar shown above a selected robotikon (small 40px · medium 64px · original 100px)
+    captionStyle: {
+        label: 'Caption style',
+        card: 'Card',
+        plain: 'Plain',
+        overlay: 'On photo',
+        chip: 'Tag',
+        note: 'Article',
+    },
+    gallery: {
+        make: 'Group',
+        makeHint: 'Group with the photos right above and below',
+        label: 'Photo group',
+        toolbar: 'Photo group tools',
+        grid: 'Side by side',
+        collage: 'Collage',
+        slide: 'Slideshow',
+        split: 'Ungroup',
+        remove: 'Remove photo group',
+        prev: 'Previous photo',
+        next: 'Next photo',
+    },
+    callout: {
+        menu: 'Callout box',
+        info: 'Note',
+        tip: 'Tip',
+        warn: 'Caution',
+        check: 'Check',
+        remove: 'Remove box',
+    },
     emoticonTools: {
         toolbar: 'Robotikon size',
         size: 'Size',
@@ -83,6 +112,7 @@ export default {
         removeLabel: 'Remove robotikon',
     },
     // Formatting bar shown above (below on phones) selected text
+    block: 'Block',
     floatingToolbar: 'Format selected text',
     youtubeLabel: 'YouTube video',
     youtubeRemove: 'Remove YouTube video',

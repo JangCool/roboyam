@@ -72,6 +72,38 @@ export default {
         alt: '대체 텍스트',
         altPlaceholder: '화면 읽기 프로그램이 읽는 이미지 설명',
     },
+    // 캡션 모양(사진·사진 모음 — 캡션이 있으면 기본은 카드, 사용자 2026-12-18)
+    captionStyle: {
+        label: '캡션 모양',
+        card: '카드',
+        plain: '글자만',
+        overlay: '사진 위',
+        chip: '이름표',
+        note: '기사형',
+    },
+    // 사진 모음(붙은 사진 여러 장을 나란히·콜라주·슬라이드로)
+    gallery: {
+        make: '모아보기',
+        makeHint: '바로 위아래 사진과 함께 모아보기',
+        label: '사진 모음',
+        toolbar: '사진 모음 도구',
+        grid: '나란히',
+        collage: '콜라주',
+        slide: '슬라이드',
+        split: '풀기',
+        remove: '사진 모음 지우기',
+        prev: '이전 사진',
+        next: '다음 사진',
+    },
+    // 알림 상자(메시지 블록) — 서식 띠 「블록」과 위 도구 모음
+    callout: {
+        menu: '알림 상자',
+        info: '알림',
+        tip: '팁',
+        warn: '주의',
+        check: '확인',
+        remove: '상자 풀기',
+    },
     // 로보티콘을 고르면 그 위에 뜨는 크기 띠(작게 40px · 보통 64px · 원본 100px — 사용자 2026-12-18 모양 B)
     emoticonTools: {
         toolbar: '로보티콘 크기',
@@ -83,6 +115,7 @@ export default {
         removeLabel: '로보티콘 지우기',
     },
     // 글자를 고르면 그 위(휴대폰은 아래)에 뜨는 서식 띠
+    block: '블록',
     floatingToolbar: '고른 글자 서식',
     youtubeLabel: '유튜브 영상',
     youtubeRemove: '유튜브 영상 지우기',

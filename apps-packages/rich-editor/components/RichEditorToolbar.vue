@@ -27,6 +27,9 @@
         <RichEditorToolButton :label="t('richEditor.underline')" icon="pi pi-underline" toggle :active="is('underline')" :disabled="off" data-testid="float-underline" @click="chain((c) => c.toggleUnderline())" />
         <RichEditorToolButton :label="t('richEditor.strike')" icon="pi pi-strikethrough" toggle :active="is('strike')" :disabled="off" data-testid="float-strike" @click="chain((c) => c.toggleStrike())" />
         <template v-if="advanced">
+            <!-- 블록 = 알림 상자(메시지 블록 — 사용자 2026-12-18). 알림·팁·주의·확인 + 상자 풀기 -->
+            <span class="mx-0.5 h-5 w-px shrink-0 bg-surface-200 dark:bg-surface-700" aria-hidden="true" />
+            <RichEditorMenuButton :label="t('richEditor.block')" icon="pi pi-info-circle" :items="calloutItems()" :active="is('callout')" :disabled="off" data-testid="float-block" @select="onCallout" />
             <span class="mx-0.5 h-5 w-px shrink-0 bg-surface-200 dark:bg-surface-700" aria-hidden="true" />
             <RichEditorMenuButton :label="t('richEditor.textColor')" text="A" :tint="UtilRichFormats.colorToHex(attr('color'))" :items="textColorItems()" :active="Boolean(attr('color'))" :disabled="off" data-testid="float-text-color" @select="onTextColor" />
             <RichEditorMenuButton :label="t('richEditor.backgroundColor')" icon="pi pi-palette" :fill="UtilRichFormats.colorToHex(attr('backgroundColor'))" :items="backgroundColorItems()" :active="Boolean(attr('backgroundColor'))" :disabled="off" data-testid="float-background-color" @select="onBackgroundColor" />
@@ -53,6 +56,7 @@
         <RichEditorToolButton :label="t('richEditor.bulletList')" icon="pi pi-list" toggle :active="is('bulletList')" :disabled="off" data-testid="tool-bullet-list" @click="chain((c) => c.toggleBulletList())" />
         <RichEditorToolButton :label="t('richEditor.orderedList')" icon="pi pi-list-ol" toggle :active="is('orderedList')" :disabled="off" data-testid="tool-ordered-list" @click="chain((c) => c.toggleOrderedList())" />
         <RichEditorToolButton :label="t('richEditor.blockquote')" icon="pi pi-block-quote" toggle :active="is('blockquote')" :disabled="off" data-testid="tool-blockquote" @click="chain((c) => c.toggleBlockquote())" />
+        <RichEditorMenuButton v-if="advanced" :label="t('richEditor.callout.menu')" icon="pi pi-info-circle" :items="calloutItems()" :active="is('callout')" :disabled="off" data-testid="tool-callout" @select="onCallout" />
         <RichEditorMenuButton v-if="advanced" :label="t('richEditor.code')" icon="pi pi-code" :items="codeItems()" :active="is('code') || is('codeBlock')" :disabled="off" data-testid="tool-code" @select="onCode" />
         <span class="mx-0.5 h-5 w-px shrink-0 bg-surface-200 dark:bg-surface-700" aria-hidden="true" />
 
@@ -80,6 +84,7 @@
 import type { ChainedCommands, Editor } from '@tiptap/vue-3';
 import type { RichEditorLevel } from '#layers/rich-editor/components/RichEditor.types';
 import type { RichMenuItem } from '#layers/rich-editor/components/RichEditorMenuButton.types';
+import { CALLOUT_ICONS, CALLOUT_KINDS, type CalloutKind } from '#layers/rich-editor/editor/calloutBlock';
 import UtilRichFormats from '#layers/rich-editor/utils/util-rich-formats';
 
 /**
@@ -142,6 +147,22 @@ function onHeading(key: string) {
         chain((c) => c.toggleHeading({ level }));
     } else {
         chain((c) => c.setParagraph());
+    }
+}
+
+/* ── 알림 상자(메시지 블록) — 서식 띠의 「블록」과 위 도구 모음이 같은 메뉴를 쓴다. 상자 안이면 「상자 풀기」가 붙는다 ── */
+function calloutItems(): RichMenuItem[] {
+    const inside = is('callout');
+    const items: RichMenuItem[] = CALLOUT_KINDS.map((kind) => ({ key: kind, label: t(`richEditor.callout.${kind}`), icon: CALLOUT_ICONS[kind], active: is('callout', { kind }) }));
+    if (inside) items.push({ key: 'remove', label: t('richEditor.callout.remove'), icon: 'pi pi-times-circle' });
+    return items;
+}
+
+function onCallout(key: string) {
+    if (key === 'remove') chain((c) => c.lift('callout'));
+    else if (CALLOUT_KINDS.includes(key as CalloutKind)) {
+        // 상자 안이면 종류만 바꾸고, 아니면 고른 문단을 상자로 감싼다
+        chain((c) => (is('callout') ? c.updateAttributes('callout', { kind: key }) : c.wrapIn('callout', { kind: key })));
     }
 }
 

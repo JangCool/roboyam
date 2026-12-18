@@ -545,7 +545,7 @@ html[data-color-scheme='dark'] .rt-img-fail b {
     gap: 2px;
     box-sizing: border-box;
     width: max-content;
-    max-width: min(34rem, calc(100vw - 2rem));
+    max-width: min(38rem, calc(100vw - 2rem));
     padding: 0.25rem;
     border: 1px solid var(--p-content-border-color);
     border-radius: 0.5rem;
@@ -913,4 +913,419 @@ a.rt-link-card:focus-visible {
     color: var(--p-text-muted-color);
     font-size: 0.75rem;
     user-select: none;
+}
+
+/* ── 캡션 모양(사용자 2026-12-18 — 계약 editor-image-tools 「캡션 모양」) ──
+ * 캡션이 있으면 기본은 카드(속성 없음). `figure[data-caption]`: plain 글자만(예전 모양) · overlay 사진 위 · chip 이름표 · note 기사형(사진 아이콘).
+ * 크기를 고르지 않은 사진은 묶음 폭을 사진 폭에 맞춘다(캡션은 폭을 늘리지 않는다 — width 0 + min-width 100%).
+ */
+.rich-text figure:not([data-gallery]):not([data-width]):has(> figcaption) {
+    width: fit-content;
+    max-width: 100%;
+}
+
+.rich-text figure > figcaption {
+    box-sizing: border-box;
+    width: 0;
+    min-width: 100%;
+}
+
+.rich-text figure:not([data-caption]):has(> figcaption) {
+    overflow: hidden;
+    border: 1px solid var(--p-content-border-color);
+    border-radius: 0.75rem;
+    background: var(--p-content-background);
+}
+
+.rich-text figure:not([data-caption]):has(> figcaption) > img[data-image-id],
+.rich-text figure:not([data-caption]):has(> figcaption) > .rt-img-fail {
+    margin: 0;
+    border-radius: 0;
+}
+
+.rich-text figure:not([data-caption]) > figcaption {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--p-content-border-color);
+    background: color-mix(in srgb, var(--p-text-color) 4%, transparent);
+    color: var(--p-text-color);
+    font-size: 0.75em; /* 사용자 2026-12-18 「캡션 글자는 한 단계 낮춰」 */
+    font-weight: 600;
+    text-align: center;
+}
+
+.rich-text figure[data-caption='overlay'] {
+    position: relative;
+}
+
+.rich-text figure[data-caption='overlay'] > img[data-image-id] {
+    margin: 0;
+}
+
+.rich-text figure[data-caption='overlay'] > figcaption {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    margin: 0;
+    padding: 1.75rem 0.875rem 0.625rem;
+    border-radius: 0 0 0.5rem 0.5rem;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.72));
+    color: #fff;
+    font-weight: 600;
+    text-align: left;
+}
+
+.rich-text figure[data-caption='chip'] > figcaption {
+    display: table;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0.5rem auto 0;
+    padding: 0.125rem 0.75rem;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+    color: var(--p-primary-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.rich-text figure[data-caption='note'] > figcaption {
+    margin-top: 0.375rem;
+    text-align: left;
+}
+
+/* 기사형 — 「▲」 글자 대신 사진 아이콘(사용자 2026-12-18) */
+.rich-text figure[data-caption='note'] > figcaption::before {
+    content: '';
+    display: inline-block;
+    width: 1.05em;
+    height: 1.05em;
+    margin-right: 0.3em;
+    vertical-align: -0.2em;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ── 사진 모음(나란히·콜라주·슬라이드 — `figure[data-gallery]`, 사진은 `.rt-gallery-track` 안) ── */
+.rich-text figure[data-gallery] {
+    width: auto;
+    margin: 1em 0;
+    text-align: left;
+}
+
+.rt-gallery-track {
+    display: grid;
+    grid-template-columns: repeat(var(--rt-cols, 3), minmax(0, 1fr));
+    gap: 4px;
+    overflow: hidden;
+    border-radius: 0.625rem;
+}
+
+.rich-text .rt-gallery-track > img,
+.rich-text .rt-gallery-track > .rt-img-fail {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+}
+
+/* 카드 안에서는 모서리를 카드가 둥글린다 */
+.rich-text figure[data-gallery]:not([data-caption]):has(> figcaption) .rt-gallery-track {
+    border-radius: 0;
+}
+
+/* 콜라주 — 2장: 큰 사진 + 작은 사진, 3장: 큰 사진 1 + 작은 사진 2, 4장 이상: 큰 사진 위 + 나머지 3칸 */
+.rt-gallery-track[data-layout='collage'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rich-text .rt-gallery-track[data-layout='collage'] > :first-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 9;
+}
+
+.rt-gallery-track[data-layout='collage'][data-count='2'],
+.rt-gallery-track[data-layout='collage'][data-count='3'] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    aspect-ratio: 16 / 10;
+}
+
+.rt-gallery-track[data-layout='collage'][data-count='3'] {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.rich-text .rt-gallery-track[data-layout='collage'][data-count='2'] > *,
+.rich-text .rt-gallery-track[data-layout='collage'][data-count='3'] > * {
+    aspect-ratio: auto;
+}
+
+.rich-text .rt-gallery-track[data-layout='collage'][data-count='2'] > :first-child,
+.rich-text .rt-gallery-track[data-layout='collage'][data-count='3'] > :first-child {
+    grid-column: auto;
+    grid-row: 1 / -1;
+}
+
+/* 슬라이드 — 옆으로 밀어 넘기는 줄. 글 보기는 좌우 단추·차례를 더한다(손가락 화면은 밀기만) */
+.rt-gallery-track[data-layout='slide'] {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    background: #000;
+}
+
+.rt-gallery-track[data-layout='slide']::-webkit-scrollbar {
+    display: none;
+}
+
+.rich-text .rt-gallery-track[data-layout='slide'] > * {
+    flex: 0 0 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    scroll-snap-align: center;
+}
+
+.rt-gallery-slide {
+    position: relative;
+}
+
+.rt-gallery-nav {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: rgb(0 0 0 / 0.5);
+    color: #fff;
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.rt-gallery-nav:hover {
+    background: rgb(0 0 0 / 0.75);
+}
+
+.rt-gallery-nav:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.rt-gallery-nav:disabled {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.rt-gallery-nav--prev {
+    left: 0.625rem;
+}
+
+.rt-gallery-nav--next {
+    right: 0.625rem;
+}
+
+.rt-gallery-count {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    padding: 0.125rem 0.625rem;
+    border-radius: 9999px;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+}
+
+@media (pointer: coarse) {
+    .rt-gallery-nav {
+        display: none;
+    }
+}
+
+/* 손질을 거치지 않은 화면(관리자 글 보기 등) — 사진을 3칸으로만 늘어놓는다 */
+.rich-text figure[data-gallery]:not(:has(.rt-gallery-track)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.rich-text figure[data-gallery]:not(:has(.rt-gallery-track)) > img[data-image-id] {
+    width: 100%;
+    margin: 0;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+}
+
+.rich-text figure[data-gallery]:not(:has(.rt-gallery-track)) > figcaption {
+    grid-column: 1 / -1;
+}
+
+/* ── 알림 상자(메시지 블록 — `aside[data-callout]`, 사용자 2026-12-18) — 종류마다 아이콘·색 ── */
+.rich-text aside[data-callout] {
+    --rt-callout: #2563eb;
+    position: relative;
+    margin: 1em 0;
+    padding: 0.75rem 1rem 0.75rem 2.75rem;
+    border: 1px solid color-mix(in srgb, var(--rt-callout) 24%, transparent);
+    border-radius: 0.625rem;
+    background: color-mix(in srgb, var(--rt-callout) 8%, transparent);
+}
+
+.rich-text aside[data-callout]::before {
+    content: '';
+    position: absolute;
+    top: 0.85rem;
+    left: 0.875rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    background: var(--rt-callout);
+    -webkit-mask: var(--rt-callout-icon) center / contain no-repeat;
+    mask: var(--rt-callout-icon) center / contain no-repeat;
+}
+
+.rich-text aside[data-callout] > :first-child {
+    margin-top: 0;
+}
+
+.rich-text aside[data-callout] > :last-child {
+    margin-bottom: 0;
+}
+
+.rich-text aside[data-callout='info'] {
+    --rt-callout: #2563eb;
+    --rt-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E");
+}
+
+.rich-text aside[data-callout='tip'] {
+    --rt-callout: #d97706;
+    --rt-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z'/%3E%3C/svg%3E");
+}
+
+.rich-text aside[data-callout='warn'] {
+    --rt-callout: #dc2626;
+    --rt-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 20h20z'/%3E%3Cpath d='M12 10v4M12 17h.01'/%3E%3C/svg%3E");
+}
+
+.rich-text aside[data-callout='check'] {
+    --rt-callout: #16a34a;
+    --rt-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E");
+}
+
+/* ── 에디터 안 미리보기 — 사진 도구 둘째 줄(캡션 모양)과 캡션 모양·사진 모음 노드 ── */
+.rt-img-tools-break {
+    flex-basis: 100%;
+    height: 0;
+}
+
+.rt-img-tools-name {
+    padding: 0 0.375rem;
+    color: var(--p-text-muted-color);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.rt-img-tool[hidden],
+.rt-img-tools-break[hidden],
+.rt-img-tools-name[hidden] {
+    display: none;
+}
+
+.rt-figure[data-has-caption]:not([data-width]):not(.rt-gallery) {
+    width: fit-content;
+    max-width: 100%;
+}
+
+.rt-figure[data-has-caption] .rt-figure-caption {
+    width: 0;
+    min-width: 100%;
+}
+
+/* 카드(기본) */
+.rt-figure[data-has-caption]:not([data-caption-style]) {
+    border: 1px solid var(--p-content-border-color);
+    border-radius: 0.75rem;
+    background: var(--p-content-background);
+}
+
+.rt-figure[data-has-caption]:not([data-caption-style]) .rt-figure-box,
+.rt-figure[data-has-caption]:not([data-caption-style]) .rt-figure-box img,
+.rt-figure[data-has-caption]:not([data-caption-style]) .rt-gallery-track {
+    border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.rt-figure[data-has-caption]:not([data-caption-style]) .rt-figure-caption {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-top: 1px solid var(--p-content-border-color);
+    border-radius: 0 0 0.75rem 0.75rem;
+    background: color-mix(in srgb, var(--p-text-color) 4%, transparent);
+    color: var(--p-text-color);
+    font-size: 0.75em;
+    font-weight: 600;
+    text-align: center;
+}
+
+.rt-figure[data-caption-style='overlay'] .rt-figure-caption {
+    position: relative;
+    z-index: 1;
+    height: 2.75rem;
+    margin-top: -2.75rem;
+    padding: 1rem 0.875rem 0.5rem;
+    border: 0;
+    border-radius: 0 0 0.5rem 0.5rem;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.72));
+    color: #fff;
+    font-weight: 600;
+    text-align: left;
+}
+
+.rt-figure[data-caption-style='overlay'] .rt-figure-caption::placeholder {
+    color: rgb(255 255 255 / 0.75);
+}
+
+.rt-figure[data-caption-style='chip'] .rt-figure-caption {
+    field-sizing: content;
+    width: auto;
+    min-width: 6rem;
+    max-width: 100%;
+    margin: 0.5rem auto 0;
+    padding: 0.125rem 0.75rem;
+    border: 0;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+    color: var(--p-primary-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.rt-figure[data-caption-style='note'] .rt-figure-caption {
+    padding-left: 1.375rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E") no-repeat left 0.25rem center / 0.9rem;
+    text-align: left;
+}
+
+/* 사진 모음 노드 */
+.rt-gallery-box {
+    position: relative;
+}
+
+.rt-gallery.ProseMirror-selectednode .rt-gallery-track {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
 }

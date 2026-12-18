@@ -6,6 +6,7 @@ export function countMedia(doc: PmNode): { images: number; videos: number } {
     let videos = 0;
     doc.descendants((node) => {
         if (node.type.name === 'image') images++;
+        else if (node.type.name === 'imageGallery') images += (node.attrs.images as unknown[] | undefined)?.length ?? 0;
         else if (node.type.name === 'youtube' || node.type.name === 'embed') videos++;
     });
     return { images, videos };

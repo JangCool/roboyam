@@ -29,6 +29,8 @@ import org.springframework.web.util.HtmlUtils;
  *   <li><b>고급</b>(글만): 간단 + {@code h2 h3 hr code pre} + 표 {@code table tbody tr th td}(속성 없음) + 이미지 표식 {@code <img data-image-id="숫자">}(주소·크기는 서버가 채운다 — {@link #expandImages})
  *       + 이미지 묶음 {@code <figure data-align data-width><img data-image-id alt><figcaption>글자</figcaption></figure>}({@link #figures} — 정렬·크기는 정해진 값만, 캡션은 서식 없는 글자 200자까지)
  *       + 글자색·배경색 {@code span}({@code style} 의 {@code color}·{@code background-color} 중 팔레트 값만, 그 밖은 버리고 남는 것이 없으면 span 을 벗긴다)
+ *       + 캡션 모양 {@code figure data-caption="plain|overlay|chip|note"}(없으면 카드) · 사진 모음 {@code <figure data-gallery="grid|collage|slide">이미지 2장 이상<figcaption></figure>}
+ *       + 알림 상자 {@code <aside data-callout="info|tip|warn|check">…</aside>}(값이 틀리면 aside 만 벗긴다 — 사용자 2026-12-18)
  *       + YouTube 표식 {@code <div data-youtube-id="11자"></div>}(iframe 은 저장하지 않는다 — 화면이 ID 로 youtube-nocookie 를 그린다).</li>
  *   <li><b>로보티콘 크기</b>(모든 수준): {@code <span data-emoticon-size="s|m">:emo-ID:</span>} — 글 에디터의 크기 띠(작게·보통, 원본은 감싸지 않는다 — 사용자 2026-12-18).
  *       정해진 값만 남기고 아니면 span 을 벗긴다. 고급은 글자색·배경색 span 과 같은 span 이라 두 속성을 함께 받는다({@link #span}).</li>
@@ -70,14 +72,23 @@ public final class RichText {
     /** 이미지 정렬·크기 값(에디터 이미지 도구 — 「원본」은 크기 속성이 없다) */
     private static final Pattern ALIGN = Pattern.compile("left|center|right");
     private static final Pattern WIDTH = Pattern.compile("25|50|75");
+    /** 캡션 모양(없으면 카드) · 사진 모음 모양 · 알림 상자 종류 — 에디터 imageShared · util-rich-gallery · calloutBlock 과 같은 값 */
+    private static final Pattern CAPTION_STYLE = Pattern.compile("plain|overlay|chip|note");
+    private static final Pattern GALLERY = Pattern.compile("grid|collage|slide");
+    private static final Pattern CALLOUT = Pattern.compile("info|tip|warn|check");
+    private static final Pattern CAPTION_STYLE_ATTR = Pattern.compile("\\sdata-caption=\"(plain|overlay|chip|note)\"");
+    private static final Pattern GALLERY_ATTR = Pattern.compile("\\sdata-gallery=\"(grid|collage|slide)\"");
+    private static final Pattern IMG_TAG = Pattern.compile("<img\\b[^>]*>");
+    /** 사진 모음 한 벌의 사진 수 상한 — 에디터 GALLERY_MAX 와 같다 */
+    public static final int GALLERY_MAX = 20;
     /** 로보티콘 크기 속성 — 작게 s · 보통 m(원본은 속성 없음) */
     static final String EMOTICON_SIZE_ATTR = "data-emoticon-size";
     private static final Pattern EMOTICON_SIZE = Pattern.compile("[sm]");
     private static final Pattern ALIGN_ATTR = Pattern.compile("\\sdata-align=\"(left|center|right)\"");
     private static final Pattern WIDTH_ATTR = Pattern.compile("\\sdata-width=\"(25|50|75)\"");
-    /** 정화된 이미지 묶음 한 벌 — figure 안에 이미지 하나 + 캡션(선택)만. 캡션 안에는 figure·figcaption 이 없어야 한다 */
+    /** 정화된 이미지 묶음 한 벌 — figure 안에 이미지 하나 이상(여럿이면 사진 모음) + 캡션(선택)만. 캡션 안에는 figure·figcaption 이 없어야 한다 */
     private static final Pattern FIGURE_BLOCK = Pattern.compile(
-            "<figure((?:\\s+[a-z-]+=\"[^\"]*\")*)\\s*>\\s*(<img\\b[^>]*>)\\s*(?:<figcaption>((?:(?!</?fig)[\\s\\S])*?)</figcaption>\\s*)?</figure>");
+            "<figure((?:\\s+[a-z-]+=\"[^\"]*\")*)\\s*>\\s*(<img\\b[^>]*>(?:\\s*<img\\b[^>]*>)*)\\s*(?:<figcaption>((?:(?!</?fig)[\\s\\S])*?)</figcaption>\\s*)?</figure>");
     private static final Pattern FIGURE_TAG = Pattern.compile("</?fig(?:ure|caption)\\b[^>]*>");
     /** 캡션·대체 텍스트 최대 글자 수(코드 포인트) */
     public static final int CAPTION_MAX = 200;
@@ -102,7 +113,7 @@ public final class RichText {
     private static final Pattern TAG = Pattern.compile("<[^>]*>");
     private static final Pattern TRAILING_EMPTY_PARAGRAPHS = Pattern.compile("(?:<p></p>|<p><br\\s*/?></p>|\\s)+$");
     private static final Pattern LEADING_EMPTY_PARAGRAPHS = Pattern.compile("^(?:<p></p>|<p><br\\s*/?></p>|\\s)+");
-    private static final Pattern BREAK = Pattern.compile("(?i)<br\\s*/?>|<hr\\s*/?>|</(?:p|li|blockquote|h2|h3|pre|div|figcaption|th|td|tr)>");
+    private static final Pattern BREAK = Pattern.compile("(?i)<br\\s*/?>|<hr\\s*/?>|</(?:p|li|blockquote|h2|h3|pre|div|figcaption|th|td|tr|aside)>");
 
     private static final PolicyFactory SIMPLE = span(base(), false).toFactory();
 
@@ -117,7 +128,12 @@ public final class RichText {
             .allowAttributes("alt").onElements("img")
             .allowElements("figure", "figcaption")
             .allowAttributes("data-align").matching(ALIGN).onElements("figure")
-            .allowAttributes("data-width").matching(WIDTH).onElements("figure"))
+            .allowAttributes("data-width").matching(WIDTH).onElements("figure")
+            .allowAttributes("data-caption").matching(CAPTION_STYLE).onElements("figure")
+            .allowAttributes("data-gallery").matching(GALLERY).onElements("figure")
+            // 알림 상자 — 종류 값이 맞을 때만 aside 를 남긴다(아니면 태그만 벗기고 안의 내용은 남는다)
+            .allowElements((name, attrs) -> attrs.contains("data-callout") ? name : null, "aside")
+            .allowAttributes("data-callout").matching(CALLOUT).onElements("aside"))
             .toFactory();
 
     private RichText() {
@@ -440,6 +456,8 @@ public final class RichText {
      * 이미지 묶음을 정해진 한 모양으로 맞춘다 — {@code <figure data-align="…" data-width="…">이미지<figcaption>글자</figcaption></figure>}.
      * 정렬·크기 속성은 정화기가 값을 이미 봤다(없으면 왼쪽·원본). 캡션은 태그를 떼고 공백을 줄인 서식 없는 글자 {@link #CAPTION_MAX}자까지, 비면 빼낸다.
      * 이미지 하나를 감싼 모양이 아닌 figure·figcaption(이미지가 정화로 사라졌거나 다른 곳에서 붙여 넣은 것)은 태그만 벗기고 글자는 남긴다.
+     * 이미지가 여럿이면 사진 모음 — {@code data-gallery} 가 맞을 때만 {@code <figure data-gallery="…">이미지들<figcaption>} 으로 남기고(정렬·크기는 버린다, 사진은 {@link #GALLERY_MAX}장까지·넘는 사진은 뒤에 하나씩),
+     * 없으면 사진만 남긴다. 캡션 모양 {@code data-caption} 은 캡션이 있을 때만 남긴다(없으면 카드).
      * 공동구매 상품 설명({@code GroupBuyDescriptionHtml})도 정화한 뒤 이것을 부른다.
      *
      * @param safeHtml 정화기를 거친 HTML(정화기가 내보내는 모양 — 속성 값의 따옴표·꺾쇠는 모두 이스케이프돼 있다)
@@ -453,21 +471,45 @@ public final class RichText {
         int last = 0;
         while (m.find()) {
             out.append(FIGURE_TAG.matcher(safeHtml.substring(last, m.start())).replaceAll(""));
-            out.append("<figure");
-            Matcher align = ALIGN_ATTR.matcher(m.group(1));
-            if (align.find()) {
-                out.append(" data-align=\"").append(align.group(1)).append('"');
+            String attrs = m.group(1);
+            List<String> imgs = new ArrayList<>();
+            Matcher img = IMG_TAG.matcher(m.group(2));
+            while (img.find()) {
+                imgs.add(img.group());
             }
-            Matcher width = WIDTH_ATTR.matcher(m.group(1));
-            if (width.find()) {
-                out.append(" data-width=\"").append(width.group(1)).append('"');
-            }
-            out.append('>').append(m.group(2));
             String caption = m.group(3) == null ? "" : captionText(m.group(3));
+            Matcher gallery = GALLERY_ATTR.matcher(attrs);
+            if (imgs.size() > 1 && !gallery.find()) {
+                // 사진 모음 표시가 없는 여러 장 묶음(다른 곳에서 붙여 넣은 것·모음을 받지 않는 정화) — 사진만 남긴다
+                imgs.forEach(out::append);
+                last = m.end();
+                continue;
+            }
+            out.append("<figure");
+            if (imgs.size() > 1) {
+                out.append(" data-gallery=\"").append(gallery.group(1)).append('"');
+            } else {
+                Matcher align = ALIGN_ATTR.matcher(attrs);
+                if (align.find()) {
+                    out.append(" data-align=\"").append(align.group(1)).append('"');
+                }
+                Matcher width = WIDTH_ATTR.matcher(attrs);
+                if (width.find()) {
+                    out.append(" data-width=\"").append(width.group(1)).append('"');
+                }
+            }
+            Matcher style = CAPTION_STYLE_ATTR.matcher(attrs);
+            if (!caption.isEmpty() && style.find()) {
+                out.append(" data-caption=\"").append(style.group(1)).append('"');
+            }
+            out.append('>');
+            imgs.stream().limit(GALLERY_MAX).forEach(out::append);
             if (!caption.isEmpty()) {
                 out.append("<figcaption>").append(HtmlUtils.htmlEscape(caption)).append("</figcaption>");
             }
             out.append("</figure>");
+            // 상한을 넘는 사진은 모음 뒤에 하나씩 둔다
+            imgs.stream().skip(GALLERY_MAX).forEach(out::append);
             last = m.end();
         }
         out.append(FIGURE_TAG.matcher(safeHtml.substring(last)).replaceAll(""));

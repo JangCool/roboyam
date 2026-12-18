@@ -155,6 +155,7 @@ import UtilRichQuick, { RICH_QUICK_ICONS, RICH_QUICK_ITEMS } from '#layers/rich-
 import type { RichQuickItemKey } from '#layers/rich-editor/utils/util-rich-quick';
 import { richFormatExtensions } from '#layers/rich-editor/editor/richExtensions';
 import { IMAGE_TEXT_MAX, ImageBlock } from '#layers/rich-editor/editor/imageBlock';
+import { ImageGallery } from '#layers/rich-editor/editor/imageGallery';
 import { YoutubeBlock } from '#layers/rich-editor/editor/youtubeBlock';
 import { EmbedBlock } from '#layers/rich-editor/editor/embedBlock';
 import type { EmbedBlockLabels } from '#layers/rich-editor/editor/embedBlock';
@@ -359,11 +360,35 @@ function extensions(): Extensions {
                 captionPlaceholder: t('richEditor.imageTools.captionPlaceholder', { max: IMAGE_TEXT_MAX }),
                 alt: t('richEditor.imageTools.alt'),
                 altPlaceholder: t('richEditor.imageTools.altPlaceholder'),
+                gallery: t('richEditor.gallery.make'),
+                galleryHint: t('richEditor.gallery.makeHint'),
+                ...captionStyleLabels(),
+            },
+        }),
+        // 사진 모음(나란히·콜라주·슬라이드) — 사진 도구 막대의 「모아보기」로 만든다
+        ImageGallery.configure({
+            labels: {
+                gallery: t('richEditor.gallery.label'),
+                tools: t('richEditor.gallery.toolbar'),
+                grid: t('richEditor.gallery.grid'),
+                collage: t('richEditor.gallery.collage'),
+                slide: t('richEditor.gallery.slide'),
+                split: t('richEditor.gallery.split'),
+                caption: t('richEditor.imageTools.caption'),
+                captionPlaceholder: t('richEditor.imageTools.captionPlaceholder', { max: IMAGE_TEXT_MAX }),
+                remove: t('richEditor.gallery.remove'),
+                ...captionStyleLabels(),
             },
         }),
         ...videoBlocks(),
         UploadSlots,
     ];
+}
+
+/** 캡션 모양 이름(사진·사진 모음이 같이 쓴다) */
+function captionStyleLabels() {
+    const c = (key: string) => t(`richEditor.captionStyle.${key}`);
+    return { captionStyle: c('label'), card: c('card'), plain: c('plain'), overlay: c('overlay'), chip: c('chip'), note: c('note') };
 }
 
 /** 간단 수준의 영상 주소 붙여넣기가 켜졌다 — 만들 때 한 번 정한다 */

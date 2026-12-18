@@ -1,6 +1,20 @@
 import { mergeAttributes, Node as TiptapNode } from '@tiptap/vue-3';
 import { NodeSelection } from '@tiptap/pm/state';
 import UtilRichMedia from '#layers/rich-editor/utils/util-rich-media';
+import { canMakeGallery, makeGallery } from '#layers/rich-editor/editor/imageGallery';
+import {
+    captionStyleRow,
+    cleanText,
+    IMAGE_TEXT_MAX,
+    paintCaption,
+    parseCaptionStyle,
+    toolButton,
+    toolSeparator,
+    type CaptionStyle,
+    type CaptionStyleLabels,
+} from '#layers/rich-editor/editor/imageShared';
+
+export { IMAGE_TEXT_MAX } from '#layers/rich-editor/editor/imageShared';
 
 /**
  * 본문 이미지 노드 — 글에 실리는 표식은 `<img data-image-id="이미지ID">` 이다(서버가 `data-image-id` 만 보고 주소·크기를 다시 채운다).
@@ -13,13 +27,16 @@ import UtilRichMedia from '#layers/rich-editor/utils/util-rich-media';
  * `<figure data-align="center" data-width="50"><img data-image-id="…" alt="…"><figcaption>글자</figcaption></figure>`.
  * 셋 다 없으면(예전 글의 이미지를 건드리지 않았을 때) 지금처럼 `<img>` 하나다 — 글 보기에서 왼쪽·원본 크기로 보인다. 새로 넣는 이미지는 가운데 정렬로 들어간다(부르는 쪽이 정한다).
  *
+ * **캡션 모양**(사용자 2026-12-18): 캡션이 있으면 기본은 카드(속성 없음), 도구 막대 둘째 줄에서 글자만·사진 위·이름표·기사형을 고른다 — `figure` 의 `data-caption`.
+ * **모아보기**: 위아래로 붙은 사진이 있으면 도구 막대의 「모아보기」로 사진 모음(`imageGallery`)을 만든다.
+ *
  * 화면(NodeView)은 DOM API 로만 만든다(문자열을 HTML 로 넣지 않는다). 지우기는 선택 후 Delete, ✕ 단추 또는 도구 막대의 지우기. 단추 이름은 `labels` 로 받는다(화면 언어).
  */
 
 export type ImageAlign = 'left' | 'center' | 'right';
 export type ImageSize = 25 | 50 | 75;
 
-export interface ImageBlockLabels {
+export interface ImageBlockLabels extends CaptionStyleLabels {
     image: string;
     remove: string;
     broken: string;
@@ -36,14 +53,14 @@ export interface ImageBlockLabels {
     captionPlaceholder: string;
     alt: string;
     altPlaceholder: string;
+    /** 「모아보기」 단추 */
+    gallery: string;
+    galleryHint: string;
 }
 
 export interface ImageBlockOptions {
     labels: ImageBlockLabels;
 }
-
-/** 캡션·대체 텍스트 최대 글자 수 — 서버 `RichText.CAPTION_MAX` 와 같다 */
-export const IMAGE_TEXT_MAX = 200;
 
 const ALIGNS: readonly ImageAlign[] = ['left', 'center', 'right'];
 const SIZES: readonly ImageSize[] = [25, 50, 75];
@@ -61,13 +78,6 @@ function imgOf(el: HTMLElement): HTMLElement | null {
 /** 규칙이 맞춘 요소의 figure(없으면 null — 예전 글의 `<img>` 하나) */
 function figureOf(el: HTMLElement): HTMLElement | null {
     return el.tagName === 'FIGURE' ? el : null;
-}
-
-/** 공백을 하나로 줄이고 최대 글자 수까지 — 서버도 같은 규칙으로 다시 자른다 */
-function cleanText(value: string | null | undefined): string {
-    return Array.from((value ?? '').replace(/\s+/g, ' ').trim())
-        .slice(0, IMAGE_TEXT_MAX)
-        .join('');
 }
 
 export const ImageBlock = TiptapNode.create<ImageBlockOptions>({
@@ -96,6 +106,14 @@ export const ImageBlock = TiptapNode.create<ImageBlockOptions>({
                 captionPlaceholder: 'caption',
                 alt: 'alt text',
                 altPlaceholder: 'alt text',
+                gallery: 'gallery',
+                galleryHint: 'gallery',
+                captionStyle: 'caption style',
+                card: 'card',
+                plain: 'plain',
+                overlay: 'overlay',
+                chip: 'chip',
+                note: 'note',
             },
         };
     },
@@ -146,6 +164,12 @@ export const ImageBlock = TiptapNode.create<ImageBlockOptions>({
                 rendered: false,
                 parseHTML: (el: HTMLElement) => cleanText(figureOf(el)?.querySelector('figcaption')?.textContent) || null,
             },
+            /** 캡션 모양 — null 은 카드(기본) */
+            captionStyle: {
+                default: null,
+                rendered: false,
+                parseHTML: (el: HTMLElement) => parseCaptionStyle(figureOf(el)),
+            },
             /** 대체 텍스트 — 화면 읽기용, 보이지 않는다 */
             alt: {
                 default: null,
@@ -158,19 +182,21 @@ export const ImageBlock = TiptapNode.create<ImageBlockOptions>({
     parseHTML() {
         return [
             // 이미지 묶음 — 표식 이미지가 들어 있을 때만(잎 노드라 안의 img·figcaption 은 따로 읽히지 않는다)
-            { tag: 'figure', priority: 60, getAttrs: (el) => ((el as HTMLElement).querySelector('img[data-image-id]') ? null : false) },
+            // 사진 모음(`figure[data-gallery]`)은 `imageGallery` 가 읽는다
+            { tag: 'figure', priority: 60, getAttrs: (el) => (!(el as HTMLElement).hasAttribute('data-gallery') && (el as HTMLElement).querySelector('img[data-image-id]') ? null : false) },
             { tag: 'img[data-image-id]' },
         ];
     },
 
     renderHTML({ node, HTMLAttributes }) {
-        const { align, size, caption, alt } = node.attrs as { align: ImageAlign | null; size: ImageSize | null; caption: string | null; alt: string | null };
+        const { align, size, caption, captionStyle, alt } = node.attrs as { align: ImageAlign | null; size: ImageSize | null; caption: string | null; captionStyle: CaptionStyle | null; alt: string | null };
         const img = ['img', mergeAttributes(HTMLAttributes, { alt: cleanText(alt) })] as const;
         const text = cleanText(caption);
         if (!align && !size && !text) return img;
         const figure: Record<string, string> = {};
         if (align) figure['data-align'] = align;
         if (size) figure['data-width'] = String(size);
+        if (text && captionStyle) figure['data-caption'] = captionStyle;
         return text ? ['figure', figure, img, ['figcaption', {}, text]] : ['figure', figure, img];
     },
 
@@ -217,33 +243,8 @@ export const ImageBlock = TiptapNode.create<ImageBlockOptions>({
             tools.setAttribute('role', 'toolbar');
             tools.setAttribute('aria-label', labels.tools);
 
-            const button = (label: string, content: { icon?: string; text?: string }, onClick: () => void, extra?: string) => {
-                const b = el('button', extra ? `rt-img-tool ${extra}` : 'rt-img-tool');
-                b.type = 'button';
-                b.title = label;
-                b.setAttribute('aria-label', label);
-                if (content.icon) {
-                    const i = el('i', content.icon);
-                    i.setAttribute('aria-hidden', 'true');
-                    b.append(i);
-                }
-                if (content.text) {
-                    const s = el('span');
-                    s.textContent = content.text;
-                    s.setAttribute('aria-hidden', 'true');
-                    b.append(s);
-                }
-                // 눌러도 에디터가 초점·선택을 잃지 않게
-                b.addEventListener('mousedown', (event) => event.preventDefault());
-                b.addEventListener('click', onClick);
-                tools.append(b);
-                return b;
-            };
-            const separator = () => {
-                const s = el('span', 'rt-img-tools-sep');
-                s.setAttribute('aria-hidden', 'true');
-                tools.append(s);
-            };
+            const button = (label: string, content: { icon?: string; text?: string }, onClick: () => void, extra?: string) => toolButton(tools, label, content, onClick, extra);
+            const separator = () => toolSeparator(tools);
 
             const alignButtons: Record<ImageAlign, HTMLButtonElement> = {
                 left: button(labels.alignLeft, { icon: 'pi pi-align-left' }, () => setAttrs({ align: 'left' })),
@@ -271,8 +272,19 @@ export const ImageBlock = TiptapNode.create<ImageBlockOptions>({
                 paint(current);
                 if (altOpen) requestAnimationFrame(() => altInput.focus());
             });
+            // 모아보기 — 바로 위아래로 붙은 사진이 있을 때만 누를 수 있다(고를 때 다시 본다)
+            const galleryButton = button(labels.galleryHint, { icon: 'pi pi-images', text: labels.gallery }, () => {
+                const pos = getPos();
+                if (typeof pos === 'number') makeGallery(editor, pos);
+            });
             separator();
             button(labels.remove, { icon: 'pi pi-trash' }, removeNode, 'rt-img-tool--danger');
+            const paintStyles = captionStyleRow(tools, labels, (style) => setAttrs({ captionStyle: style }));
+            galleryButton.hidden = true;
+            const paintGallery = () => {
+                const pos = getPos();
+                galleryButton.hidden = !(typeof pos === 'number' && canMakeGallery(editor, pos));
+            };
 
             /* ── 이미지 ── */
             const box = el('div', 'rt-figure-box');
@@ -334,13 +346,14 @@ export const ImageBlock = TiptapNode.create<ImageBlockOptions>({
             dom.append(tools, box, captionInput, altRow);
 
             function paint(n: typeof node) {
-                const { src, width, height, align, size, caption, alt } = n.attrs as {
+                const { src, width, height, align, size, caption, captionStyle, alt } = n.attrs as {
                     src: string | null;
                     width: number | null;
                     height: number | null;
                     align: ImageAlign | null;
                     size: ImageSize | null;
                     caption: string | null;
+                    captionStyle: CaptionStyle | null;
                     alt: string | null;
                 };
                 const shown = src ?? '';
@@ -362,6 +375,8 @@ export const ImageBlock = TiptapNode.create<ImageBlockOptions>({
                 for (const key of ALIGNS) alignButtons[key].setAttribute('aria-pressed', String((align ?? 'left') === key));
                 for (const [value, b] of sizeButtons) b.setAttribute('aria-pressed', String(size === value));
                 captionButton.setAttribute('aria-pressed', String(caption !== null));
+                paintStyles(caption !== null, captionStyle);
+                paintCaption(dom, caption !== null, captionStyle);
                 altButton.setAttribute('aria-pressed', String(altOpen));
 
                 captionInput.hidden = caption === null;
@@ -381,6 +396,7 @@ export const ImageBlock = TiptapNode.create<ImageBlockOptions>({
                 },
                 selectNode() {
                     dom.classList.add('ProseMirror-selectednode');
+                    paintGallery();
                 },
                 deselectNode() {
                     dom.classList.remove('ProseMirror-selectednode');
