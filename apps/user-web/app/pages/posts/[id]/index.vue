@@ -272,7 +272,7 @@
                         </div>
                         <!-- 한 줄 토크 질문 글(말머리 공통 키 IROBIT_TALK — irobit-talk-contract)은 본문을 로봇 아바타 + 주황 말풍선 안에(그 밖은 그대로) -->
                         <IrobitTalkBubble :on="isTalk">
-                            <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-5 text-[0.9375rem]" data-testid="post-body" v-on="jjalPress" v-html="bodyHtml" />
+                            <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-5 text-[0.9375rem]" data-testid="post-body" v-on="jjalPress" @click="bodyImages.onClick" @keydown="bodyImages.onKeydown" v-html="bodyHtml" />
                             <div v-else class="py-5 text-[0.9375rem] leading-relaxed" data-testid="post-body">
                                 <p v-for="(lines, i) in paragraphs" :key="i" class="mb-4 break-words last:mb-0">
                                     <template v-for="(line, j) in lines" :key="j">
@@ -291,6 +291,8 @@
                                 </p>
                             </div>
                         </IrobitTalkBubble>
+                        <!-- 본문 사진 크게 보기(body 로 옮겨 그린다) -->
+                        <PostImageViewer v-model:index="bodyImageIndex" :images="bodyImageList" />
 
                         <!-- 글 출처(shared V232) — 본문 아래·태그 위. 이름(없으면 주소의 도메인)을 새 창 링크로, 여러 개면 목록. 외부 링크라 nofollow noopener noreferrer -->
                         <section v-if="postSources.length" class="mb-4 rounded-md border border-surface px-3 py-2" :aria-labelledby="sourcesHeadingId" data-testid="post-sources">
@@ -1335,12 +1337,17 @@ const foldReason = computed(() => (post.value && !post.value.mine ? overrides.bl
 /** 지금 접혀 있다 — 제목·본문을 가린다 */
 const folded = computed(() => foldReason.value !== null && !foldRevealed.value);
 
+/** 본문 사진을 누르면 원본을 크게(사용자 2026-12-18 — `PostImageViewer`, 같은 글 사진은 좌우로 넘긴다) */
+const bodyImages = usePostImageViewer();
+const { images: bodyImageList, index: bodyImageIndex } = bodyImages;
 /** 에디터 글 본문 — 그린 직후(마운트·본문이 바뀔 때)에 유튜브·이미지를 손질한다(`flush: 'post'` 라 `v-html` 이 DOM 에 들어간 뒤에 돈다) */
 const htmlBody = ref<HTMLElement | null>(null);
 watch(
     [htmlBody, bodyHtml],
     () => {
-        if (htmlBody.value) UtilRichBody.enhance(t, htmlBody.value);
+        if (!htmlBody.value) return;
+        UtilRichBody.enhance(t, htmlBody.value);
+        bodyImages.prepare(htmlBody.value);
     },
     { flush: 'post' },
 );

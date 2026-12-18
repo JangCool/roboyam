@@ -819,6 +819,14 @@ body {
             height: 80px;
         }
     }
+    /* 글 본문 사진 — 누르면 원본 크게 보기(`usePostImageViewer` 가 `data-rt-zoom` 을 단다, 사용자 2026-12-18) */
+    .rich-text img[data-rt-zoom] {
+        cursor: zoom-in;
+    }
+    .rich-text img[data-rt-zoom]:focus-visible {
+        outline: 2px solid var(--p-primary-color);
+        outline-offset: 2px;
+    }
     /* 본문 로보티콘 크기(글 에디터의 크기 띠 — 사용자 2026-12-18): 저장 HTML `<span data-emoticon-size="s|m">토큰</span>` · 에디터 노드에 같은 속성. 원본은 속성 없음(위 100px · 모바일 80px).
        작은 그림은 글줄 가운데에 맞춘다(소제목 앞에 붙여 쓰는 자리) */
     [data-emoticon-size='s'] img.emoticon {

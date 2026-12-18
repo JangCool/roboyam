@@ -137,6 +137,14 @@ export default {
     neighborNav: 'Previous and next posts',
     next: 'Next',
     prev: 'Previous',
+    // Full-size view of body photos (PostImageViewer — tap a photo to see the original)
+    imageViewer: {
+        title: 'Photo viewer',
+        open: 'View photo full size',
+        openNamed: 'View photo full size: {name}',
+        prev: 'Previous photo',
+        next: 'Next photo',
+    },
     deleteTitle: 'Delete this post?',
     deleteMessage: 'Deleted posts can’t be restored.',
     deleteDelayMessage: 'This post has many comments, so it will be deleted in {minutes} min.',

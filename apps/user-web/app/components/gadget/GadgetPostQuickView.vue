@@ -35,9 +35,11 @@
             </header>
             <!-- 핵심 포인트 — 글 상세와 같은 상자·같은 규칙(AI 기자 뉴스 글 `keyPoints` · 속보 「· 」 요약 · 회원 글의 「핵심 포인트」 양식 머리, 사용자 2026-12-15 「똑같이 보여줘야」) -->
             <PostKeyPoints :points="post.keyPoints?.length ? post.keyPoints : (worldSummary?.points ?? templatePoints?.points)" class="mt-4" />
+            <!-- 본문 사진 크게 보기(body 로 옮겨 그린다) -->
+            <PostImageViewer v-model:index="bodyImageIndex" :images="bodyImageList" />
             <!-- 서버가 정화한 HTML — 글 상세 본문(`pages/posts/[id]`)과 같은 값을 같은 방식으로 그린다(핵심 포인트 양식 머리는 뺀다) -->
             <!-- eslint-disable-next-line vue/no-v-html -->
-            <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-4 text-[0.9375rem]" data-testid="gadget-post-quick-view-body" v-html="bodyHtml" />
+            <div v-if="post.contentFormat === 'HTML'" ref="htmlBody" class="rich-text py-4 text-[0.9375rem]" data-testid="gadget-post-quick-view-body" @click="bodyImages.onClick" @keydown="bodyImages.onKeydown" v-html="bodyHtml" />
             <div v-else class="py-4 text-[0.9375rem] leading-relaxed" data-testid="gadget-post-quick-view-body">
                 <p v-for="(lines, i) in paragraphs" :key="i" class="mb-4 break-words last:mb-0">
                     <template v-for="(line, j) in lines" :key="j">
@@ -148,12 +150,17 @@ const templatePoints = computed(() => (post.value ? UtilPost.templateKeyPoints(p
 const bodyHtml = computed(() => templatePoints.value?.rest ?? post.value?.content ?? '');
 const paragraphs = computed(() => (post.value ? UtilPost.paragraphs(worldSummary.value ? worldSummary.value.rest : post.value.content) : []));
 
+/** 본문 사진을 누르면 원본을 크게 — 글 상세와 같다(`PostImageViewer`) */
+const bodyImages = usePostImageViewer();
+const { images: bodyImageList, index: bodyImageIndex } = bodyImages;
 /** 에디터 글 본문 손질 — 글 상세와 같다(유튜브 · 이미지 실패 자리 · 이모티콘 · 내 짤) */
 const htmlBody = ref<HTMLElement | null>(null);
 watch(
     [htmlBody, bodyHtml],
     () => {
-        if (htmlBody.value) UtilRichBody.enhance(t, htmlBody.value);
+        if (!htmlBody.value) return;
+        UtilRichBody.enhance(t, htmlBody.value);
+        bodyImages.prepare(htmlBody.value);
     },
     { flush: 'post' },
 );

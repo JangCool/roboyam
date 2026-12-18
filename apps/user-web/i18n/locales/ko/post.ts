@@ -149,6 +149,14 @@ export default {
     neighborNav: '이전·다음 글',
     next: '다음 글',
     prev: '이전 글',
+    // 본문 사진 크게 보기(PostImageViewer — 사진을 누르면 원본)
+    imageViewer: {
+        title: '사진 크게 보기',
+        open: '사진 크게 보기',
+        openNamed: '사진 크게 보기: {name}',
+        prev: '이전 사진',
+        next: '다음 사진',
+    },
     deleteTitle: '이 글을 지울까요?',
     deleteMessage: '지운 글은 되돌릴 수 없어요.',
     deleteDelayMessage: '댓글이 많은 글이라 {minutes}분 뒤에 지워져요.',
